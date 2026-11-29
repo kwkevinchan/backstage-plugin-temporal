@@ -23,6 +23,7 @@ import type {
 import { routeRowGaps } from './frameEdge';
 import { GroupedLayout, GroupViews, layoutGroupedSteps } from './eventGroups';
 import {
+  frameEdgeCorners,
   FrameEdgeData,
   frameEdgePath,
   frameEdgePoints,
@@ -1476,5 +1477,151 @@ describe('straight arrows and side lanes in stacked loops', () => {
       expect(closePairs(result)).toEqual([]);
       expect(throughBoxes(result)).toEqual([]);
     }
+  });
+});
+
+describe('arrows without frames to leave or enter', () => {
+  /** The smooth step React Flow draws from a right side to a left side. */
+  const smoothStep = (
+    ends: {
+      sourceX: number;
+      sourceY: number;
+      targetX: number;
+      targetY: number;
+    },
+    centerY?: number,
+  ) =>
+    getSmoothStepPath({
+      ...ends,
+      sourcePosition: Position.Right,
+      targetPosition: Position.Left,
+      centerY,
+    })[0];
+  /** The points of a path, in the order it goes through them. */
+  const pointsOf = (path: string): Point[] =>
+    [...path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => ({
+      x: Number(m[1]),
+      y: Number(m[2]),
+    }));
+
+  /** Ends next to, above, below, before and behind each other. */
+  function ends() {
+    const list: {
+      sourceX: number;
+      sourceY: number;
+      targetX: number;
+      targetY: number;
+    }[] = [];
+    const steps = [-300, -41, -40, -39, -20, -7, -1, 0, 1, 7, 20, 39, 40, 41];
+    for (const dx of [...steps, 56, 300]) {
+      for (const dy of [...steps, 2.5, 300]) {
+        list.push({
+          sourceX: 236,
+          sourceY: 48,
+          targetX: 236 + dx,
+          targetY: 48 + dy,
+        });
+      }
+    }
+    const random = randomFrom(4001);
+    const at = (span: number, fraction: number) =>
+      Math.round((random() * span - span / 4) * fraction) / fraction;
+    for (let i = 0; i < 3000; i++) {
+      // Whole numbers, halves and any number.
+      const fraction = [1, 2, 1000][i % 3];
+      list.push({
+        sourceX: at(2000, fraction),
+        sourceY: at(1200, fraction),
+        targetX: at(2000, fraction),
+        targetY: at(1200, fraction),
+      });
+    }
+    return list;
+  }
+  /** The gaps between rows an arrow can turn in, and none. */
+  const gapsOf = (e: { sourceY: number; targetY: number }) => [
+    undefined,
+    (e.sourceY + e.targetY) / 2,
+    e.sourceY,
+    e.targetY,
+    Math.max(e.sourceY, e.targetY) + 62,
+    Math.min(e.sourceY, e.targetY) - 62,
+    e.sourceY + 3,
+  ];
+
+  it('are drawn as the smooth step of React Flow', () => {
+    const different: unknown[] = [];
+    let compared = 0;
+    for (const e of ends()) {
+      for (const centerY of gapsOf(e)) {
+        for (const data of [
+          { centerY },
+          { centerY, sourceInset: 0, targetInset: 0 },
+        ]) {
+          compared++;
+          if (frameEdgePath(e, data) !== smoothStep(e, centerY)) {
+            different.push({ e, data });
+          }
+        }
+      }
+    }
+    expect(different).toEqual([]);
+    expect(compared).toBeGreaterThan(40000);
+    // Without data too.
+    const one = { sourceX: 10, sourceY: 40, targetX: 300, targetY: 120 };
+    expect(frameEdgePath(one)).toBe(smoothStep(one));
+  });
+
+  it('have the points of that path as their corners', () => {
+    const different: unknown[] = [];
+    for (const e of ends()) {
+      for (const centerY of gapsOf(e)) {
+        const corners = frameEdgeCorners(e, { centerY });
+        const expected = pointsOf(smoothStep(e, centerY));
+        if (
+          corners.length !== expected.length ||
+          corners.some((c, i) => c.x !== expected[i].x || c.y !== expected[i].y)
+        ) {
+          different.push({ e, centerY });
+        }
+      }
+    }
+    expect(different).toEqual([]);
+    const one = { sourceX: 10, sourceY: 40, targetX: 300, targetY: 120 };
+    expect(frameEdgeCorners(one)).toEqual([
+      { x: 10, y: 40 },
+      { x: 30, y: 40 },
+      { x: 150, y: 40 },
+      { x: 155, y: 40 },
+      { x: 155, y: 45 },
+      { x: 155, y: 115 },
+      { x: 155, y: 120 },
+      { x: 160, y: 120 },
+      { x: 280, y: 120 },
+      { x: 300, y: 120 },
+    ]);
+  });
+
+  it('have the corners of their turns when they leave or enter frames', () => {
+    const one = { sourceX: 10, sourceY: 40, targetX: 300, targetY: 120 };
+    const source = { x: one.sourceX, y: one.sourceY };
+    const target = { x: one.targetX, y: one.targetY };
+    for (const data of [
+      { sourceInset: 32, targetInset: 0 },
+      { sourceInset: 0, targetInset: 44 },
+      { sourceInset: 32, targetInset: 44, centerY: 200 },
+    ]) {
+      expect(frameEdgeCorners(one, data)).toEqual(
+        frameEdgePoints(source, target, data),
+      );
+    }
+    expect(frameEdgePath(one, { sourceInset: 32, targetInset: 44 })).toBe(
+      'M10 40L 144,40Q 149,40 149,45L 149,115Q 149,120 154,120L300 120',
+    );
+    expect(
+      frameEdgePath(one, { sourceInset: 32, targetInset: 44, centerY: 200 }),
+    ).toBe(
+      'M10 40L 37,40Q 42,40 42,45L 42,195Q 42,200 47,200L 251,200Q 256,200 256,195L 256,125Q 256,120 261,120L300 120',
+    );
   });
 });
