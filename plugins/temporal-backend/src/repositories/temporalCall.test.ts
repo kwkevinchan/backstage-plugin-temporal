@@ -235,18 +235,53 @@ describe('callTemporal', () => {
       expect(logger.records.map(r => r.level)).toEqual(['debug', 'warn']);
     });
 
-    it('logs nothing when the connection cannot be opened (the service logs that)', async () => {
+    it('warns when the connection cannot be opened, without settings or key material, and still answers 503', async () => {
       const logger = recordingLogger();
-      await callTemporal(
+      const secret = 'super-secret-key-material';
+      const failure = new Error(
+        `ENOENT: open /etc/temporal/client.key (${secret})`,
+      );
+      Object.assign(failure, {
+        connection: {
+          address: 'temporal.internal:7233',
+          tls: { clientCertPair: { crt: 'cert-body', key: secret } },
+          apiKey: 'bearer-token-value',
+        },
+      });
+      const call = jest.fn();
+      await expect(
+        callTemporal(
+          {
+            getConnection: async () => {
+              throw failure;
+            },
+          },
+          options(logger),
+          call,
+        ),
+      ).rejects.toMatchObject({
+        name: 'ServiceUnavailableError',
+        message: 'Temporal is not reachable',
+      });
+      expect(call).not.toHaveBeenCalled();
+      expect(logger.records).toEqual([
         {
-          getConnection: async () => {
-            throw new Error('refused');
+          level: 'warn',
+          message: 'Could not open the connection to Temporal',
+          meta: {
+            temporalCall: 'describeWorkflowExecution',
+            namespace: 'default',
+            errorName: 'Error',
           },
         },
-        options(logger),
-        jest.fn(),
-      ).catch(() => undefined);
-      expect(logger.records).toEqual([]);
+      ]);
+      const logged = JSON.stringify(logger.records);
+      expect(logged).not.toContain(secret);
+      expect(logged).not.toContain('client.key');
+      expect(logged).not.toContain('clientCertPair');
+      expect(logged).not.toContain('temporal.internal');
+      expect(logged).not.toContain('bearer-token-value');
+      expect(logged).not.toContain('cert-body');
     });
   });
 });

@@ -98,6 +98,4 @@ export const temporalWorkflowPermissionRules: {
     }
   >;
 };
-
-// (No @packageDocumentation comment for this package)
 ```

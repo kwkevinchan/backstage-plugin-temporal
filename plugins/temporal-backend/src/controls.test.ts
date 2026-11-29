@@ -894,6 +894,141 @@ describe('workflow controls', () => {
     expect(workflowService.startWorkflowExecution).not.toHaveBeenCalled();
   });
 
+  describe('audit metadata of the execution that was created', () => {
+    it('records the generated workflow id and run id when an entity start omits workflowId', async () => {
+      const { server, workflowService, auditEvent } = await start();
+      const res = await request(server)
+        .post('/api/temporal/entities/component/default/orders/workflows')
+        .send({})
+        .expect(201);
+      const started = workflowService.startWorkflowExecution.mock.calls[0][0];
+      expect(res.body).toEqual({
+        namespace: 'default',
+        workflowId: started.workflowId,
+        runId: 'new-run',
+      });
+      expect(started.workflowId).toMatch(/^orderWorkflow-[a-z0-9]+$/);
+      expect(auditEvent.success).toHaveBeenCalledWith({
+        meta: expect.objectContaining({
+          namespace: 'default',
+          workflowType: 'orderWorkflow',
+          taskQueue: 'orders',
+          entityRef: 'component:default/orders',
+          workflowId: res.body.workflowId,
+          runId: res.body.runId,
+        }),
+      });
+    });
+
+    it('records the given workflow id and the run id when an entity start sends workflowId', async () => {
+      const { server, workflowService, auditEvent } = await start();
+      const res = await request(server)
+        .post(
+          '/api/temporal/entities/temporalworkflow/default/order-workflow/workflows',
+        )
+        .send({ workflowId: 'my-order' })
+        .expect(201);
+      expect(
+        workflowService.startWorkflowExecution.mock.calls[0][0].workflowId,
+      ).toBe('my-order');
+      expect(res.body).toEqual({
+        namespace: 'default',
+        workflowId: 'my-order',
+        runId: 'new-run',
+      });
+      expect(auditEvent.success).toHaveBeenCalledWith({
+        meta: expect.objectContaining({
+          namespace: 'default',
+          workflowType: 'orderWorkflow',
+          taskQueue: 'orders',
+          entityRef: 'temporalworkflow:default/order-workflow',
+          workflowId: 'my-order',
+          runId: 'new-run',
+        }),
+      });
+    });
+
+    it('records the generated workflow id and run id when a direct start omits workflowId', async () => {
+      const { server, workflowService, auditEvent } = await start();
+      const res = await request(server)
+        .post('/api/temporal/workflows')
+        .send({ workflowType: 'anyWorkflow', taskQueue: 'jobs' })
+        .expect(201);
+      const started = workflowService.startWorkflowExecution.mock.calls[0][0];
+      expect(res.body).toEqual({
+        namespace: 'default',
+        workflowId: started.workflowId,
+        runId: 'new-run',
+      });
+      expect(started.workflowId).toMatch(/^anyWorkflow-[a-z0-9]+$/);
+      expect(auditEvent.success).toHaveBeenCalledWith({
+        meta: expect.objectContaining({
+          namespace: 'default',
+          workflowType: 'anyWorkflow',
+          taskQueue: 'jobs',
+          workflowId: res.body.workflowId,
+          runId: res.body.runId,
+        }),
+      });
+    });
+
+    it('records the given workflow id and the run id when a direct start sends workflowId', async () => {
+      const { server, workflowService, auditEvent } = await start();
+      const res = await request(server)
+        .post('/api/temporal/workflows')
+        .send({
+          workflowType: 'anyWorkflow',
+          taskQueue: 'jobs',
+          workflowId: 'given-id',
+        })
+        .expect(201);
+      expect(
+        workflowService.startWorkflowExecution.mock.calls[0][0].workflowId,
+      ).toBe('given-id');
+      expect(res.body).toEqual({
+        namespace: 'default',
+        workflowId: 'given-id',
+        runId: 'new-run',
+      });
+      expect(auditEvent.success).toHaveBeenCalledWith({
+        meta: expect.objectContaining({
+          namespace: 'default',
+          workflowType: 'anyWorkflow',
+          taskQueue: 'jobs',
+          workflowId: 'given-id',
+          runId: 'new-run',
+        }),
+      });
+    });
+
+    it('records the new execution when a rerun omits workflowId', async () => {
+      const { server, workflowService, auditEvent } = await start({
+        status: 'FAILED',
+      });
+      const res = await request(server)
+        .post(`${wf}/rerun${withEntity}`)
+        .send({})
+        .expect(201);
+      const started = workflowService.startWorkflowExecution.mock.calls[0][0];
+      expect(res.body).toEqual({
+        namespace: 'default',
+        workflowId: started.workflowId,
+        runId: 'new-run',
+      });
+      expect(started.workflowId).toMatch(/^wf-1-rerun-[a-z0-9]+$/);
+      expect(started.workflowId).not.toBe('wf-1');
+      expect(auditEvent.success).toHaveBeenCalledWith({
+        meta: expect.objectContaining({
+          namespace: 'default',
+          workflowType: 'orderWorkflow',
+          entityRef: 'component:default/orders',
+          workflowId: res.body.workflowId,
+          runId: res.body.runId,
+        }),
+      });
+    });
+  });
+
   it('starts a workflow from the Temporal page', async () => {
     const { server, workflowService, permissions } = await start();
     const res = await request(server)

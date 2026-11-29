@@ -45,7 +45,11 @@ export interface TemporalCallOptions {
  * Calls Temporal: gets the connection, runs `call` under a deadline of
  * `timeoutMs` (every gRPC request made inside it, by the workflow service
  * or by a schedule client of the connection), and rethrows its errors with
- * `mapError`. A connection that cannot be opened is a 503.
+ * `mapError`. A connection that cannot be opened is logged at `warn` and
+ * rethrown as a 503. That log has the category, the namespace and the name
+ * of the error only: the message and the connection settings stay out,
+ * because a custom `getConnection` (for example mTLS) can fail with a path
+ * or key material in the message.
  *
  * Every call is logged: a `debug` with the category, namespace and duration;
  * a failure with the gRPC status as well, read before the error is mapped
@@ -62,7 +66,20 @@ export async function callTemporal<T>(
   const { timeoutMs, mapError, temporalCall, namespace } = options;
   const connection = await temporal
     .getConnection({ namespace })
-    .catch(mapConnectionError);
+    .catch(error => {
+      // The name only. The message of a custom `getConnection` can name a
+      // key file or other connection settings, and the mapped 503 does not
+      // keep the original error either.
+      const errorName = error instanceof Error ? error.name : 'Error';
+      options.logger
+        .child({
+          temporalCall,
+          ...(namespace !== undefined ? { namespace } : {}),
+          errorName,
+        })
+        .warn('Could not open the connection to Temporal');
+      return mapConnectionError(error);
+    });
   const started = Date.now();
   const fields = () => ({
     temporalCall,

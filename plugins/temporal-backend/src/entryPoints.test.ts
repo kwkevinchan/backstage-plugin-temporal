@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 /*
  * Permission policies and backends that wire features individually import
  * `./alpha`. That entry point must not load the plugin itself (its routes and
@@ -46,5 +49,21 @@ describe('entry points of temporal-backend', () => {
     jest.isolateModules(() => {
       expect(() => require('./index')).toThrow(/loaded src\//);
     });
+  });
+
+  it('keeps @packageDocumentation on the emitted declaration of ./alpha', () => {
+    // `yarn tsc` writes this. Reading the source is not enough: an import
+    // placed first after the tag is erased, and the comment goes with it.
+    const declaration = join(
+      __dirname,
+      '../../../dist-types/plugins/temporal-backend/src/alpha.d.ts',
+    );
+    const text = readFileSync(declaration, 'utf8');
+    const exportAt = text.indexOf('export ');
+    expect(exportAt).toBeGreaterThan(0);
+    const beforeExport = text.slice(0, exportAt);
+    expect(beforeExport).toContain('@packageDocumentation');
+    expect(beforeExport).toContain('Alpha API of the Temporal backend plugin');
+    expect(beforeExport).toContain('temporalAccessServiceFactory');
   });
 });

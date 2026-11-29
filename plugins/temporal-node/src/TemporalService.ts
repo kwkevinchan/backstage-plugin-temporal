@@ -213,7 +213,9 @@ export class DefaultTemporalService implements TemporalService {
 
   constructor(options: TemporalServiceOptions, logger?: LoggerService) {
     this.#options = options;
-    this.#logger = logger;
+    // The root logger has no plugin field. These connection logs are the
+    // ones a `plugin=temporal` filter would otherwise miss.
+    this.#logger = logger?.child({ plugin: 'temporal' });
   }
 
   /** One connection for every namespace, opened on the first call. */
