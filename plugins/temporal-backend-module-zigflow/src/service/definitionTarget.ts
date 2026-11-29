@@ -51,6 +51,9 @@ const SAME_REPO_MESSAGE =
 const SAME_FOLDER_MESSAGE =
   'On this host, relative definition targets must stay in the folder of the entity file or below it; to read another file, use an absolute URL and allow it in temporal.definitions.allow';
 
+const YAML_FILE_MESSAGE =
+  'A serverless-workflow definition must be a .yaml or .yml file';
+
 /**
  * Resolves a target: an absolute `http(s)` URL must match
  * `temporal.definitions.allow` and has no user name or password, while a
@@ -66,11 +69,19 @@ export function resolveDefinitionTarget(
 ): DefinitionLocation {
   const where = resolveLocation(entity, rawTarget, rules);
   if (!isYamlFile(where, rules.integrations)) {
-    throw new TargetError(
-      'A serverless-workflow definition must be a .yaml or .yml file',
-    );
+    throw new TargetError(YAML_FILE_MESSAGE);
   }
   return where;
+}
+
+/**
+ * Some SCM fetch URLs splice the decoded filepath into the request without
+ * encoding, so a `?` or `#` in the path would change the file or the ref
+ * that is read.
+ */
+function hasQueryOrFragment(path: string): boolean {
+  const decoded = decodeFully(path);
+  return decoded.includes('?') || decoded.includes('#');
 }
 
 /** True when the file of a location is named `*.yaml` or `*.yml`. */
@@ -79,15 +90,24 @@ function isYamlFile(
   integrations: ScmIntegrations,
 ): boolean {
   const isYaml = (path: string) => /\.ya?ml$/i.test(path);
-  if (where.type === 'file') return isYaml(where.target);
+  if (where.type === 'file') {
+    return !hasQueryOrFragment(where.target) && isYaml(where.target);
+  }
   const url = new URL(where.target);
   // Azure DevOps names the file in the `path` query parameter; its pathname
   // ends with the name of the repository, which may itself end in `.yaml`.
+  // The `path` value is the file path: a `?` on the URL itself is how Azure
+  // writes that parameter, and is not a reason to refuse the target.
   if (integrations.byUrl(where.target)?.type === 'azure') {
     const queryPath = url.searchParams.get('path');
-    return queryPath !== null && isYaml(decodeFully(queryPath));
+    return (
+      queryPath !== null &&
+      !hasQueryOrFragment(queryPath) &&
+      isYaml(decodeFully(queryPath))
+    );
   }
-  return isYaml(decodeFully(url.pathname));
+  const pathname = decodeFully(url.pathname);
+  return !hasQueryOrFragment(url.pathname) && isYaml(pathname);
 }
 
 function resolveLocation(
@@ -146,6 +166,11 @@ function resolveLocation(
 
   const targetPathRaw = target.split(/[?#]/, 1)[0];
   const decodedTarget = decodeFully(targetPathRaw).trim();
+  // split only strips a literal `?` or `#`. An encoded query or fragment
+  // stays in the path and must be refused before resolveUrl sees it.
+  if (decodedTarget.includes('?') || decodedTarget.includes('#')) {
+    throw new TargetError(YAML_FILE_MESSAGE);
+  }
   if (
     !targetPathRaw.trim() ||
     target.includes('\\') ||
