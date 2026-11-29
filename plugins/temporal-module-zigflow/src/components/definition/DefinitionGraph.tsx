@@ -18,6 +18,7 @@ import { useMemo } from 'react';
 import { Edge, MarkerType, ReactFlowProvider } from '@xyflow/react';
 import { Flex } from '@backstage/ui';
 import {
+  ErrorAlert,
   flowNodeBase,
   GraphCanvas,
   GraphFullscreenButton,
@@ -49,28 +50,48 @@ export interface DefinitionGraphProps {
 export function DefinitionGraph(props: DefinitionGraphProps) {
   const { graph, overlay, selectedId, onSelect } = props;
   const [areaRef, layoutWidth] = useSettledWidth();
-  const layout = useMemo(
-    () =>
-      layoutSteps(graph.nodes, graph.edges, layoutWidth, { direction: 'TB' }),
-    [graph, layoutWidth],
-  );
-  const layoutKey = `${graph.nodes.length}:${graph.edges.length}:${layout.width}x${layout.height}`;
+  const laidOut = useMemo(() => {
+    try {
+      return {
+        ok: true as const,
+        layout: layoutSteps(graph.nodes, graph.edges, layoutWidth, {
+          direction: 'TB' as const,
+        }),
+      };
+    } catch (err) {
+      // The same cap as the step graph. A definition this dense must not
+      // take down the page; the YAML beside the graph stays up.
+      if (!(err instanceof RangeError)) throw err;
+      return {
+        ok: false as const,
+        error: new Error(
+          'This definition has too many arrows to lay out as a graph.',
+        ),
+      };
+    }
+  }, [graph, layoutWidth]);
+  const layout = laidOut.ok ? laidOut.layout : undefined;
+  const layoutKey = laidOut.ok
+    ? `${graph.nodes.length}:${graph.edges.length}:${laidOut.layout.width}x${laidOut.layout.height}`
+    : 'layout-error';
 
   const nodes: DefinitionFlowNode[] = useMemo(
     () =>
-      graph.nodes.map(node => ({
-        ...flowNodeBase(layout, node.id),
-        type: 'task' as const,
-        data: {
-          node,
-          mark:
-            node.pointer && node.id === node.pointer
-              ? overlay?.marks.get(node.pointer)
-              : undefined,
-          selected: node.id === selectedId,
-          onSelect,
-        },
-      })),
+      layout
+        ? graph.nodes.map(node => ({
+            ...flowNodeBase(layout, node.id),
+            type: 'task' as const,
+            data: {
+              node,
+              mark:
+                node.pointer && node.id === node.pointer
+                  ? overlay?.marks.get(node.pointer)
+                  : undefined,
+              selected: node.id === selectedId,
+              onSelect,
+            },
+          }))
+        : [],
     [graph, layout, overlay, selectedId, onSelect],
   );
 
@@ -98,7 +119,9 @@ export function DefinitionGraph(props: DefinitionGraphProps) {
   );
 
   const fullscreen = useIsGraphFullscreen();
-  const minHeight = graphHeight(layout, layoutWidth ?? layout.width);
+  const minHeight = layout
+    ? graphHeight(layout, layoutWidth ?? layout.width)
+    : undefined;
   return (
     <ReactFlowProvider>
       <div className={tp('tp-graph-column')}>
@@ -114,23 +137,34 @@ export function DefinitionGraph(props: DefinitionGraphProps) {
           ref={areaRef}
           className={tp('tp-graph')}
           // Full screen: the graph takes the height of the window instead.
-          style={fullscreen ? undefined : { minHeight }}
+          style={
+            fullscreen || minHeight === undefined ? undefined : { minHeight }
+          }
           role="region"
           aria-label="Definition graph"
           data-testid="definition-graph"
         >
-          <div className={tp('tp-graph-canvas')}>
-            <GraphCanvas<DefinitionFlowNode>
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              layout={layout}
-              layoutKey={layoutKey}
-              layoutWidth={layoutWidth}
-              selectedId={selectedId}
-              onSelect={onSelect}
-            />
-          </div>
+          {laidOut.ok ? (
+            <div className={tp('tp-graph-canvas')}>
+              <GraphCanvas<DefinitionFlowNode>
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                layout={laidOut.layout}
+                layoutKey={layoutKey}
+                layoutWidth={layoutWidth}
+                selectedId={selectedId}
+                onSelect={onSelect}
+              />
+            </div>
+          ) : (
+            <div style={{ padding: 12 }}>
+              <ErrorAlert
+                title="The graph could not be laid out"
+                error={laidOut.error}
+              />
+            </div>
+          )}
         </div>
       </div>
     </ReactFlowProvider>

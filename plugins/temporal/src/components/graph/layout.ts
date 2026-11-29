@@ -193,6 +193,16 @@ const RANK_GAP_TB = 40;
  */
 export const CHAIN_LAYOUT_LIMIT = 1200;
 
+/**
+ * Most arrows passed to dagre, counted after hidden steps are joined.
+ * A denser graph than this blocks the main thread for more than a second.
+ * Headless Chromium kept 2,400-arrow parallel batches under a second
+ * (slowest sample about 0.9s); the default 150×10 parallel batch is 5,000
+ * arrows and took several seconds. Over the cap, layout throws and the
+ * step graph falls back to the Steps tab.
+ */
+export const ARROW_LAYOUT_LIMIT = 2400;
+
 function longestChainLength(
   nodes: readonly { id: string }[],
   edges: readonly { source: string; target: string }[],
@@ -323,6 +333,13 @@ function layoutBlocks(
   ) {
     throw new RangeError(
       `Chain length exceeds layout limit (${CHAIN_LAYOUT_LIMIT})`,
+    );
+  }
+  // Counted on the arrows about to enter dagre, so joins made by
+  // `hideSteps` are included and arrows removed before this call are not.
+  if (edges.length > ARROW_LAYOUT_LIMIT) {
+    throw new RangeError(
+      `Arrow count exceeds layout limit (${ARROW_LAYOUT_LIMIT})`,
     );
   }
   const topDown = options.direction === 'TB';
