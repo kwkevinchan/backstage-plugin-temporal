@@ -64,7 +64,7 @@ describe('the OpenAPI spec', () => {
   });
 
   it('describes every route of temporal.control as x-temporal-control', () => {
-    const router = createControlRouter({} as any);
+    const router = createControlRouter({ pauseEnabled: true } as any);
     expect(operationsOf(o => o['x-temporal-control'] === true)).toEqual(
       routesOf(router),
     );

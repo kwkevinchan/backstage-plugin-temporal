@@ -67,7 +67,7 @@ export function GraphCard(props: {
           </Text>
           {graph && graph.totalSteps > 0 && (
             <Text variant="body-small" color="secondary">
-              {graph.status === 'Running'
+              {graph.status === 'Running' || graph.status === 'Paused'
                 ? stepsDoneText(graph.completedSteps)
                 : `${graph.completedSteps} of ${graph.totalSteps} steps done`}
             </Text>

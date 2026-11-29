@@ -159,7 +159,8 @@ class StepReader {
       this.updateEvent(event, time) ||
       this.childWorkflowEvent(event, time) ||
       this.markerEvent(event) ||
-      this.workflowTaskEvent(event, time)
+      this.workflowTaskEvent(event, time) ||
+      this.pauseEvent(event)
     ) {
       return;
     }
@@ -720,6 +721,33 @@ class StepReader {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Pause and unpause are visible events. A paused run has not ended, so
+   * these are not close events. Identity and reason are kept when details
+   * are read.
+   */
+  private pauseEvent(event: Json): boolean {
+    const paused = event.workflowExecutionPausedEventAttributes;
+    const unpaused = event.workflowExecutionUnpausedEventAttributes;
+    const attributes = paused ?? unpaused;
+    if (!attributes) return false;
+    const node = this.add(`pause-${event.eventId}`, event, {
+      kind: 'event',
+      name: paused ? 'Paused' : 'Unpaused',
+      status: 'Completed',
+      internal: false,
+      details: this.details
+        ? dropUndefined({
+            identity: attributes.identity || undefined,
+            reason: attributes.reason || undefined,
+          })
+        : undefined,
+    });
+    this.instant(node, event);
+    this.attach(node, event);
+    return true;
   }
 
   /** Any other event: an internal step of its own. */

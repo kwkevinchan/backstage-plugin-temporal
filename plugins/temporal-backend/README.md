@@ -8,8 +8,9 @@ The core of the plugin, for the Backstage backend:
 
 - an API under `/api/temporal` that reads workflows, their history, graph,
   schedules and large payloads, and operates them (start, signal, update,
-  query, cancel, terminate, rerun, custom actions, and pause, resume and run
-  now on schedules), each checked with the permission framework and the
+  query, cancel, terminate, rerun, pause and unpause, custom actions, and
+  pause, resume and run now on schedules), each checked with the permission
+  framework and the
   operations recorded with the auditor;
 - the `TemporalWorkflow` catalog kind;
 - for other backend code: the shared Temporal client, the extension points
@@ -103,19 +104,21 @@ in the repository README for examples.
 The routes that change workflows, unless `temporal.control.enabled` is
 false:
 
-| Method | Path                                                      | Permission                                             |
-| ------ | --------------------------------------------------------- | ------------------------------------------------------ |
-| POST   | `/entities/:kind/:namespace/:name/workflows`              | `temporal.workflow.start`                              |
-| POST   | `/workflows`                                              | `temporal.workflow.start` + list                       |
-| POST   | `.../workflows/:workflowId/runs/:runId/signal`            | `temporal.workflow.signal`                             |
-| POST   | `.../workflows/:workflowId/runs/:runId/update`            | `temporal.workflow.update`                             |
-| POST   | `.../workflows/:workflowId/runs/:runId/cancel`            | `temporal.workflow.cancel`                             |
-| POST   | `.../workflows/:workflowId/runs/:runId/terminate`         | `temporal.workflow.terminate`                          |
-| POST   | `.../workflows/:workflowId/runs/:runId/rerun`             | `temporal.workflow.rerun`                              |
-| POST   | `.../workflows/:workflowId/runs/:runId/actions/:actionId` | the action's permission                                |
-| POST   | `/namespaces/:namespace/schedules/:scheduleId/pause`      | `temporal.workflow.start` (+ list without `entityRef`) |
-| POST   | `/namespaces/:namespace/schedules/:scheduleId/unpause`    | `temporal.workflow.start` (+ list without `entityRef`) |
-| POST   | `/namespaces/:namespace/schedules/:scheduleId/trigger`    | `temporal.workflow.start` (+ list without `entityRef`) |
+| Method | Path                                                      | Permission                                                                    |
+| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| POST   | `/entities/:kind/:namespace/:name/workflows`              | `temporal.workflow.start`                                                     |
+| POST   | `/workflows`                                              | `temporal.workflow.start` + list                                              |
+| POST   | `.../workflows/:workflowId/runs/:runId/signal`            | `temporal.workflow.signal`                                                    |
+| POST   | `.../workflows/:workflowId/runs/:runId/update`            | `temporal.workflow.update`                                                    |
+| POST   | `.../workflows/:workflowId/runs/:runId/cancel`            | `temporal.workflow.cancel`                                                    |
+| POST   | `.../workflows/:workflowId/runs/:runId/terminate`         | `temporal.workflow.terminate`                                                 |
+| POST   | `.../workflows/:workflowId/runs/:runId/pause`             | `temporal.workflow.pause` (only when `temporal.control.pauseEnabled` is true) |
+| POST   | `.../workflows/:workflowId/runs/:runId/unpause`           | `temporal.workflow.pause` (only when `temporal.control.pauseEnabled` is true) |
+| POST   | `.../workflows/:workflowId/runs/:runId/rerun`             | `temporal.workflow.rerun`                                                     |
+| POST   | `.../workflows/:workflowId/runs/:runId/actions/:actionId` | the action's permission                                                       |
+| POST   | `/namespaces/:namespace/schedules/:scheduleId/pause`      | `temporal.workflow.start` (+ list without `entityRef`)                        |
+| POST   | `/namespaces/:namespace/schedules/:scheduleId/unpause`    | `temporal.workflow.start` (+ list without `entityRef`)                        |
+| POST   | `/namespaces/:namespace/schedules/:scheduleId/trigger`    | `temporal.workflow.start` (+ list without `entityRef`)                        |
 
 `GET /namespaces/:namespace/workflows/:workflowId` lists the runs of one
 workflow ID (a `WorkflowListResponse`, with `pageSize` and `pageToken`); every

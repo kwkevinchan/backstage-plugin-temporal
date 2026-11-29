@@ -96,12 +96,25 @@ export const temporalWorkflowStartPermission = controlPermission(
 );
 
 /**
- * Send a signal to a running workflow of an entity.
+ * Send a signal to a running or paused workflow of an entity.
  *
  * @public
  */
 export const temporalWorkflowSignalPermission = controlPermission(
   'temporal.workflow.signal',
+  'update',
+);
+
+/**
+ * Pause a running workflow of an entity, or unpause a paused one. Both
+ * operations use this permission. The routes exist only when
+ * `temporal.control.pauseEnabled` is true. Needs Temporal Server 1.30 or
+ * newer with `frontend.WorkflowPauseEnabled`.
+ *
+ * @public
+ */
+export const temporalWorkflowPausePermission = controlPermission(
+  'temporal.workflow.pause',
   'update',
 );
 
@@ -158,6 +171,7 @@ export const temporalWorkflowRerunPermission = controlPermission(
 export const temporalControlPermissions = [
   temporalWorkflowStartPermission,
   temporalWorkflowSignalPermission,
+  temporalWorkflowPausePermission,
   temporalWorkflowUpdatePermission,
   temporalWorkflowCancelPermission,
   temporalWorkflowTerminatePermission,

@@ -32,6 +32,7 @@ import {
   mapChainCommandError,
   mapCommandError,
   mapConnectionError,
+  mapPauseError,
 } from './errors';
 import type { TemporalMetrics } from '../lib/metrics';
 import { callTemporal } from './temporalCall';
@@ -133,10 +134,10 @@ function chainTarget(ref: WorkflowChainRef): {
 
 /**
  * The calls to Temporal's workflow service that change workflows: signal,
- * update, cancel, terminate and start, and the client a custom action runs
- * with. They build the protobuf requests; errors are mapped to Backstage
- * errors. Nothing here checks permissions, namespaces or allowed names: the
- * routes and `WorkflowCommands` do.
+ * update, cancel, terminate, pause, unpause and start, and the client a
+ * custom action runs with. They build the protobuf requests; errors are
+ * mapped to Backstage errors. Nothing here checks permissions, namespaces
+ * or allowed names: the routes and `WorkflowCommands` do.
  */
 export class TemporalWriteRepository {
   constructor(
@@ -219,6 +220,64 @@ export class TemporalWriteRepository {
             .getClient({ namespace })
             .catch(mapConnectionError),
         ),
+    );
+  }
+
+  /**
+   * Pause or unpause, with {@link mapPauseError} instead of
+   * {@link mapCommandError}: an unsupported server must not become the
+   * query's no-worker 503.
+   */
+  private callPause<T>(
+    temporalCall: string,
+    namespace: string,
+    fn: (service: WorkflowService) => Promise<T>,
+  ): Promise<T> {
+    return callTemporal(
+      this.temporal,
+      {
+        timeoutMs: TEMPORAL_DEADLINES.operation,
+        mapError: mapPauseError,
+        temporalCall,
+        namespace,
+        logger: this.logger,
+        metrics: this.metrics,
+      },
+      c => fn(c.workflowService),
+    );
+  }
+
+  async pause(
+    ref: Required<WorkflowRef>,
+    identity: string,
+    reason?: string,
+  ): Promise<void> {
+    await this.callPause('pauseWorkflowExecution', ref.namespace, service =>
+      service.pauseWorkflowExecution({
+        namespace: ref.namespace,
+        workflowId: ref.workflowId,
+        runId: ref.runId,
+        identity,
+        ...(reason ? { reason } : {}),
+        requestId: randomUUID(),
+      }),
+    );
+  }
+
+  async unpause(
+    ref: Required<WorkflowRef>,
+    identity: string,
+    reason?: string,
+  ): Promise<void> {
+    await this.callPause('unpauseWorkflowExecution', ref.namespace, service =>
+      service.unpauseWorkflowExecution({
+        namespace: ref.namespace,
+        workflowId: ref.workflowId,
+        runId: ref.runId,
+        identity,
+        ...(reason ? { reason } : {}),
+        requestId: randomUUID(),
+      }),
     );
   }
 

@@ -21,6 +21,8 @@ export interface ControlConfig {
   enabled: boolean;
   allowedSignals: string[];
   allowedUpdates: string[];
+  /** Show Pause and Unpause. Defaults to false. */
+  pauseEnabled: boolean;
 }
 
 export function useControlConfig(): ControlConfig {
@@ -30,6 +32,7 @@ export function useControlConfig(): ControlConfig {
     enabled: control?.getOptionalBoolean('enabled') ?? true,
     allowedSignals: control?.getOptionalStringArray('allowedSignals') ?? [],
     allowedUpdates: control?.getOptionalStringArray('allowedUpdates') ?? [],
+    pauseEnabled: control?.getOptionalBoolean('pauseEnabled') ?? false,
   };
 }
 

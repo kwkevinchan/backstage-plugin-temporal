@@ -162,4 +162,28 @@ describe('the progress of a run in a list', () => {
       currentDeadline: { time: '2027-01-15T08:01:00.000Z', kind: 'timeout' },
     });
   });
+
+  it('does not cache the progress of a paused run', async () => {
+    const workflow = run({ status: 'Paused' });
+    const readStepEvents = jest.fn(async () => ({
+      events: structuredClone(events),
+      truncated: false,
+    }));
+    const lists = listsWith(readStepEvents);
+    await lists.progress(workflow);
+    await lists.progress(workflow);
+    expect(readStepEvents).toHaveBeenCalledTimes(2);
+  });
+
+  it('caches the progress of a closed run', async () => {
+    const workflow = run({ status: 'Completed' });
+    const readStepEvents = jest.fn(async () => ({
+      events: structuredClone(events),
+      truncated: false,
+    }));
+    const lists = listsWith(readStepEvents);
+    await lists.progress(workflow);
+    await lists.progress(workflow);
+    expect(readStepEvents).toHaveBeenCalledTimes(1);
+  });
 });

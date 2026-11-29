@@ -104,7 +104,8 @@ interface StartOptions {
 
 /**
  * The operations that change workflows in Temporal: signal, update, cancel,
- * terminate, start and rerun, and pause, unpause and trigger of schedules.
+ * terminate, pause, unpause, start and rerun, and pause, unpause and
+ * trigger of schedules.
  * Permission checks are done by the routes, through the access service of
  * the plugin; the calls to Temporal are made by the two repositories.
  */
@@ -201,6 +202,22 @@ export class WorkflowCommands {
       throw new InputError(failureMessage(outcome.failure));
     }
     return decodeJsonPayloads(outcome.success);
+  }
+
+  async pause(
+    ref: Required<WorkflowRef>,
+    identity: string,
+    reason?: string,
+  ): Promise<void> {
+    await this.writes.pause(ref, identity, reason);
+  }
+
+  async unpause(
+    ref: Required<WorkflowRef>,
+    identity: string,
+    reason?: string,
+  ): Promise<void> {
+    await this.writes.unpause(ref, identity, reason);
   }
 
   async cancel(ref: WorkflowChainRef, identity: string): Promise<void> {

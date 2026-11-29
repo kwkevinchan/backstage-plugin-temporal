@@ -35,6 +35,7 @@ export type AnyStatus = WorkflowStatus | WorkflowNodeStatus;
 
 const LABELS: Record<AnyStatus, string> = {
   Running: 'Running',
+  Paused: 'Paused',
   Completed: 'Completed',
   Failed: 'Failed',
   Canceled: 'Canceled',
@@ -72,6 +73,7 @@ export function statusTone(status: AnyStatus): Tone {
       return 'danger';
     case 'Terminated':
     case 'Retrying':
+    case 'Paused':
       return 'warning';
     case 'Running':
     case 'ContinuedAsNew':
@@ -82,7 +84,8 @@ export function statusTone(status: AnyStatus): Tone {
 }
 
 /**
- * True for statuses that are still in progress.
+ * True for statuses that are still in progress. A paused workflow is open
+ * but not active: it has no spinner and its steps do not pulse.
  *
  * @alpha
  */

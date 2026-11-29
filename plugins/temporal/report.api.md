@@ -168,6 +168,16 @@ export class TemporalClient implements TemporalApi {
     pageToken?: string;
   }): Promise<WorkflowListResponse>;
   // (undocumented)
+  pauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: {
+      reason?: string;
+    },
+    options?: {
+      entityRef?: string;
+    },
+  ): Promise<void>;
+  // (undocumented)
   queryWorkflow(
     ref: WorkflowRunRef,
     request: {
@@ -231,6 +241,16 @@ export class TemporalClient implements TemporalApi {
   terminateWorkflow(
     ref: WorkflowRunRef,
     request: {
+      reason?: string;
+    },
+    options?: {
+      entityRef?: string;
+    },
+  ): Promise<void>;
+  // (undocumented)
+  unpauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: {
       reason?: string;
     },
     options?: {

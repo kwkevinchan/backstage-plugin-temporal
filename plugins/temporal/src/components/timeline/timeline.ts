@@ -139,7 +139,7 @@ function startedTime(node: WorkflowGraphNode): number | undefined {
 }
 
 function isClosedRun(status: WorkflowStatus): boolean {
-  return status !== 'Running' && status !== 'Unknown';
+  return status !== 'Running' && status !== 'Paused' && status !== 'Unknown';
 }
 
 /**

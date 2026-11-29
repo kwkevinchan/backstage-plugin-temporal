@@ -276,6 +276,7 @@ function currentText(
   options: ProgressOptions,
   closeEvent: Json,
 ): string | undefined {
+  if (options.status === 'Paused') return 'Paused';
   if (options.status === 'Running') {
     if (options.truncated) {
       // The history read stops at the start; describe has what runs now.

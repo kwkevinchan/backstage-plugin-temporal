@@ -20,10 +20,12 @@ import {
   ServiceError,
 } from '@temporalio/client';
 import { ServiceUnavailableError } from '@backstage/errors';
+import { ConflictError, NotImplementedError } from '@backstage/errors';
 import {
   mapChainCommandError,
   mapCommandError,
   mapConnectionError,
+  mapPauseError,
   mapQueryError,
   mapTemporalError,
 } from './errors';
@@ -342,5 +344,63 @@ describe('mapChainCommandError', () => {
     );
     const other = grpc(13);
     expect(() => mapChainCommandError('wf-1', other)).toThrow(other);
+  });
+});
+
+describe('mapPauseError', () => {
+  const supported =
+    'Temporal Server does not support workflow pause, or frontend.WorkflowPauseEnabled is off. Workflow pause needs Temporal Server 1.30 or newer with that dynamic config enabled.';
+
+  function thrown(error: unknown): Error {
+    try {
+      mapPauseError(error);
+    } catch (e) {
+      return e as Error;
+    }
+    throw new Error('mapPauseError did not throw');
+  }
+
+  it('maps UNIMPLEMENTED to NotImplementedError and drops the namespace', () => {
+    const error = thrown(
+      Object.assign(
+        new Error(
+          '12 UNIMPLEMENTED: workflow pause is not enabled for namespace: secret-ns',
+        ),
+        {
+          code: 12,
+          details: 'workflow pause is not enabled for namespace: secret-ns',
+        },
+      ),
+    );
+    expect(error).toBeInstanceOf(NotImplementedError);
+    expect(error.message).toBe(supported);
+    expect(error.message).not.toContain('secret-ns');
+    expect(error).not.toBeInstanceOf(ServiceUnavailableError);
+  });
+
+  it.each([
+    'workflow pause is not enabled',
+    'frontend.WorkflowPauseEnabled is disabled',
+  ])('maps a flag-off FAILED_PRECONDITION (%s) to 501, not 503', details => {
+    const error = thrown(
+      Object.assign(new Error(details), { code: 9, details }),
+    );
+    expect(error).toBeInstanceOf(NotImplementedError);
+    expect(error.message).toBe(supported);
+    expect(error).not.toBeInstanceOf(ServiceUnavailableError);
+  });
+
+  it.each([
+    'no poller seen for task queue recently, worker may be down',
+    'has no pollers to answer the query',
+    'workflow is already paused.',
+    'workflow is not paused.',
+  ])('maps FAILED_PRECONDITION (%s) to 409, not 503', details => {
+    const error = thrown(
+      Object.assign(new Error(details), { code: 9, details }),
+    );
+    expect(error).toBeInstanceOf(ConflictError);
+    expect(error.name).toBe('ConflictError');
+    expect(error).not.toBeInstanceOf(ServiceUnavailableError);
   });
 });

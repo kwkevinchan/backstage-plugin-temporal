@@ -227,12 +227,33 @@ export interface TemporalApi {
   ): Promise<void>;
 
   /**
-   * Terminates a running workflow at once. Needs
+   * Terminates a running or paused workflow at once. Needs
    * `temporal.workflow.terminate`.
    */
   terminateWorkflow(
     ref: WorkflowRunRef,
     request: { reason?: string },
+    options?: { entityRef?: string },
+  ): Promise<void>;
+
+  /**
+   * Pauses a running workflow. Needs `temporal.workflow.pause` and
+   * `temporal.control.pauseEnabled`. The server must be 1.30 or newer
+   * with `frontend.WorkflowPauseEnabled`.
+   */
+  pauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: { reason?: string },
+    options?: { entityRef?: string },
+  ): Promise<void>;
+
+  /**
+   * Unpauses a paused workflow. Needs `temporal.workflow.pause` and
+   * `temporal.control.pauseEnabled`.
+   */
+  unpauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: { reason?: string },
     options?: { entityRef?: string },
   ): Promise<void>;
 

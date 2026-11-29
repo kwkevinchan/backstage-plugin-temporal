@@ -55,17 +55,18 @@
 
 ### 操作
 
-| Temporal 概念     | 外掛裡的對應                                                                                                   | 備註                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Start             | `TemporalWorkflow` 實體的 Temporal 分頁和 Temporal 頁的 **Start workflow**；`spec.exampleInput` 預填輸入。     | 操作（`temporal.control.enabled`）。後端只啟動實體自己的流程類型和它的 Task Queue。    |
-| Signal            | **Signal…**：對話框列出流程宣告的 Signal 名稱，參數填 JSON。                                                   | 操作（`temporal.control.enabled`）。                                                   |
-| Query             | **Query…**；流程結束後也能查。                                                                                 | 一定可用，有自己的權限。                                                               |
-| Update            | **Update…**：顯示回傳值或 validator 的錯誤訊息。                                                               | 操作（`temporal.control.enabled`）。被拒絕的 Update 不在事件紀錄裡，所以流程圖上沒有。 |
-| Cancel、Terminate | 兩個按鈕，都要確認；Terminate 要填原因，原因留在事件紀錄。                                                     | 操作（`temporal.control.enabled`）。                                                   |
-| Reset             | 沒有。                                                                                                         | 用 Temporal UI 或 CLI。                                                                |
-| Rerun             | 用相同的輸入、類型、Task Queue 等，以新的 Workflow ID 再啟動一次。                                             | 外掛自己的操作。                                                                       |
-| Batch operations  | 沒有。                                                                                                         | 用 Temporal UI 或 CLI。                                                                |
-| Schedules         | 列在 Temporal 頁（預設 Namespace）和實體的 Temporal 分頁；也有 **Pause**／**Resume** 和 **Run now** 這些操作。 | 建立和修改 Schedule 留給程式碼或 Temporal UI。                                         |
+| Temporal 概念     | 外掛裡的對應                                                                                                             | 備註                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start             | `TemporalWorkflow` 實體的 Temporal 分頁和 Temporal 頁的 **Start workflow**；`spec.exampleInput` 預填輸入。               | 操作（`temporal.control.enabled`）。後端只啟動實體自己的流程類型和它的 Task Queue。                                                                       |
+| Signal            | **Signal…**：對話框列出流程宣告的 Signal 名稱，參數填 JSON。                                                             | 操作（`temporal.control.enabled`）。                                                                                                                      |
+| Query             | **Query…**；流程結束後也能查。                                                                                           | 一定可用，有自己的權限。                                                                                                                                  |
+| Update            | **Update…**：顯示回傳值或 validator 的錯誤訊息。                                                                         | 操作（`temporal.control.enabled`）。被拒絕的 Update 不在事件紀錄裡，所以流程圖上沒有。                                                                    |
+| Cancel、Terminate | 兩個按鈕，都要確認；Terminate 要填原因，原因留在事件紀錄。暫停中仍然可用：Terminate 立刻結束，Cancel 在 unpause 後生效。 | 操作（`temporal.control.enabled`）。                                                                                                                      |
+| Pause、Unpause    | 執行中顯示 **Pause**，暫停中顯示 **Unpause**，都要確認，原因可留空。暫停的流程仍算未結束。Update 停用，不提供 Rerun。    | 預設關閉，要設 `temporal.control.pauseEnabled: true`。需要 Temporal Server 1.30+ 且開啟 `frontend.WorkflowPauseEnabled`，以及 `temporal.workflow.pause`。 |
+| Reset             | 沒有。                                                                                                                   | 用 Temporal UI 或 CLI。                                                                                                                                   |
+| Rerun             | 用相同的輸入、類型、Task Queue 等，以新的 Workflow ID 再啟動一次。                                                       | 外掛自己的操作。                                                                                                                                          |
+| Batch operations  | 沒有。                                                                                                                   | 用 Temporal UI 或 CLI。                                                                                                                                   |
+| Schedules         | 列在 Temporal 頁（預設 Namespace）和實體的 Temporal 分頁；也有 **Pause**／**Resume** 和 **Run now** 這些操作。           | 建立和修改 Schedule 留給程式碼或 Temporal UI。                                                                                                            |
 
 ### 長流程
 
@@ -142,7 +143,7 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### 操作、Schedule 與範本
 
-操作有 Start、Signal、Update、Cancel、Terminate、Rerun，以及 Schedule 的暫停、恢復、立即執行（[Workflow controls](../../README.md#workflow-controls)、[Schedules](../../README.md#schedules)）。Scaffolder 模組加上 `temporal:workflow:start`、`temporal:workflow:wait`、`temporal:workflow:signal`（送 Signal）、`temporal:workflow:update`（送 Update）四個 action，以及 `TemporalWorkflowPicker` 欄位（[Templates](../../README.md#templates-scaffolder)）。這些 action 以執行範本的使用者的身分執行。
+操作有 Start、Signal、Update、Cancel、Terminate、Pause、Unpause、Rerun，以及 Schedule 的暫停、恢復、立即執行（[Workflow controls](../../README.md#workflow-controls)、[Schedules](../../README.md#schedules)）。Scaffolder 模組加上 `temporal:workflow:start`、`temporal:workflow:wait`、`temporal:workflow:signal`（送 Signal）、`temporal:workflow:update`（送 Update）四個 action，以及 `TemporalWorkflowPicker` 欄位（[Templates](../../README.md#templates-scaffolder)）。這些 action 以執行範本的使用者的身分執行。
 
 ### 訊息說明
 

@@ -471,6 +471,9 @@ export class WorkflowListQueries {
   /**
    * Running runs, and runs completed and failed since the window began:
    * one grouped count, or three counts when the server cannot group.
+   * Paused runs stay out of the running count: a paused run is not
+   * running, and `ExecutionStatus = 'Paused'` is rejected by servers
+   * older than 1.30.
    */
   private async countOverview(
     namespace: string,
@@ -518,7 +521,8 @@ export class WorkflowListQueries {
    * Completed steps and the current step of one run, for lists: the numbers
    * and the text of its graph, read from the first MAX_PROGRESS_EVENTS
    * events without building the graph. The progress of closed runs is
-   * cached, since their history does not change.
+   * cached, since their history does not change. A paused run is still
+   * open, so its progress is not cached.
    */
   async progress(workflow: WorkflowDetail): Promise<WorkflowProgressResponse> {
     const key = `${workflow.namespace}/${workflow.workflowId}/${workflow.runId}`;
@@ -536,7 +540,11 @@ export class WorkflowListQueries {
       failure: workflow.failure,
       closeEvent,
     });
-    if (workflow.status !== 'Running' && workflow.status !== 'Unknown') {
+    if (
+      workflow.status !== 'Running' &&
+      workflow.status !== 'Paused' &&
+      workflow.status !== 'Unknown'
+    ) {
       if (this.progressCache.size >= PROGRESS_CACHE_SIZE) {
         const oldest = this.progressCache.keys().next().value;
         if (oldest !== undefined) this.progressCache.delete(oldest);

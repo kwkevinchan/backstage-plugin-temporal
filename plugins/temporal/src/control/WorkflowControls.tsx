@@ -28,6 +28,7 @@ import {
 } from '../components/messages/MessageDialog';
 import {
   temporalWorkflowCancelPermission,
+  temporalWorkflowPausePermission,
   temporalWorkflowRerunPermission,
   temporalWorkflowSignalPermission,
   temporalWorkflowTerminatePermission,
@@ -48,7 +49,14 @@ function newUpdateId(): string {
 }
 
 type MessageKind = 'signal' | 'update';
-type Open = MessageKind | 'cancel' | 'terminate' | 'rerun' | undefined;
+type Open =
+  | MessageKind
+  | 'cancel'
+  | 'terminate'
+  | 'rerun'
+  | 'pause'
+  | 'unpause'
+  | undefined;
 
 const MESSAGE_TEXT: Record<MessageKind, MessageDialogText> = {
   signal: {
@@ -84,10 +92,35 @@ function messageText(
 
 /**
  * The operations on a workflow in the action bar of the details page:
- * signal, update, cancel and terminate while it runs; rerun once it is
- * closed. Each button is disabled when the user does not have its
- * permission on the workflow's entity.
+ * signal, update, cancel and terminate while it runs; the same except
+ * update while it is paused; pause and unpause when
+ * `temporal.control.pauseEnabled` is true; rerun once it has ended. Each
+ * button is disabled when the user does not have its permission on the
+ * workflow's entity.
  */
+function cancelDescription(paused: boolean, continuedAsNew: boolean): string {
+  if (paused) {
+    return 'The workflow is paused. Cancellation is recorded and takes effect after it is unpaused. The workflow can clean up before it closes, or ignore the request.';
+  }
+  if (continuedAsNew) {
+    return 'This run already continued as new. If this workflow still has a running run, cancellation is requested for it; it can clean up before it closes, or ignore the request. Nothing happens when the whole workflow has already ended.';
+  }
+  return 'Asks the workflow’s current running execution to cancel (including if this run continues as new). It can clean up before it closes, or ignore the request.';
+}
+
+function terminateDescription(
+  paused: boolean,
+  continuedAsNew: boolean,
+): string {
+  if (paused) {
+    return 'The workflow is paused. Terminating stops it at once, without running any more code. The reason is kept in its history.';
+  }
+  if (continuedAsNew) {
+    return 'This run already continued as new. Terminating stops the run of this workflow that is currently running at once, without running any more code. The reason is kept in its history.';
+  }
+  return 'Stops the workflow’s current running execution at once (including if this run continues as new), without running any more code. The reason is kept in its history.';
+}
+
 function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
   const { workflow, entity, reload } = props;
   const api = useApi(temporalApiRef);
@@ -95,8 +128,10 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
   const config = useControlConfig();
   const [open, setOpen] = useState<Open>();
   const running = workflow.status === 'Running';
+  const paused = workflow.status === 'Paused';
   const continuedAsNew = workflow.status === 'ContinuedAsNew';
   const canOperateChain = running || continuedAsNew;
+  const acceptsSignal = running || paused;
   const entityRef = entity ? stringifyEntityRef(entity) : undefined;
   const resourceRef = entityRef ?? workflow.entityRef;
   const ref = {
@@ -139,7 +174,25 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
 
   return (
     <>
-      {running && (
+      {config.pauseEnabled && running && (
+        <PermissionButton
+          label="Pause"
+          permission={temporalWorkflowPausePermission}
+          resourceRef={resourceRef}
+          additionalResourceRef={workflow.workflowEntityRef}
+          onPress={() => setOpen('pause')}
+        />
+      )}
+      {config.pauseEnabled && paused && (
+        <PermissionButton
+          label="Unpause"
+          permission={temporalWorkflowPausePermission}
+          resourceRef={resourceRef}
+          additionalResourceRef={workflow.workflowEntityRef}
+          onPress={() => setOpen('unpause')}
+        />
+      )}
+      {acceptsSignal && (
         <PermissionButton
           label="Signal…"
           permission={temporalWorkflowSignalPermission}
@@ -148,14 +201,18 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
           onPress={() => setOpen('signal')}
         />
       )}
-      {canOperateChain && (
+      {(canOperateChain || paused) && (
         <>
           <PermissionButton
             label="Update…"
             permission={temporalWorkflowUpdatePermission}
             resourceRef={resourceRef}
             additionalResourceRef={workflow.workflowEntityRef}
+            disabledReason={
+              paused ? 'A paused workflow does not accept updates' : undefined
+            }
             onPress={() => {
+              if (paused) return;
               updateAttempt.current = undefined;
               setOpen('update');
             }}
@@ -177,7 +234,7 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
           />
         </>
       )}
-      {!running && (
+      {!running && !paused && (
         <PermissionButton
           label="Rerun"
           permission={temporalWorkflowRerunPermission}
@@ -191,7 +248,14 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
         <MessageDialog
           key={open}
           kind={open}
-          text={messageText(open, continuedAsNew)}
+          text={
+            open === 'signal' && paused
+              ? {
+                  ...MESSAGE_TEXT.signal,
+                  help: 'The workflow is paused. The signal is queued and handled after it is unpaused.',
+                }
+              : messageText(open, continuedAsNew)
+          }
           messageDefinitions={messageOptions(open)[0]}
           allowsCustomValue={messageOptions(open)[1]}
           showResult={open === 'update'}
@@ -226,11 +290,7 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
       {open === 'cancel' && (
         <ConfirmDialog
           title="Cancel this workflow?"
-          description={
-            continuedAsNew
-              ? 'This run already continued as new. If this workflow still has a running run, cancellation is requested for it; it can clean up before it closes, or ignore the request. Nothing happens when the whole workflow has already ended.'
-              : 'Asks the workflow’s current running execution to cancel (including if this run continues as new). It can clean up before it closes, or ignore the request.'
-          }
+          description={cancelDescription(paused, continuedAsNew)}
           confirm="Cancel workflow"
           dismiss="Keep running"
           context={props}
@@ -244,11 +304,7 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
       {open === 'terminate' && (
         <ConfirmDialog
           title="Terminate this workflow?"
-          description={
-            continuedAsNew
-              ? 'This run already continued as new. Terminating stops the run of this workflow that is currently running at once, without running any more code. The reason is kept in its history.'
-              : 'Stops the workflow’s current running execution at once (including if this run continues as new), without running any more code. The reason is kept in its history.'
-          }
+          description={terminateDescription(paused, continuedAsNew)}
           confirm="Terminate"
           dismiss="Keep running"
           destructive
@@ -257,6 +313,32 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
           onClose={close}
           onConfirm={async reason => {
             await api.terminateWorkflow(ref, { reason }, { entityRef });
+            reload();
+          }}
+        />
+      )}
+      {(open === 'pause' || open === 'unpause') && (
+        <ConfirmDialog
+          title={
+            open === 'pause' ? 'Pause this workflow?' : 'Unpause this workflow?'
+          }
+          description={
+            open === 'pause'
+              ? 'Pauses the workflow. Signals stay queued and a cancellation request waits until it is unpaused. Queries and updates are rejected while it is paused. The reason is kept in its history.'
+              : 'Continues the workflow from where it paused. Queued signals and a recorded cancellation are handled then. The reason is kept in its history.'
+          }
+          confirm={open === 'pause' ? 'Pause' : 'Unpause'}
+          dismiss="Close"
+          reason="optional"
+          context={props}
+          onClose={close}
+          onConfirm={async reason => {
+            const request = reason ? { reason } : {};
+            if (open === 'pause') {
+              await api.pauseWorkflow(ref, request, { entityRef });
+            } else {
+              await api.unpauseWorkflow(ref, request, { entityRef });
+            }
             reload();
           }}
         />

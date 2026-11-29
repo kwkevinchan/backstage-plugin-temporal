@@ -87,7 +87,10 @@ const MAX_PAUSE_SECONDS = 30;
  */
 export const MAX_MESSAGE_NAME_LENGTH = 200;
 
-/** Statuses of a run that has ended for good; ContinuedAsNew is followed. */
+/**
+ * Statuses of a run that has ended for good; ContinuedAsNew is followed.
+ * Paused is still open, so a wait keeps waiting.
+ */
 const CLOSED_STATUSES = new Set<WorkflowStatus>([
   'Completed',
   'Failed',

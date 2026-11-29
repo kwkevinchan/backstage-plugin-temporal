@@ -242,7 +242,7 @@ function byStart(steps: WorkflowGraphNode[]): WorkflowGraphNode[] {
 /**
  * Marks the tasks of a definition with the steps of one run: the status of
  * the latest step of the task, how often it ran, and for tasks without any
- * step, `NotReached` (closed run) or `Pending` (running run).
+ * step, `NotReached` (closed run) or `Pending` (running or paused run).
  */
 export function overlayRun(
   document: unknown,
@@ -252,7 +252,7 @@ export function overlayRun(
   const steps = byStart(run.nodes.filter(n => !n.internal));
   const claimed = new Set<string>();
   const marks = new Map<string, TaskRunMark>();
-  const running = run.status === 'Running';
+  const running = run.status === 'Running' || run.status === 'Paused';
   const truncated = Boolean(run.truncated);
 
   for (const [pointer, identity] of identities) {

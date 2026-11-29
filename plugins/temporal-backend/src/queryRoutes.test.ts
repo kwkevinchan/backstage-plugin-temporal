@@ -747,6 +747,25 @@ describe('deadlines of queries and schedule reads', () => {
     expect(res.body.error.message).toBe('No worker answered in time');
   });
 
+  it('answers 409 for a query of a paused run without calling the query', async () => {
+    const { server, workflowService } = await start();
+    workflowService.describeWorkflowExecution.mockImplementation(
+      async (req: any) => ({
+        workflowExecutionInfo: executionInfo({
+          workflowId: req.execution.workflowId,
+          status: 'WORKFLOW_EXECUTION_STATUS_PAUSED',
+        }),
+        pendingActivities: [],
+      }),
+    );
+    const res = await request(server)
+      .post(`${wf}/query${withEntity}`)
+      .send({ name: 'state' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toContain('does not accept queries');
+    expect(workflowService.queryWorkflow).not.toHaveBeenCalled();
+  });
+
   it('answers 409 when the workflow rejects the query', async () => {
     const { server, workflowService } = await start();
     // A paused workflow answers with queryRejected rather than a gRPC error.

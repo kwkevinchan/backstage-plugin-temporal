@@ -31,9 +31,10 @@ export interface Config {
     control?: {
       /**
        * Show the buttons that change workflows (Signal, Update, Cancel,
-       * Terminate, Rerun, custom actions, Start workflow, and Pause, Resume
-       * and Run now on schedules). Defaults to true. Set it to false
-       * together with the backend, which then serves none of those routes.
+       * Terminate, Rerun, Pause, Unpause, custom actions, Start workflow,
+       * and Pause, Resume and Run now on schedules). Defaults to true. Set
+       * it to false together with the backend, which then serves none of
+       * those routes.
        * @visibility frontend
        */
       enabled?: boolean;
@@ -49,6 +50,15 @@ export interface Config {
        * @visibility frontend
        */
       allowedUpdates?: string[];
+      /**
+       * Show Pause on a running workflow and Unpause on a paused one.
+       * Defaults to false. Set it together with the backend. Needs
+       * Temporal Server 1.30 or newer with `frontend.WorkflowPauseEnabled`.
+       * A paused workflow is still shown, and still treated as open, when
+       * this is false.
+       * @visibility frontend
+       */
+      pauseEnabled?: boolean;
     };
     /** Temporal Web UI, used for "Open in Temporal UI" links. */
     webUi?: {

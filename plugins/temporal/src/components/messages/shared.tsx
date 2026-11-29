@@ -146,6 +146,11 @@ export function PermissionButton(props: {
   iconStart?: ReactElement;
   isPending?: boolean;
   destructive?: boolean;
+  /**
+   * Disables the button even when the permission allows it, and shows this
+   * reason as the tooltip. A missing permission still wins.
+   */
+  disabledReason?: string;
 }) {
   const { allowed, loading } = useControlPermission(
     props.permission,
@@ -159,7 +164,7 @@ export function PermissionButton(props: {
       ? `You do not have permission to ${action} ${
           props.noun ?? 'this workflow'
         } (${props.permission.name})`
-      : undefined;
+      : props.disabledReason;
   return (
     <WithReason reason={reason}>
       <Button
@@ -168,7 +173,7 @@ export function PermissionButton(props: {
         iconStart={props.iconStart}
         destructive={props.destructive}
         isPending={props.isPending}
-        isDisabled={!allowed}
+        isDisabled={!allowed || Boolean(props.disabledReason)}
         onPress={props.onPress}
       >
         {props.label}

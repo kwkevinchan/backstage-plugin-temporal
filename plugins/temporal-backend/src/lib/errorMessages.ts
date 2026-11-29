@@ -35,6 +35,13 @@ export const TEMPORAL_ERROR_MESSAGES = {
   queryFailed: 'The workflow failed the query',
   queryRejected: 'The workflow rejected the query',
   updateTimeout: 'The update did not finish in time',
+  /**
+   * Pause or unpause is not available: the server is older than 1.30, or
+   * `frontend.WorkflowPauseEnabled` is off. The text does not repeat what
+   * Temporal said (that message can name the namespace).
+   */
+  pauseNotSupported:
+    'Temporal Server does not support workflow pause, or frontend.WorkflowPauseEnabled is off. Workflow pause needs Temporal Server 1.30 or newer with that dynamic config enabled.',
 } as const;
 
 /**

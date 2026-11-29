@@ -18,6 +18,7 @@ import {
   ConflictError,
   InputError,
   NotFoundError,
+  NotImplementedError,
   ServiceUnavailableError,
 } from '@backstage/errors';
 import {
@@ -38,6 +39,14 @@ const GRPC_FAILED_PRECONDITION = 9;
 const GRPC_NOT_FOUND = 5;
 const GRPC_RESOURCE_EXHAUSTED = 8;
 const GRPC_UNAVAILABLE = 14;
+const GRPC_UNIMPLEMENTED = 12;
+
+/**
+ * Text that means workflow pause is off or the server has no pause API.
+ * Server 1.32 answers `UNIMPLEMENTED` when `frontend.WorkflowPauseEnabled`
+ * is off; some versions use `FAILED_PRECONDITION` for the same flag.
+ */
+const PAUSE_NOT_ENABLED = /not enabled|disabled|WorkflowPauseEnabled/i;
 
 /**
  * The gRPC status code and message of a Temporal error. The raw service
@@ -234,6 +243,29 @@ export function mapQueryError(error: unknown): never {
     throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.noWorker);
   }
   return mapTemporalError(error);
+}
+
+/**
+ * For pause and unpause. `UNIMPLEMENTED` (server older than 1.30, or
+ * `frontend.WorkflowPauseEnabled` off on current servers) and a
+ * `FAILED_PRECONDITION` whose text says the feature is not enabled become
+ * 501. Any other `FAILED_PRECONDITION` is 409, including the no-worker
+ * texts that a query maps to 503: those texts are not a pause failure.
+ * This never calls {@link mapQueryError}.
+ */
+export function mapPauseError(error: unknown): never {
+  const { code } = grpcErrorOf(error);
+  if (
+    code === GRPC_UNIMPLEMENTED ||
+    (code === GRPC_FAILED_PRECONDITION &&
+      PAUSE_NOT_ENABLED.test(queryErrorText(error)))
+  ) {
+    throw new NotImplementedError(TEMPORAL_ERROR_MESSAGES.pauseNotSupported);
+  }
+  if (code === GRPC_FAILED_PRECONDITION) {
+    throw new ConflictError(TEMPORAL_ERROR_MESSAGES.wrongState);
+  }
+  return mapCommandError(error);
 }
 
 /**

@@ -18,12 +18,14 @@ import type { JsonObject, JsonValue } from '@backstage/types';
 
 /**
  * Status of a workflow execution, named like the Temporal visibility
- * `ExecutionStatus` values.
+ * `ExecutionStatus` values. `Paused` is still open: the run has not
+ * ended. Filtering on `Paused` needs Temporal Server 1.30 or newer.
  *
  * @public
  */
 export type WorkflowStatus =
   | 'Running'
+  | 'Paused'
   | 'Completed'
   | 'Failed'
   | 'Canceled'
@@ -47,6 +49,7 @@ export type WorkflowStatusFilter = Exclude<WorkflowStatus, 'Unknown'>;
  */
 export const WORKFLOW_STATUSES: readonly WorkflowStatusFilter[] = [
   'Running',
+  'Paused',
   'Completed',
   'Failed',
   'Canceled',

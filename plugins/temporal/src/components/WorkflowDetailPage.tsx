@@ -216,7 +216,7 @@ export function WorkflowDetailPage(
   const drawerIn = drawerPlace ?? (tab === 'timeline' ? 'timeline' : 'graph');
   const showTimelineDrawer = tab === 'timeline' && drawerIn === 'timeline';
   const showGraphDrawer = !showTimelineDrawer;
-  const running = workflow.status === 'Running';
+  const running = workflow.status === 'Running' || workflow.status === 'Paused';
   const historyRef = {
     namespace: workflow.namespace,
     workflowId: workflow.workflowId,

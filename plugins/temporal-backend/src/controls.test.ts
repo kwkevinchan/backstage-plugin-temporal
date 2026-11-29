@@ -135,6 +135,8 @@ function createControlWorkflowService(
     })),
     requestCancelWorkflowExecution: jest.fn(async (_req: any) => ({})),
     terminateWorkflowExecution: jest.fn(async (_req: any) => ({})),
+    pauseWorkflowExecution: jest.fn(async (_req: any) => ({})),
+    unpauseWorkflowExecution: jest.fn(async (_req: any) => ({})),
     startWorkflowExecution: jest.fn(async (_req: any) => ({
       runId: 'new-run',
     })),
@@ -307,6 +309,178 @@ const controlRoutes: [string, string, object][] = [
     { args: [{ orderId: 'o-2' }] },
   ],
 ];
+
+describe('workflow pause and unpause', () => {
+  it('does not mount the routes unless pauseEnabled is true', async () => {
+    const { backend, workflowService } = await start();
+    const pause = await request(backend)
+      .post(`${wf}/pause${withEntity}`)
+      .send({});
+    const unpause = await request(backend)
+      .post(`${wf}/unpause${withEntity}`)
+      .send({});
+    expect(pause.status).toBe(404);
+    expect(unpause.status).toBe(404);
+    expect(workflowService.pauseWorkflowExecution).not.toHaveBeenCalled();
+    expect(workflowService.unpauseWorkflowExecution).not.toHaveBeenCalled();
+  });
+
+  it('does not mount the routes when control is disabled', async () => {
+    const { backend } = await start({
+      control: { enabled: false, pauseEnabled: true },
+    });
+    const res = await request(backend)
+      .post(`${wf}/pause${withEntity}`)
+      .send({});
+    expect(res.status).toBe(404);
+  });
+
+  it('pauses a running workflow and records the reason', async () => {
+    const { server, workflowService, auditor, auditEvent } = await start({
+      control: { pauseEnabled: true },
+    });
+    const res = await request(server)
+      .post(`${wf}/pause${withEntity}`)
+      .send({ reason: 'deploy window' });
+    expect(res.status).toBe(202);
+    expect(workflowService.pauseWorkflowExecution).toHaveBeenCalledWith({
+      namespace: 'default',
+      workflowId: 'wf-1',
+      runId: 'wf-1-run',
+      identity: 'backstage:user:default/mock',
+      reason: 'deploy window',
+      requestId: expect.any(String),
+    });
+    expect(auditor.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: 'workflow-pause',
+        severityLevel: 'medium',
+        meta: expect.objectContaining({ reason: 'deploy window' }),
+      }),
+    );
+    expect(auditEvent.success).toHaveBeenCalled();
+  });
+
+  it('unpauses a paused workflow without a reason', async () => {
+    const { server, workflowService, auditor } = await start({
+      status: 'PAUSED',
+      control: { pauseEnabled: true },
+    });
+    const res = await request(server)
+      .post(`${wf}/unpause${withEntity}`)
+      .send({});
+    expect(res.status).toBe(202);
+    const call = workflowService.unpauseWorkflowExecution.mock.calls[0][0];
+    expect(call).toEqual({
+      namespace: 'default',
+      workflowId: 'wf-1',
+      runId: 'wf-1-run',
+      identity: 'backstage:user:default/mock',
+      requestId: expect.any(String),
+    });
+    expect(call.reason).toBeUndefined();
+    expect(auditor.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: 'workflow-unpause',
+        severityLevel: 'medium',
+      }),
+    );
+  });
+
+  it('answers 409 when pause or unpause does not match the status', async () => {
+    const paused = await start({
+      status: 'PAUSED',
+      control: { pauseEnabled: true },
+    });
+    const pause = await request(paused.server)
+      .post(`${wf}/pause${withEntity}`)
+      .send({});
+    expect(pause.status).toBe(409);
+    expect(pause.body.error.name).toBe('ConflictError');
+    expect(
+      paused.workflowService.pauseWorkflowExecution,
+    ).not.toHaveBeenCalled();
+
+    const running = await start({ control: { pauseEnabled: true } });
+    const unpause = await request(running.server)
+      .post(`${wf}/unpause${withEntity}`)
+      .send({});
+    expect(unpause.status).toBe(409);
+    expect(
+      running.workflowService.unpauseWorkflowExecution,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('answers 403 without temporal.workflow.pause', async () => {
+    const { server, workflowService } = await start({
+      control: { pauseEnabled: true },
+      deny: ['temporal.workflow.pause'],
+    });
+    const res = await request(server)
+      .post(`${wf}/pause${withEntity}`)
+      .send({ reason: 'now' });
+    expect(res.status).toBe(403);
+    expect(workflowService.pauseWorkflowExecution).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a reason that is not a string', async () => {
+    const { server, workflowService } = await start({
+      control: { pauseEnabled: true },
+    });
+    const res = await request(server)
+      .post(`${wf}/pause${withEntity}`)
+      .send({ reason: 12 });
+    expect(res.status).toBe(400);
+    expect(workflowService.pauseWorkflowExecution).not.toHaveBeenCalled();
+  });
+
+  it('maps an unsupported server to 501, not 503', async () => {
+    const { server, workflowService } = await start({
+      control: { pauseEnabled: true },
+    });
+    workflowService.pauseWorkflowExecution.mockRejectedValue(
+      grpcError(12, 'workflow pause is not enabled for namespace: secret-ns'),
+    );
+    const unimplemented = await request(server)
+      .post(`${wf}/pause${withEntity}`)
+      .send({});
+    expect(unimplemented.status).toBe(501);
+    expect(unimplemented.body.error.name).toBe('NotImplementedError');
+    expect(unimplemented.body.error.message).not.toContain('secret-ns');
+    expect(unimplemented.body.error.message).toContain(
+      'frontend.WorkflowPauseEnabled',
+    );
+
+    workflowService.pauseWorkflowExecution.mockRejectedValue(
+      grpcError(
+        9,
+        'no poller seen for task queue recently, worker may be down',
+      ),
+    );
+    const noWorker = await request(server)
+      .post(`${wf}/pause${withEntity}`)
+      .send({});
+    expect(noWorker.status).toBe(409);
+    expect(noWorker.body.error.name).toBe('ConflictError');
+
+    workflowService.unpauseWorkflowExecution.mockRejectedValue(
+      grpcError(9, 'workflow pause is not enabled'),
+    );
+    const { server: pausedServer, workflowService: pausedService } =
+      await start({
+        status: 'PAUSED',
+        control: { pauseEnabled: true },
+      });
+    pausedService.unpauseWorkflowExecution.mockRejectedValue(
+      grpcError(9, 'frontend.WorkflowPauseEnabled is disabled'),
+    );
+    const flagOff = await request(pausedServer)
+      .post(`${wf}/unpause${withEntity}`)
+      .send({});
+    expect(flagOff.status).toBe(501);
+    expect(flagOff.body.error.name).toBe('NotImplementedError');
+  });
+});
 
 describe('workflow controls', () => {
   it('sends a signal with JSON arguments and records it', async () => {
@@ -753,6 +927,47 @@ describe('workflow controls', () => {
       .post(`${wf}/update${withEntity}`)
       .send({ name: 'setPriority' });
     expect(res.status).toBe(409);
+  });
+
+  it('answers 202 for a signal sent to a paused run', async () => {
+    const { server, workflowService } = await start({ status: 'PAUSED' });
+    const res = await request(server)
+      .post(`${wf}/signal${withEntity}`)
+      .send({ name: 'addNote', args: ['later'] });
+    expect(res.status).toBe(202);
+    expect(workflowService.signalWorkflowExecution).toHaveBeenCalled();
+  });
+
+  it('answers 409 for an update of a paused run', async () => {
+    const { server, workflowService } = await start({ status: 'PAUSED' });
+    const res = await request(server)
+      .post(`${wf}/update${withEntity}`)
+      .send({ name: 'setPriority', args: ['high'] });
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toContain('does not accept updates');
+    expect(workflowService.updateWorkflowExecution).not.toHaveBeenCalled();
+  });
+
+  it('answers 202 for cancel and 200 for terminate of a paused run', async () => {
+    const { server, workflowService } = await start({ status: 'PAUSED' });
+    const cancel = await request(server)
+      .post(`${wf}/cancel${withEntity}`)
+      .send({});
+    expect(cancel.status).toBe(202);
+    expect(workflowService.requestCancelWorkflowExecution).toHaveBeenCalled();
+    const terminate = await request(server)
+      .post(`${wf}/terminate${withEntity}`)
+      .send({ reason: 'stop' });
+    expect(terminate.status).toBe(200);
+    expect(workflowService.terminateWorkflowExecution).toHaveBeenCalled();
+  });
+
+  it('answers 409 for a rerun of a paused run', async () => {
+    const { server, workflowService } = await start({ status: 'PAUSED' });
+    const res = await request(server).post(`${wf}/rerun${withEntity}`).send({});
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toContain('paused');
+    expect(workflowService.startWorkflowExecution).not.toHaveBeenCalled();
   });
 
   it('answers 409 for a rerun of a run that is still running', async () => {

@@ -282,7 +282,7 @@ export function registerTemporalActions(
                 status: z
                   .string()
                   .describe(
-                    'Running, Completed, Failed, Canceled, Terminated, ContinuedAsNew, TimedOut or Unknown',
+                    'Running, Paused, Completed, Failed, Canceled, Terminated, ContinuedAsNew, TimedOut or Unknown',
                   ),
                 startTime: z.string().optional().describe('ISO 8601 time'),
                 closeTime: z
@@ -375,7 +375,7 @@ export function registerTemporalActions(
           status: z
             .string()
             .describe(
-              'Running, Completed, Failed, Canceled, Terminated, ContinuedAsNew, TimedOut or Unknown',
+              'Running, Paused, Completed, Failed, Canceled, Terminated, ContinuedAsNew, TimedOut or Unknown',
             ),
           startTime: z.string().optional().describe('ISO 8601 time'),
           closeTime: z

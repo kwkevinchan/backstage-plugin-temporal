@@ -116,6 +116,7 @@ components:
           - Terminated
           - ContinuedAsNew
           - TimedOut
+          - Paused
     allRuns:
       name: allRuns
       in: query
@@ -275,6 +276,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    NotImplemented:
+      description: Workflow pause is not available. The Temporal server is older than 1.30, or `frontend.WorkflowPauseEnabled` is off (`NotImplementedError`). The message does not repeat the server's text.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     Error:
       type: object
@@ -328,6 +335,7 @@ components:
       description: Status of a workflow execution, named like the Temporal visibility `ExecutionStatus` values.
       enum:
         - Running
+        - Paused
         - Completed
         - Failed
         - Canceled
@@ -1204,6 +1212,17 @@ components:
         runId:
           type: string
       additionalProperties: false
+    WorkflowPauseRequest:
+      type: object
+      description: Body of pause and unpause. The reason is optional.
+      properties:
+        reason:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+          description: Kept in the history event. `null` and an empty string are treated as omitted.
+      additionalProperties: false
     Empty:
       type: object
       description: An empty object.
@@ -1932,7 +1951,7 @@ paths:
       operationId: queryWorkflowRun
       summary: Run a query on a workflow (one run)
       description: |-
-        Queries only read the workflow, but run the worker's code, so they are recorded with the auditor. Always served, also when `temporal.control.enabled` is false.
+        Queries only read the workflow, but run the worker's code, so they are recorded with the auditor. Always served, also when `temporal.control.enabled` is false. 409 when the run is paused: a paused workflow does not accept queries. A rejection in the query response (`queryRejected`), including a paused status, is also 409. `FAILED_PRECONDITION` is 503 only when its text says no worker is polling.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given. Then `temporal.workflow.query` on the workflow's entity (for a workflow without one, the permission must be allowed without conditions).
       tags:
@@ -1976,9 +1995,9 @@ paths:
   /namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/signal:
     post:
       operationId: signalWorkflowRun
-      summary: Send a signal to a running workflow run (one run)
+      summary: Send a signal to a running or paused workflow run (one run)
       description: |-
-        The name must be allowed by `temporal.control.allowedSignals` when it is set. Locked to the named run: 409 when the run is not running, with `continuedAsNewRunId` for a run that continued as new.
+        The name must be allowed by `temporal.control.allowedSignals` when it is set. Locked to the named run: 409 when the run is neither running nor paused, with `continuedAsNewRunId` for a run that continued as new. A signal sent to a paused run is queued and handled after it is unpaused.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given. Then `temporal.workflow.signal` on the workflow's entity (for a workflow without one, the permission must be allowed without conditions).
 
@@ -2027,7 +2046,7 @@ paths:
       operationId: updateWorkflowRun
       summary: Send an update to the workflow's execution chain and wait for its result
       description: |-
-        Operates on the execution chain of the opened run (passing `firstExecutionRunId` without `runId` to Temporal), targeting whichever run in the chain is currently running. The name must be allowed by `temporal.control.allowedUpdates` when it is set. 409 when the chain has ended or the workflow ID now belongs to a different chain; when the Temporal server does not report the chain ID, the request is locked to the opened run; 503 when the update does not finish in time. With `updateId`, sending the same request again after a timeout does not run the update a second time.
+        Operates on the execution chain of the opened run (passing `firstExecutionRunId` without `runId` to Temporal), targeting whichever run in the chain is currently running. The name must be allowed by `temporal.control.allowedUpdates` when it is set. 409 when the opened run is paused (a paused workflow does not accept updates), when the chain has ended, or when the workflow ID now belongs to a different chain; when the Temporal server does not report the chain ID, the request is locked to the opened run; 503 when the update does not finish in time. With `updateId`, sending the same request again after a timeout does not run the update a second time.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given. Then `temporal.workflow.update` on the opened run's entity (assuming runs in a chain belong to the same entity; for a workflow without one, the permission must be allowed without conditions).
 
@@ -2176,12 +2195,118 @@ paths:
           $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/pause:
+    post:
+      operationId: pauseWorkflowRun
+      summary: Pause a running workflow (one run)
+      description: |-
+        Pauses the named run. 409 when it is not running. A paused run stays open: terminate still ends it, signals are queued, and a cancellation request is recorded until it is unpaused. Queries and updates are rejected while it is paused. The run cannot be rerun until it has ended.
+
+        Needs `temporal.control.pauseEnabled: true` (otherwise this route does not exist, 404) and `temporal.control.enabled` not false. Also needs Temporal Server 1.30 or newer with the dynamic config `frontend.WorkflowPauseEnabled`. When the server does not support pause, or that flag is off, the answer is 501. That failure is not the query no-worker 503.
+
+        Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given. Then `temporal.workflow.pause` on the workflow's entity (for a workflow without one, the permission must be allowed without conditions). The same permission unpauses.
+
+        Recorded with the auditor as `workflow-pause` (severity medium), including the reason when one was sent.
+      tags:
+        - Operations
+      x-temporal-permissions:
+        - temporal.workflow.read
+        - temporal.workflow.list
+        - temporal.workflow.pause
+      x-temporal-control: true
+      parameters:
+        - $ref: '#/components/parameters/namespace'
+        - $ref: '#/components/parameters/workflowId'
+        - $ref: '#/components/parameters/runId'
+        - $ref: '#/components/parameters/entityRef'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPauseRequest'
+      responses:
+        '202':
+          description: Paused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/unpause:
+    post:
+      operationId: unpauseWorkflowRun
+      summary: Unpause a paused workflow (one run)
+      description: |-
+        Continues the named run. 409 when it is not paused. Queued signals and a recorded cancellation are handled after it continues.
+
+        Needs `temporal.control.pauseEnabled: true` (otherwise this route does not exist, 404) and `temporal.control.enabled` not false. Also needs Temporal Server 1.30 or newer with the dynamic config `frontend.WorkflowPauseEnabled`. When the server does not support pause, or that flag is off, the answer is 501. That failure is not the query no-worker 503.
+
+        Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given. Then `temporal.workflow.pause` on the workflow's entity (for a workflow without one, the permission must be allowed without conditions).
+
+        Recorded with the auditor as `workflow-unpause` (severity medium), including the reason when one was sent.
+      tags:
+        - Operations
+      x-temporal-permissions:
+        - temporal.workflow.read
+        - temporal.workflow.list
+        - temporal.workflow.pause
+      x-temporal-control: true
+      parameters:
+        - $ref: '#/components/parameters/namespace'
+        - $ref: '#/components/parameters/workflowId'
+        - $ref: '#/components/parameters/runId'
+        - $ref: '#/components/parameters/entityRef'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPauseRequest'
+      responses:
+        '202':
+          description: Unpaused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/rerun:
     post:
       operationId: rerunWorkflowRun
       summary: Start a new workflow with the type, task queue and input of a run (one run)
       description: |-
-        Only a closed run can be rerun: 409 while it is running. Keeps the entity of the run; the initiator is the caller. 409 when the workflow ID is taken.
+        Only a closed run can be rerun: 409 while it is running or paused. A paused run has not ended. Keeps the entity of the run; the initiator is the caller. 409 when the workflow ID is taken.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given. Then `temporal.workflow.rerun` on the workflow's entity (for a workflow without one, the permission must be allowed without conditions).
 

@@ -277,6 +277,30 @@ describe('temporal:workflow:start', () => {
 describe('temporal:workflow:wait', () => {
   const running = { status: 'Running', runId: 'run-1', searchAttributes: {} };
 
+  it('keeps waiting while the workflow is paused', async () => {
+    const { client, options } = setup();
+    client.describe
+      .mockResolvedValueOnce({
+        status: 'Paused',
+        runId: 'run-1',
+        searchAttributes: {},
+      })
+      .mockResolvedValueOnce({ ...running, status: 'Completed' });
+    client.result.mockResolvedValue({
+      status: 'Completed',
+      result: { encoding: 'json/plain', value: 'deployed' },
+    });
+    await createTemporalWorkflowWaitAction(options).handler(
+      context({
+        workflowId: 'release-1',
+        intervalSeconds: 1,
+        includeResult: true,
+      }),
+    );
+    expect(client.describe).toHaveBeenCalledTimes(2);
+    expect(client.result).toHaveBeenCalled();
+  });
+
   it('waits until the workflow closes and outputs its result', async () => {
     const { client, options } = setup();
     client.describe

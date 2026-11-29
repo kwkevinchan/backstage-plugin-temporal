@@ -31,7 +31,9 @@ policy), every signed-in user may start, cancel and terminate workflows, and
 `temporal.control.allowedSignals` and `allowedUpdates` only limit the names
 of signals and updates. That is the documented default, not a
 vulnerability; restrict the operations with a permission policy or turn
-them off with `temporal.control.enabled: false`.
+them off with `temporal.control.enabled: false`. Pause and unpause are
+off unless `temporal.control.pauseEnabled` is true, and also need
+Temporal Server 1.30 or newer with `frontend.WorkflowPauseEnabled`.
 
 Problems in Temporal, Backstage or other dependencies should be reported to
 those projects. See the [security notes](README.md#security) in the README

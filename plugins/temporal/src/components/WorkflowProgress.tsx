@@ -109,7 +109,7 @@ export function stepsDoneText(completedSteps: number): string {
 /** Text of a progress: done steps and the current step or failure. */
 export function progressText(progress: WorkflowProgressResponse): string {
   let steps: string;
-  if (progress.status === 'Running') {
+  if (progress.status === 'Running' || progress.status === 'Paused') {
     steps = stepsDoneText(progress.completedSteps);
   } else {
     steps =
@@ -208,7 +208,8 @@ export function WorkflowProgress(props: {
   } else if (!progress) {
     content = <Skeleton width={120} height={12} />;
   } else {
-    const running = progress.status === 'Running';
+    const running =
+      progress.status === 'Running' || progress.status === 'Paused';
     let share = progress.status === 'Completed' ? 1 : 0;
     if (progress.totalSteps > 0) {
       share = progress.completedSteps / progress.totalSteps;

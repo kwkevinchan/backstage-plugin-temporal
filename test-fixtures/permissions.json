@@ -42,6 +42,14 @@
       "resourceType": "catalog-entity"
     },
     {
+      "name": "temporal.workflow.pause",
+      "attributes": {
+        "action": "update"
+      },
+      "type": "resource",
+      "resourceType": "catalog-entity"
+    },
+    {
       "name": "temporal.workflow.update",
       "attributes": {
         "action": "update"

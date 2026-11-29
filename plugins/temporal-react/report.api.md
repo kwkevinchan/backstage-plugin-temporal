@@ -112,6 +112,15 @@ export interface TemporalApi {
     pageSize?: number;
     pageToken?: string;
   }): Promise<WorkflowListResponse>;
+  pauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: {
+      reason?: string;
+    },
+    options?: {
+      entityRef?: string;
+    },
+  ): Promise<void>;
   queryWorkflow(
     ref: WorkflowRunRef,
     request: {
@@ -169,6 +178,15 @@ export interface TemporalApi {
   terminateWorkflow(
     ref: WorkflowRunRef,
     request: {
+      reason?: string;
+    },
+    options?: {
+      entityRef?: string;
+    },
+  ): Promise<void>;
+  unpauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: {
       reason?: string;
     },
     options?: {

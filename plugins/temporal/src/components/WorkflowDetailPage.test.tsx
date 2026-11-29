@@ -99,6 +99,20 @@ describe('header of the workflow details page', () => {
     expect(screen.getByRole('switch', { name: 'Auto refresh' })).toBeChecked();
   });
 
+  it('labels the current field of a paused workflow Now, not Paused twice', async () => {
+    await renderRun(
+      { status: 'Paused', current: 'Paused' },
+      { status: 'Paused', closeTime: undefined, failure: undefined },
+    );
+    const summary = screen.getByTestId('workflow-summary');
+    expect(
+      [...summary.children].map(item => item.firstElementChild?.textContent),
+    ).toEqual(['Status', 'Now', 'Workflow type', 'Duration', 'Started']);
+    expect(within(summary).getByTestId('workflow-current')).toHaveTextContent(
+      'Paused',
+    );
+  });
+
   it('links to the runs before and after a run of a chain', async () => {
     await renderRun(
       {

@@ -366,6 +366,30 @@ export class TemporalClient implements TemporalApi {
     );
   }
 
+  async pauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: { reason?: string },
+    options?: { entityRef?: string },
+  ): Promise<void> {
+    await this.operate(
+      buildWorkflowOperationPath(ref, 'pause') +
+        queryString({ entityRef: options?.entityRef }),
+      request ?? {},
+    );
+  }
+
+  async unpauseWorkflow(
+    ref: WorkflowRunRef,
+    request?: { reason?: string },
+    options?: { entityRef?: string },
+  ): Promise<void> {
+    await this.operate(
+      buildWorkflowOperationPath(ref, 'unpause') +
+        queryString({ entityRef: options?.entityRef }),
+      request ?? {},
+    );
+  }
+
   rerunWorkflow(
     ref: WorkflowRunRef,
     request?: { workflowId?: string },
