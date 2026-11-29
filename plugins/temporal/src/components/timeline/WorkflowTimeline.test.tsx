@@ -17,6 +17,7 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { timelineNodes, TIMELINE_T0 as T0 } from '../../testData';
 import { WorkflowTimeline } from './WorkflowTimeline';
 
@@ -142,6 +143,48 @@ describe('WorkflowTimeline', () => {
     expect(tooltip).toHaveTextContent('Queued10s');
     fireEvent.mouseLeave(bar);
     expect(screen.queryByTestId('timeline-tooltip')).not.toBeInTheDocument();
+  });
+
+  it('resets the zoom and collapsed groups when the run changes', () => {
+    const eventGroups: WorkflowEventGroup[] = [
+      {
+        key: 'label:pack',
+        kind: 'label',
+        id: 'pack',
+        name: 'Pack',
+        nodeIds: ['activity-5', 'activity-9'],
+        children: [],
+        status: 'Completed',
+      },
+    ];
+    function View(props: { runId: string }) {
+      const [selected, setSelected] = useState<string | undefined>();
+      return (
+        <WorkflowTimeline
+          graph={{ ...graph, eventGroups }}
+          workflow={{ ...workflow, runId: props.runId }}
+          now={now}
+          selectedId={selected}
+          onSelect={setSelected}
+        />
+      );
+    }
+    const { rerender } = render(<View runId="run-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(screen.getByRole('button', { name: 'Whole run' })).toBeEnabled();
+    const group = screen.getByRole('button', { name: /Pack/ });
+    expect(group).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(group);
+    expect(screen.getByRole('button', { name: /Pack/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    rerender(<View runId="run-2" />);
+    expect(screen.getByRole('button', { name: 'Whole run' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Pack/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('zooms with the buttons and back to the whole run', () => {

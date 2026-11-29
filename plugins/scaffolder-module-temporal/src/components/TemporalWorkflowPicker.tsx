@@ -71,6 +71,28 @@ function optionLabel(workflow: WorkflowSummary): string {
 }
 
 /**
+ * `any` lists every status. An empty string is not a status: the field
+ * lists running workflows, as it does when status is left out.
+ */
+function listedStatus(
+  status: TemporalWorkflowPickerUiOptions['status'] | '',
+): WorkflowStatus | undefined {
+  if (status === 'any') return undefined;
+  if (!status) return 'Running';
+  return status;
+}
+
+/** Placeholder while the list is loading, ready, or failed. */
+function pickerPlaceholder(
+  error: Error | undefined,
+  workflows: WorkflowSummary[] | undefined,
+): string {
+  if (error) return 'Could not load workflows';
+  if (workflows) return 'Choose a workflow';
+  return 'Loading workflows…';
+}
+
+/**
  * Scaffolder form field: picks a workflow, listed with the permissions of
  * the user filling in the form. Its value is the workflow ID, for
  * `temporal:workflow:signal`, `temporal:workflow:update` and
@@ -82,8 +104,7 @@ export function TemporalWorkflowPicker(
   const { formData, onChange, schema, uiSchema, required, rawErrors } = props;
   const options = uiSchema['ui:options'] ?? {};
   const { entityRef, workflowType, namespace, searchAttribute } = options;
-  const status =
-    options.status === 'any' ? undefined : options.status ?? 'Running';
+  const status = listedStatus(options.status);
   const api = useApi(temporalApiRef);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>();
   const [error, setError] = useState<Error>();
@@ -136,7 +157,7 @@ export function TemporalWorkflowPicker(
         label={label}
         isRequired={required}
         isDisabled={!workflows || workflows.length === 0}
-        placeholder={workflows ? 'Choose a workflow' : 'Loading workflows…'}
+        placeholder={pickerPlaceholder(error, workflows)}
         options={(workflows ?? []).map(w => ({
           id: w.workflowId,
           label: optionLabel(w),

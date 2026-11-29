@@ -1357,7 +1357,8 @@ export interface Viewport {
 /**
  * The view a graph opens with: as large as possible up to zoom 1, never
  * below the readable zoom. A graph that fits is centered; one that does
- * not starts at its first step (top left), and the rest can be panned to.
+ * not is aligned to the top-left of the layout (the start step is not
+ * necessarily in view), and the rest can be panned to.
  */
 export function initialViewport(
   layout: { width: number; height: number },
@@ -1387,6 +1388,9 @@ export function graphHeight(
   layout: { width: number; height: number },
   width: number,
 ): number {
+  // An empty graph, or a width that has not been measured, would divide by
+  // zero (`Infinity` or `NaN`). The area stays at its usual minimum.
+  if (!(width > 0) || !(layout.width > 0)) return MIN_GRAPH_HEIGHT;
   const zoom = Math.max(READABLE_ZOOM, Math.min(1, width / layout.width));
   return Math.round(
     Math.min(

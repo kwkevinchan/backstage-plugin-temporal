@@ -191,6 +191,11 @@ export function useWorkflowData(
     loaded.current = undefined;
     inFlight.current = new Set();
     load(false);
+    // Unmount, or a new `load`, abandons the request that is open: it must
+    // not ask for a graph or write state after the page is gone.
+    return () => {
+      generation.current += 1;
+    };
   }, [load]);
 
   const running = state.workflow?.status === 'Running';

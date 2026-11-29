@@ -151,6 +151,19 @@ describe('TemporalWorkflowPicker', () => {
     expect(
       await screen.findByText(/could not be listed: Forbidden/),
     ).toBeInTheDocument();
+    expect(screen.getByText('Could not load workflows')).toBeInTheDocument();
+    expect(screen.queryByText('Loading workflows…')).not.toBeInTheDocument();
+  });
+
+  it('lists running workflows when the status is an empty string', async () => {
+    const api = {
+      listEntityWorkflows: jest.fn(),
+      listWorkflows: jest.fn().mockResolvedValue({ items: [] }),
+    };
+    await render({ workflowType: 'demoRelease', status: '' }, api);
+    expect(api.listWorkflows).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'Running' }),
+    );
   });
 
   it('passes explicit namespace and status and renders description and rawErrors', async () => {

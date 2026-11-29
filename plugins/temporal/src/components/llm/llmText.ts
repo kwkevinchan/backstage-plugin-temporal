@@ -39,14 +39,9 @@ export function formatCallDuration(ms: number | undefined): string {
 /** `1.2k in · 164 out` of the token counts. */
 export function tokensText(usage: WorkflowLlmUsage | undefined): string {
   if (!usage) return '';
-  return [
-    usage.inputTokens !== undefined
-      ? `${formatTokens(usage.inputTokens)} in`
-      : '',
-    usage.outputTokens !== undefined
-      ? `${formatTokens(usage.outputTokens)} out`
-      : '',
-  ]
+  const input = formatTokens(usage.inputTokens);
+  const output = formatTokens(usage.outputTokens);
+  return [input ? `${input} in` : '', output ? `${output} out` : '']
     .filter(Boolean)
     .join(' · ');
 }

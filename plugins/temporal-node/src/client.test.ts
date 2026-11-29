@@ -102,6 +102,21 @@ describe('TemporalPluginClient', () => {
     expect(init.headers.Authorization).toBe('Bearer obo-token');
   });
 
+  it('sends a page size of zero', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ namespace: 'default', items: [] })),
+    );
+    const { c } = client();
+    await c.listEntityWorkflows(
+      'component:default/orders',
+      { pageSize: 0 },
+      mockCredentials.user(),
+    );
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'http://backend/api/temporal/entities/component/default/orders/workflows?pageSize=0',
+    );
+  });
+
   it('reads the graph of a run with the entity as a query parameter', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ nodes: [] })));
     const { c } = client();

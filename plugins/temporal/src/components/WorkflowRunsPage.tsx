@@ -53,7 +53,30 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
   const temporalApi = useApi(temporalApiRef);
   const navigate = useNavigate();
   // The tokens of the pages before this one; the first page has none.
-  const [tokens, setTokens] = useState<(string | undefined)[]>([]);
+  // Kept with the workflow they belong to, and cleared in this render when
+  // the workflow or namespace changes, so the new list is not queried with
+  // the previous page token.
+  const routeKey = `${namespace}\0${workflowId}`;
+  const [page, setPage] = useState<{
+    routeKey: string;
+    tokens: (string | undefined)[];
+  }>({ routeKey, tokens: [] });
+  if (page.routeKey !== routeKey) {
+    setPage({ routeKey, tokens: [] });
+  }
+  const tokens = page.routeKey === routeKey ? page.tokens : [];
+  const setTokens = (
+    update:
+      | (string | undefined)[]
+      | ((current: (string | undefined)[]) => (string | undefined)[]),
+  ) =>
+    setPage(current => {
+      const previous = current.routeKey === routeKey ? current.tokens : [];
+      return {
+        routeKey,
+        tokens: typeof update === 'function' ? update(previous) : update,
+      };
+    });
   const pageToken = tokens[tokens.length - 1];
 
   const { value, loading, error, retry } = useAsyncRetry(
@@ -78,9 +101,17 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
     })}`;
 
   // A workflow ID with one run: that run, in place of this page.
+  // The row has to belong to this workflow. Changing the route clears the
+  // page token before the new list arrives, and the previous page must not
+  // open its run under the new id.
+  const listed = value?.items ?? [];
   const only =
-    tokens.length === 0 && value?.items.length === 1 && !value.nextPageToken
-      ? value.items[0]
+    tokens.length === 0 &&
+    listed.length === 1 &&
+    !value?.nextPageToken &&
+    listed[0].workflowId === workflowId &&
+    listed[0].namespace === namespace
+      ? listed[0]
       : undefined;
   useEffect(() => {
     if (only) navigate(runHref(only), { replace: true });

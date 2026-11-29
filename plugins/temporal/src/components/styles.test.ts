@@ -110,6 +110,31 @@ describe('plugin styles', () => {
   });
 });
 
+describe('focus and motion', () => {
+  const cssOf = (file: string) =>
+    stylesheets.find(sheet => sheet.path.endsWith(file))!.css;
+
+  it('keeps the keyboard ring on a model or tool bar', () => {
+    const css = cssOf('timeline.module.css');
+    const accent = css.indexOf('.tp-tl-bar[data-llm]');
+    const ring = css.indexOf('.tp-tl-bar[data-llm]:focus-visible');
+    expect(accent).toBeGreaterThanOrEqual(0);
+    expect(ring).toBeGreaterThan(accent);
+    expect(css.slice(ring)).toMatch(
+      /\.tp-tl-bar\[data-llm\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--bui-ring\)/,
+    );
+  });
+
+  it('drops the active group pulse when motion is reduced', () => {
+    const css = cssOf('eventGroups.module.css');
+    const media = css.indexOf('@media (prefers-reduced-motion: reduce)');
+    expect(media).toBeGreaterThanOrEqual(0);
+    expect(css.slice(media)).toMatch(
+      /\.tp-group-frame\[data-active='true'\]\s*\{[^}]*animation:\s*none/,
+    );
+  });
+});
+
 describe('tp', () => {
   it('joins the names, and returns a name that is not a class of the styles as it is', () => {
     expect(tp('tp-node', 'tp-tone-danger')).toBe('tp-node tp-tone-danger');

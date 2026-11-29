@@ -90,6 +90,22 @@ function createClientHarness(responseFactory?: () => Response) {
 }
 
 describe('TemporalClient requests and responses', () => {
+  it('rejects a malformed entity ref from the calls that parse one', async () => {
+    const { client, fetch } = createClientHarness();
+    const bad = 'not a ref';
+    await expect(client.listEntityWorkflows(bad)).rejects.toBeInstanceOf(Error);
+    await expect(client.listEntitySchedules(bad)).rejects.toBeInstanceOf(Error);
+    await expect(
+      client.startWorkflow(
+        { workflowType: 'order', taskQueue: 'orders', workflowId: 'w' },
+        { entityRef: bad },
+      ),
+    ).rejects.toBeInstanceOf(Error);
+    const caught = await client.listEntityWorkflows(bad).catch(error => error);
+    expect(caught).toBeInstanceOf(Error);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('tests runWorkflowAction request path, encoding, body defaults, and 404 error', async () => {
     const { client, discoveryApi, fetch } = createClientHarness(
       () => new Response(JSON.stringify({ result: 'queued' }), { status: 200 }),

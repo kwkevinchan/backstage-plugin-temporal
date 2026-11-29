@@ -17,6 +17,7 @@
 import {
   act,
   fireEvent,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -32,7 +33,12 @@ import {
   entityRouteRef,
 } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
-import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import {
+  MemoryRouter,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from 'react-router-dom';
 import type {
   WorkflowGraphNode,
   WorkflowGraphResponse,
@@ -50,6 +56,7 @@ import {
   listResponse,
   mockTemporalApi,
 } from '../testData';
+import { useDetailSelection } from './detail/useDetailSelection';
 import { EntityTemporalContentPage } from './EntityTemporalContent';
 import { TemporalPageContent } from './TemporalPage';
 import { AUTO_REFRESH_MS } from './useWorkflowData';
@@ -708,5 +715,30 @@ describe('WorkflowDetailPage URL query state', () => {
     } finally {
       setIntervalSpy.mockRestore();
     }
+  });
+});
+
+describe('useDetailSelection', () => {
+  it('resets group views, focus and display when the run changes', () => {
+    const { result, rerender } = renderHook(
+      ({ runKey }: { runKey: string }) => useDetailSelection({ runKey }),
+      {
+        initialProps: { runKey: 'default/payment-1/run-1' },
+        wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter>,
+      },
+    );
+    act(() => {
+      result.current.setGroupView('label:round', true);
+      result.current.showGroup('label:round');
+      result.current.showGroupDisplay({ 'label:round': 'box' });
+    });
+    expect(result.current.groupViews).toEqual({ 'label:round': true });
+    expect(result.current.focusGroup).toEqual({ key: 'label:round' });
+    expect(result.current.groupDisplay).toEqual({ 'label:round': 'box' });
+
+    rerender({ runKey: 'default/payment-1/run-2' });
+    expect(result.current.groupViews).toEqual({});
+    expect(result.current.focusGroup).toBeUndefined();
+    expect(result.current.groupDisplay).toBeUndefined();
   });
 });

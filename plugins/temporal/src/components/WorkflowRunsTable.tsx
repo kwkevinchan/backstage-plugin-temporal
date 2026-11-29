@@ -90,7 +90,6 @@ export function StatusSelect(props: {
   );
 }
 
-/** Previous and next page buttons, the page number and the page size. */
 /**
  * Sizes offered by the "Per page" select: the usual sizes, plus the
  * current one when the URL asks for another size (`?pageSize=5`), so the

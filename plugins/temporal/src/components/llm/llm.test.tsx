@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
@@ -28,13 +28,14 @@ import { layoutSteps, stepSize, visibleSteps } from '../graph/layout';
 import { StepDrawer } from '../StepDrawer';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowLlmMessage } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { MAX_ITEMS, MAX_TEXT_CHARS } from './LlmPanel';
+import { LlmPanel, MAX_ITEMS, MAX_TEXT_CHARS } from './LlmPanel';
 import {
   formatCallDuration,
   formatTokens,
   llmBoxTitle,
   llmCallName,
   llmStatsText,
+  tokensText,
 } from './llmText';
 
 const node = (id: string) => llmGraphResponse.nodes.find(n => n.id === id)!;
@@ -75,6 +76,21 @@ describe('LLM text', () => {
     expect(llmStatsText(node('activity-5').llm!)).toBe(
       '1.2k in · 96 out · 1.5s · 1 tool',
     );
+    expect(tokensText({ inputTokens: 10, outputTokens: 4 })).toBe(
+      '10 in · 4 out',
+    );
+    expect(
+      tokensText({
+        inputTokens: Number.NaN,
+        outputTokens: Number.POSITIVE_INFINITY,
+      }),
+    ).toBe('');
+    expect(tokensText({ inputTokens: 10, outputTokens: Number.NaN })).toBe(
+      '10 in',
+    );
+    expect(
+      tokensText({ inputTokens: Number.POSITIVE_INFINITY, outputTokens: 4 }),
+    ).toBe('4 out');
   });
 });
 
@@ -372,6 +388,51 @@ describe('LLM panel', () => {
     );
     expect(onSelectStep).toHaveBeenCalledWith('activity-5');
     expect(screen.getByTestId('step-output')).toHaveTextContent('hits');
+  });
+
+  it('does not keep the record of another run that shares the step id', async () => {
+    let resolveSecond: (value: typeof llmCallResponse) => void = () => {};
+    const second = new Promise<typeof llmCallResponse>(resolve => {
+      resolveSecond = resolve;
+    });
+    const api = mockTemporalApi();
+    api.getLlmCall.mockImplementation(async runRef => {
+      if (runRef.runId === 'run-2') return second;
+      return {
+        ...llmCallResponse,
+        record: { ...llmCallResponse.record!, responseId: 'resp_run_one' },
+      };
+    });
+    const step = node('activity-5');
+    const panel = (runId: string) => (
+      <TestApiProvider apis={[[temporalApiRef, api]]}>
+        <LlmPanel
+          step={step}
+          nodes={llmGraphResponse.nodes}
+          workflowRef={{ ...ref, runId }}
+          entityRef="component:default/agents"
+        />
+      </TestApiProvider>
+    );
+    const view = await renderInTestApp(panel('run-1'));
+    expect(await screen.findByTestId('llm-response-id')).toHaveTextContent(
+      'resp_run_one',
+    );
+    expect(screen.getByTestId('llm-thinking-details')).toHaveTextContent(
+      'I should search the docs first.',
+    );
+    view.rerender(panel('run-2'));
+    expect(screen.queryByText('resp_run_one')).not.toBeInTheDocument();
+    expect(screen.queryByText('I should search the docs first.')).toBeNull();
+    await act(async () => {
+      resolveSecond({
+        ...llmCallResponse,
+        record: { ...llmCallResponse.record!, responseId: 'resp_run_two' },
+      });
+    });
+    expect(await screen.findByTestId('llm-response-id')).toHaveTextContent(
+      'resp_run_two',
+    );
   });
 });
 

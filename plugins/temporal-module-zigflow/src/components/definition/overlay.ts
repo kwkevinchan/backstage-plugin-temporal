@@ -267,18 +267,20 @@ export function overlayRun(
           s.kind === 'childWorkflow' && s.name === identity.childWorkflowType,
       );
     } else {
-      const names = new Set([
-        ...(identity.signals ?? []),
-        ...(identity.updates ?? []),
-      ]);
       found = steps.filter(
         s =>
           (s.kind === 'signal' && identity.signals?.includes(s.name)) ||
           (s.kind === 'update' && identity.updates?.includes(s.name)),
       );
       if (identity.listenAll && found.length > 0) {
-        const seen = new Set(found.map(s => s.name));
-        if ([...names].some(name => !seen.has(name))) {
+        // A signal and an update can share a name: both kind and name
+        // have to have arrived before the task is done.
+        const seen = new Set(found.map(s => `${s.kind}\0${s.name}`));
+        const expected = [
+          ...(identity.signals ?? []).map(name => `signal\0${name}`),
+          ...(identity.updates ?? []).map(name => `update\0${name}`),
+        ];
+        if (expected.some(name => !seen.has(name))) {
           // Some of the events have arrived: still waiting for the others.
           for (const step of found) claimed.add(step.id);
           let status: TaskRunStatus = running ? 'Waiting' : 'NotReached';

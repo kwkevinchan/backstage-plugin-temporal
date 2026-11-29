@@ -14,10 +14,8 @@
  * limitations under the License.
  */
 
-// The rule of the core plugin is not public, so the test reads it from its source.
-// eslint-disable-next-line @backstage/no-relative-monorepo-imports
-import { hasErrorBody as coreHasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { DefinitionClient, hasErrorBody, MODULE_MISSING_MESSAGE } from './api';
+import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { DefinitionClient, MODULE_MISSING_MESSAGE } from './api';
 
 describe('DefinitionClient', () => {
   const discoveryApi = { getBaseUrl: async () => '/api/temporal' };
@@ -92,24 +90,26 @@ describe('DefinitionClient', () => {
 });
 
 describe('hasErrorBody', () => {
-  it('tells an error body apart like the core plugin', async () => {
-    const bodies = [
-      JSON.stringify({ error: { name: 'NotFoundError', message: 'x' } }),
+  it('recognizes a Backstage error body', async () => {
+    expect(
+      await hasErrorBody(
+        new Response(
+          JSON.stringify({ error: { name: 'NotFoundError', message: 'x' } }),
+          { status: 404 },
+        ),
+      ),
+    ).toBe(true);
+    for (const body of [
       JSON.stringify({ error: { message: 'no name' } }),
       JSON.stringify({ error: 'text' }),
       JSON.stringify({}),
       'null',
       'not json',
       '',
-    ];
-    for (const body of bodies) {
-      const response = () => new Response(body, { status: 404 });
-      expect(await hasErrorBody(response())).toBe(
-        await coreHasErrorBody(response()),
+    ]) {
+      expect(await hasErrorBody(new Response(body, { status: 404 }))).toBe(
+        false,
       );
     }
-    expect(await hasErrorBody(new Response(bodies[0], { status: 404 }))).toBe(
-      true,
-    );
   });
 });
