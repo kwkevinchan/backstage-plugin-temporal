@@ -6,6 +6,7 @@
 import { ApiRef } from '@backstage/frontend-plugin-api';
 import type { ComponentType } from 'react';
 import type { Entity } from '@backstage/catalog-model';
+import type { JsonObject } from '@backstage/types';
 import type { JsonValue } from '@backstage/types';
 import type { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalScheduleListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -23,7 +24,7 @@ import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common'
 import type { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowStartRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowStartResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowStatusFilter } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowTypeOverviewResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowUpdateRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -85,7 +86,7 @@ export interface TemporalApi {
   listEntityWorkflows(
     entityRef: string,
     options?: {
-      status?: WorkflowStatus;
+      status?: WorkflowStatusFilter;
       allRuns?: boolean;
       searchAttribute?: string;
       pageSize?: number;
@@ -103,7 +104,7 @@ export interface TemporalApi {
   ): Promise<WorkflowListResponse>;
   listWorkflows(options?: {
     namespace?: string;
-    status?: WorkflowStatus;
+    status?: WorkflowStatusFilter;
     allRuns?: boolean;
     workflowType?: string;
     workflowIdPrefix?: string;
@@ -153,7 +154,7 @@ export interface TemporalApi {
   runWorkflowAction(
     ref: WorkflowRunRef,
     actionId: string,
-    body?: JsonValue,
+    body?: JsonObject | JsonValue[],
     options?: {
       entityRef?: string;
     },

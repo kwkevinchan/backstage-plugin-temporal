@@ -15,6 +15,7 @@
  */
 
 import type { JsonObject, JsonValue } from '@backstage/types';
+import { encodePathSegment } from './pathSegment';
 import { buildWorkflowRunPath } from './paths';
 import type { WorkflowRunRef } from './types';
 
@@ -119,7 +120,8 @@ export function buildWorkflowOperationPath(
 
 /**
  * Builds the path of a custom action on one run:
- * `.../runs/:runId/actions/:actionId`.
+ * `.../runs/:runId/actions/:actionId`. An empty segment, `.`, or `..` is
+ * rejected.
  *
  * @public
  */
@@ -127,7 +129,10 @@ export function buildWorkflowActionPath(
   ref: WorkflowRunRef,
   actionId: string,
 ): string {
-  return `${buildWorkflowRunPath(ref)}/actions/${encodeURIComponent(actionId)}`;
+  return `${buildWorkflowRunPath(ref)}/actions/${encodePathSegment(
+    actionId,
+    'actionId',
+  )}`;
 }
 
 /**

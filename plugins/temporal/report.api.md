@@ -9,6 +9,7 @@ import { FetchApi } from '@backstage/core-plugin-api';
 import { getDependsOnTemporalWorkflowRefs } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { isTemporalAvailable } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { JsonObject } from '@backstage/types';
 import type { JsonValue } from '@backstage/types';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import { RouteRef } from '@backstage/core-plugin-api';
@@ -32,7 +33,7 @@ import { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowStartRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowStartResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStatusFilter } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowTypeOverviewResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowUpdateRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -137,7 +138,7 @@ export class TemporalClient implements TemporalApi {
   listEntityWorkflows(
     entityRef: string,
     options?: {
-      status?: WorkflowStatus;
+      status?: WorkflowStatusFilter;
       allRuns?: boolean;
       searchAttribute?: string;
       pageSize?: number;
@@ -158,7 +159,7 @@ export class TemporalClient implements TemporalApi {
   // (undocumented)
   listWorkflows(options?: {
     namespace?: string;
-    status?: WorkflowStatus;
+    status?: WorkflowStatusFilter;
     allRuns?: boolean;
     workflowType?: string;
     workflowIdPrefix?: string;
@@ -213,7 +214,7 @@ export class TemporalClient implements TemporalApi {
   runWorkflowAction(
     ref: WorkflowRunRef,
     actionId: string,
-    body?: JsonValue,
+    body?: JsonObject | JsonValue[],
     options?: {
       entityRef?: string;
     },

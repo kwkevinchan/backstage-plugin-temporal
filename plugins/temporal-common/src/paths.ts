@@ -15,47 +15,59 @@
  */
 
 import type { CompoundEntityRef } from '@backstage/catalog-model';
+import { encodePathSegment } from './pathSegment';
 import type { WorkflowRef, WorkflowRunRef } from './types';
 
 /**
  * Builds the path of the run list of one workflow ID, relative to the
  * backend plugin root: `/namespaces/:namespace/workflows/:workflowId`. A
- * `runId` of the reference is ignored. Every segment is URI encoded.
+ * `runId` of the reference is ignored. Every segment is URI encoded. An
+ * empty segment, `.`, or `..` is rejected.
  *
  * @public
  */
 export function buildWorkflowPath(
   ref: Pick<WorkflowRef, 'namespace' | 'workflowId'>,
 ): string {
-  return `/namespaces/${encodeURIComponent(
+  return `/namespaces/${encodePathSegment(
     ref.namespace,
-  )}/workflows/${encodeURIComponent(ref.workflowId)}`;
+    'namespace',
+  )}/workflows/${encodePathSegment(ref.workflowId, 'workflowId')}`;
 }
 
 /**
  * Builds the path of one run, relative to the backend plugin root:
  * `/namespaces/:namespace/workflows/:workflowId/runs/:runId`. The paths of
  * the run's history, graph, operations and the others are under it. Every
- * segment is URI encoded.
+ * segment is URI encoded. An empty segment, `.`, or `..` is rejected.
  *
  * @public
  */
 export function buildWorkflowRunPath(ref: WorkflowRunRef): string {
-  return `${buildWorkflowPath(ref)}/runs/${encodeURIComponent(ref.runId)}`;
+  return `${buildWorkflowPath(ref)}/runs/${encodePathSegment(
+    ref.runId,
+    'runId',
+  )}`;
 }
 
 /**
  * Builds the path of an entity's workflow list, relative to the backend
- * plugin root: `/entities/:kind/:namespace/:name/workflows`.
+ * plugin root: `/entities/:kind/:namespace/:name/workflows`. Kind, namespace
+ * and name are lowercased. An empty segment, `.`, or `..` is rejected.
  *
  * @public
  */
 export function buildEntityWorkflowsPath(entity: CompoundEntityRef): string {
-  return `/entities/${encodeURIComponent(
+  return `/entities/${encodePathSegment(
     entity.kind.toLocaleLowerCase('en-US'),
-  )}/${encodeURIComponent(
+    'kind',
+  )}/${encodePathSegment(
     entity.namespace.toLocaleLowerCase('en-US'),
-  )}/${encodeURIComponent(entity.name.toLocaleLowerCase('en-US'))}/workflows`;
+    'namespace',
+  )}/${encodePathSegment(
+    entity.name.toLocaleLowerCase('en-US'),
+    'name',
+  )}/workflows`;
 }
 
 /**

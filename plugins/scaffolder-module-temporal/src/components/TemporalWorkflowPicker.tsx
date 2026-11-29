@@ -20,7 +20,7 @@ import type { FieldExtensionComponentProps } from '@backstage/plugin-scaffolder-
 import { Select, Text } from '@backstage/ui';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type {
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -39,7 +39,7 @@ export type TemporalWorkflowPickerUiOptions = {
   /** Without an entity: the namespace; the backend default when left out. */
   namespace?: string;
   /** The status to list; `Running` by default, `any` for every status. */
-  status?: WorkflowStatus | 'any';
+  status?: WorkflowStatusFilter | 'any';
   /** Only workflows whose Bool search attribute is true, e.g. `ApprovalPending`. */
   searchAttribute?: string;
 };
@@ -76,7 +76,7 @@ function optionLabel(workflow: WorkflowSummary): string {
  */
 function listedStatus(
   status: TemporalWorkflowPickerUiOptions['status'] | '',
-): WorkflowStatus | undefined {
+): WorkflowStatusFilter | undefined {
   if (status === 'any') return undefined;
   if (!status) return 'Running';
   return status;

@@ -17,7 +17,7 @@
 import { parseEntityRef } from '@backstage/catalog-model';
 import { DiscoveryApi, FetchApi } from '@backstage/core-plugin-api';
 import { ResponseError } from '@backstage/errors';
-import type { JsonValue } from '@backstage/types';
+import type { JsonObject, JsonValue } from '@backstage/types';
 import {
   buildWorkflowMessageDefinitionsPath,
   buildWorkflowOperationPath,
@@ -38,7 +38,7 @@ import {
   WorkflowListResponse,
   WorkflowRef,
   WorkflowRunRef,
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WORKFLOW_TYPE_OVERVIEW_PATH,
   WorkflowTypeOverviewResponse,
   WorkflowStartRequest,
@@ -148,7 +148,7 @@ export class TemporalClient implements TemporalApi {
   async listEntityWorkflows(
     entityRef: string,
     options?: {
-      status?: WorkflowStatus;
+      status?: WorkflowStatusFilter;
       allRuns?: boolean;
       searchAttribute?: string;
       pageSize?: number;
@@ -181,7 +181,7 @@ export class TemporalClient implements TemporalApi {
 
   listWorkflows(options?: {
     namespace?: string;
-    status?: WorkflowStatus;
+    status?: WorkflowStatusFilter;
     allRuns?: boolean;
     workflowType?: string;
     workflowIdPrefix?: string;
@@ -405,7 +405,7 @@ export class TemporalClient implements TemporalApi {
   runWorkflowAction(
     ref: WorkflowRunRef,
     actionId: string,
-    body?: JsonValue,
+    body?: JsonObject | JsonValue[],
     options?: { entityRef?: string },
   ): Promise<WorkflowMessageResponse> {
     return this.operate(

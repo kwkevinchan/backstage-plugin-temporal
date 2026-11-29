@@ -205,7 +205,9 @@ describe('the search attribute filter', () => {
 describe('parseStatus', () => {
   it('accepts known statuses only', () => {
     expect(parseStatus(undefined)).toBeUndefined();
+    expect(parseStatus('')).toBeUndefined();
     expect(parseStatus('Running')).toBe('Running');
+    expect(() => parseStatus('Unknown')).toThrow(/Invalid status/);
     expect(() => parseStatus("Running' OR '1")).toThrow(/Invalid status/);
     expect(() => parseStatus(['Running'])).toThrow(/Invalid status/);
   });

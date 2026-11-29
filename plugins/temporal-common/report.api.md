@@ -346,7 +346,7 @@ export const temporalWorkflowTerminatePermission: ResourcePermission<'catalog-en
 export const temporalWorkflowUpdatePermission: ResourcePermission<'catalog-entity'>;
 
 // @public
-export const WORKFLOW_STATUSES: readonly Exclude<WorkflowStatus, 'Unknown'>[];
+export const WORKFLOW_STATUSES: readonly WorkflowStatusFilter[];
 
 // @public
 export const WORKFLOW_TYPE_OVERVIEW_PATH = '/workflow-types/overview';
@@ -678,6 +678,9 @@ export type WorkflowStatus =
   | 'ContinuedAsNew'
   | 'TimedOut'
   | 'Unknown';
+
+// @public
+export type WorkflowStatusFilter = Exclude<WorkflowStatus, 'Unknown'>;
 
 // @public
 export interface WorkflowSummary {

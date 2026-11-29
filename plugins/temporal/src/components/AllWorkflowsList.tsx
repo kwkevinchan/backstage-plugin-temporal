@@ -19,7 +19,7 @@ import { useApi } from '@backstage/core-plugin-api';
 import {
   isValidWorkflowIdPrefix,
   isValidWorkflowTypeName,
-  WorkflowStatus,
+  WorkflowStatusFilter,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   TemporalWorkflowListActionDef,
@@ -41,7 +41,7 @@ import { WorkflowListActions } from './WorkflowListActions';
 import { useRefreshLock } from './useRefreshLock';
 
 interface Filters {
-  status: WorkflowStatus | '';
+  status: WorkflowStatusFilter | '';
   workflowType: string;
   workflowIdPrefix: string;
 }
