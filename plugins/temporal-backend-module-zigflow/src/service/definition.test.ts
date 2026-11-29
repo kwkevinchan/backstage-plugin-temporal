@@ -327,6 +327,76 @@ describe('DefinitionReader', () => {
     );
   });
 
+  it('logs a file over the size limit at debug and a rate limit at warn', async () => {
+    const logger = mockServices.logger.mock();
+    logger.child.mockReturnValue(logger);
+    const allow = [{ host: 'raw.example.com' }];
+    const secret = 'definition-secret-contents-not-for-logs';
+    const big = Buffer.alloc(80);
+    big.write(secret);
+    const readUrl = jest.fn(async () => ({
+      buffer: async () => Buffer.concat([big, big]),
+    }));
+    const tooLarge = await readerOf(readUrl, {
+      maxBytes: 100,
+      allow,
+      logger,
+    }).read(entity(), spec('https://raw.example.com/order.yaml'));
+    expect(tooLarge.error).toEqual({
+      kind: 'tooLarge',
+      message: 'The file is larger than 100 bytes',
+    });
+    expect(tooLarge.content).toBeUndefined();
+    expect(logger.child).toHaveBeenCalledWith({
+      entityRef: 'temporalworkflow:default/order-flow',
+      targetType: 'url',
+    });
+    expect(logger.debug).toHaveBeenCalledWith(
+      'The definition file is larger than the limit',
+    );
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(JSON.stringify(logger.debug.mock.calls)).not.toContain(secret);
+    expect(JSON.stringify(logger.child.mock.calls)).not.toContain(secret);
+
+    logger.child.mockClear();
+    logger.debug.mockClear();
+    const limitedRead = jest.fn(async () => ({
+      buffer: async () => Buffer.from('document: {dsl: 1.0.0}\ndo: []\n'),
+    }));
+    const limited = readerOf(limitedRead, {
+      maxReadsPerMinute: 1,
+      cacheTtlSeconds: 0,
+      allow,
+      logger,
+    });
+    expect(
+      (await limited.read(entity(), spec('https://raw.example.com/a.yaml')))
+        .error,
+    ).toBeUndefined();
+    const refused = await limited.read(
+      entity(),
+      spec('https://raw.example.com/b.yaml'),
+    );
+    expect(refused.error).toEqual({
+      kind: 'read',
+      message:
+        'Too many definition files were read in the last minute; try again shortly',
+    });
+    expect(refused.content).toBeUndefined();
+    expect(limitedRead).toHaveBeenCalledTimes(1);
+    expect(logger.child).toHaveBeenCalledWith({
+      entityRef: 'temporalworkflow:default/order-flow',
+      targetType: 'url',
+    });
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Too many definition files were read',
+    );
+    expect(logger.debug).not.toHaveBeenCalled();
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(
+      'raw.example.com',
+    );
+  });
+
   it('reads a target relative to the entity location', async () => {
     const readUrl = jest.fn(async () => ({
       buffer: async () => Buffer.from(fixture),

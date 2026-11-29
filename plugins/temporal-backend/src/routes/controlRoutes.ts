@@ -397,12 +397,20 @@ export function createControlRouter(
         setMeta(workflowMeta(loaded.workflow, entityRef));
         const workflowId = parseWorkflowId(requestBody(req).workflowId);
         assertClosed(loaded.workflow);
-        return commands.rerun(loaded.workflow, {
+        const created = await commands.rerun(loaded.workflow, {
           workflowId,
           identity: identityOf(loaded.credentials),
           // Keeps the entity of the run; the initiator is the caller.
           searchAttributes: startAttributes(undefined, loaded.credentials),
         });
+        // The new execution sits beside the source run. `workflowId` and
+        // `runId` stay the run that was rerun; `setMeta` merges, so
+        // namespace, workflowType and entityRef stay too.
+        setMeta({
+          newWorkflowId: created.workflowId,
+          newRunId: created.runId,
+        });
+        return created;
       },
     );
     res.status(201).json(started);
@@ -550,7 +558,7 @@ export function createControlRouter(
             entityRef: context.entityRef,
             ...(start.workflowId ? { workflowId: start.workflowId } : {}),
           });
-          return commands.start({
+          const created = await commands.start({
             namespace: context.namespace,
             workflowType,
             taskQueue,
@@ -560,6 +568,12 @@ export function createControlRouter(
             identity: identityOf(credentials),
             searchAttributes: startAttributes(context.entityRef, credentials),
           });
+          // Known only after the start, including an id the backend generated.
+          setMeta({
+            workflowId: created.workflowId,
+            runId: created.runId,
+          });
+          return created;
         },
       );
       res.status(201).json(started);
@@ -659,7 +673,7 @@ export function createControlRouter(
           taskQueue,
           ...(start.workflowId ? { workflowId: start.workflowId } : {}),
         });
-        return commands.start({
+        const created = await commands.start({
           namespace,
           workflowType,
           taskQueue,
@@ -669,6 +683,12 @@ export function createControlRouter(
           identity: identityOf(credentials),
           searchAttributes: startAttributes(undefined, credentials),
         });
+        // Known only after the start, including an id the backend generated.
+        setMeta({
+          workflowId: created.workflowId,
+          runId: created.runId,
+        });
+        return created;
       },
     );
     res.status(201).json(started);

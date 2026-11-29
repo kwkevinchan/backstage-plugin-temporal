@@ -335,6 +335,9 @@ export class DefinitionReader {
       buffer = await this.fetch(where);
     } catch (error) {
       if (error instanceof TooLargeError) {
+        this.logger
+          ?.child({ entityRef, targetType: where.type })
+          .debug('The definition file is larger than the limit');
         return {
           ...base,
           url,
@@ -352,6 +355,9 @@ export class DefinitionReader {
         };
       }
       if (error instanceof RateLimitError) {
+        this.logger
+          ?.child({ entityRef, targetType: where.type })
+          .warn('Too many definition files were read');
         return {
           ...base,
           url,

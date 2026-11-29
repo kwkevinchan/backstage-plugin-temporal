@@ -387,6 +387,7 @@ describe('logs of the connection', () => {
         level: 'info',
         message: 'Connecting to Temporal',
         meta: {
+          plugin: 'temporal',
           address: 'temporal.example.com:7233',
           tls: true,
           authType: 'bearer',
@@ -408,7 +409,7 @@ describe('logs of the connection', () => {
     expect(logger.records).toContainEqual({
       level: 'warn',
       message: 'Could not open the connection to Temporal',
-      meta: { address: 'temporal.example.com:7233' },
+      meta: { plugin: 'temporal', address: 'temporal.example.com:7233' },
       error: failure,
     });
     await service.getConnection();
