@@ -184,6 +184,128 @@ describe('mapCommandError', () => {
   });
 });
 
+const NO_WORKER = 'No worker answered in time';
+
+/** A gRPC error in the shape the workflow service throws. */
+const grpcStatus = (code: number, status: string, details: string) =>
+  Object.assign(new Error(`${code} ${status}: ${details}`), { code, details });
+
+describe('mapQueryError', () => {
+  it('maps a stopped worker to 503 and does not repeat what Temporal said', () => {
+    // Matching: FailedPrecondition when no poller was seen within its window.
+    const error = grpcStatus(
+      9,
+      'FAILED_PRECONDITION',
+      'no poller seen for task queue recently, worker may be down',
+    );
+    let thrown: unknown;
+    try {
+      mapQueryError(error);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toEqual(
+      expect.objectContaining({
+        name: 'ServiceUnavailableError',
+        message: NO_WORKER,
+      }),
+    );
+    expect((thrown as Error).message).not.toContain('poller');
+    expect((thrown as Error).message).not.toContain('task queue');
+  });
+
+  it('maps a drained deployment version with no pollers to 503', () => {
+    const version = 'orders-build-42';
+    const error = grpcStatus(
+      9,
+      'FAILED_PRECONDITION',
+      `You are trying to query a closed Workflow that is PINNED to Worker Deployment Version ${version}, but ${version} is drained and has no pollers to answer the query.`,
+    );
+    let thrown: unknown;
+    try {
+      mapQueryError(error);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toEqual(
+      expect.objectContaining({
+        name: 'ServiceUnavailableError',
+        message: NO_WORKER,
+      }),
+    );
+    expect((thrown as Error).message).not.toContain(version);
+  });
+
+  it('maps a task queue that has never had a worker to 503', () => {
+    // The server answers this DeadlineExceeded, about 30 seconds in, when the
+    // workflow has never completed a workflow task.
+    const error = grpcStatus(
+      4,
+      'DEADLINE_EXCEEDED',
+      'query timed out before a worker could process it',
+    );
+    expect(() => mapQueryError(error)).toThrow(
+      expect.objectContaining({
+        name: 'ServiceUnavailableError',
+        message: NO_WORKER,
+      }),
+    );
+  });
+
+  it('keeps a deadline of a query as 503', () => {
+    expect(() => mapQueryError(grpc(4))).toThrow(
+      expect.objectContaining({
+        name: 'ServiceUnavailableError',
+        message: NO_WORKER,
+      }),
+    );
+  });
+
+  it('keeps a failed query handler as 400', () => {
+    const error = grpcStatus(3, 'INVALID_ARGUMENT', 'handler says no');
+    let thrown: unknown;
+    try {
+      mapQueryError(error);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toEqual(
+      expect.objectContaining({
+        name: 'InputError',
+        message: 'The workflow failed the query',
+      }),
+    );
+    expect((thrown as Error).message).not.toContain('handler says no');
+  });
+
+  it('keeps a FailedPrecondition that is not a missing worker as 409', () => {
+    // A workflow task that keeps failing. Not a missing worker.
+    const failedTask = grpcStatus(
+      9,
+      'FAILED_PRECONDITION',
+      'Unable to query workflow due to Workflow Task in failed state.',
+    );
+    expect(() => mapQueryError(failedTask)).toThrow(
+      expect.objectContaining({
+        name: 'ConflictError',
+        message: 'The workflow rejected the query',
+      }),
+    );
+    // A workflow task that is not scheduled yet (backoff), also not a missing worker.
+    const notScheduled = grpcStatus(
+      9,
+      'FAILED_PRECONDITION',
+      'Workflow task is not scheduled yet.',
+    );
+    expect(() => mapQueryError(notScheduled)).toThrow(
+      expect.objectContaining({
+        name: 'ConflictError',
+        message: 'The workflow rejected the query',
+      }),
+    );
+  });
+});
+
 describe('mapChainCommandError', () => {
   it('maps gRPC NOT_FOUND for an already completed chain to ConflictError', () => {
     const error = Object.assign(new Error('code 5'), {
