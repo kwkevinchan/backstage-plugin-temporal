@@ -55,7 +55,7 @@ import {
   TemporalEntityContext,
   TemporalWorkflowEntityLoadResult,
   TemporalWorkflowFilter,
-} from '../node/alpha';
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import {
   inCondition,
   isValidEntityRefValue,

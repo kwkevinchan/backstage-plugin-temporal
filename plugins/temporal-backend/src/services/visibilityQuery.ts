@@ -25,6 +25,12 @@ import {
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { SEARCH_ATTRIBUTE_NAME } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import {
+  inCondition,
+  quote,
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+
+export { inCondition, quote };
 
 const ENTITY_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,511}$/;
 
@@ -59,21 +65,6 @@ export function trueAttributeCondition(name: string): string {
 }
 
 /**
- * Quotes a validated value for a visibility query. The value is wrapped in
- * single quotes. A value with a single or double quote, a backslash, a
- * whitespace character or a parenthesis is refused with an InputError.
- *
- * @alpha
- */
-export function quote(value: string): string {
-  // Values are validated before they get here; this is a second guard.
-  if (/['"\\\s()]/.test(value)) {
-    throw new InputError('Value is not allowed in a visibility query');
-  }
-  return `'${value}'`;
-}
-
-/**
  * `WorkflowId = '<id>'`, the condition of the runs of one workflow ID.
  * Workflow IDs are free text: spaces and brackets are matched inside the
  * quotes, but an ID with a quote, a backslash or a control character cannot
@@ -87,30 +78,6 @@ export function workflowIdCondition(workflowId: string): string {
     );
   }
   return `WorkflowId = '${workflowId}'`;
-}
-
-/**
- * `Field = 'a'`, or `Field IN ('a', 'b')`, after checking every value. An
- * empty list of values is refused with an InputError.
- *
- * @alpha
- */
-export function inCondition(
-  field: string,
-  values: string[],
-  isValid: (value: string) => boolean,
-): string {
-  if (values.length === 0) {
-    throw new InputError(`No values for ${field} in a condition`);
-  }
-  for (const value of values) {
-    if (!isValid(value)) {
-      throw new InputError(`Invalid value for ${field} in a condition`);
-    }
-  }
-  return values.length === 1
-    ? `${field} = ${quote(values[0])}`
-    : `${field} IN (${values.map(quote).join(', ')})`;
 }
 
 /**

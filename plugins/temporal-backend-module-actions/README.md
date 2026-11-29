@@ -39,10 +39,9 @@ default) and, as the Temporal plugin does,
 principals by default; set `temporal.actions.allowServiceWrites: true` to allow
 them (see [Permissions, audit and errors](#permissions-audit-and-errors)).
 
-The module depends on the whole backend package
-`@kwkevinchan/backstage-plugin-temporal-backend` for its client (`/node`), and
-on `@kwkevinchan/backstage-plugin-temporal-common` for the shared definitions;
-this does not start the Temporal plugin.
+The module depends on `@kwkevinchan/backstage-plugin-temporal-node` for the
+HTTP client and `@kwkevinchan/backstage-plugin-temporal-common` for the shared
+definitions; it does not depend on the backend plugin package at runtime.
 
 ## Expose the actions through MCP
 

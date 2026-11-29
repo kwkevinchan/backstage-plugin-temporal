@@ -34,12 +34,13 @@
     `IN_NAMESPACE` and `IS_INITIATOR`.
   - Payloads that workers store with Temporal External Storage are shown by
     their location; the backend never reads the bucket.
-  - For backend modules and other backend code: `./node` has
-    `temporalServiceRef` (one shared Temporal client, with TLS and bearer token
-    authentication) and `TemporalPluginClient`; `./alpha` has
-    `temporalAccessServiceRef`, `temporalControlExtensionPoint` (custom
-    actions) and the permission conditions. Shared permissions, API types and
-    paths, and annotation constants are in
+  - `./alpha` exports `temporalAccessServiceFactory`,
+    `temporalWorkflowPermissionRules`, `temporalWorkflowConditions` and
+    `createTemporalWorkflowConditionalDecision` for permission policies. The
+    shared Temporal client (`temporalServiceRef`), `TemporalPluginClient`,
+    `temporalAccessServiceRef` and `temporalControlExtensionPoint` are in
+    `@kwkevinchan/backstage-plugin-temporal-node`; shared permissions, API
+    types and paths, and annotation constants are in
     `@kwkevinchan/backstage-plugin-temporal-common`.
   - The OpenAPI 3.1 spec of the HTTP API, `src/schema/openapi.yaml`,
     published with the package.

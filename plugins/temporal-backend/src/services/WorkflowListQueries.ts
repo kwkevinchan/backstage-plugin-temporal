@@ -27,8 +27,8 @@ import {
   TemporalSchedule,
   TemporalScheduleListResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { TemporalService } from '../node';
-import type { TemporalEntityContext } from '../node/alpha';
+import { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
+import type { TemporalEntityContext } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import {
   MAX_SCHEDULES,
   OVERVIEW_CACHE_TTL_MS,

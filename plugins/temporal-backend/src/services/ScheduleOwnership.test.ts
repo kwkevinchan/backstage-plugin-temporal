@@ -17,7 +17,7 @@
 import { mockCredentials } from '@backstage/backend-test-utils';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
-import type { TemporalEntityContext } from '../node/alpha';
+import type { TemporalEntityContext } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { ordersEntity } from '../testUtils';
 import { ScheduleOwnership } from './ScheduleOwnership';
 

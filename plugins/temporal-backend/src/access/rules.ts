@@ -21,7 +21,7 @@ import {
   isValidTaskQueueName,
   isValidWorkflowTypeName,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalWorkflowPermissionResourceRef } from '../node/alpha';
+import { temporalWorkflowPermissionResourceRef } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { z } from 'zod';
 import {
   inCondition,

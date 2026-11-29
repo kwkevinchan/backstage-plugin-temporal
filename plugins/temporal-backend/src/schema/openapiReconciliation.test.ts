@@ -24,7 +24,10 @@ import express from 'express';
 import request from 'supertest';
 import type { Server } from 'node:http';
 import { temporalAccessServiceFactory } from '../access/temporalAccessServiceFactory';
-import { TemporalService, temporalServiceRef } from '../node';
+import {
+  TemporalService,
+  temporalServiceRef,
+} from '@kwkevinchan/backstage-plugin-temporal-node';
 import { temporalPlugin } from '../plugin';
 import {
   createFakeConnection,

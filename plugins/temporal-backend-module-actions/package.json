@@ -45,12 +45,13 @@
     "@backstage/errors": "backstage:^",
     "@backstage/plugin-catalog-node": "backstage:^",
     "@backstage/types": "backstage:^",
-    "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^",
-    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",
+    "@kwkevinchan/backstage-plugin-temporal-node": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "backstage:^",
-    "@backstage/cli": "backstage:^"
+    "@backstage/cli": "backstage:^",
+    "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^"
   },
   "files": [
     "dist",

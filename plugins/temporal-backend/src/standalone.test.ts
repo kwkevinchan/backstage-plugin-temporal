@@ -36,13 +36,13 @@ import * as grpc from '@grpc/grpc-js';
 import { createServer } from 'node:net';
 import Router from 'express-promise-router';
 import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalControlExtensionPoint } from './alpha';
-import { temporalServiceRef } from './node';
-import temporalBackend, { temporalPlugin } from './index';
+import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
-  temporalAccessServiceFactory,
   temporalAccessServiceRef,
-} from './alpha';
+  temporalControlExtensionPoint,
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import temporalBackend, { temporalPlugin } from './index';
+import { temporalAccessServiceFactory } from './alpha';
 import {
   createFakeWorkflowService,
   fakeTemporalServiceFactory,

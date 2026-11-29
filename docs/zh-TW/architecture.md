@@ -16,7 +16,8 @@
 所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
 
 - **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
-- **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並給其他後端程式共用的 Temporal client（`./node`）和擴充點（`./alpha`）。一行 `backend.add()` 就全部裝好。
+- **Node 函式庫**（`temporal-node`）：共用的 Temporal client 服務（`temporalServiceRef`）、`TemporalPluginClient`（`.`），以及存取服務 ref、控制擴充點、權限 resource ref 與 visibility 查詢工具（`./alpha`）。後端模組只依賴 `temporal-node` 和 `temporal-common`，不依賴 `temporal-backend`。
+- **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並匯出權限規則與條件（`./alpha`）。一行 `backend.add()` 就全部裝好。
 - **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁和各操作的按鈕，兩套前端系統都支援。它需要後端。
 - **Zigflow**（`temporal-module-zigflow`、`temporal-backend-module-zigflow`）：Definition 分頁。各自需要它那一邊的核心。
 - **Actions registry**（`temporal-backend-module-actions`）：五個 action，讓 AI 助理和 MCP client 以使用者身分呼叫。
@@ -41,7 +42,6 @@
 
 代價：
 
-- **模組要匯入後端外掛套件。** 共用定義已拆進 `temporal-common`，但後端模組仍會匯入 `temporal-backend` 的 client 服務（`./node`）和擴充點（`./alpha`）。Backstage 的 lint 規則 `@backstage/no-mixed-plugin-imports` 會為此印出警告，但不會讓 lint 失敗。這些入口不會載入外掛本體（有測試檢查），但裝一個模組就會帶進整個後端套件和它的相依。
 - **操作預設開著。** 外掛一裝好就能改動流程；誰能做由權限政策決定，或用設定鍵整個關掉（見 [Security](../../README.md#security)）。
 
 ## 各層
@@ -55,7 +55,7 @@
 | `services/`     | 查詢類別（`EntityWorkflowSources`、`WorkflowHistoryReader`、`WorkflowListQueries`、`WorkflowQueries`、`AiWorkflowQueries`、`CatalogWorkflowQueries`）、`WorkflowCommands`（操作）、`ScheduleOwnership`（呼叫者可以操作哪些排程），以及把 Temporal 資料轉成 API 型別的轉換。 | Use cases                  |
 | `repositories/` | `TemporalReadRepository`（讀取的呼叫）、`TemporalWriteRepository`（操作）、`TemporalScheduleRepository`（排程）、`callTemporal`（每個呼叫的期限和錯誤轉換），以及 Temporal 錯誤的轉換。                                                                                     | Gateways                   |
 
-Model（API 型別）在 `temporal-common`，共用的 client 在 `src/node`。這些類別都是一般的類別；`plugin.ts` 建立並接起它們，外掛內部沒有 repository interface，也沒有依賴注入容器。改動流程的路由是獨立的 router（`routes/controlRoutes.ts`），除非 `temporal.control.enabled` 是 false，否則由 `plugin.ts` 掛上。對 Temporal 的每個呼叫都由這三個 repository 之一發出，並經過 `callTemporal`（見[期限](#期限)）；services 拿到的是建立好的 repository。兩層都要用的東西（payload 格式、期限、固定的錯誤訊息）放在 `lib/`。實驗性的 LLM 紀錄解析放在 `services/llm/`。
+Model（API 型別）在 `temporal-common`，共用的 client 和擴充點在 `temporal-node`。這些類別都是一般的類別；`plugin.ts` 建立並接起它們，外掛內部沒有 repository interface，也沒有依賴注入容器。改動流程的路由是獨立的 router（`routes/controlRoutes.ts`），除非 `temporal.control.enabled` 是 false，否則由 `plugin.ts` 掛上。對 Temporal 的每個呼叫都由這三個 repository 之一發出，並經過 `callTemporal`（見[期限](#期限)）；services 拿到的是建立好的 repository。兩層都要用的東西（payload 格式、期限、固定的錯誤訊息）放在 `lib/`。實驗性的 LLM 紀錄解析放在 `services/llm/`。
 
 ### 期限
 
@@ -88,12 +88,12 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 | 在詳細頁加分頁                 | `TemporalWorkflowSectionBlueprint` 或 `workflowSections`                                                                                           | `temporal/alpha`、`temporal`               |
 | 在流程清單上方加控制項         | `TemporalWorkflowListActionBlueprint` 或 `workflowListActions`                                                                                     | `temporal/alpha`、`temporal`               |
 | 從別的外掛呼叫這個外掛         | `temporalApiRef`                                                                                                                                   | `temporal`                                 |
-| 從其他後端程式呼叫 Temporal    | `temporalServiceRef`（`getClient()`）                                                                                                              | `temporal-backend/node`                    |
-| 加一個會改動流程的後端 action  | `temporalControlExtensionPoint.addControlAction()`；以 `POST …/actions/:actionId` 提供，走同樣的授權檢查、它自己的權限、選用的 `filter` 和稽核紀錄 | `temporal-backend/alpha`                   |
+| 從其他後端程式呼叫 Temporal    | `temporalServiceRef`（`getClient()`）                                                                                                              | `temporal-node`                            |
+| 加一個會改動流程的後端 action  | `temporalControlExtensionPoint.addControlAction()`；以 `POST …/actions/:actionId` 提供，走同樣的授權檢查、它自己的權限、選用的 `filter` 和稽核紀錄 | `temporal-node/alpha`                      |
 | 把後端 action 顯示成按鈕       | `TemporalControlActionBlueprint` 或 `createTemporalControlActionDef()`                                                                             | `temporal`（`/alpha`）                     |
-| 在自己的路由重用外掛的存取檢查 | `temporalAccessServiceRef`（`loadWorkflow()`、`authorizeOn()`）                                                                                    | `temporal-backend/alpha`                   |
+| 在自己的路由重用外掛的存取檢查 | `temporalAccessServiceRef`（`loadWorkflow()`、`authorizeOn()`）                                                                                    | `temporal-node/alpha`                      |
 | 用別的方式決定存取             | 為 `temporalAccessServiceRef` 加自己的 factory；預設的 factory 就會被略過                                                                          | 後端                                       |
-| 為流程加權限規則               | 用 `temporalWorkflowPermissionResourceRef` 呼叫 `permissionsRegistry.addPermissionRules`                                                           | `temporal-backend/alpha`                   |
+| 為流程加權限規則               | 用 `temporalWorkflowPermissionResourceRef` 呼叫 `permissionsRegistry.addPermissionRules`                                                           | `temporal-node/alpha`                      |
 | 限制誰能做什麼                 | 用外掛的權限和條件寫 Backstage 權限政策                                                                                                            | [Permissions](../../README.md#permissions) |
 
 自訂 action 拿到的 Temporal client 帶著後端的連線和憑證：可以碰到 Namespace 裡的每一個流程，以及這些憑證能到的其他 Namespace，但權限只檢查了這次請求的那個流程。會動到其他流程的 action 必須自己檢查那些流程的權限；見 [Extending](../../README.md#extending)。

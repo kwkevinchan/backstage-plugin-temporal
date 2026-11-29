@@ -38,7 +38,7 @@ import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node'
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import request from 'supertest';
 import temporalBackend from './index';
-import { temporalAccessServiceRef } from './node/alpha';
+import { temporalAccessServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import {
   createFakeWorkflowService,
   fakeTemporalServiceFactory,

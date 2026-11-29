@@ -27,7 +27,7 @@ import {
   TemporalPluginClient,
   TemporalService,
   temporalServiceRef,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+} from '@kwkevinchan/backstage-plugin-temporal-node';
 import { AddressInfo } from 'node:net';
 import { createTemporalWorkflowWaitAction } from './actions';
 

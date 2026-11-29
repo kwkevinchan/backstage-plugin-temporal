@@ -26,8 +26,11 @@ import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-
 import {
   TemporalControlAction,
   temporalControlExtensionPoint,
-} from './node/alpha';
-import { TemporalService, temporalServiceRef } from './node';
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import {
+  TemporalService,
+  temporalServiceRef,
+} from '@kwkevinchan/backstage-plugin-temporal-node';
 import request from 'supertest';
 import Router from 'express-promise-router';
 import { temporalAccessServiceFactory } from './alpha';

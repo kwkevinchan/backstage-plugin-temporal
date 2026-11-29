@@ -15,9 +15,9 @@
  */
 
 /*
- * Backend modules import `./node` and `./alpha`. Those entry points must not
- * load the plugin itself (its routes and their dependencies): each of these
- * modules throws when it is loaded.
+ * Permission policies and backends that wire features individually import
+ * `./alpha`. That entry point must not load the plugin itself (its routes and
+ * their dependencies): each of these modules throws when it is loaded.
  */
 jest.mock('./plugin', () => {
   throw new Error('loaded src/plugin.ts');
@@ -29,42 +29,16 @@ jest.mock('./routes/controlRoutes', () => {
   throw new Error('loaded src/routes/controlRoutes.ts');
 });
 
-describe('entry points for backend modules', () => {
-  it('./node loads without the plugin', () => {
-    jest.isolateModules(() => {
-      const node = require('./node');
-      expect(node.temporalServiceRef.id).toBe('temporal.client');
-      expect(Object.keys(node).sort()).toEqual([
-        'DefaultTemporalService',
-        'TemporalPluginClient',
-        'buildWorkflowUrl',
-        'continuedAsNewRunIdOf',
-        'readTemporalServiceOptions',
-        'resolveWorkflowNamespace',
-        'temporalServiceRef',
-      ]);
-    });
-  });
-
+describe('entry points of temporal-backend', () => {
   it('./alpha loads without the plugin', () => {
     jest.isolateModules(() => {
       const alpha = require('./alpha');
-      expect(alpha.temporalAccessServiceRef.id).toBe('temporal.access');
-      expect(alpha.temporalControlExtensionPoint.id).toBe('temporal.control');
       expect(Object.keys(alpha).sort()).toEqual([
         'createTemporalWorkflowConditionalDecision',
-        'inCondition',
-        'quote',
         'temporalAccessServiceFactory',
-        'temporalAccessServiceRef',
-        'temporalControlExtensionPoint',
         'temporalWorkflowConditions',
-        'temporalWorkflowPermissionResourceRef',
         'temporalWorkflowPermissionRules',
       ]);
-      expect(alpha.temporalWorkflowPermissionResourceRef.resourceType).toBe(
-        'temporal-workflow',
-      );
     });
   });
 

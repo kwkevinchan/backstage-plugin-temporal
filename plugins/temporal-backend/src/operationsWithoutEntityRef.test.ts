@@ -26,8 +26,11 @@ import {
 } from '@backstage/plugin-permission-common';
 import request from 'supertest';
 import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { TemporalService, temporalServiceRef } from './node';
-import { temporalControlExtensionPoint } from './node/alpha';
+import {
+  TemporalService,
+  temporalServiceRef,
+} from '@kwkevinchan/backstage-plugin-temporal-node';
+import { temporalControlExtensionPoint } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { temporalAccessServiceFactory } from './alpha';
 import { temporalPlugin } from './plugin';
 import {

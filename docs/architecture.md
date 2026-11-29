@@ -27,11 +27,15 @@ the table with the role of each package and
   paths, annotation constants and `TemporalWorkflow` entity helpers (`.`),
   plus experimental types and internal helpers shared by the packages of this
   plugin (`./alpha`). Both sides depend on it directly.
+- **Node library** (`temporal-node`): the shared Temporal client service
+  (`temporalServiceRef`), `TemporalPluginClient` (`.`), the access service ref,
+  the control extension point, the permission resource ref, and visibility
+  query helpers (`./alpha`). Backend modules depend on `temporal-node` and
+  `temporal-common`, not on `temporal-backend`.
 - **Core, backend** (`temporal-backend`): serves `/api/temporal`, reads and
   operates workflows, checks access, adds the `TemporalWorkflow` kind to the
-  catalog, and gives other backend code the shared Temporal client
-  (`./node`) and the extension points (`./alpha`). One `backend.add()`
-  installs all of it.
+  catalog, and exports permission rules and conditions (`./alpha`). One
+  `backend.add()` installs all of it.
 - **Core, frontend** (`temporal`): the entity tab, the details page,
   the Temporal page and the buttons of the operations, for both frontend
   systems. It needs the backend.
@@ -70,13 +74,6 @@ the app.
 
 The cost:
 
-- **Modules import a backend plugin package.** Backend modules still import
-  `temporal-backend` for the client service (`./node`) and extension points
-  (`./alpha`), while shared definitions live in `temporal-common`. Backstage's
-  lint rule `@backstage/no-mixed-plugin-imports` prints a warning for imports
-  from `temporal-backend`; it does not fail the lint. Those entry points do
-  not load the plugin itself (a test checks it), but installing a module brings
-  the whole backend package and its dependencies.
 - **Operating is on by default.** The plugin can change workflows as soon as
   it is installed; who may do so is decided by the permission policy, or the
   key turns it off (see [Security](../README.md#security)).
@@ -95,8 +92,9 @@ and the classes are described in
 | `services/`     | The query classes (`EntityWorkflowSources`, `WorkflowHistoryReader`, `WorkflowListQueries`, `WorkflowQueries`, `AiWorkflowQueries`, `CatalogWorkflowQueries`), `WorkflowCommands` (the operations), `ScheduleOwnership` (which schedules a caller may operate) and the conversion from Temporal data to API types. | Use cases                   |
 | `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules), `callTemporal` (the deadline and the error mapping of every call) and the Temporal error mapping.                                                                                 | Gateways                    |
 
-The model (the API types) is in `temporal-common`, and the shared client in
-`src/node`. The classes are plain; `plugin.ts` creates and wires them, and
+The model (the API types) is in `temporal-common`, and the shared client and
+extension points are in `temporal-node`. The classes are plain; `plugin.ts`
+creates and wires them, and
 there is no repository interface and no dependency-injection container inside
 the plugin. The routes that change workflows are their own router
 (`routes/controlRoutes.ts`), mounted by `plugin.ts` unless
@@ -162,12 +160,12 @@ You can extend the plugin without changing it. The usage and examples are in
 | Add a tab to the details page                       | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal/alpha`, `temporal`            |
 | Add a control above the workflow lists              | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal/alpha`, `temporal`            |
 | Call the plugin from another plugin                 | `temporalApiRef`                                                                                                                                                              | `temporal`                              |
-| Call Temporal from other backend code               | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-backend/node`                 |
-| Add a backend action that changes a workflow        | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-backend/alpha`                |
+| Call Temporal from other backend code               | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-node`                         |
+| Add a backend action that changes a workflow        | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-node/alpha`                   |
 | Show a backend action as a button                   | `TemporalControlActionBlueprint` or `createTemporalControlActionDef()`                                                                                                        | `temporal` (`/alpha`)                   |
-| Reuse the plugin's access checks in your own routes | `temporalAccessServiceRef` (`loadWorkflow()`, `authorizeOn()`)                                                                                                                | `temporal-backend/alpha`                |
+| Reuse the plugin's access checks in your own routes | `temporalAccessServiceRef` (`loadWorkflow()`, `authorizeOn()`)                                                                                                                | `temporal-node/alpha`                   |
 | Decide access in another way                        | Add your own factory for `temporalAccessServiceRef`; the default factory is then skipped                                                                                      | backend                                 |
-| Add permission rules for workflows                  | `permissionsRegistry.addPermissionRules` with `temporalWorkflowPermissionResourceRef`                                                                                         | `temporal-backend/alpha`                |
+| Add permission rules for workflows                  | `permissionsRegistry.addPermissionRules` with `temporalWorkflowPermissionResourceRef`                                                                                         | `temporal-node/alpha`                   |
 | Restrict who may do what                            | A Backstage permission policy using the permissions and conditions of the plugin                                                                                              | [Permissions](../README.md#permissions) |
 
 A custom action receives a Temporal client that carries the backend's connection

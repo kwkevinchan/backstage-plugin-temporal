@@ -28,8 +28,8 @@ import {
   WorkflowMessageDefinitionsResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { JsonValue } from '@backstage/types';
-import { TemporalService } from '../node';
-import type { TemporalEntityContext } from '../node/alpha';
+import { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
+import type { TemporalEntityContext } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { decodeJsonPayloads, encodeJsonPayloads } from '../lib/payloads';
 import {

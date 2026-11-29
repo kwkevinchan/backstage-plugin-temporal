@@ -35,7 +35,7 @@ import type { WorkflowTypeEntities } from '../access/WorkflowTypeEntities';
 import type {
   TemporalAccessService,
   TemporalEntityContext,
-} from '../node/alpha';
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { NamespaceWorkflowFilter } from './visibilityQuery';
 import {
   failedOverview,

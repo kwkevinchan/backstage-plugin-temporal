@@ -16,7 +16,7 @@
 
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import type { Connection } from '@temporalio/client';
-import type { TemporalService } from '../node';
+import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   describeTemporalFailure,
   grpcErrorOf,

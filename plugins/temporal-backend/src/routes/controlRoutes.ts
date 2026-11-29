@@ -42,8 +42,11 @@ import {
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WORKFLOW_ID_REUSE_POLICY } from '../lib/workflowIdReusePolicy';
-import { TemporalService } from '../node';
-import { TemporalAccessService, TemporalControlAction } from '../node/alpha';
+import { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
+import {
+  TemporalAccessService,
+  TemporalControlAction,
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
 import {

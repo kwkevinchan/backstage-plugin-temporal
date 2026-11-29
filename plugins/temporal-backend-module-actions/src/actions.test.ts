@@ -19,7 +19,7 @@ import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
 import { ResponseError } from '@backstage/errors';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
-import { type TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+import { type TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   FAILED,
   MAX_MESSAGE_NAME_LENGTH,

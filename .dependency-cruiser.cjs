@@ -20,6 +20,7 @@
 // copy of a rule with the core's.
 
 const COMMON = '^plugins/temporal-common/src';
+const NODE = '^plugins/temporal-node/src';
 const BE = '^plugins/temporal-backend/src';
 const FE = '^plugins/temporal/src';
 const GRAPH = `${FE}/components/graph`;
@@ -160,6 +161,19 @@ module.exports = {
       },
     },
     {
+      name: 'packages-use-node-entry-points',
+      severity: 'error',
+      comment:
+        'Packages import temporal-node only through its exported entry points (. and ./alpha).',
+      from: {
+        path: '^plugins/(?!temporal-node/)[^/]+/src/',
+      },
+      to: {
+        path: '^plugins/temporal-node/src/',
+        pathNot: [`${NODE}/(index|alpha)\\.ts$`],
+      },
+    },
+    {
       name: 'modules-use-core-entry-points',
       severity: 'error',
       comment:
@@ -171,7 +185,6 @@ module.exports = {
         path: '^plugins/temporal(-backend)?/src/',
         pathNot: [
           `${BE}/(index|alpha)\\.ts$`,
-          `${BE}/node/index\\.ts$`,
           `${FE}/(index|ui)\\.ts$`,
           `${FE}/alpha\\.tsx$`,
         ],

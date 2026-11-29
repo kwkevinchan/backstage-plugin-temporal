@@ -24,14 +24,14 @@ discuss larger changes before sending a pull request.
 ## Releasing
 
 Releases are cut by the maintainer from `main`, with
-[changesets](https://github.com/changesets/changesets). The eight published
+[changesets](https://github.com/changesets/changesets). The nine published
 packages have one version: `.changeset/config.json` puts
-`@kwkevinchan/backstage-plugin-temporal-common`, `-temporal-backend`,
-`-temporal`, `-temporal-backend-module-zigflow`, `-temporal-module-zigflow`,
-`-temporal-backend-module-actions`,
+`@kwkevinchan/backstage-plugin-temporal-common`, `-temporal-node`,
+`-temporal-backend`, `-temporal`, `-temporal-backend-module-zigflow`,
+`-temporal-module-zigflow`, `-temporal-backend-module-actions`,
 `-scaffolder-backend-module-temporal` and `-scaffolder-module-temporal`
 (all under `@kwkevinchan/backstage-plugin-`) in one `fixed` group, so a
-changeset for one of them raises all eight to the same version.
+changeset for one of them raises all nine to the same version.
 
 The first release is `0.1.0`. The packages already have that version and
 its changelog, and there are no changesets to apply: start at step 2.
@@ -62,32 +62,35 @@ are private.
 
 ## Package layers
 
-`temporal-common` holds the shared definitions; the backend and frontend
-packages are the plugin; the other five are modules that build on
-`temporal-common` and the package of their side:
+`temporal-common` holds the shared definitions; `temporal-node` holds the
+backend service refs, HTTP client and extension points; the backend and
+frontend packages are the plugin; backend modules build on `temporal-common`
+and `temporal-node`, and frontend modules on `temporal-common` and `temporal`:
 
-| Package                              | Depends on (of this repository)       |
-| ------------------------------------ | ------------------------------------- |
-| `temporal-common`                    | nothing                               |
-| `temporal-backend`                   | `temporal-common`                     |
-| `temporal`                           | `temporal-common`                     |
-| `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-backend` |
-| `temporal-backend-module-actions`    | `temporal-common`, `temporal-backend` |
-| `scaffolder-backend-module-temporal` | `temporal-common`, `temporal-backend` |
-| `temporal-module-zigflow`            | `temporal-common`, `temporal`         |
-| `scaffolder-module-temporal`         | `temporal-common`, `temporal`         |
+| Package                              | Depends on (of this repository)    |
+| ------------------------------------ | ---------------------------------- |
+| `temporal-common`                    | nothing                            |
+| `temporal-node`                      | `temporal-common`                  |
+| `temporal-backend`                   | `temporal-common`, `temporal-node` |
+| `temporal`                           | `temporal-common`                  |
+| `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-node` |
+| `temporal-backend-module-actions`    | `temporal-common`, `temporal-node` |
+| `scaffolder-backend-module-temporal` | `temporal-common`, `temporal-node` |
+| `temporal-module-zigflow`            | `temporal-common`, `temporal`      |
+| `scaffolder-module-temporal`         | `temporal-common`, `temporal`      |
 
 `yarn constraints` (`yarn.config.cjs`) checks these directions: `common-library`
-never depends on Node-only, browser-only or other workspace packages; frontend
-packages never depend on backend packages or Node-only packages; the two
-core packages depend only on `temporal-common`; a module only on
-`temporal-common` and the core of its side; and no published package on a
-private one.
+never depends on Node-only, browser-only or other workspace packages;
+`temporal-node` depends only on `temporal-common`; `temporal-backend` depends
+only on `temporal-common` and `temporal-node`; backend modules depend only on
+`temporal-common` and `temporal-node` at runtime (not `temporal-backend`);
+frontend packages never depend on backend packages or Node-only packages;
+and no published package depends on a private one.
 
 `yarn lint:deps` ([dependency-cruiser](https://github.com/sverweij/dependency-cruiser),
 `.dependency-cruiser.cjs`) checks the layers inside the packages: `temporal-common`
-imports nothing else of this repository; other packages import `temporal-common`
-and core packages only through their entry points; in the backend,
+imports nothing else of this repository; other packages import `temporal-common`,
+`temporal-node` and core packages only through their entry points; in the backend,
 `services/` imports neither `repositories/` (only the types of the repositories
 it is given) nor Express, and `repositories/` and `lib/` nothing above them; in
 the frontend, the files without React (the timeline model, the layout, the arrow
@@ -129,7 +132,7 @@ want protobufjs 7).
 ## Backend layout
 
 `plugins/temporal-backend/src` has four folders a request goes down in
-order, and three for the other parts of the package:
+order, and two for the other parts of the package:
 
 | Folder          | Holds                                                                                                                                                                                                                                                                                           | In clean-architecture terms |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -138,7 +141,6 @@ order, and three for the other parts of the package:
 | `services/`     | The query classes below, `WorkflowCommands`, `ScheduleOwnership` and the conversions from Temporal data to API types                                                                                                                                                                            | Use cases                   |
 | `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules) and the Temporal error mapping                                                                                                                                  | Gateways                    |
 | `lib/`          | What `services/` and `repositories/` share: JSON payloads, the parser of External Storage references, the deadlines of calls and the fixed messages of their errors; and two lists that `routes/` and `repositories/` share (the workflow ID reuse policies, the names of the Backstage errors) |                             |
-| `node/`         | `temporalServiceRef`, the client of the plugin's routes, the extension points and the access service interface (`./node`, `./alpha`)                                                                                                                                                            | Ports for modules           |
 | `catalog/`      | The catalog module with the `TemporalWorkflow` kind and its JSON schema                                                                                                                                                                                                                         |                             |
 
 The query classes in `services/` each cover one kind of read:
@@ -176,8 +178,9 @@ mounts the routes that change workflows (`createControlRouter`) unless
 `repositories/`: `services/` are given the repositories and import only
 their types.
 
-The one interface is `TemporalAccessService` in `src/node/alpha.ts`: the
-contract between the plugin and its modules (`temporalAccessServiceRef`).
+The one interface is `TemporalAccessService` in
+`plugins/temporal-node/src/alpha.ts`: the contract between the plugin and its
+modules (`temporalAccessServiceRef`).
 
 ## HTTP API spec
 

@@ -61,19 +61,23 @@ Temporal SDK.
 
 ## Exports
 
-| Entry point | Exports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.`         | Default: a feature loader with the plugin, the default factory of its access service and the catalog module. Named: `temporalPlugin`, `catalogModuleTemporalWorkflowKind`, to add them one by one; `temporalPlugin` needs `temporalAccessServiceFactory` (`./alpha`) or a factory of your own for `temporalAccessServiceRef` next to it.                                                                                                                                                                          |
-| `./node`    | `temporalServiceRef`: a root-scoped service with one shared Temporal connection (`temporal.connection`: address, namespaces, `tls`, `auth` with `none` or `bearer`; only `@temporalio/client` is used), and `DefaultTemporalService` with `readTemporalServiceOptions`, to extend the default connection (for example with client certificates).                                                                                                                                                                  |
-| `./alpha`   | `temporalAccessServiceRef` (the access checks of the plugin) and `temporalAccessServiceFactory`, `temporalControlExtensionPoint` (custom actions: `addControlAction()`), `temporalWorkflowPermissionResourceRef`, `temporalWorkflowConditions` and `createTemporalWorkflowConditionalDecision` for policies, and `inCondition` and `quote` to build the visibility query that a permission rule's `toQuery` returns (the plugin rejects an empty query, an unclosed quote, a comment and unbalanced parentheses). |
+| Entry point | Exports                                                                                                                                                                                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`         | Default: a feature loader with the plugin, the default factory of its access service and the catalog module. Named: `temporalPlugin`, `catalogModuleTemporalWorkflowKind`, to add them one by one; `temporalPlugin` needs `temporalAccessServiceFactory` (`./alpha`) or a factory of your own for `temporalAccessServiceRef` next to it. |
+| `./alpha`   | `temporalAccessServiceFactory`, `temporalWorkflowPermissionRules`, `temporalWorkflowConditions` and `createTemporalWorkflowConditionalDecision` for permission policies.                                                                                                                                                                 |
 
-The permissions, annotation constants, `TemporalWorkflow` kind helpers, and
-HTTP API types and paths live in
-[`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md).
+For backend modules and other backend code:
 
-`./node` and `./alpha` do not load the plugin itself. A module
-that imports this package gets a warning from the Backstage lint rule
-`@backstage/no-mixed-plugin-imports`; it does not fail the lint. See
+- [`@kwkevinchan/backstage-plugin-temporal-node`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-node/README.md):
+  `temporalServiceRef`, `DefaultTemporalService`, `readTemporalServiceOptions`,
+  `TemporalPluginClient` (`.`), and `temporalAccessServiceRef`,
+  `temporalControlExtensionPoint`, `temporalWorkflowPermissionResourceRef`,
+  `inCondition`, `quote` (`./alpha`).
+- [`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md):
+  the permissions, annotation constants, `TemporalWorkflow` kind helpers, and
+  HTTP API types and paths.
+
+`./alpha` does not load the plugin itself. See
 [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending)
 in the repository README for examples.
 

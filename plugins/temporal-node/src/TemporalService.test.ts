@@ -17,7 +17,7 @@
 import { ConfigReader } from '@backstage/config';
 import * as grpc from '@grpc/grpc-js';
 import { Connection } from '@temporalio/client';
-import { recordingLogger } from '../__testUtils__/recordingLogger';
+import { recordingLogger } from './__testUtils__/recordingLogger';
 import {
   DefaultTemporalService,
   readTemporalServiceOptions,

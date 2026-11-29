@@ -15,7 +15,7 @@
  */
 
 import { mockServices } from '@backstage/backend-test-utils';
-import type { TemporalEntityContext } from '../node/alpha';
+import type { TemporalEntityContext } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import {
   OVERVIEW_ERROR_MESSAGES,
   OverviewRequestStats,

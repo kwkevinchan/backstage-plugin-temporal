@@ -19,7 +19,7 @@ import {
   createBackendModule,
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
-import { temporalAccessServiceRef } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
+import { temporalAccessServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { createRouter } from './router';
 import { DefinitionReader } from './service/definition';
 

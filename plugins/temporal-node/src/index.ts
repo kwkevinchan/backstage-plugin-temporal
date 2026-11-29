@@ -15,10 +15,10 @@
  */
 
 /**
- * For backend modules and other backend plugins: the shared Temporal
- * connection service (`temporalServiceRef`), and the client that calls the
- * routes of this plugin on behalf of a user. This entry point does not load
- * the plugin itself.
+ * Node library `@kwkevinchan/backstage-plugin-temporal-node` for backend
+ * plugins and modules: the shared Temporal connection service
+ * (`temporalServiceRef`), the HTTP client for the Temporal backend plugin
+ * (`TemporalPluginClient`), and namespace resolution helpers.
  *
  * @packageDocumentation
  */

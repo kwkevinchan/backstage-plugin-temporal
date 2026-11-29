@@ -17,7 +17,7 @@
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import type { Connection } from '@temporalio/client';
 import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { TemporalService } from '../node';
+import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import { mapQueryError, mapTemporalError } from './errors';
 import { TEMPORAL_DEADLINES } from '../lib/deadlines';
 import { callTemporal, QUERY_CALL } from './temporalCall';

@@ -20,7 +20,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
-import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-node';
 import { registerTemporalActions } from './actions';
 
 /**

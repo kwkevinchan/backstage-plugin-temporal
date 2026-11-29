@@ -23,7 +23,7 @@ import {
   ResponseError,
 } from '@backstage/errors';
 import { createMockActionContext } from '@backstage/plugin-scaffolder-node-test-utils';
-import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   createTemporalWorkflowSignalAction,
   createTemporalWorkflowStartAction,

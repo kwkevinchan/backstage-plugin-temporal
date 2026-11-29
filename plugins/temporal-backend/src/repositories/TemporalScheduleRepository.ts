@@ -22,7 +22,7 @@ import type {
   ScheduleSummary,
 } from '@temporalio/client';
 import { TEMPORAL_DEADLINES } from '../lib/deadlines';
-import type { TemporalService } from '../node';
+import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   isScheduleNotFound,
   mapCommandError,
