@@ -33,7 +33,7 @@ import { mockServices } from '@backstage/backend-test-utils';
 import type { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
-import { ScmIntegrations } from '@backstage/integration';
+import { getGithubFileFetchUrl, ScmIntegrations } from '@backstage/integration';
 import { DefinitionReader } from './definition';
 import type { DefinitionAllowRule } from './definitionAllow';
 import { parseDefinition } from './definitionYaml';
@@ -1799,6 +1799,195 @@ describe('DefinitionReader', () => {
       expect((await reader.read(located, spec(target))).error).toBeUndefined();
     }
     expect(readUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a fully decoded path that contains a query or fragment', async () => {
+    const readUrl = jest.fn(async () => ({
+      buffer: async () => Buffer.from(fixture),
+    }));
+    const integrations = ScmIntegrations.fromConfig(
+      new ConfigReader({
+        integrations: {
+          github: [{ host: 'github.com' }],
+          azure: [{ host: 'dev.azure.com' }],
+        },
+      }),
+    );
+    const reader = readerOf(readUrl, {
+      integrations,
+      allow: [{ host: 'github.com' }, { host: 'dev.azure.com' }],
+      readFileLocations: true,
+    });
+    const gh = entity(
+      'url:https://github.com/acme/flows/blob/main/catalog-info.yaml',
+    );
+    const az = entity(
+      'url:https://dev.azure.com/my-org/my-project/_git/my-repo?path=/services/catalog-info.yaml&version=GBmain',
+    );
+    const fileEnt = entity('file:/catalog/entities.yaml');
+    const azRepo = 'https://dev.azure.com/my-org/my-project/_git/my-repo';
+    const yamlError = {
+      kind: 'read' as const,
+      message: 'A serverless-workflow definition must be a .yaml or .yml file',
+    };
+
+    const rejected: Array<[ReturnType<typeof entity>, string]> = [
+      [gh, './config/credentials.json%3f.yaml'],
+      [gh, './config/credentials.json%3F.yaml'],
+      [gh, './config/secret.json%23.yaml'],
+      [gh, './config/credentials.json%253f.yaml'],
+      [gh, './config/secret.json%2523.yaml'],
+      [gh, './flow.yaml%3fref=other-branch%26x=.yaml'],
+      [
+        gh,
+        'https://github.com/acme/flows/blob/main/config/credentials.json%3f.yaml',
+      ],
+      [
+        gh,
+        'https://github.com/acme/flows/blob/main/config/secret.json%23.yaml',
+      ],
+      [
+        gh,
+        'https://github.com/acme/flows/blob/main/config/credentials.json%253f.yaml',
+      ],
+      [az, './config/credentials.json%3f.yaml'],
+      [az, './config/secret.json%23.yaml'],
+      [az, './config/credentials.json%253f.yaml'],
+      [az, `${azRepo}?path=/config/credentials.json%3f.yaml&version=GBmain`],
+      [az, `${azRepo}?path=/config/secret.json%23.yaml&version=GBmain`],
+      [az, `${azRepo}?path=/config/credentials.json%253f.yaml&version=GBmain`],
+      [fileEnt, './config/credentials.json%3f.yaml'],
+      [fileEnt, './config/secret.json%23.yaml'],
+    ];
+    for (const [ent, target] of rejected) {
+      expect(await reader.read(ent, spec(target))).toEqual(
+        expect.objectContaining({ error: yamlError }),
+      );
+    }
+    expect(readUrl).not.toHaveBeenCalled();
+  });
+
+  it('stops GitHub fetch URLs from reading a non-yaml file or another ref through an encoded query', async () => {
+    const readUrl = jest.fn(async () => ({
+      buffer: async () => Buffer.from(fixture),
+    }));
+    const integrations = ScmIntegrations.fromConfig(
+      new ConfigReader({
+        integrations: { github: [{ host: 'github.com' }] },
+      }),
+    );
+    const github = integrations.github.byHost('github.com');
+    expect(github).toBeDefined();
+    const credentials = {
+      type: 'token' as const,
+      token: 'test-token',
+      headers: { Authorization: 'token test-token' },
+    };
+    const base = 'https://github.com/acme/flows/blob/main/catalog-info.yaml';
+    const located = entity(`url:${base}`);
+    const reader = readerOf(readUrl, { integrations });
+
+    const nonYamlTarget = './config/credentials.json%3f.yaml';
+    const nonYamlResolved = integrations.resolveUrl({
+      url: nonYamlTarget,
+      base,
+    });
+    const nonYamlFetch = getGithubFileFetchUrl(
+      nonYamlResolved,
+      github!.config,
+      credentials,
+    );
+    expect(nonYamlFetch).toBe(
+      'https://api.github.com/repos/acme/flows/contents/config/credentials.json?.yaml?ref=main',
+    );
+    const nonYamlUrl = new URL(nonYamlFetch);
+    expect(nonYamlUrl.pathname).toBe(
+      '/repos/acme/flows/contents/config/credentials.json',
+    );
+    expect(nonYamlUrl.pathname.endsWith('.yaml')).toBe(false);
+
+    const otherRefTarget = './flow.yaml%3fref=other-branch%26x=.yaml';
+    const otherRefResolved = integrations.resolveUrl({
+      url: otherRefTarget,
+      base,
+    });
+    const otherRefFetch = getGithubFileFetchUrl(
+      otherRefResolved,
+      github!.config,
+      credentials,
+    );
+    expect(otherRefFetch).toBe(
+      'https://api.github.com/repos/acme/flows/contents/flow.yaml?ref=other-branch&x=.yaml?ref=main',
+    );
+    expect(new URL(otherRefFetch).searchParams.get('ref')).toBe('other-branch');
+
+    for (const target of [nonYamlTarget, otherRefTarget]) {
+      expect((await reader.read(located, spec(target))).error).toEqual({
+        kind: 'read',
+        message:
+          'A serverless-workflow definition must be a .yaml or .yml file',
+      });
+    }
+    expect(readUrl).not.toHaveBeenCalled();
+  });
+
+  it('still reads yaml targets whose fully decoded path has no query or fragment', async () => {
+    const readUrl = jest.fn(async () => ({
+      buffer: async () => Buffer.from(fixture),
+    }));
+    const integrations = ScmIntegrations.fromConfig(
+      new ConfigReader({
+        integrations: {
+          github: [{ host: 'github.com' }],
+          gitlab: [{ host: 'gitlab.com' }],
+          azure: [{ host: 'dev.azure.com' }],
+          bitbucketServer: [{ host: 'bitbucket.example.com' }],
+          gitea: [{ host: 'gitea.example.com' }],
+        },
+      }),
+    );
+    const reader = readerOf(readUrl, {
+      integrations,
+      allow: [
+        { host: 'github.com' },
+        { host: 'gitlab.com' },
+        { host: 'dev.azure.com' },
+      ],
+      cacheTtlSeconds: 0,
+    });
+    const gh = entity(
+      'url:https://github.com/acme/flows/blob/main/catalog-info.yaml',
+    );
+    const gl = entity(
+      'url:https://gitlab.com/acme/flows/-/blob/main/catalog-info.yaml',
+    );
+    const az = entity(
+      'url:https://dev.azure.com/my-org/my-project/_git/my-repo?path=/services/catalog-info.yaml&version=GBmain',
+    );
+    const gitea = entity(
+      'url:https://gitea.example.com/acme/flows/src/branch/main/catalog-info.yaml',
+    );
+    const bb = entity(
+      'url:https://bitbucket.example.com/projects/ACME/repos/flows/browse/catalog-info.yaml',
+    );
+
+    const accepted: Array<[ReturnType<typeof entity>, string]> = [
+      [gh, './workflows/order.yaml'],
+      [gh, './order.yml'],
+      [gh, 'https://github.com/acme/flows/blob/main/workflows/order.yaml'],
+      [gl, './workflows/order.yaml'],
+      [gitea, './workflows/order.yaml'],
+      [bb, './workflows/order.yaml'],
+      [az, './order.yaml'],
+      [
+        az,
+        'https://dev.azure.com/my-org/my-project/_git/my-repo?path=/services/order.yaml&version=GBmain',
+      ],
+    ];
+    for (const [ent, target] of accepted) {
+      expect((await reader.read(ent, spec(target))).error).toBeUndefined();
+    }
+    expect(readUrl).toHaveBeenCalledTimes(accepted.length);
   });
 
   it('returns the text of a definition only when it can be parsed', async () => {
