@@ -15,7 +15,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import * as fsPromises from 'node:fs/promises';
+import fsPromises from 'node:fs/promises';
 import {
   chmodSync,
   mkdirSync,
@@ -1600,6 +1600,81 @@ describe('DefinitionReader', () => {
     }
   });
 
+  describe('a file that is replaced after it is checked', () => {
+    const FOLDER_ERROR = {
+      kind: 'read',
+      message:
+        'A target next to a file location must stay in the folder of the entity file',
+    };
+    const secret = 'document:\n  dsl: 1.0.0\n  name: secret\n';
+
+    /** Runs `replace` once, just before the file is opened. */
+    function replaceBeforeOpen(replace: () => void) {
+      const realOpen = fsPromises.open;
+      let replaced = false;
+      return jest.spyOn(fsPromises, 'open').mockImplementation(((
+        ...args: any[]
+      ) => {
+        if (!replaced) {
+          replaced = true;
+          replace();
+        }
+        return (realOpen as any)(...args);
+      }) as any);
+    }
+
+    it('does not follow a link that takes the place of the file', async () => {
+      const root = mkdtempSync(join(tmpdir(), 'tp-def-'));
+      const dir = join(root, 'catalog');
+      mkdirSync(dir);
+      writeFileSync(join(dir, 'order.yaml'), fixture);
+      writeFileSync(join(root, 'secret.yaml'), secret);
+      const spy = replaceBeforeOpen(() => {
+        rmSync(join(dir, 'order.yaml'));
+        symlinkSync(join(root, 'secret.yaml'), join(dir, 'order.yaml'));
+      });
+      try {
+        const reader = readerOf(jest.fn(), { readFileLocations: true });
+        const result = await reader.read(
+          entity(`file:${join(dir, 'entities.yaml')}`),
+          spec('./order.yaml'),
+        );
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(result.error).toEqual(FOLDER_ERROR);
+        expect(result.content).toBeUndefined();
+      } finally {
+        spy.mockRestore();
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('does not read through a folder that becomes a link out of the folder', async () => {
+      const root = mkdtempSync(join(tmpdir(), 'tp-def-'));
+      const dir = join(root, 'catalog');
+      mkdirSync(join(dir, 'workflows'), { recursive: true });
+      writeFileSync(join(dir, 'workflows', 'order.yaml'), fixture);
+      mkdirSync(join(root, 'elsewhere'));
+      writeFileSync(join(root, 'elsewhere', 'order.yaml'), secret);
+      const spy = replaceBeforeOpen(() => {
+        rmSync(join(dir, 'workflows'), { recursive: true });
+        symlinkSync(join(root, 'elsewhere'), join(dir, 'workflows'));
+      });
+      try {
+        const reader = readerOf(jest.fn(), { readFileLocations: true });
+        const result = await reader.read(
+          entity(`file:${join(dir, 'entities.yaml')}`),
+          spec('./workflows/order.yaml'),
+        );
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(result.error).toEqual(FOLDER_ERROR);
+        expect(result.content).toBeUndefined();
+      } finally {
+        spy.mockRestore();
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
   it('reads serverless-workflow definitions only from YAML files', async () => {
     const readUrl = jest.fn(async () => ({
       buffer: async () => Buffer.from('SECRET=1\n'),
@@ -1660,6 +1735,46 @@ describe('DefinitionReader', () => {
     expect(String((readUrl.mock.calls as unknown[][])[0][0])).toContain(
       'path=%2Fservices%2Forder.yaml',
     );
+  });
+
+  it('does not take the name of an Azure DevOps repository for the file name', async () => {
+    const readUrl = jest.fn(async () => ({
+      buffer: async () => Buffer.from(fixture),
+    }));
+    const integrations = ScmIntegrations.fromConfig(
+      new ConfigReader({
+        integrations: { azure: [{ host: 'dev.azure.com' }] },
+      }),
+    );
+    const reader = readerOf(readUrl, {
+      integrations,
+      allow: [{ host: 'dev.azure.com' }],
+    });
+    const repo = 'https://dev.azure.com/my-org/my-project/_git/flows.yaml';
+    const located = entity(
+      `url:${repo}?path=/services/catalog-info.yaml&version=GBmain`,
+    );
+
+    for (const target of [
+      './.env',
+      `${repo}?path=/services/.env&version=GBmain`,
+      repo,
+    ]) {
+      expect((await reader.read(located, spec(target))).error).toEqual({
+        kind: 'read',
+        message:
+          'A serverless-workflow definition must be a .yaml or .yml file',
+      });
+    }
+    expect(readUrl).not.toHaveBeenCalled();
+
+    for (const target of [
+      './order.yaml',
+      `${repo}?path=/services/other.yml&version=GBmain`,
+    ]) {
+      expect((await reader.read(located, spec(target))).error).toBeUndefined();
+    }
+    expect(readUrl).toHaveBeenCalledTimes(2);
   });
 
   it('returns the text of a definition only when it can be parsed', async () => {
