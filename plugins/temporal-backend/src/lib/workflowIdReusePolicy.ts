@@ -16,11 +16,10 @@
 
 /*
  * The workflow ID reuse policies of a start: the routes check a request
- * against the names, and the gateway sends the values. Not exported from the
- * package: the frontend has a copy of this folder.
+ * against the names, and the gateway sends the values.
  */
 
-import type { WorkflowIdReusePolicy } from './controls';
+import type { WorkflowIdReusePolicy } from '../common';
 
 /** The workflow ID reuse policies a start takes, with their protobuf values. */
 export const WORKFLOW_ID_REUSE_POLICY: Record<WorkflowIdReusePolicy, number> = {

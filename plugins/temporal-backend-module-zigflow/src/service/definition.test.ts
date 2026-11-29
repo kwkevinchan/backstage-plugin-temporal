@@ -1673,6 +1673,30 @@ describe('DefinitionReader', () => {
         rmSync(root, { recursive: true, force: true });
       }
     });
+
+    it('answers for the folder, not for the kind of a file outside it', async () => {
+      const root = mkdtempSync(join(tmpdir(), 'tp-def-'));
+      const dir = join(root, 'catalog');
+      mkdirSync(join(dir, 'workflows'), { recursive: true });
+      writeFileSync(join(dir, 'workflows', 'order.yaml'), fixture);
+      mkdirSync(join(root, 'elsewhere', 'order.yaml'), { recursive: true });
+      const spy = replaceBeforeOpen(() => {
+        rmSync(join(dir, 'workflows'), { recursive: true });
+        symlinkSync(join(root, 'elsewhere'), join(dir, 'workflows'));
+      });
+      try {
+        const reader = readerOf(jest.fn(), { readFileLocations: true });
+        const result = await reader.read(
+          entity(`file:${join(dir, 'entities.yaml')}`),
+          spec('./workflows/order.yaml'),
+        );
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(result.error).toEqual(FOLDER_ERROR);
+      } finally {
+        spy.mockRestore();
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
   });
 
   it('reads serverless-workflow definitions only from YAML files', async () => {

@@ -16,8 +16,7 @@
 
 /*
  * The errors of `@backstage/errors` that the gateways and the error handler
- * of the routes pass on as they are. Not exported from the package: the
- * frontend has a copy of this folder.
+ * of the routes pass on as they are.
  */
 
 /** Names of the errors of `@backstage/errors` that have an HTTP status. */

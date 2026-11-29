@@ -88,7 +88,7 @@ imports a core package only through its entry points; in the backend,
 Express, and `repositories/` and `lib/` nothing above them; in the frontend, the files
 without React (the timeline model, the layout, the arrow routes and the
 event groups of the graph) reach no component and no React package, and
-only component files (`.tsx`) import `@xyflow/react`; in the Zigflow
+only component files (`.tsx`) import a package of `@xyflow`; in the Zigflow
 frontend module, the components of the Definition tab import `api.ts` for
 types only (they are given their `DefinitionSource`), except
 `DefinitionContentPage.tsx`, which creates the client. Each rule says why

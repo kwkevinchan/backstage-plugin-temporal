@@ -41,7 +41,7 @@ import {
   WorkflowIdReusePolicy,
   WorkflowRunRef,
 } from '../common';
-import { WORKFLOW_ID_REUSE_POLICY } from '../common/workflowIdReusePolicy';
+import { WORKFLOW_ID_REUSE_POLICY } from '../lib/workflowIdReusePolicy';
 import { TemporalService } from '../node';
 import { TemporalAccessService, TemporalControlAction } from '../node/alpha';
 import express, { Request } from 'express';

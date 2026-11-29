@@ -25,7 +25,7 @@ import {
   WorkflowUpdateFailedError,
   WorkflowUpdateRPCTimeoutOrCancelledError,
 } from '@temporalio/client';
-import { BACKSTAGE_ERRORS } from '../common/backstageErrors';
+import { BACKSTAGE_ERRORS } from '../lib/backstageErrors';
 import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
 
 /** gRPC status codes used to map Temporal errors to HTTP errors. */

@@ -60,7 +60,9 @@ export async function readFileLimited(
   maxBytes: number,
 ) {
   // A file outside the folder, a missing file and one that cannot be read
-  // all give the same answer, and nothing outside the folder is opened.
+  // all give the same answer. A path that resolves outside the folder is
+  // not opened; when the folder changes during the checks, a file outside
+  // it may be opened before it is refused.
   let realRoot: string;
   try {
     realRoot = await realpath(root);
@@ -108,13 +110,12 @@ export async function readFileLimited(
   }
   try {
     const opened = await handle.stat();
-    if (!opened.isFile()) {
-      throw new TargetError('The target is not a regular file');
-    }
     // The opened file must be the checked one. O_NOFOLLOW covers only the
     // last name of the path, so a folder above it that became a link is
     // found by resolving the path again; `lstat` does not follow a link at
-    // the last name, which gives another device or inode.
+    // the last name, which gives another device or inode. This finds only a
+    // folder that stays replaced: one that is put back between the checks
+    // is not found (Node has no `openat`).
     const [checked, resolved] = await Promise.all([
       lstat(realFile),
       realpath(realFile),
@@ -128,6 +129,9 @@ export async function readFileLimited(
       checked.ino !== opened.ino
     ) {
       throw new TargetError(FILE_FOLDER_MESSAGE);
+    }
+    if (!opened.isFile()) {
+      throw new TargetError('The target is not a regular file');
     }
     if (opened.size > maxBytes) throw new TooLargeError();
     // Read up to one byte past the limit: some files (such as those in

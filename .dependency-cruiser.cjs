@@ -118,18 +118,18 @@ module.exports = {
           `${GRAPH}/stackLayout\\.ts$`,
         ],
       },
-      to: { path: '^node_modules/@xyflow/react/', reachable: true },
+      to: { path: '^node_modules/@xyflow/', reachable: true },
     },
     {
       name: 'only-components-import-react-flow',
       severity: 'error',
       comment:
-        'Only component files (.tsx) import @xyflow/react: no file of logic takes its types or its functions.',
+        'Only component files (.tsx) import React Flow (@xyflow/react and the other packages of @xyflow): no file of logic takes its types or its functions.',
       from: {
         path: '^plugins/[^/]+/src/',
         pathNot: '\\.tsx$',
       },
-      to: { path: '^node_modules/@xyflow/react/' },
+      to: { path: '^node_modules/@xyflow/' },
     },
     {
       name: 'zigflow-tab-is-given-its-definition-source',
