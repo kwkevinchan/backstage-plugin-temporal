@@ -190,8 +190,9 @@ function runChainLabel(chain: WorkflowRunChain): string {
 }
 
 function currentLabel(workflow: WorkflowDetail) {
-  if (workflow.status === 'Running') return 'Now';
-  if (workflow.status === 'Paused') return 'Paused';
+  if (workflow.status === 'Running' || workflow.status === 'Paused') {
+    return 'Now';
+  }
   if (CLOSED_WITH_FAILURE.includes(workflow.status)) {
     return 'Stopped at';
   }

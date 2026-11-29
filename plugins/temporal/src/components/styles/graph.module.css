@@ -36,6 +36,7 @@
 }
 .tp-graph {
   position: relative;
+  isolation: isolate;
   flex: 1 0 auto;
   border-radius: var(--bui-radius-3, 8px);
   overflow: hidden;
