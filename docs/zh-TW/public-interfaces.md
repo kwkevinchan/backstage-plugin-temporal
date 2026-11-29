@@ -52,13 +52,13 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## npm 入口
 
-![十個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 98 個 public（report.api.md），./alpha 39 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 13 個 alpha（report-alpha.api.md）。temporal-react：. 9 個 public（report.api.md），./alpha 12 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 4 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 26 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.svg)
+![十個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 99 個 public（report.api.md），./alpha 39 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 13 個 alpha（report-alpha.api.md）。temporal-react：. 9 個 public（report.api.md），./alpha 12 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 4 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 26 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.svg)
 
 套件名稱都以 `@kwkevinchan/backstage-plugin-` 開頭。每個入口完整、自動產生的清單是它的 API report（最後一欄）；下面的表格說明每個名稱的用途。
 
 | 套件                                 | 入口      | 名稱數 | 標記      | 給誰用                                                | API report                                                                            |
 | ------------------------------------ | --------- | -----: | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `temporal-common`                    | `.`       |     98 | `@public` | 共用型別、路徑、權限、標註與實體工具                  | [`report.api.md`](../../plugins/temporal-common/report.api.md)                        |
+| `temporal-common`                    | `.`       |     99 | `@public` | 共用型別、路徑、權限、標註與實體工具                  | [`report.api.md`](../../plugins/temporal-common/report.api.md)                        |
 |                                      | `./alpha` |     39 | `@alpha`  | 實驗性型別（LLM、Event Groups）與內部共用工具         | [`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)            |
 | `temporal-node`                      | `.`       |     12 | `@public` | 需要 Temporal 或外掛 HTTP client 的其他後端程式       | [`report.api.md`](../../plugins/temporal-node/report.api.md)                          |
 |                                      | `./alpha` |     13 | `@alpha`  | 後端模組：存取 ref、控制擴充點、查詢工具              | [`report-alpha.api.md`](../../plugins/temporal-node/report-alpha.api.md)              |
@@ -109,7 +109,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ### `temporal-common`
 
-98 個 `@public` 名稱在 `.`（[`report.api.md`](../../plugins/temporal-common/report.api.md)），39 個 `@alpha` 名稱（13 個實驗性 LLM 與 Event Groups 型別，以及 26 個本外掛各套件內部共用的輔助函式）在 `./alpha`（[`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)）。
+99 個 `@public` 名稱在 `.`（[`report.api.md`](../../plugins/temporal-common/report.api.md)），39 個 `@alpha` 名稱（13 個實驗性 LLM 與 Event Groups 型別，以及 26 個本外掛各套件內部共用的輔助函式）在 `./alpha`（[`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)）。
 
 | 分組（原始檔）                                    | 名稱                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 誰會用                                                                          |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

@@ -72,7 +72,7 @@ what crosses a process boundary (HTTP, Temporal).
 
 ## npm entry points
 
-![The ten published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-common: . 98 public (report.api.md), ./alpha 39 alpha (report-alpha.api.md). temporal-node: . 12 public (report.api.md), ./alpha 13 alpha (report-alpha.api.md). temporal-react: . 9 public (report.api.md), ./alpha 12 alpha (report-alpha.api.md). temporal-backend: . 3 public (report.api.md), ./alpha 4 alpha (report-alpha.api.md). temporal: . 13 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md), ./ui 26 alpha, for companion packages only (report-ui.api.md). temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 2 public, ./alpha 2 alpha.](images/entry-points.svg)
+![The ten published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-common: . 99 public (report.api.md), ./alpha 39 alpha (report-alpha.api.md). temporal-node: . 12 public (report.api.md), ./alpha 13 alpha (report-alpha.api.md). temporal-react: . 9 public (report.api.md), ./alpha 12 alpha (report-alpha.api.md). temporal-backend: . 3 public (report.api.md), ./alpha 4 alpha (report-alpha.api.md). temporal: . 13 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md), ./ui 26 alpha, for companion packages only (report-ui.api.md). temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 2 public, ./alpha 2 alpha.](images/entry-points.svg)
 
 All package names start with `@kwkevinchan/backstage-plugin-`. The full,
 generated list of each entry point is its API report (the last column);
@@ -80,7 +80,7 @@ the tables below say what each name is for.
 
 | Package                              | Entry     | Names | Tag       | For                                                                  | API report                                                                         |
 | ------------------------------------ | --------- | ----: | --------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `temporal-common`                    | `.`       |    98 | `@public` | Shared types, paths, permissions, annotations, entity helpers        | [`report.api.md`](../plugins/temporal-common/report.api.md)                        |
+| `temporal-common`                    | `.`       |    99 | `@public` | Shared types, paths, permissions, annotations, entity helpers        | [`report.api.md`](../plugins/temporal-common/report.api.md)                        |
 |                                      | `./alpha` |    39 | `@alpha`  | Experimental types (LLM, Event Groups) and internal shared helpers   | [`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)            |
 | `temporal-node`                      | `.`       |    12 | `@public` | Other backend code that needs Temporal or the plugin HTTP client     | [`report.api.md`](../plugins/temporal-node/report.api.md)                          |
 |                                      | `./alpha` |    13 | `@alpha`  | Backend modules: access ref, control extension point, query utils    | [`report-alpha.api.md`](../plugins/temporal-node/report-alpha.api.md)              |
@@ -141,7 +141,7 @@ load the plugin itself.
 
 ### `temporal-common`
 
-The 98 `@public` names live in `.` ([`report.api.md`](../plugins/temporal-common/report.api.md)),
+The 99 `@public` names live in `.` ([`report.api.md`](../plugins/temporal-common/report.api.md)),
 and the 39 `@alpha` names (13 experimental LLM and Event Groups types, plus 26
 internal helpers shared by the packages of this plugin) live in `./alpha`
 ([`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)).
