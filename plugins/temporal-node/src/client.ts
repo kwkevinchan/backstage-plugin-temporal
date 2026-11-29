@@ -36,7 +36,7 @@ import {
   WorkflowStartRequest,
   WorkflowResultResponse,
   WorkflowStartResponse,
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WORKFLOWS_PATH,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
@@ -161,7 +161,7 @@ export class TemporalPluginClient {
    */
   listEntityWorkflows(
     entityRef: string,
-    options: { status?: WorkflowStatus; pageSize?: number },
+    options: { status?: WorkflowStatusFilter; pageSize?: number },
     credentials: BackstageCredentials,
   ): Promise<WorkflowListResponse> {
     const params = new URLSearchParams();

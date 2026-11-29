@@ -20,7 +20,7 @@ import {
   buildWorkflowPath,
   buildWorkflowRunPath,
   WORKFLOW_STATUSES,
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
@@ -68,8 +68,8 @@ const ALL = 'all';
 
 /** Status filter of the workflow lists. */
 export function StatusSelect(props: {
-  value: WorkflowStatus | '';
-  onChange(value: WorkflowStatus | ''): void;
+  value: WorkflowStatusFilter | '';
+  onChange(value: WorkflowStatusFilter | ''): void;
 }) {
   return (
     <Select
@@ -83,7 +83,7 @@ export function StatusSelect(props: {
       selectedKey={props.value || ALL}
       onSelectionChange={key =>
         props.onChange(
-          key === ALL || !key ? '' : (String(key) as WorkflowStatus),
+          key === ALL || !key ? '' : (String(key) as WorkflowStatusFilter),
         )
       }
     />

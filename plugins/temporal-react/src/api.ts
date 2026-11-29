@@ -15,7 +15,7 @@
  */
 
 import { createApiRef } from '@backstage/core-plugin-api';
-import type { JsonValue } from '@backstage/types';
+import type { JsonObject, JsonValue } from '@backstage/types';
 import type {
   WorkflowDetail,
   WorkflowMessageDefinitionsResponse,
@@ -28,7 +28,7 @@ import type {
   TemporalScheduleListResponse,
   WorkflowRef,
   WorkflowRunRef,
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WorkflowTypeOverviewResponse,
   WorkflowStartRequest,
   WorkflowStartResponse,
@@ -61,7 +61,7 @@ export interface TemporalApi {
   listEntityWorkflows(
     entityRef: string,
     options?: {
-      status?: WorkflowStatus;
+      status?: WorkflowStatusFilter;
       allRuns?: boolean;
       /** Only workflows whose Bool search attribute of this name is true. */
       searchAttribute?: string;
@@ -79,7 +79,7 @@ export interface TemporalApi {
    */
   listWorkflows(options?: {
     namespace?: string;
-    status?: WorkflowStatus;
+    status?: WorkflowStatusFilter;
     allRuns?: boolean;
     workflowType?: string;
     workflowIdPrefix?: string;
@@ -253,7 +253,7 @@ export interface TemporalApi {
   runWorkflowAction(
     ref: WorkflowRunRef,
     actionId: string,
-    body?: JsonValue,
+    body?: JsonObject | JsonValue[],
     options?: { entityRef?: string },
   ): Promise<WorkflowMessageResponse>;
 

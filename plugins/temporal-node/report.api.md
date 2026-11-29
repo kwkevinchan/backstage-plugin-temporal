@@ -22,7 +22,7 @@ import { WorkflowResultResponse } from '@kwkevinchan/backstage-plugin-temporal-c
 import { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowStartRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowStartResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStatusFilter } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @public
 export function buildWorkflowUrl(
@@ -101,7 +101,7 @@ export class TemporalPluginClient {
   listEntityWorkflows(
     entityRef: string,
     options: {
-      status?: WorkflowStatus;
+      status?: WorkflowStatusFilter;
       pageSize?: number;
     },
     credentials: BackstageCredentials,

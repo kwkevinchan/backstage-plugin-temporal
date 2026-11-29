@@ -15,6 +15,7 @@
  */
 
 import type { CompoundEntityRef } from '@backstage/catalog-model';
+import { encodePathSegment } from './pathSegment';
 import { buildEntityWorkflowsPath } from './paths';
 
 /**
@@ -88,7 +89,9 @@ export interface TemporalScheduleNoteRequest {
 export const SCHEDULES_PATH = '/schedules';
 
 /**
- * Path of the schedules of an entity's workflow types.
+ * Path of the schedules of an entity's workflow types. Kind, namespace and
+ * name follow {@link buildEntityWorkflowsPath}, including rejection of an
+ * empty segment, `.`, or `..`.
  *
  * @public
  */
@@ -98,7 +101,8 @@ export function buildEntitySchedulesPath(entity: CompoundEntityRef): string {
 
 /**
  * Path of an operation on one schedule, e.g.
- * `/namespaces/default/schedules/nightly/pause`.
+ * `/namespaces/default/schedules/nightly/pause`. An empty segment, `.`, or
+ * `..` is rejected.
  *
  * @public
  */
@@ -106,7 +110,8 @@ export function buildScheduleOperationPath(
   ref: { namespace: string; scheduleId: string },
   operation: TemporalScheduleOperation,
 ): string {
-  return `/namespaces/${encodeURIComponent(
+  return `/namespaces/${encodePathSegment(
     ref.namespace,
-  )}/schedules/${encodeURIComponent(ref.scheduleId)}/${operation}`;
+    'namespace',
+  )}/schedules/${encodePathSegment(ref.scheduleId, 'scheduleId')}/${operation}`;
 }

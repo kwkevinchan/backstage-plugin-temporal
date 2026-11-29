@@ -19,7 +19,7 @@ import { InputError } from '@backstage/errors';
 import {
   WorkflowListResponse,
   WorkflowProgressResponse,
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WorkflowDetail,
   WorkflowSummary,
   WorkflowTypeOverview,
@@ -269,7 +269,7 @@ export class WorkflowListQueries {
   async listEntityWorkflows(
     context: TemporalEntityContext,
     options: {
-      status?: WorkflowStatus;
+      status?: WorkflowStatusFilter;
       /** False lists only the latest run of a workflow that continues as new. */
       allRuns?: boolean;
       /** A Bool search attribute that must be true. */

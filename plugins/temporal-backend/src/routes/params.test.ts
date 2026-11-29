@@ -23,6 +23,7 @@ import {
   parseMessageBody,
   parsePageSize,
   requestBody,
+  isValidPathId,
   workflowIdFromParams,
   workflowRunRefFromParams,
 } from './params';
@@ -104,13 +105,47 @@ describe('route parameter parsers', () => {
         ),
       ).toThrow(new InputError('Invalid runId'));
     }
-    for (const workflowId of ['', 'w'.repeat(1001)]) {
+    for (const workflowId of ['', 'w'.repeat(1001), '.', '..']) {
       expect(() =>
         workflowIdFromParams(
           reqWith({ params: { namespace: 'default', workflowId } }),
         ),
       ).toThrow(new InputError('Invalid workflowId'));
     }
+    for (const runId of ['.', '..']) {
+      expect(() =>
+        workflowRunRefFromParams(
+          reqWith({
+            params: { namespace: 'default', workflowId: 'w', runId },
+          }),
+        ),
+      ).toThrow(new InputError('Invalid runId'));
+    }
+  });
+
+  it('accepts path ids that contain dots and rejects only the dot segments', () => {
+    expect(isValidPathId('order.v2')).toBe(true);
+    expect(isValidPathId('...')).toBe(true);
+    expect(isValidPathId('.hidden')).toBe(true);
+    expect(isValidPathId('..hidden')).toBe(true);
+    expect(isValidPathId('.')).toBe(false);
+    expect(isValidPathId('..')).toBe(false);
+    expect(isValidPathId('')).toBe(false);
+    expect(
+      workflowRunRefFromParams(
+        reqWith({
+          params: {
+            namespace: 'default',
+            workflowId: 'order.v2',
+            runId: '.hidden',
+          },
+        }),
+      ),
+    ).toEqual({
+      namespace: 'default',
+      workflowId: 'order.v2',
+      runId: '.hidden',
+    });
   });
 
   it('normalizes entityRefFromParams and rejects missing route segments', () => {

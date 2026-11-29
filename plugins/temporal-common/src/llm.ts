@@ -16,6 +16,7 @@
 
 import type { JsonObject, JsonValue } from '@backstage/types';
 import type { WorkflowNodeStatus } from './graph';
+import { encodePathSegment } from './pathSegment';
 import type { ExternalPayload } from './types';
 
 /*
@@ -219,7 +220,8 @@ export interface WorkflowLlmCallResponse {
 
 /**
  * Builds the path of the full record of a model call, relative to the
- * path of the workflow: `/llm-calls/<scheduled event ID>`.
+ * path of the workflow: `/llm-calls/<scheduled event ID>`. An empty
+ * segment, `.`, or `..` is rejected.
  *
  * Experimental: the shape changes before the first stable release.
  *
@@ -227,7 +229,7 @@ export interface WorkflowLlmCallResponse {
  */
 export function buildLlmCallPath(nodeId: string): string {
   const eventId = /^activity-(\d+)$/.exec(nodeId)?.[1] ?? nodeId;
-  return `/llm-calls/${encodeURIComponent(eventId)}`;
+  return `/llm-calls/${encodePathSegment(eventId, 'nodeId')}`;
 }
 
 /** Adds the token counts of `b` to `a`. @alpha */
