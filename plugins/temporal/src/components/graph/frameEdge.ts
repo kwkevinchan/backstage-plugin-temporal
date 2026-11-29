@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { Edge, getSmoothStepPath, Position } from '@xyflow/react';
 import {
   boxSize,
   EDGE_LANE_GAP,
@@ -52,6 +51,18 @@ export type FrameEdgeData = {
 
 /** Radius of the corners, as a smooth step has them. */
 const RADIUS = 5;
+
+/**
+ * An arrow as the canvas takes it (an edge of React Flow has these fields):
+ * `smoothstep` is the plain arrow that React Flow draws, `frameEdge` and
+ * `rowGap` are drawn along {@link frameEdgePath}.
+ */
+export interface RoutedEdge {
+  source: string;
+  target: string;
+  type?: string;
+  data?: Record<string, unknown>;
+}
 
 /**
  * How far from its two ends an arrow turns, for the frames around one end
@@ -262,31 +273,96 @@ function roundedPath(points: Point[], radius = RADIUS): string {
 }
 
 /**
- * The path of an arrow of a graph with frames. Without frames to leave or
- * enter it is the smooth step it was (turning in the gap between two rows,
- * with `centerY`).
+ * The smooth step from the right side of a box to the left side of another,
+ * with the same points and the same path as the edge of type `smoothstep`
+ * of React Flow (its `getSmoothStepPath`; the tests compare the two), so
+ * the arrows the layout routes look like the ones React Flow draws.
+ *
+ * The arrow leaves its source and enters its target `OFFSET` straight.
+ * With the target to the right of that, it turns halfway between the two;
+ * `centerY` is not used then. With the target behind, it runs back at
+ * `centerY`, or halfway between the heights of its ends.
+ *
+ * `corners` are the points of `path` in the order it goes through them:
+ * the corners of the arrow, each one between the two ends of its bend.
+ */
+function smoothStep(
+  source: Point,
+  target: Point,
+  centerY?: number,
+): { path: string; corners: Point[] } {
+  const out = { x: source.x + OFFSET, y: source.y };
+  const into = { x: target.x - OFFSET, y: target.y };
+  let turns: Point[];
+  if (out.x < into.x) {
+    const x = out.x + (into.x - out.x) * 0.5;
+    turns = [
+      { x, y: out.y },
+      { x, y: into.y },
+    ];
+  } else {
+    const y = centerY ?? (out.y + into.y) / 2;
+    turns = [
+      { x: out.x, y },
+      { x: into.x, y },
+    ];
+  }
+  const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
+  const points = [
+    source,
+    ...(same(out, turns[0]) ? [] : [out]),
+    ...turns,
+    ...(same(into, turns[1]) ? [] : [into]),
+    target,
+  ];
+
+  const distance = (a: Point, b: Point) =>
+    Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
+  const corners = [points[0]];
+  let path = `M${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
+    if ((a.x === b.x && b.x === c.x) || (a.y === b.y && b.y === c.y)) {
+      path += `L${b.x} ${b.y}`;
+      corners.push(b);
+      continue;
+    }
+    const bend = Math.min(distance(a, b) / 2, distance(b, c) / 2, RADIUS);
+    // From the first segment, `bend` before the corner, to the second.
+    const [before, after] =
+      a.y === b.y
+        ? [
+            { x: b.x + bend * (a.x < c.x ? -1 : 1), y: b.y },
+            { x: b.x, y: b.y + bend * (a.y < c.y ? 1 : -1) },
+          ]
+        : [
+            { x: b.x, y: b.y + bend * (a.y < c.y ? -1 : 1) },
+            { x: b.x + bend * (a.x < c.x ? 1 : -1), y: b.y },
+          ];
+    path += `L ${before.x},${before.y}Q ${b.x},${b.y} ${after.x},${after.y}`;
+    corners.push(before, b, after);
+  }
+  const end = points[points.length - 1];
+  corners.push(end);
+  return { path: `${path}L${end.x} ${end.y}`, corners };
+}
+
+/**
+ * The path of an arrow of a graph with frames, from the right side of a
+ * box to the left side of another. Without frames to leave or enter it is
+ * the smooth step it was (turning in the gap between two rows, with
+ * `centerY`).
  */
 export function frameEdgePath(
-  ends: {
-    sourceX: number;
-    sourceY: number;
-    sourcePosition?: Position;
-    targetX: number;
-    targetY: number;
-    targetPosition?: Position;
-  },
+  ends: { sourceX: number; sourceY: number; targetX: number; targetY: number },
   data: FrameEdgeData = {},
 ): string {
   if (!data.sourceInset && !data.targetInset) {
-    return getSmoothStepPath({
-      sourceX: ends.sourceX,
-      sourceY: ends.sourceY,
-      sourcePosition: ends.sourcePosition ?? Position.Right,
-      targetX: ends.targetX,
-      targetY: ends.targetY,
-      targetPosition: ends.targetPosition ?? Position.Left,
-      centerY: data.centerY,
-    })[0];
+    return smoothStep(
+      { x: ends.sourceX, y: ends.sourceY },
+      { x: ends.targetX, y: ends.targetY },
+      data.centerY,
+    ).path;
   }
   return roundedPath(
     frameEdgePoints(
@@ -312,9 +388,11 @@ export function frameEdgeCorners(
       data,
     );
   }
-  return [
-    ...frameEdgePath(ends, data).matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g),
-  ].map(m => ({ x: Number(m[1]), y: Number(m[2]) }));
+  return smoothStep(
+    { x: ends.sourceX, y: ends.sourceY },
+    { x: ends.targetX, y: ends.targetY },
+    data.centerY,
+  ).corners;
 }
 
 /**
@@ -323,9 +401,12 @@ export function frameEdgeCorners(
  * that share a gap run on one line in it. At the sides of a stacked frame
  * the arrows run in lanes (see `spreadSides`).
  */
-export function routeRowGaps(layout: StepGraphLayout, edges: Edge[]): Edge[] {
+export function routeRowGaps<E extends RoutedEdge>(
+  layout: StepGraphLayout,
+  edges: E[],
+): (E & RoutedEdge)[] {
   if (!layout.rowGaps?.length && !layout.stackGaps?.size) return edges;
-  const routed = edges.map(edge => {
+  const routed = edges.map((edge): E & RoutedEdge => {
     if (edge.type !== 'smoothstep' && edge.type !== 'frameEdge') return edge;
     const centerY = rowGapOf(layout, edge.source, edge.target);
     if (centerY === undefined) return edge;
@@ -349,10 +430,13 @@ export function routeRowGaps(layout: StepGraphLayout, edges: Edge[]): Edge[] {
  * lane past the inner one leads past the rows (see `stackTurnOut`) takes a
  * lane after the others, a full lane from each of them.
  */
-function spreadSides(layout: StepGraphLayout, edges: Edge[]): Edge[] {
+function spreadSides<E extends RoutedEdge>(
+  layout: StepGraphLayout,
+  edges: E[],
+): E[] {
   /** A part of an arrow down or up, next to its source or its target. */
   type Part = {
-    edge: Edge;
+    edge: E;
     into: boolean;
     end: string;
     x: number;
@@ -363,8 +447,8 @@ function spreadSides(layout: StepGraphLayout, edges: Edge[]): Edge[] {
   const right = (id: string) => left(id) + boxSize(layout, id).width;
   const middle = (id: string) =>
     (layout.positions.get(id)?.y ?? 0) + boxSize(layout, id).height / 2;
-  const data = new Map<Edge, FrameEdgeData>();
-  const parts = (edge: Edge): Part[] => {
+  const data = new Map<E, FrameEdgeData>();
+  const parts = (edge: E): Part[] => {
     const d = (edge.data ?? {}) as FrameEdgeData;
     if (edge.type !== 'frameEdge' || d.centerY === undefined) return [];
     if (!d.sourceInset && !d.targetInset) return [];

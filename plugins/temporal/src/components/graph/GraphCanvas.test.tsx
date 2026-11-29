@@ -16,8 +16,24 @@
 
 import { waitFor } from '@testing-library/react';
 import { renderInTestApp } from '@backstage/test-utils';
+import {
+  Edge,
+  getSmoothStepPath,
+  Handle,
+  Node,
+  NodeProps,
+  Position,
+  ReactFlowProvider,
+} from '@xyflow/react';
 import type { WorkflowGraphResponse } from '../../common';
 import { graphResponse } from '../../testData';
+import { flowNodeBase, GraphCanvas } from './GraphCanvas';
+import {
+  layoutSteps,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  StepGraphLayout,
+} from './layout';
 import { WorkflowGraph } from './WorkflowGraph';
 
 /** `graphResponse` with the ID of a step replaced. */
@@ -81,4 +97,119 @@ describe('GraphCanvas', () => {
       'right',
     );
   });
+});
+
+describe('arrows into a later row', () => {
+  type SidesNode = Node<{ source: Position; target: Position }, 'sides'>;
+  function SidesBox({ data }: NodeProps<SidesNode>) {
+    return (
+      <div>
+        <Handle type="target" position={data.target} />
+        <Handle type="source" position={data.source} />
+      </div>
+    );
+  }
+  const nodeTypes = { sides: SidesBox };
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const steps = ids.map(id => ({ id }));
+  const arrows = ids.slice(1).map((id, i) => ({ source: ids[i], target: id }));
+
+  /** The paths on screen of a wrapped chain, by the ID of their arrow. */
+  async function draw(source: Position, target: Position) {
+    const layout = layoutSteps(steps, arrows, 700) as StepGraphLayout;
+    expect(layout.rowGaps).toHaveLength(2);
+    const nodes: SidesNode[] = ids.map(id => ({
+      ...flowNodeBase(layout, id),
+      type: 'sides',
+      data: { source, target },
+    }));
+    const edges: Edge[] = arrows.map(e => ({
+      id: `${e.source}->${e.target}`,
+      ...e,
+      type: 'smoothstep',
+    }));
+    await renderInTestApp(
+      <ReactFlowProvider>
+        <div style={{ width: 700, height: 400 }}>
+          <GraphCanvas<SidesNode>
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            layout={layout}
+            layoutKey="wrapped"
+            onSelect={() => {}}
+          />
+        </div>
+      </ReactFlowProvider>,
+    );
+    await waitFor(() =>
+      expect(document.querySelectorAll('.react-flow__edge')).toHaveLength(5),
+    );
+    return {
+      layout,
+      paths: new Map(
+        [...document.querySelectorAll('.react-flow__edge')].map(edge => [
+          edge.getAttribute('data-id')!,
+          {
+            type: [...edge.classList]
+              .find(c => c.startsWith('react-flow__edge-'))
+              ?.replace('react-flow__edge-', ''),
+            d: edge
+              .querySelector('path.react-flow__edge-path')!
+              .getAttribute('d'),
+          },
+        ]),
+      ),
+    };
+  }
+
+  /** Where an arrow leaves or enters a box, at the middle of a side. */
+  function end(layout: StepGraphLayout, id: string, side: Position) {
+    const { x, y } = layout.positions.get(id)!;
+    return {
+      [Position.Left]: { x, y: y + NODE_HEIGHT / 2 },
+      [Position.Right]: { x: x + NODE_WIDTH, y: y + NODE_HEIGHT / 2 },
+      [Position.Top]: { x: x + NODE_WIDTH / 2, y },
+      [Position.Bottom]: { x: x + NODE_WIDTH / 2, y: y + NODE_HEIGHT },
+    }[side];
+  }
+
+  it.each([
+    [Position.Right, Position.Left],
+    [Position.Bottom, Position.Top],
+    [Position.Right, Position.Top],
+    [Position.Left, Position.Right],
+  ])(
+    'turn in the gap between the rows, from the %s side to the %s side',
+    async (sourcePosition, targetPosition) => {
+      const { layout, paths } = await draw(sourcePosition, targetPosition);
+      const [first, second] = layout.rowGaps!;
+      for (const [id, centerY] of [
+        ['a->b', undefined],
+        ['b->c', first],
+        ['c->d', undefined],
+        ['d->e', second],
+        ['e->f', undefined],
+      ] as const) {
+        const [from, to] = id.split('->');
+        const source = end(layout, from, sourcePosition);
+        const target = end(layout, to, targetPosition);
+        expect([id, paths.get(id)]).toEqual([
+          id,
+          {
+            type: centerY === undefined ? 'smoothstep' : 'rowGap',
+            d: getSmoothStepPath({
+              sourceX: source.x,
+              sourceY: source.y,
+              sourcePosition,
+              targetX: target.x,
+              targetY: target.y,
+              targetPosition,
+              centerY,
+            })[0],
+          },
+        ]);
+      }
+    },
+  );
 });

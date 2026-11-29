@@ -32,8 +32,10 @@ import {
   Edge,
   EdgeProps,
   EdgeTypes,
+  getSmoothStepPath,
   Node,
   NodeTypes,
+  Position,
   ReactFlow,
   useReactFlow,
   useStore,
@@ -73,9 +75,28 @@ const RELAYOUT_DELAY_MS = 150;
  * two ends, which can run along the boxes of a taller column in the source
  * row; this one turns in the gap between the rows. An arrow that leaves or
  * enters frames turns outside them (see `frameEdgePath`).
+ *
+ * `frameEdgePath` draws from the right side of a box to the left side of
+ * another, as the layout routes the arrows. Between boxes with their
+ * handles on other sides, an arrow without frames to leave or enter is the
+ * smooth step of React Flow for those sides.
  */
 function FrameEdge(props: EdgeProps<Edge<FrameEdgeData>>) {
-  const path = frameEdgePath(props, props.data);
+  const { data, sourcePosition, targetPosition } = props;
+  const routed =
+    Boolean(data?.sourceInset || data?.targetInset) ||
+    (sourcePosition === Position.Right && targetPosition === Position.Left);
+  const path = routed
+    ? frameEdgePath(props, data)
+    : getSmoothStepPath({
+        sourceX: props.sourceX,
+        sourceY: props.sourceY,
+        sourcePosition,
+        targetX: props.targetX,
+        targetY: props.targetY,
+        targetPosition,
+        centerY: data?.centerY,
+      })[0];
   return (
     <BaseEdge
       id={props.id}
