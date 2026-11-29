@@ -17,7 +17,7 @@
 import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
-import type { WorkflowDetail } from '../common';
+import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalEntityContext } from '../node/alpha';
 import {
   orderWorkflowEntity,

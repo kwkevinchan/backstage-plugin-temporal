@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { WorkflowEventGroup } from '../../common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { FRAME_LIMIT, GroupedLayout } from './eventGroups';
 
 /*

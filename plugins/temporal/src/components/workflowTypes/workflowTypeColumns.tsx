@@ -32,8 +32,8 @@ import { RiRefreshLine } from '@remixicon/react';
 import type {
   WorkflowTypeOverview,
   WorkflowTypeOverviewRun,
-} from '../../common';
-import { OVERVIEW_WINDOW_DAYS } from '../../common/listLimits';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { OVERVIEW_WINDOW_DAYS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { formatMilliseconds, formatTime } from '../format';
 import { tp } from '../styles';
 import { workflowLink } from '../WorkflowRunsTable';

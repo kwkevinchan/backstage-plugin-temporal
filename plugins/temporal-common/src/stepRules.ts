@@ -14,19 +14,20 @@
  * limitations under the License.
  */
 
-// Copy of plugins/temporal-backend/src/common/stepRules.ts, written by scripts/sync-common.mjs.
-// Edit the backend file and run `yarn sync:common`.
-
 import type { PendingActivity, WorkflowStatus } from './types';
 import type { WorkflowNodeStatus } from './graph';
 
 /*
  * Rules about steps and runs that the backend applies when it builds a
- * graph and the frontend applies when it shows one. Not exported from the
- * package: the frontend has a copy of this folder.
+ * graph and the frontend applies when it shows one. Shared by the packages
+ * of this plugin.
  */
 
-/** Statuses of a step that has not ended. */
+/**
+ * Statuses of a step that has not ended.
+ *
+ * @alpha
+ */
 export const OPEN_STATUSES: ReadonlySet<WorkflowNodeStatus> = new Set([
   'Scheduled',
   'Running',
@@ -34,7 +35,11 @@ export const OPEN_STATUSES: ReadonlySet<WorkflowNodeStatus> = new Set([
   'Waiting',
 ]);
 
-/** Statuses of a step that failed. */
+/**
+ * Statuses of a step that failed.
+ *
+ * @alpha
+ */
 export const FAILED_STATUSES: ReadonlySet<WorkflowNodeStatus> = new Set([
   'Failed',
   'TimedOut',
@@ -42,7 +47,11 @@ export const FAILED_STATUSES: ReadonlySet<WorkflowNodeStatus> = new Set([
   'Rejected',
 ]);
 
-/** Statuses of a run that closed with a failure. */
+/**
+ * Statuses of a run that closed with a failure.
+ *
+ * @alpha
+ */
 export const CLOSED_WITH_FAILURE: readonly WorkflowStatus[] = [
   'Failed',
   'TimedOut',
@@ -52,6 +61,8 @@ export const CLOSED_WITH_FAILURE: readonly WorkflowStatus[] = [
 /**
  * True for the name of a marker that records a local activity (such as
  * `core_local_activity`): a local activity is a step, other markers are not.
+ *
+ * @alpha
  */
 export function isLocalActivityMarker(markerName: string): boolean {
   return /local_?activity/i.test(markerName);
@@ -61,6 +72,8 @@ export function isLocalActivityMarker(markerName: string): boolean {
  * The fields of a pending activity that the graph of a run shows. They
  * change without a history event, so the frontend reads the graph again
  * when one of them changes.
+ *
+ * @alpha
  */
 export const GRAPH_PENDING_ACTIVITY_FIELDS = [
   'activityId',

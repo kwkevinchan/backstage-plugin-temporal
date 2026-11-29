@@ -26,7 +26,7 @@ import {
   isValidNamespaceName,
   WorkflowDetail,
   WorkflowRunRef,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalAccessService, TemporalEntityContext } from '../node/alpha';
 import { Request } from 'express';
 import { canonicalEntityRef } from '../access/DefaultTemporalAccessService';

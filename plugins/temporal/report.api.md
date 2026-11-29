@@ -7,12 +7,33 @@ import { ApiRef } from '@backstage/frontend-plugin-api';
 import { BackstagePlugin } from '@backstage/core-plugin-api';
 import type { ComponentType } from 'react';
 import { DiscoveryApi } from '@backstage/core-plugin-api';
-import { Entity } from '@backstage/catalog-model';
+import type { Entity } from '@backstage/catalog-model';
 import { FetchApi } from '@backstage/core-plugin-api';
-import type { JsonObject } from '@backstage/types';
+import { getDependsOnTemporalWorkflowRefs } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { isTemporalAvailable } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { JsonValue } from '@backstage/types';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import { RouteRef } from '@backstage/core-plugin-api';
+import type { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { TemporalScheduleListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { TemporalScheduleNoteRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { TemporalScheduleOperation } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowHistoryResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { WorkflowMessageDefinitionsResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowMessageResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowProgressResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStartRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStartResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowTypeOverviewResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowUpdateRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @public
 export function createTemporalControlActionDef(
@@ -41,18 +62,11 @@ export const EntityTemporalRelatedWorkflowsCard: () => JSX.Element;
 // @public
 export const EntityTemporalWorkflowSummaryCard: () => JSX.Element;
 
-// @public
-export function getDependsOnTemporalWorkflowRefs(entity: Entity): string[];
+export { getDependsOnTemporalWorkflowRefs };
 
-// @public
-export function isTemporalAvailable(entity: Entity): boolean;
+export { isTemporalAvailable };
 
-// Warning: (ae-forgotten-export) The symbol "TemporalWorkflowEntityV1alpha1" needs to be exported by the entry point index.d.ts
-//
-// @public
-export function isTemporalWorkflowEntity(
-  entity: Entity,
-): entity is TemporalWorkflowEntityV1alpha1;
+export { isTemporalWorkflowEntity };
 
 // @public
 export interface TemporalApi {
@@ -62,8 +76,6 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowLlmCallResponse" needs to be exported by the entry point index.d.ts
-  //
   // @alpha
   getLlmCall(
     ref: WorkflowRunRef,
@@ -72,21 +84,18 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<WorkflowLlmCallResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowRunRef" needs to be exported by the entry point index.d.ts
   getWorkflow(
     ref: WorkflowRunRef,
     options?: {
       entityRef?: string;
     },
   ): Promise<WorkflowDetail>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowGraphResponse" needs to be exported by the entry point index.d.ts
   getWorkflowGraph(
     ref: WorkflowRunRef,
     options?: {
       entityRef?: string;
     },
   ): Promise<WorkflowGraphResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowHistoryResponse" needs to be exported by the entry point index.d.ts
   getWorkflowHistory(
     ref: WorkflowRunRef,
     options?: {
@@ -95,21 +104,18 @@ export interface TemporalApi {
       pageToken?: string;
     },
   ): Promise<WorkflowHistoryResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowMessageDefinitionsResponse" needs to be exported by the entry point index.d.ts
   getWorkflowMessageDefinitions(
     ref: WorkflowRunRef,
     options?: {
       entityRef?: string;
     },
   ): Promise<WorkflowMessageDefinitionsResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowProgressResponse" needs to be exported by the entry point index.d.ts
   getWorkflowProgress(
     ref: WorkflowRunRef,
     options?: {
       entityRef?: string;
     },
   ): Promise<WorkflowProgressResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowTypeOverviewResponse" needs to be exported by the entry point index.d.ts
   getWorkflowTypeOverview(
     entityRefs: string[],
     options?: {
@@ -117,7 +123,6 @@ export interface TemporalApi {
     },
   ): Promise<WorkflowTypeOverviewResponse>;
   listEntitySchedules(entityRef: string): Promise<TemporalScheduleListResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowListResponse" needs to be exported by the entry point index.d.ts
   listEntityWorkflows(
     entityRef: string,
     options?: {
@@ -128,9 +133,7 @@ export interface TemporalApi {
       pageToken?: string;
     },
   ): Promise<WorkflowListResponse>;
-  // Warning: (ae-forgotten-export) The symbol "TemporalScheduleListResponse" needs to be exported by the entry point index.d.ts
   listSchedules(): Promise<TemporalScheduleListResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowRef" needs to be exported by the entry point index.d.ts
   listWorkflowRuns(
     ref: Pick<WorkflowRef, 'namespace' | 'workflowId'>,
     options?: {
@@ -149,7 +152,6 @@ export interface TemporalApi {
     pageSize?: number;
     pageToken?: string;
   }): Promise<WorkflowListResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowMessageResponse" needs to be exported by the entry point index.d.ts
   queryWorkflow(
     ref: WorkflowRunRef,
     request: {
@@ -169,8 +171,6 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<WorkflowStartResponse>;
-  // Warning: (ae-forgotten-export) The symbol "TemporalScheduleOperation" needs to be exported by the entry point index.d.ts
-  // Warning: (ae-forgotten-export) The symbol "TemporalScheduleNoteRequest" needs to be exported by the entry point index.d.ts
   runScheduleOperation(
     ref: {
       namespace: string;
@@ -200,8 +200,6 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowStartRequest" needs to be exported by the entry point index.d.ts
-  // Warning: (ae-forgotten-export) The symbol "WorkflowStartResponse" needs to be exported by the entry point index.d.ts
   startWorkflow(
     request: WorkflowStartRequest,
     options?: {
@@ -217,7 +215,6 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowUpdateRequest" needs to be exported by the entry point index.d.ts
   updateWorkflow(
     ref: WorkflowRunRef,
     request: WorkflowUpdateRequest,
@@ -440,7 +437,6 @@ export const temporalPlugin: BackstagePlugin<
 export interface TemporalScheduleActionDef {
   // (undocumented)
   component: ComponentType<TemporalScheduleActionProps>;
-  // Warning: (ae-forgotten-export) The symbol "TemporalSchedule" needs to be exported by the entry point index.d.ts
   filter?: (schedule: TemporalSchedule) => boolean;
   // (undocumented)
   id: string;
@@ -495,9 +491,4 @@ export interface TemporalWorkflowSectionDef {
   id: string;
   title: string;
 }
-
-// Warnings were encountered during analysis:
-//
-// src/control/index.d.ts:21:5 - (ae-forgotten-export) The symbol "WorkflowDetail" needs to be exported by the entry point index.d.ts
-// src/extensions/api.d.ts:25:9 - (ae-forgotten-export) The symbol "WorkflowStatus" needs to be exported by the entry point index.d.ts
 ```

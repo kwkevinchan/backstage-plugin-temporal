@@ -33,7 +33,7 @@ jest.mock('./convert', () => {
 });
 
 import { mockServices } from '@backstage/backend-test-utils';
-import type { WorkflowDetail } from '../common';
+import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { readHistoryFixture } from '../__testUtils__/fixtures';
 import { decodePayloads } from './convert';
 import { buildWorkflowGraph, buildWorkflowGraphWithLlm } from './graph';

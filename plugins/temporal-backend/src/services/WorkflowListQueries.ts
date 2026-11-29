@@ -26,15 +26,15 @@ import {
   WorkflowTypeOverviewRun,
   TemporalSchedule,
   TemporalScheduleListResponse,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalService } from '../node';
 import type { TemporalEntityContext } from '../node/alpha';
 import {
   MAX_SCHEDULES,
   OVERVIEW_CACHE_TTL_MS,
   OVERVIEW_WINDOW_DAYS,
-} from '../common/listLimits';
-import { CLOSED_WITH_FAILURE } from '../common/stepRules';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   convertOptionsOf,
   decodePageToken,

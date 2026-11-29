@@ -23,7 +23,7 @@ import {
   temporalWorkflowQueryPermission,
   temporalWorkflowReadPermission,
   temporalWorkflowStartPermission,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { NoReadPermissionPolicy, resolveE2ePolicy } from './e2ePolicy';
 
 describe('resolveE2ePolicy', () => {

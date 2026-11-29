@@ -21,8 +21,8 @@ import type {
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import type { Config } from '@backstage/config';
 import { ScmIntegrations } from '@backstage/integration';
-import type { TemporalWorkflowDefinitionSpec } from '@kwkevinchan/backstage-plugin-temporal-backend/common';
-import type { WorkflowDefinitionResponse } from '../common/definition';
+import type { TemporalWorkflowDefinitionSpec } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowDefinitionResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   compileAllowRule,
   DefinitionAllowRule,

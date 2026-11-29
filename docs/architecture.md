@@ -23,11 +23,15 @@ core, purple the optional modules. The [README](../README.md#packages) has
 the table with the role of each package and
 [which ones to install](../README.md#packages).
 
+- **Shared library** (`temporal-common`): permissions, HTTP API types and
+  paths, annotation constants and `TemporalWorkflow` entity helpers (`.`),
+  plus experimental types and internal helpers shared by the packages of this
+  plugin (`./alpha`). Both sides depend on it directly.
 - **Core, backend** (`temporal-backend`): serves `/api/temporal`, reads and
   operates workflows, checks access, adds the `TemporalWorkflow` kind to the
   catalog, and gives other backend code the shared Temporal client
-  (`./node`), the extension points (`./alpha`) and the shared
-  definitions (`./common`). One `backend.add()` installs all of it.
+  (`./node`) and the extension points (`./alpha`). One `backend.add()`
+  installs all of it.
 - **Core, frontend** (`temporal`): the entity tab, the details page,
   the Temporal page and the buttons of the operations, for both frontend
   systems. It needs the backend.
@@ -66,20 +70,13 @@ the app.
 
 The cost:
 
-- **Modules import a backend plugin package.** Backend modules import
-  `temporal-backend`: the Zigflow and Scaffolder modules its definitions
-  (`./common`), and your own modules also the client service (`./node`)
-  and the extension points (`./alpha`). Backstage's lint rule
-  `@backstage/no-mixed-plugin-imports` prints a warning for that; it does not
-  fail the lint. Those entry points do not load the plugin itself (a test
-  checks it), but installing a module brings the whole backend package and
-  its dependencies.
-- **The shared definitions exist twice.** A frontend plugin cannot import a
-  backend plugin, so `temporal` carries a copy of the definitions of
-  `temporal-backend/src/common`. The copy is generated (`yarn sync:common`)
-  and checked in CI, and both sides compare permissions, services and
-  extension points by name or ID, so two copies of the objects do not break
-  anything.
+- **Modules import a backend plugin package.** Backend modules still import
+  `temporal-backend` for the client service (`./node`) and extension points
+  (`./alpha`), while shared definitions live in `temporal-common`. Backstage's
+  lint rule `@backstage/no-mixed-plugin-imports` prints a warning for imports
+  from `temporal-backend`; it does not fail the lint. Those entry points do
+  not load the plugin itself (a test checks it), but installing a module brings
+  the whole backend package and its dependencies.
 - **Operating is on by default.** The plugin can change workflows as soon as
   it is installed; who may do so is decided by the permission policy, or the
   key turns it off (see [Security](../README.md#security)).
@@ -98,7 +95,7 @@ and the classes are described in
 | `services/`     | The query classes (`EntityWorkflowSources`, `WorkflowHistoryReader`, `WorkflowListQueries`, `WorkflowQueries`, `AiWorkflowQueries`, `CatalogWorkflowQueries`), `WorkflowCommands` (the operations), `ScheduleOwnership` (which schedules a caller may operate) and the conversion from Temporal data to API types. | Use cases                   |
 | `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules), `callTemporal` (the deadline and the error mapping of every call) and the Temporal error mapping.                                                                                 | Gateways                    |
 
-The model (the API types) is in `src/common`, and the shared client in
+The model (the API types) is in `temporal-common`, and the shared client in
 `src/node`. The classes are plain; `plugin.ts` creates and wires them, and
 there is no repository interface and no dependency-injection container inside
 the plugin. The routes that change workflows are their own router
@@ -193,11 +190,9 @@ false` removes the routes that change workflows (404, not 403) and their
   of repeating the checks, so there is one definition of "who may see this
   workflow". The interface is the one deliberate contract in the plugin (see
   [CONTRIBUTING.md](../CONTRIBUTING.md#backend-layout)).
-- **Shared definitions: the backend has the original, the frontend a copy.**
-  Frontend and backend must agree on types, permission names and paths.
-  `temporal-backend/src/common` is the single source, tested against a
-  fixture; `temporal/src/common` is generated from it and checked in
-  CI.
+- **Shared definitions live in `temporal-common`.** Frontend and backend must
+  agree on types, permission names and paths. `plugins/temporal-common` is the
+  single source, tested against a fixture, and both sides import it directly.
 - **No database in the plugin.** Temporal already is the system of record. The
   plugin queries it each time and keeps only a small in-memory cache (progress of
   closed runs), so there is nothing to migrate or to keep consistent.

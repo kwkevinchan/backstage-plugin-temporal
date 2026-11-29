@@ -33,7 +33,10 @@ import {
 } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import type { WorkflowGraphNode, WorkflowGraphResponse } from '../common';
+import type {
+  WorkflowGraphNode,
+  WorkflowGraphResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef, TemporalWorkflowSectionDef } from '../extensions';
 import { agentGraph } from '../testGraphs/agentGraph';
 import { loopGraph } from '../testGraphs/loopGraph';

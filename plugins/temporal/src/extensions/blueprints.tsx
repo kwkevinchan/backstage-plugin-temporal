@@ -21,7 +21,10 @@ import {
   createExtensionDataRef,
   ExtensionBoundary,
 } from '@backstage/frontend-plugin-api';
-import type { TemporalSchedule, WorkflowDetail } from '../common';
+import type {
+  TemporalSchedule,
+  WorkflowDetail,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import type {
   TemporalWorkflowActionDef,
   TemporalWorkflowExtensionProps,

@@ -18,7 +18,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
-import { WorkflowTypeOverview } from '../common';
+import { WorkflowTypeOverview } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef } from '../extensions';
 import { mockTemporalApi, workflowEntity } from '../testData';
 import { TemporalWorkflowStatsCard } from './TemporalWorkflowStatsCard';

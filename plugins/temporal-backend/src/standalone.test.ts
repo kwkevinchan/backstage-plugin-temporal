@@ -35,7 +35,7 @@ import request from 'supertest';
 import * as grpc from '@grpc/grpc-js';
 import { createServer } from 'node:net';
 import Router from 'express-promise-router';
-import { temporalWorkflowUpdatePermission } from './common';
+import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalControlExtensionPoint } from './alpha';
 import { temporalServiceRef } from './node';
 import temporalBackend, { temporalPlugin } from './index';

@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { WorkflowGraphEdge, WorkflowGraphResponse } from '../common';
+import type {
+  WorkflowGraphEdge,
+  WorkflowGraphResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { dropUndefined } from './convert';
 import { ProgressOptions, readRunState } from './graphProgress';
 import { readSteps, Step } from './graphSteps';

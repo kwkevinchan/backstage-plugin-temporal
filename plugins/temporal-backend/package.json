@@ -21,7 +21,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./alpha": "./src/alpha.ts",
-    "./common": "./src/common/index.ts",
     "./node": "./src/node/index.ts",
     "./package.json": "./package.json"
   },
@@ -31,9 +30,6 @@
     "*": {
       "alpha": [
         "src/alpha.ts"
-      ],
-      "common": [
-        "src/common/index.ts"
       ],
       "node": [
         "src/node/index.ts"
@@ -51,7 +47,8 @@
     "pluginId": "temporal",
     "pluginPackages": [
       "@kwkevinchan/backstage-plugin-temporal",
-      "@kwkevinchan/backstage-plugin-temporal-backend"
+      "@kwkevinchan/backstage-plugin-temporal-backend",
+      "@kwkevinchan/backstage-plugin-temporal-common"
     ]
   },
   "scripts": {
@@ -71,6 +68,7 @@
     "@backstage/plugin-permission-common": "backstage:^",
     "@backstage/plugin-permission-node": "backstage:^",
     "@backstage/types": "backstage:^",
+    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",
     "@temporalio/client": "~1.24.0",
     "express": "^4.22.0",
     "express-promise-router": "^4.1.0",

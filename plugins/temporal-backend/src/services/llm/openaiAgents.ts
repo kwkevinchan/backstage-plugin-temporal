@@ -20,7 +20,7 @@ import type {
   WorkflowLlmPart,
   WorkflowLlmRecord,
   WorkflowLlmUsage,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { LlmAdapter } from './LlmAdapters';
 import { int, isObject, Json, str, structured } from './json';
 

@@ -19,7 +19,7 @@ import {
   definitionTaskLists,
   jsonPointerSegment,
   isObject,
-} from '../../common/definition';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /*
  * A workflow definition in the Serverless Workflow DSL 1.0 as boxes and

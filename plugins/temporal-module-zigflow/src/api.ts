@@ -20,7 +20,7 @@ import { ResponseError } from '@backstage/errors';
 import {
   buildEntityDefinitionPath,
   WorkflowDefinitionResponse,
-} from './common/definition';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /** The error when the backend has no definition route. */
 export const MODULE_MISSING_MESSAGE =

@@ -19,7 +19,7 @@ import {
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
-import { temporalPermissions } from './common';
+import { temporalPermissions } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalServiceRef } from './node';
 import {
   TemporalControlAction,

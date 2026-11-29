@@ -25,9 +25,9 @@ import {
   buildWorkflowPath,
   isValidNamespaceName,
   WorkflowRef,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { Client, Connection } from '@temporalio/client';
-import { SEARCH_ATTRIBUTE_NAME } from '../common/namePatterns';
+import { SEARCH_ATTRIBUTE_NAME } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * Names of the custom search attributes the plugin knows about.

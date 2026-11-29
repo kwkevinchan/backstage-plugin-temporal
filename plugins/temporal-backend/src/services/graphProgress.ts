@@ -21,7 +21,7 @@ import type {
   WorkflowNodeKind,
   WorkflowProgressResponse,
   WorkflowStatus,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { failureFromCloseEvent, MAX_CAUSE_DEPTH } from './convert';
 import {
   pendingActivityState,
@@ -34,7 +34,7 @@ import {
   CLOSED_WITH_FAILURE,
   FAILED_STATUSES,
   OPEN_STATUSES,
-} from '../common/stepRules';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /*
  * Where a run is, from its steps: how many are done, and a text of what it

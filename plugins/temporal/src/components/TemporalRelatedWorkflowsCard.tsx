@@ -22,7 +22,10 @@ import {
   useEntity,
   useRelatedEntities,
 } from '@backstage/plugin-catalog-react';
-import { isTemporalWorkflowEntity, TEMPORAL_WORKFLOW_KIND } from '../common';
+import {
+  isTemporalWorkflowEntity,
+  TEMPORAL_WORKFLOW_KIND,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   Cell,
   Column,

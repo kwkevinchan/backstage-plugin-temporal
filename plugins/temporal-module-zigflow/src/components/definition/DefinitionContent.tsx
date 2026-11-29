@@ -42,7 +42,7 @@ import {
   getTemporalWorkflowSource,
   isTemporalWorkflowEntity,
   WorkflowSummary,
-} from '@kwkevinchan/backstage-plugin-temporal/common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   AUTO_REFRESH_MS,
   DefinitionList,
@@ -58,7 +58,7 @@ import {
 import {
   WorkflowDefinitionError,
   WorkflowDefinitionResponse,
-} from '../../common/definition';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { DefinitionSource } from '../../api';
 import { tp } from '../styles';
 

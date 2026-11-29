@@ -30,7 +30,7 @@ import type {
   WorkflowIdReusePolicy,
   WorkflowRef,
   WorkflowStartResponse,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { decodeJsonPayloads } from '../lib/payloads';
 import type {
   ScheduleTarget,

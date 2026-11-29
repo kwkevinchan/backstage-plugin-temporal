@@ -20,13 +20,13 @@ import type {
   WorkflowDetail,
   WorkflowGraphNode,
   WorkflowGraphResponse,
-  WorkflowLlmCallResponse,
   WorkflowProgressResponse,
   WorkflowHistoryResponse,
   WorkflowListResponse,
   TemporalSchedule,
   TemporalScheduleListResponse,
-} from './common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalApi } from './extensions';
 
 export const entity: Entity = {

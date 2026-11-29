@@ -65,10 +65,7 @@ const baseline = {
   })),
 };
 
-const licenseHeader = readFileSync(
-  join(root, 'scripts/sync-common.mjs'),
-  'utf8',
-)
+const licenseHeader = readFileSync(fileURLToPath(import.meta.url), 'utf8')
   .split('\n')
   .slice(1, 16)
   .join('\n');

@@ -15,7 +15,7 @@
  */
 
 import { renderInTestApp } from '@backstage/test-utils';
-import type { WorkflowGraphResponse } from '../../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { llmGraphResponse } from '../../testData';
 import { agentGraph } from '../../testGraphs/agentGraph';
 import { loopGraph } from '../../testGraphs/loopGraph';

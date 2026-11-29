@@ -16,7 +16,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { WorkflowEventGroup, WorkflowGraphNode } from '../../common';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   DEFAULT_DETAIL_TAB,
   isLinkableStep,

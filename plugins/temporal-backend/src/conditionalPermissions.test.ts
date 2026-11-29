@@ -45,7 +45,10 @@ import {
   isResourcePermission,
 } from '@backstage/plugin-permission-common';
 import { policyExtensionPoint } from '@backstage/plugin-permission-node/alpha';
-import { temporalPermissions, temporalWorkflowReadPermission } from './common';
+import {
+  temporalPermissions,
+  temporalWorkflowReadPermission,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import permissionBackend from '@backstage/plugin-permission-backend';
 import request from 'supertest';

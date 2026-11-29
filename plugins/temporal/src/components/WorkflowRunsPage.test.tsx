@@ -24,7 +24,10 @@ import {
 } from '@backstage/test-utils';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
-import type { WorkflowDetail, WorkflowSummary } from '../common';
+import type {
+  WorkflowDetail,
+  WorkflowSummary,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef } from '../extensions';
 import { withControls } from '../control';
 import { TemporalPageContent } from './TemporalPage';

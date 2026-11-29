@@ -26,11 +26,11 @@ import {
   WorkflowResultResponse,
   WorkflowMessageDefinition,
   WorkflowMessageDefinitionsResponse,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { JsonValue } from '@backstage/types';
 import { TemporalService } from '../node';
 import type { TemporalEntityContext } from '../node/alpha';
-import { CLOSED_WITH_FAILURE } from '../common/stepRules';
+import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { decodeJsonPayloads, encodeJsonPayloads } from '../lib/payloads';
 import {
   convertOptionsOf,

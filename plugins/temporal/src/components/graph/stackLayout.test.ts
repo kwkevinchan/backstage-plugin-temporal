@@ -16,10 +16,10 @@
 
 import { Edge } from '@xyflow/react';
 import type {
-  WorkflowEventGroup,
   WorkflowGraphNode,
   WorkflowGraphResponse,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   framableSource,
   GroupedLayout,

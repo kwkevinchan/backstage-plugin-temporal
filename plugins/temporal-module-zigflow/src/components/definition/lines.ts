@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { WorkflowDefinitionTask } from '../../common/definition';
+import type { WorkflowDefinitionTask } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * The task at a line of the file: the innermost task whose lines contain

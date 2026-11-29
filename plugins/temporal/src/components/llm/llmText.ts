@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type {
-  WorkflowGraphNode,
   WorkflowLlmSummary,
   WorkflowLlmUsage,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { formatMilliseconds } from '../format';
 
 /** Token count in short form: `812`, `1.2k`, `15k`, `1.3M`. */

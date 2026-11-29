@@ -10,13 +10,20 @@ import { Client } from '@temporalio/client';
 import { Config } from '@backstage/config';
 import { Connection } from '@temporalio/client';
 import type { DiscoveryService } from '@backstage/backend-plugin-api';
-import type { JsonObject } from '@backstage/types';
 import type { JsonValue } from '@backstage/types';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { ServiceRef } from '@backstage/backend-plugin-api';
+import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowMessageResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowResultResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStartRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStartResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
 
-// Warning: (ae-forgotten-export) The symbol "WorkflowRunRef" needs to be exported by the entry point index.d.ts
-//
 // @public
 export function buildWorkflowUrl(
   appBaseUrl: string,
@@ -40,8 +47,6 @@ export class DefaultTemporalService implements TemporalService {
   getDefaultNamespace(): string;
   // (undocumented)
   getSearchAttributeNames(): TemporalSearchAttributeNames;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowRef" needs to be exported by the entry point index.d.ts
-  //
   // (undocumented)
   getWebUiUrl(ref: WorkflowRef): string | undefined;
   // (undocumented)
@@ -76,15 +81,12 @@ export type TemporalConnectionAuth =
 // @public
 export class TemporalPluginClient {
   constructor(discovery: DiscoveryService, auth: AuthService);
-  // Warning: (ae-forgotten-export) The symbol "WorkflowDetail" needs to be exported by the entry point index.d.ts
-  //
   // (undocumented)
   describe(
     ref: WorkflowRunRef,
     entityRef: string | undefined,
     credentials: BackstageCredentials,
   ): Promise<WorkflowDetail>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowGraphResponse" needs to be exported by the entry point index.d.ts
   graph(
     ref: WorkflowRunRef,
     entityRef: string | undefined,
@@ -95,7 +97,6 @@ export class TemporalPluginClient {
     entityRef: string | undefined,
     credentials: BackstageCredentials,
   ): Promise<string | undefined>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowListResponse" needs to be exported by the entry point index.d.ts
   listEntityWorkflows(
     entityRef: string,
     options: {
@@ -104,13 +105,11 @@ export class TemporalPluginClient {
     },
     credentials: BackstageCredentials,
   ): Promise<WorkflowListResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowResultResponse" needs to be exported by the entry point index.d.ts
   result(
     ref: WorkflowRunRef,
     entityRef: string | undefined,
     credentials: BackstageCredentials,
   ): Promise<WorkflowResultResponse>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowMessageResponse" needs to be exported by the entry point index.d.ts
   send(
     kind: 'signal' | 'update',
     ref: WorkflowRunRef,
@@ -121,8 +120,6 @@ export class TemporalPluginClient {
     entityRef: string | undefined,
     credentials: BackstageCredentials,
   ): Promise<WorkflowMessageResponse | undefined>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowStartRequest" needs to be exported by the entry point index.d.ts
-  // Warning: (ae-forgotten-export) The symbol "WorkflowStartResponse" needs to be exported by the entry point index.d.ts
   start(
     request: WorkflowStartRequest & {
       entityRef?: string;
@@ -178,8 +175,4 @@ export interface WorkflowNamespaceOptions {
   catalog: CatalogService;
   defaultNamespace: string;
 }
-
-// Warnings were encountered during analysis:
-//
-// src/node/client.d.ts:57:9 - (ae-forgotten-export) The symbol "WorkflowStatus" needs to be exported by the entry point index.d.ts
 ```

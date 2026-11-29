@@ -15,11 +15,11 @@
  */
 
 import type {
-  WorkflowEventGroup,
   WorkflowGraphEdge,
   WorkflowGraphNode,
   WorkflowGraphResponse,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   boxSize,
   FRAME_PADDING,

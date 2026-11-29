@@ -17,12 +17,12 @@
 import {
   TEMPORAL_WORKFLOW_API_VERSION,
   TEMPORAL_WORKFLOW_KIND,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   MAX_MESSAGE_NAME_LENGTH,
   NAME_PATTERN_SOURCES,
   USER_FIELD_PATTERN_SOURCE,
-} from '../common/namePatterns';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * JSON schema of one entry of `spec.messages`, part of the kind schema.

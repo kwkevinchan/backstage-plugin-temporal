@@ -27,7 +27,7 @@ import { policyExtensionPoint } from '@backstage/plugin-permission-node/alpha';
 import {
   temporalWorkflowListPermission,
   temporalWorkflowReadPermission,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /** Environment variable that selects a non-default permission policy for e2e tests. */
 export const E2E_POLICY_ENV = 'TEMPORAL_E2E_POLICY';

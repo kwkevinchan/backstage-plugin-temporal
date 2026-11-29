@@ -19,14 +19,16 @@ import { useApi } from '@backstage/core-plugin-api';
 import type { JsonValue } from '@backstage/types';
 import type {
   WorkflowGraphNode,
+  WorkflowNodeStatus,
+  WorkflowRunRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type {
   WorkflowLlmCallResponse,
   WorkflowLlmMessage,
   WorkflowLlmPart,
   WorkflowLlmRecord,
   WorkflowLlmToolCallRef,
-  WorkflowNodeStatus,
-  WorkflowRunRef,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { temporalApiRef } from '../../extensions';
 import { Button, Flex, Switch, Text } from '@backstage/ui';
 import {

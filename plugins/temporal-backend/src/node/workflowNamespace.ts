@@ -21,7 +21,7 @@ import {
   getTemporalWorkflowSource,
   InvalidTemporalAnnotationError,
   InvalidTemporalWorkflowSpecError,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * What {@link resolveWorkflowNamespace} needs.

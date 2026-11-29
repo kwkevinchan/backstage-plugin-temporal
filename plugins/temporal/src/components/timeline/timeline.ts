@@ -15,12 +15,12 @@
  */
 
 import type {
-  WorkflowEventGroup,
   WorkflowGraphNode,
   WorkflowGraphResponse,
   WorkflowNodeStatus,
   WorkflowStatus,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { isMarkerStep, isOpenStep } from '../steps';
 import { statusTone, Tone } from '../status';
 import { boxChain, GroupPlan, planGroups } from '../graph/eventGroups';

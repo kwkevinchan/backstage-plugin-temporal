@@ -26,7 +26,7 @@ import {
   RiPriceTag3Line,
   RiStackLine,
 } from '@remixicon/react';
-import type { WorkflowEventGroup } from '../../common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { GroupBox, GroupHue } from './eventGroups';
 import {
   groupCountBadge,

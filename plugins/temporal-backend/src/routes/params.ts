@@ -27,8 +27,8 @@ import {
   WorkflowRef,
   WorkflowRunRef,
   WorkflowUpdateRequest,
-} from '../common';
-import { MAX_MESSAGE_NAME_LENGTH } from '../common/namePatterns';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { MAX_MESSAGE_NAME_LENGTH } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { normalizeEntityRef } from '../access/DefaultTemporalAccessService';
 import { Request } from 'express';
 

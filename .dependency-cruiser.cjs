@@ -19,6 +19,7 @@
 // checked: they may reach into any layer, for example to compare a module's
 // copy of a rule with the core's.
 
+const COMMON = '^plugins/temporal-common/src';
 const BE = '^plugins/temporal-backend/src';
 const FE = '^plugins/temporal/src';
 const GRAPH = `${FE}/components/graph`;
@@ -41,14 +42,14 @@ const PURE_FRONTEND = [
 module.exports = {
   forbidden: [
     {
-      name: 'backend-common-is-the-model',
+      name: 'temporal-common-is-the-model',
       severity: 'error',
       comment:
-        'src/common is copied to the frontend package and exported as ./common: it imports nothing else of the package, and of other packages only these three.',
-      from: { path: `${BE}/common/` },
+        'plugins/temporal-common is shared by frontend and backend: it imports nothing else of this repository, and of other packages only these three.',
+      from: { path: `${COMMON}/` },
       to: {
         pathNot: [
-          `${BE}/common/`,
+          `${COMMON}/`,
           '^node_modules/@backstage/(catalog-model|plugin-permission-common|types)/',
         ],
       },
@@ -146,6 +147,19 @@ module.exports = {
       },
     },
     {
+      name: 'packages-use-common-entry-points',
+      severity: 'error',
+      comment:
+        'Packages import temporal-common only through its exported entry points (. and ./alpha).',
+      from: {
+        path: '^plugins/(?!temporal-common/)[^/]+/src/',
+      },
+      to: {
+        path: '^plugins/temporal-common/src/',
+        pathNot: [`${COMMON}/(index|alpha)\\.ts$`],
+      },
+    },
+    {
       name: 'modules-use-core-entry-points',
       severity: 'error',
       comment:
@@ -157,10 +171,9 @@ module.exports = {
         path: '^plugins/temporal(-backend)?/src/',
         pathNot: [
           `${BE}/(index|alpha)\\.ts$`,
-          `${BE}/(common|node)/index\\.ts$`,
+          `${BE}/node/index\\.ts$`,
           `${FE}/(index|ui)\\.ts$`,
           `${FE}/alpha\\.tsx$`,
-          `${FE}/common/index\\.ts$`,
         ],
       },
     },

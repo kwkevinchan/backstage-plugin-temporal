@@ -15,7 +15,7 @@
  */
 
 import { performance } from 'node:perf_hooks';
-import type { WorkflowGraphEdge } from '../common';
+import type { WorkflowGraphEdge } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   agentInferredToolsHistory,
   agentToolCallIdHistory,

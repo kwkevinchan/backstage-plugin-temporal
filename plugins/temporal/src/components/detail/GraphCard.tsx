@@ -20,7 +20,7 @@ import type {
   WorkflowGraphResponse,
   WorkflowRef,
   WorkflowRunRef,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { ErrorAlert, Loading } from '../feedback';
 import {
   GraphFullscreenContext,

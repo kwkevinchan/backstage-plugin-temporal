@@ -19,7 +19,7 @@ import {
   isValidNamespaceName,
   isValidTaskQueueName,
   isValidWorkflowTypeName,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /** `value` when it is an `http:` or `https:` URL, else undefined. */
 export function httpUrl(value: string | undefined): string | undefined {

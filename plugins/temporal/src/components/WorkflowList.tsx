@@ -17,7 +17,10 @@
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { isTemporalWorkflowEntityRef, type RelatedWorkflows } from '../common';
+import {
+  isTemporalWorkflowEntityRef,
+  type RelatedWorkflows,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalWorkflowListActionDef, temporalApiRef } from '../extensions';
 import { Alert, Button, Switch } from '@backstage/ui';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';

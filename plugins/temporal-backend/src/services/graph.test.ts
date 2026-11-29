@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import type { PendingActivity } from '../common';
-import { GRAPH_PENDING_ACTIVITY_FIELDS } from '../common/stepRules';
+import type { PendingActivity } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { GRAPH_PENDING_ACTIVITY_FIELDS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { buildWorkflowGraph, BuildGraphOptions } from './graph';
 import { waitingHint } from './graphProgress';
 

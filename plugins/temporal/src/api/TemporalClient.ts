@@ -25,7 +25,6 @@ import {
   WorkflowMessageResponse,
   WorkflowUpdateRequest,
   buildEntityWorkflowsPath,
-  buildLlmCallPath,
   buildWorkflowPath,
   buildWorkflowRunPath,
   WORKFLOWS_PATH,
@@ -34,7 +33,6 @@ import {
   TemporalScheduleListResponse,
   WorkflowDetail,
   WorkflowGraphResponse,
-  WorkflowLlmCallResponse,
   WorkflowHistoryResponse,
   WorkflowProgressResponse,
   WorkflowListResponse,
@@ -49,8 +47,12 @@ import {
   buildScheduleOperationPath,
   TemporalScheduleNoteRequest,
   TemporalScheduleOperation,
-} from '../common';
-import { hasErrorBody } from '../common/errorBody';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import {
+  buildLlmCallPath,
+  WorkflowLlmCallResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalApi } from '../extensions';
 
 function queryString(params: Record<string, string | number | undefined>) {

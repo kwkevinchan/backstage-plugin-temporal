@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { WorkflowTypeOverview } from '../../common';
+import type { WorkflowTypeOverview } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /** A request of numbers that failed as a whole, for each row it asked for. */
 export interface RowFailure {

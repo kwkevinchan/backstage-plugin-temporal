@@ -15,7 +15,7 @@
  */
 
 import { render, screen, within } from '@testing-library/react';
-import type { PendingActivity } from '../common';
+import type { PendingActivity } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { PendingActivities } from './PendingActivities';
 
 const activity: PendingActivity = {

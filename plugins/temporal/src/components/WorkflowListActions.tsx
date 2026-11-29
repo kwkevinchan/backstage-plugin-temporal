@@ -15,7 +15,7 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
-import type { WorkflowRef } from '../common';
+import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalWorkflowListActionDef } from '../extensions';
 import { tp } from './styles';
 import { sharedExtensions, useSharedExtensions } from './useSharedExtensions';

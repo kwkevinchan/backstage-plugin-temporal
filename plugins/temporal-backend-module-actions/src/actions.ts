@@ -37,7 +37,7 @@ import {
   type WorkflowGraphNode,
   type WorkflowGraphResponse,
   type WorkflowMessageResponse,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   buildWorkflowUrl,
   continuedAsNewRunIdOf,

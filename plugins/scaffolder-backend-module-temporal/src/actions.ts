@@ -32,7 +32,7 @@ import {
   exampleArgs,
   WorkflowMessageResponse,
   type WorkflowStatus,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   buildWorkflowUrl,
   continuedAsNewRunIdOf,

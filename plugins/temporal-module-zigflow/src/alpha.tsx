@@ -17,7 +17,7 @@
 import { compatWrapper } from '@backstage/core-compat-api';
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
-import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal/common';
+import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * Entry point for the new frontend system: a module of the Temporal plugin

@@ -15,7 +15,8 @@
 
 所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
 
-- **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並給其他後端程式共用的 Temporal client（`./node`）、擴充點（`./alpha`）和共用定義（`./common`）。一行 `backend.add()` 就全部裝好。
+- **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
+- **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並給其他後端程式共用的 Temporal client（`./node`）和擴充點（`./alpha`）。一行 `backend.add()` 就全部裝好。
 - **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁和各操作的按鈕，兩套前端系統都支援。它需要後端。
 - **Zigflow**（`temporal-module-zigflow`、`temporal-backend-module-zigflow`）：Definition 分頁。各自需要它那一邊的核心。
 - **Actions registry**（`temporal-backend-module-actions`）：五個 action，讓 AI 助理和 MCP client 以使用者身分呼叫。
@@ -40,8 +41,7 @@
 
 代價：
 
-- **模組要匯入後端外掛套件。** 後端模組要匯入 `temporal-backend`：Zigflow 和 Scaffolder 的模組只匯入它的共用定義（`./common`），你自己寫的模組還會匯入 client 服務（`./node`）和擴充點（`./alpha`）。Backstage 的 lint 規則 `@backstage/no-mixed-plugin-imports` 會為此印出警告，但不會讓 lint 失敗。這些入口不會載入外掛本體（有測試檢查），但裝一個模組就會帶進整個後端套件和它的相依。
-- **共用定義有兩份。** 前端外掛不能匯入後端外掛，所以 `temporal` 帶著 `temporal-backend/src/common` 的一份副本。副本是產生出來的（`yarn sync:common`），CI 會檢查；兩邊比對權限、服務和擴充點都是靠名稱或 ID，所以物件有兩份不會出問題。
+- **模組要匯入後端外掛套件。** 共用定義已拆進 `temporal-common`，但後端模組仍會匯入 `temporal-backend` 的 client 服務（`./node`）和擴充點（`./alpha`）。Backstage 的 lint 規則 `@backstage/no-mixed-plugin-imports` 會為此印出警告，但不會讓 lint 失敗。這些入口不會載入外掛本體（有測試檢查），但裝一個模組就會帶進整個後端套件和它的相依。
 - **操作預設開著。** 外掛一裝好就能改動流程；誰能做由權限政策決定，或用設定鍵整個關掉（見 [Security](../../README.md#security)）。
 
 ## 各層
@@ -55,7 +55,7 @@
 | `services/`     | 查詢類別（`EntityWorkflowSources`、`WorkflowHistoryReader`、`WorkflowListQueries`、`WorkflowQueries`、`AiWorkflowQueries`、`CatalogWorkflowQueries`）、`WorkflowCommands`（操作）、`ScheduleOwnership`（呼叫者可以操作哪些排程），以及把 Temporal 資料轉成 API 型別的轉換。 | Use cases                  |
 | `repositories/` | `TemporalReadRepository`（讀取的呼叫）、`TemporalWriteRepository`（操作）、`TemporalScheduleRepository`（排程）、`callTemporal`（每個呼叫的期限和錯誤轉換），以及 Temporal 錯誤的轉換。                                                                                     | Gateways                   |
 
-Model（API 型別）在 `src/common`，共用的 client 在 `src/node`。這些類別都是一般的類別；`plugin.ts` 建立並接起它們，外掛內部沒有 repository interface，也沒有依賴注入容器。改動流程的路由是獨立的 router（`routes/controlRoutes.ts`），除非 `temporal.control.enabled` 是 false，否則由 `plugin.ts` 掛上。對 Temporal 的每個呼叫都由這三個 repository 之一發出，並經過 `callTemporal`（見[期限](#期限)）；services 拿到的是建立好的 repository。兩層都要用的東西（payload 格式、期限、固定的錯誤訊息）放在 `lib/`。實驗性的 LLM 紀錄解析放在 `services/llm/`。
+Model（API 型別）在 `temporal-common`，共用的 client 在 `src/node`。這些類別都是一般的類別；`plugin.ts` 建立並接起它們，外掛內部沒有 repository interface，也沒有依賴注入容器。改動流程的路由是獨立的 router（`routes/controlRoutes.ts`），除非 `temporal.control.enabled` 是 false，否則由 `plugin.ts` 掛上。對 Temporal 的每個呼叫都由這三個 repository 之一發出，並經過 `callTemporal`（見[期限](#期限)）；services 拿到的是建立好的 repository。兩層都要用的東西（payload 格式、期限、固定的錯誤訊息）放在 `lib/`。實驗性的 LLM 紀錄解析放在 `services/llm/`。
 
 ### 期限
 
@@ -104,7 +104,7 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 
 - **操作放在核心裡，由一個設定鍵控制。** `temporal.control.enabled: false` 會拿掉改動流程的路由（回 404，不是 403）和它們的按鈕，所以只想看流程的安裝可以確定後端沒有這種路由。自訂 action 的擴充點仍然註冊，所以加了 action 的模組照樣能啟動。
 - **授權服務只有一份，共用。** 讀取路徑和操作路徑呼叫同一個 `loadWorkflow()`。模組透過 `temporalAccessServiceRef` 重用它，而不是重寫檢查，所以「誰能看這個流程」只有一個定義。這個 interface 是外掛裡唯一刻意設的契約（見 [CONTRIBUTING.md](../../CONTRIBUTING.md#backend-layout)）。
-- **共用定義：後端是正本，前端是副本。** 前端和後端必須對型別、權限名稱和路徑有一致的看法。`temporal-backend/src/common` 是唯一的來源，用一份 fixture 測試；`temporal/src/common` 由它產生，CI 會檢查兩邊一致。
+- **共用定義放在 `temporal-common`。** 前端和後端必須對型別、權限名稱和路徑有一致的看法。`plugins/temporal-common` 是唯一的來源，用一份 fixture 測試，前後端都直接匯入它。
 - **外掛沒有資料庫。** Temporal 本來就是記錄系統。外掛每次都向它查詢，只保留小的記憶體快取（已結束 Run 的進度），所以沒有需要搬移或維持一致的資料。
 - **流程屬於哪個實體，靠比對而不是登記。** 實體的流程是：流程類型相同且在它的 Task Queue 上（標註或 `TemporalWorkflow` spec），或在 Search Attribute 裡帶著它的參照。catalog 裡不會為每次執行存任何東西。
 - **一個 `TemporalWorkflow` 實體就是一個 Workflow Type，元件用 `dependsOn` 連過去。** `dependsOn` 的語意正好符合這個關係（「需要它才能運作」），catalog 圖和 about 卡片本來就會顯示它，而且不需要為其他 kind 另外寫 processor（[README](../../README.md#workflow-entities)）。

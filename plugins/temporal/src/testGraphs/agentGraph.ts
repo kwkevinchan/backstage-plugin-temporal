@@ -17,7 +17,7 @@
 // Written by scripts/event-group-graphs.mjs from test-fixtures/llm-integrations/vercel-ai-sdk-agent.json:
 // an agent of the official Vercel AI SDK integration: two rounds, each a group with model calls and tool calls. Run `yarn sync:test-graphs` to write it again.
 
-import type { WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 export const agentGraph: WorkflowGraphResponse = {
   status: 'Completed',

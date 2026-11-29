@@ -25,7 +25,7 @@ import {
   Position,
   ReactFlowProvider,
 } from '@xyflow/react';
-import type { WorkflowGraphResponse } from '../../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { graphResponse } from '../../testData';
 import { flowNodeBase, GraphCanvas } from './GraphCanvas';
 import {

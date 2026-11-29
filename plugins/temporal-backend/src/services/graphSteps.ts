@@ -20,7 +20,7 @@ import type {
   WorkflowFailure,
   WorkflowGraphNode,
   WorkflowNodeStatus,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   decodePayloads,
   dropUndefined,
@@ -33,7 +33,7 @@ import {
 } from './convert';
 import type { LlmStepEntry } from './llm/llm';
 import { EventGroupCollector } from './eventGroups';
-import { isLocalActivityMarker } from '../common/stepRules';
+import { isLocalActivityMarker } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /*
  * Groups the events of a workflow history into steps. The input is the

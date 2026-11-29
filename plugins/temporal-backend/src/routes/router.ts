@@ -21,10 +21,10 @@ import {
   temporalWorkflowQueryPermission,
   temporalWorkflowReadPermission,
   WORKFLOW_TYPE_OVERVIEW_PATH,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
-import { LIST_PAGE_SIZE } from '../common/listLimits';
+import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { TemporalAccessService } from '../node/alpha';
 import { AiWorkflowQueries } from '../services/AiWorkflowQueries';
 import { CatalogWorkflowQueries } from '../services/CatalogWorkflowQueries';

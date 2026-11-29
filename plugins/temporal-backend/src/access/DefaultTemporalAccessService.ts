@@ -48,7 +48,7 @@ import {
   temporalWorkflowReadPermission,
   WorkflowRunRef,
   WorkflowSummary,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   TemporalAccessibleWorkflow,
   TemporalAccessService,

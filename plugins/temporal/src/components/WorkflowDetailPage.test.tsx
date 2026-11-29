@@ -22,7 +22,10 @@ import {
 } from '@backstage/test-utils';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
-import type { WorkflowDetail, WorkflowGraphResponse } from '../common';
+import type {
+  WorkflowDetail,
+  WorkflowGraphResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef } from '../extensions';
 import { failedWorkflow, graphResponse, mockTemporalApi } from '../testData';
 import { TemporalPageContent } from './TemporalPage';

@@ -16,7 +16,7 @@
 
 import { BackstageCredentials } from '@backstage/backend-plugin-api';
 import { NotAllowedError, NotFoundError } from '@backstage/errors';
-import { temporalWorkflowStartPermission } from '../common';
+import { temporalWorkflowStartPermission } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalAccessService } from '../node/alpha';
 import type { ScheduleTarget } from '../repositories/TemporalScheduleRepository';
 import { EntityWorkflowSources } from './EntityWorkflowSources';

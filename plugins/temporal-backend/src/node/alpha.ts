@@ -33,7 +33,7 @@ import {
   WorkflowDetail,
   WorkflowRunRef,
   WorkflowSummary,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * What a permission rule of the `temporal-workflow` resource type turns

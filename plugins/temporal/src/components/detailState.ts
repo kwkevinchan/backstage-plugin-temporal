@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { WorkflowGraphNode } from '../common';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /** Default active tab of the workflow detail page (omitted from the URL). */
 export const DEFAULT_DETAIL_TAB = 'steps';

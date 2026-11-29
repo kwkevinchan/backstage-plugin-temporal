@@ -16,7 +16,7 @@
 
 import { screen, within } from '@testing-library/react';
 import { renderInTestApp } from '@backstage/test-utils';
-import type { WorkflowGraphResponse } from '../../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { graphResponse } from '../../testData';
 import { loopGraph } from '../../testGraphs/loopGraph';
 import { layoutSteps, CHAIN_LAYOUT_LIMIT } from './layout';

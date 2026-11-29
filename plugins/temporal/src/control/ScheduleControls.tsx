@@ -22,7 +22,7 @@ import { PermissionButton } from '../components/messages/shared';
 import {
   temporalWorkflowStartPermission,
   TemporalScheduleOperation,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { useApi } from '@backstage/core-plugin-api';
 import { useControlEnabled } from './config';
 import { ConfirmDialog } from './ConfirmDialog';

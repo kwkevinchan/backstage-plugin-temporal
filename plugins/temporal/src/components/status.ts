@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { WorkflowNodeStatus, WorkflowStatus } from '../common';
+import type {
+  WorkflowNodeStatus,
+  WorkflowStatus,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * Color tone of a status, mapped to the `@backstage/ui` status tokens.

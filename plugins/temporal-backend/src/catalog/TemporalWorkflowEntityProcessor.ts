@@ -36,7 +36,7 @@ import {
   isTemporalWorkflowEntity,
   TEMPORAL_WORKFLOW_API_VERSION,
   TemporalWorkflowEntityV1alpha1,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalWorkflowEntityV1alpha1Schema } from './temporalWorkflowEntitySchema';
 
 /**

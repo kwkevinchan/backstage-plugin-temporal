@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { WorkflowGraphNode, WorkflowGraphResponse } from '../../common';
+import type {
+  WorkflowGraphNode,
+  WorkflowGraphResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { timelineNodes as nodes, TIMELINE_T0 as T0 } from '../../testData';
 
 const at = (seconds: number) => new Date(T0 + seconds * 1000).toISOString();

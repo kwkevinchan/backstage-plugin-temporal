@@ -14,14 +14,11 @@
  * limitations under the License.
  */
 
-// Copy of plugins/temporal-backend-module-zigflow/src/common/definition.ts, written by scripts/sync-common.mjs.
-// Edit the backend file and run `yarn sync:common`.
-
 /*
  * The response of the definition route and the walk over the tasks of a
- * Serverless Workflow definition. The `spec.definition` of a
- * `TemporalWorkflow` entity is part of the kind and stays in
- * `@kwkevinchan/backstage-plugin-temporal-backend`.
+ * Serverless Workflow definition, shared by the Zigflow backend and frontend
+ * modules. The `spec.definition` of a `TemporalWorkflow` entity is part of
+ * the kind and exported from `.`.
  */
 
 import type { CompoundEntityRef } from '@backstage/catalog-model';
@@ -31,6 +28,8 @@ import type { JsonObject } from '@backstage/types';
  * Builds the path of the definition of a `TemporalWorkflow` entity, relative
  * to the root of the Temporal backend plugin:
  * `/entities/:kind/:namespace/:name/definition`.
+ *
+ * @alpha
  */
 export function buildEntityDefinitionPath(entity: CompoundEntityRef): string {
   return `/entities/${encodeURIComponent(
@@ -42,6 +41,8 @@ export function buildEntityDefinitionPath(entity: CompoundEntityRef): string {
 
 /**
  * One task of a definition and where it is in the file.
+ *
+ * @alpha
  */
 export interface WorkflowDefinitionTask {
   /** JSON pointer of the task, for example `/do/1/checkStock`. */
@@ -61,6 +62,8 @@ export interface WorkflowDefinitionTask {
  * - `parse`: the file is not valid YAML, or uses too many aliases, is nested
  *   too deeply or expands to too much data.
  * - `format`: the file is YAML, but not a workflow of the format.
+ *
+ * @alpha
  */
 export interface WorkflowDefinitionError {
   kind: 'read' | 'tooLarge' | 'parse' | 'format';
@@ -72,6 +75,8 @@ export interface WorkflowDefinitionError {
 /**
  * The definition of a `TemporalWorkflow` entity, as the backend read it
  * (`GET /entities/:kind/:namespace/:name/definition`).
+ *
+ * @alpha
  */
 export interface WorkflowDefinitionResponse {
   /** Format of the file (`spec.definition.format`). */
@@ -97,6 +102,8 @@ export interface WorkflowDefinitionResponse {
 /**
  * A task list inside a task: the body of `do`, `for` and `try`, the `do` of
  * a `catch`, and the branches of a `fork`.
+ *
+ * @alpha
  */
 export interface DefinitionTaskList {
   /** Path from the task to the list, for example `['catch', 'do']`. */
@@ -109,7 +116,11 @@ export interface DefinitionTaskList {
   scope?: 'try' | 'catch';
 }
 
-/** True for an object that is not an array, such as a task or a map of tasks. */
+/**
+ * True for an object that is not an array, such as a task or a map of tasks.
+ *
+ * @alpha
+ */
 export function isObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -117,6 +128,8 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 /**
  * The task lists inside a task, in the order they appear in the DSL
  * (`try` before `catch`).
+ *
+ * @alpha
  */
 export function definitionTaskLists(task: unknown): DefinitionTaskList[] {
   if (!isObject(task)) return [];
@@ -142,6 +155,8 @@ export function definitionTaskLists(task: unknown): DefinitionTaskList[] {
 /**
  * One item of a task list: `{ <name>: <task> }`. Undefined for an item of
  * another shape.
+ *
+ * @alpha
  */
 export function definitionTaskItem(
   item: unknown,
@@ -152,13 +167,19 @@ export function definitionTaskItem(
   return { name: keys[0], task: item[keys[0]] };
 }
 
-/** Escapes one segment of a JSON pointer. */
+/**
+ * Escapes one segment of a JSON pointer.
+ *
+ * @alpha
+ */
 export function jsonPointerSegment(segment: string | number): string {
   return String(segment).replace(/~/g, '~0').replace(/\//g, '~1');
 }
 
 /**
  * One task found by {@link walkDefinitionTasks}.
+ *
+ * @alpha
  */
 export interface DefinitionTaskVisit {
   pointer: string;
@@ -180,6 +201,8 @@ export interface DefinitionTaskVisit {
 /**
  * Calls `visit` for every task of a definition, depth first in file order.
  * Items that are not `{ <name>: <task> }` are skipped.
+ *
+ * @alpha
  */
 export function walkDefinitionTasks(
   document: unknown,

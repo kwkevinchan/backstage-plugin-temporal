@@ -24,7 +24,7 @@ import {
   parseTemporalWorkflowSpec,
   TEMPORAL_WORKFLOW_KIND,
   WorkflowSummary,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   EntityWorkflowSources,
   logSkippedWorkflowEntity,

@@ -20,8 +20,8 @@ import type {
   WorkflowDetail,
   WorkflowGraphResponse,
   WorkflowRunRef,
-} from '../common';
-import { GRAPH_PENDING_ACTIVITY_FIELDS } from '../common/stepRules';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { GRAPH_PENDING_ACTIVITY_FIELDS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { temporalApiRef } from '../extensions';
 
 /**

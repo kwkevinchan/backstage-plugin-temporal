@@ -17,7 +17,10 @@
 import { useState } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
-import type { WorkflowProgressResponse, WorkflowSummary } from '../common';
+import type {
+  WorkflowProgressResponse,
+  WorkflowSummary,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef } from '../extensions';
 import { mockTemporalApi } from '../testData';
 import {

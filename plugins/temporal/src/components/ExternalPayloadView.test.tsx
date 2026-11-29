@@ -19,7 +19,7 @@ import type { JsonObject } from '@backstage/types';
 import { configApiRef } from '@backstage/core-plugin-api';
 import { MockConfigApi, renderInTestApp } from '@backstage/test-utils';
 import { TestApiProvider } from '@backstage/test-utils';
-import type { ExternalPayload } from '../common';
+import type { ExternalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { formatBytes } from './ExternalPayloadView';
 import { MemoView, PayloadView } from './PayloadView';
 

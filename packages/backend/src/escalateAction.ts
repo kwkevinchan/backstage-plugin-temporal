@@ -16,7 +16,7 @@
 
 import { createBackendModule } from '@backstage/backend-plugin-api';
 import { temporalControlExtensionPoint } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
-import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-backend/common';
+import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * Example custom workflow action: "Escalate" on a running ticket workflow

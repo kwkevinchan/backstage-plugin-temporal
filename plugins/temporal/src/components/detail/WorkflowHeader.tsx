@@ -33,8 +33,8 @@ import type {
   WorkflowGraphResponse,
   WorkflowRef,
   WorkflowRunChain,
-} from '../../common';
-import { CLOSED_WITH_FAILURE } from '../../common/stepRules';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   temporalApiRef,
   TemporalWorkflowActionDef,

@@ -23,8 +23,8 @@ import {
   WORKFLOW_STATUSES,
   WorkflowStatus,
   WorkflowSummary,
-} from '../common';
-import { SEARCH_ATTRIBUTE_NAME } from '../common/namePatterns';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { SEARCH_ATTRIBUTE_NAME } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 const ENTITY_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,511}$/;
 

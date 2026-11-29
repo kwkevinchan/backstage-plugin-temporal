@@ -15,7 +15,7 @@
  */
 
 import { mockServices } from '@backstage/backend-test-utils';
-import type { WorkflowDetail } from '../common';
+import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowListQueries } from './WorkflowListQueries';
 
 function listsWith(readStepEvents: jest.Mock) {

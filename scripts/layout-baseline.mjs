@@ -150,7 +150,7 @@ for (const [name, graph] of graphs) {
 }
 
 const header = (await import('node:fs'))
-  .readFileSync(join(root, 'scripts/sync-common.mjs'), 'utf8')
+  .readFileSync(fileURLToPath(import.meta.url), 'utf8')
   .split('\n')
   .slice(1, 16)
   .join('\n');

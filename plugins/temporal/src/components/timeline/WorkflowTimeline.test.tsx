@@ -16,7 +16,7 @@
 
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { WorkflowGraphResponse } from '../../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { timelineNodes, TIMELINE_T0 as T0 } from '../../testData';
 import { WorkflowTimeline } from './WorkflowTimeline';
 

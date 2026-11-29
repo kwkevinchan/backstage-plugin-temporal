@@ -40,7 +40,7 @@ import {
   WorkflowDetail,
   WorkflowIdReusePolicy,
   WorkflowRunRef,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WORKFLOW_ID_REUSE_POLICY } from '../lib/workflowIdReusePolicy';
 import { TemporalService } from '../node';
 import { TemporalAccessService, TemporalControlAction } from '../node/alpha';

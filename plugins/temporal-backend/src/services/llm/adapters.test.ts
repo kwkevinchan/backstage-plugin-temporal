@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import type { WorkflowGraphNode, WorkflowLlmRecord } from '../../common';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowLlmRecord } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { readHistoryFixture } from '../../__testUtils__/fixtures';
 import { buildWorkflowGraph, buildWorkflowGraphWithLlm } from '../graph';
 

@@ -22,7 +22,7 @@ import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal';
 import type {
   WorkflowStatus,
   WorkflowSummary,
-} from '@kwkevinchan/backstage-plugin-temporal/common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * Options of the `TemporalWorkflowPicker` field (`ui:options`). Without

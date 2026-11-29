@@ -34,7 +34,7 @@ import { temporalApiRef } from '../extensions';
 import {
   temporalWorkflowUpdatePermission,
   type WorkflowDetail,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   entity,
   failedWorkflow,

@@ -43,8 +43,8 @@ import { listResponse, mockTemporalApi } from '../../testData';
 
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal';
 import { entityContentRouteRef } from '@kwkevinchan/backstage-plugin-temporal/ui';
-import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal/common';
-import type { WorkflowDefinitionResponse } from '../../common/definition';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowDefinitionResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { DefinitionContent } from './DefinitionContent';
 
 const content = readFileSync(

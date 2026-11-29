@@ -66,9 +66,12 @@ Temporal SDK.
 | `.`         | Default: a feature loader with the plugin, the default factory of its access service and the catalog module. Named: `temporalPlugin`, `catalogModuleTemporalWorkflowKind`, to add them one by one; `temporalPlugin` needs `temporalAccessServiceFactory` (`./alpha`) or a factory of your own for `temporalAccessServiceRef` next to it.                                                                                                                                                                          |
 | `./node`    | `temporalServiceRef`: a root-scoped service with one shared Temporal connection (`temporal.connection`: address, namespaces, `tls`, `auth` with `none` or `bearer`; only `@temporalio/client` is used), and `DefaultTemporalService` with `readTemporalServiceOptions`, to extend the default connection (for example with client certificates).                                                                                                                                                                  |
 | `./alpha`   | `temporalAccessServiceRef` (the access checks of the plugin) and `temporalAccessServiceFactory`, `temporalControlExtensionPoint` (custom actions: `addControlAction()`), `temporalWorkflowPermissionResourceRef`, `temporalWorkflowConditions` and `createTemporalWorkflowConditionalDecision` for policies, and `inCondition` and `quote` to build the visibility query that a permission rule's `toQuery` returns (the plugin rejects an empty query, an unclosed quote, a comment and unbalanced parentheses). |
-| `./common`  | The permissions (`temporalPermissions`, `temporalWorkflowReadPermission` and the others) for permission policies, the annotation constants, the `TemporalWorkflow` kind (type and type guards) and the types and paths of the API.                                                                                                                                                                                                                                                                                |
 
-`./node`, `./alpha` and `./common` do not load the plugin itself. A module
+The permissions, annotation constants, `TemporalWorkflow` kind helpers, and
+HTTP API types and paths live in
+[`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md).
+
+`./node` and `./alpha` do not load the plugin itself. A module
 that imports this package gets a warning from the Backstage lint rule
 `@backstage/no-mixed-plugin-imports`; it does not fail the lint. See
 [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending)

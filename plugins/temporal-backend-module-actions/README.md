@@ -40,9 +40,9 @@ principals by default; set `temporal.actions.allowServiceWrites: true` to allow
 them (see [Permissions, audit and errors](#permissions-audit-and-errors)).
 
 The module depends on the whole backend package
-`@kwkevinchan/backstage-plugin-temporal-backend`, because it uses its client
-(`/node`) and its shared definitions (`/common`); this does not start the
-Temporal plugin.
+`@kwkevinchan/backstage-plugin-temporal-backend` for its client (`/node`), and
+on `@kwkevinchan/backstage-plugin-temporal-common` for the shared definitions;
+this does not start the Temporal plugin.
 
 ## Expose the actions through MCP
 

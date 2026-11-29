@@ -25,7 +25,7 @@ import {
   PolicyDecision,
 } from '@backstage/plugin-permission-common';
 import request from 'supertest';
-import { temporalWorkflowUpdatePermission } from './common';
+import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalService, temporalServiceRef } from './node';
 import { temporalControlExtensionPoint } from './node/alpha';
 import { temporalAccessServiceFactory } from './alpha';

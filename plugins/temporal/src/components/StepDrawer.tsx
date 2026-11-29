@@ -15,7 +15,11 @@
  */
 
 import type { ReactNode } from 'react';
-import type { WorkflowGraphNode, WorkflowRef, WorkflowRunRef } from '../common';
+import type {
+  WorkflowGraphNode,
+  WorkflowRef,
+  WorkflowRunRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { Button, ButtonIcon, Flex, Link, Text } from '@backstage/ui';
 import { RiArrowLeftLine, RiCloseLine } from '@remixicon/react';
 import { DefinitionList } from './DefinitionList';

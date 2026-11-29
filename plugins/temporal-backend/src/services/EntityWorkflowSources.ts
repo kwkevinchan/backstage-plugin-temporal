@@ -26,7 +26,7 @@ import {
   parseTemporalWorkflowSpec,
   RelatedWorkflows,
   TemporalAnnotations,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalService } from '../node';
 import type { TemporalEntityContext } from '../node/alpha';
 import { EntityWorkflowFilter, RelatedWorkflowSource } from './visibilityQuery';

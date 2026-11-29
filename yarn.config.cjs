@@ -38,6 +38,7 @@ const FRONTEND_ROLES = new Set([
 /** Packages that only make sense on the Node side. */
 const isNodeOnlyDep = name =>
   /^@backstage\/backend-/.test(name) ||
+  /^@backstage\/plugin-[a-z0-9-]+-backend(?:-module-[a-z0-9-]+)?$/.test(name) ||
   /^@backstage\/plugin-[a-z-]+-node$/.test(name) ||
   /^@temporalio\//.test(name);
 
@@ -52,9 +53,12 @@ const isWebOnlyDep = name =>
 const roleOf = workspace => workspace.manifest.backstage?.role;
 
 /**
- * The plugin ships one backend and one frontend package; every other
- * published package is a module that builds on the core of its side.
+ * Published workspace dependency layers:
+ * - COMMON_LIB depends on no other workspace (and no Node-only or web-only dep).
+ * - BACKEND_CORE and FRONTEND_CORE may only depend on COMMON_LIB.
+ * - Modules may depend on COMMON_LIB and the core of their side.
  */
+const COMMON_LIB = '@kwkevinchan/backstage-plugin-temporal-common';
 const BACKEND_CORE = '@kwkevinchan/backstage-plugin-temporal-backend';
 const FRONTEND_CORE = '@kwkevinchan/backstage-plugin-temporal';
 
@@ -121,26 +125,34 @@ module.exports = defineConfig({
         );
       }
 
-      // Published packages: no private workspaces; the two core packages
-      // depend on no other workspace; a module only on the core of its side.
+      // Published packages: no private workspaces; common-library depends on
+      // no other workspace; core packages only on common-library; modules on
+      // common-library and the core of their side.
       if (isPublished && target && dep.type !== 'devDependencies') {
+        const isCommon = workspace.ident === COMMON_LIB;
         const isCore =
           workspace.ident === BACKEND_CORE || workspace.ident === FRONTEND_CORE;
         if (target.manifest.private === true) {
           dep.error(
             `Published packages must not depend on the private package ${dep.ident}`,
           );
-        } else if (isCore) {
+        } else if (isCommon) {
           dep.error(
             `${workspace.ident} must not depend on other packages of this repository (${dep.ident})`,
           );
+        } else if (isCore) {
+          if (dep.ident !== COMMON_LIB) {
+            dep.error(
+              `${workspace.ident} may only depend on ${COMMON_LIB} of this repository, not ${dep.ident}`,
+            );
+          }
         } else {
           const core = BACKEND_ROLES.has(roleOf(workspace))
             ? BACKEND_CORE
             : FRONTEND_CORE;
-          if (dep.ident !== core) {
+          if (dep.ident !== core && dep.ident !== COMMON_LIB) {
             dep.error(
-              `${workspace.ident} may only depend on ${core} of this repository, not ${dep.ident}`,
+              `${workspace.ident} may only depend on ${COMMON_LIB} or ${core} of this repository, not ${dep.ident}`,
             );
           }
         }
@@ -160,6 +172,19 @@ module.exports = defineConfig({
 
       const role = roleOf(workspace);
       const targetRole = target ? roleOf(target) : undefined;
+
+      // Common libraries: neither Node-only nor browser-only packages.
+      if (role === 'common-library' && dep.type !== 'devDependencies') {
+        if (
+          (targetRole &&
+            (BACKEND_ROLES.has(targetRole) ||
+              FRONTEND_ROLES.has(targetRole))) ||
+          isNodeOnlyDep(dep.ident) ||
+          isWebOnlyDep(dep.ident)
+        ) {
+          dep.error(`common-library packages must not depend on ${dep.ident}`);
+        }
+      }
 
       // Frontend packages: no Node-side workspaces or Node-only packages.
       if (
