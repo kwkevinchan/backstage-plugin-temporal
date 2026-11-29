@@ -116,16 +116,6 @@ export function parseDefinition(text: string): {
   error?: WorkflowDefinitionError;
 } {
   const lineCounter = new LineCounter();
-  // Unique keys are checked below: the check of the `yaml` package compares
-  // each key with every earlier key of its map.
-  const doc = parseDocument(text, {
-    lineCounter,
-    prettyErrors: false,
-    schema: 'core',
-    merge: false,
-    uniqueKeys: false,
-    strict: true,
-  });
   const parseError = (
     message: string,
     pos?: { line: number; col: number },
@@ -137,6 +127,24 @@ export function parseDefinition(text: string): {
       ...(pos ? { line: pos.line } : {}),
     },
   });
+  // Unique keys are checked below: the check of the `yaml` package compares
+  // each key with every earlier key of its map.
+  let doc;
+  try {
+    doc = parseDocument(text, {
+      lineCounter,
+      prettyErrors: false,
+      schema: 'core',
+      merge: false,
+      uniqueKeys: false,
+      strict: true,
+    });
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return parseError('The file is nested too deeply');
+    }
+    throw error;
+  }
   if (doc.errors.length > 0) {
     const first = doc.errors[0];
     return parseError(

@@ -70,3 +70,32 @@ describe('WorkflowQueries.query', () => {
     );
   });
 });
+
+describe('WorkflowQueries.graph', () => {
+  it('keeps the next run id of a truncated continued-as-new history', async () => {
+    const historyReader = {
+      readStepEvents: jest.fn(async () => ({
+        events: [],
+        truncated: true,
+        closeEvent: undefined,
+      })),
+    };
+    const queries = new WorkflowQueries(
+      {} as any,
+      { child: () => ({ debug: jest.fn() }) } as any,
+      {} as any,
+      {} as any,
+      historyReader as any,
+    );
+    const graph = await queries.graph({
+      namespace: 'default',
+      workflowId: 'wf-1',
+      runId: 'run-1',
+      status: 'ContinuedAsNew',
+      continuedAsNewRunId: 'run-2',
+    } as WorkflowDetail);
+    expect(historyReader.readStepEvents).toHaveBeenCalled();
+    expect(graph.runChain).toEqual({ nextRunId: 'run-2' });
+    expect(graph.truncated).toBe(true);
+  });
+});

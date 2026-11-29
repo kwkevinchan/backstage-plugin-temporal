@@ -241,6 +241,7 @@ export class WorkflowQueries {
       searchAttributes: workflow.searchAttributes,
       failure: workflow.failure,
       closeEvent,
+      continuedAsNewRunId: workflow.continuedAsNewRunId,
       onEdgesCapped: () =>
         this.logger
           .child({

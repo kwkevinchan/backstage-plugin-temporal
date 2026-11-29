@@ -513,6 +513,22 @@ describe('buildWorkflowGraph', () => {
     expect(graph.runChain).toEqual({ nextRunId: 'run-2' });
   });
 
+  it('keeps the next run id from describe when the close event is missing', () => {
+    const h = history();
+    h.start();
+    h.task();
+    const graph = buildWorkflowGraph(
+      h.events,
+      options({
+        status: 'ContinuedAsNew',
+        truncated: true,
+        continuedAsNewRunId: 'run-2',
+      }),
+    );
+    expect(graph.nodes.some(n => n.kind === 'workflowClosed')).toBe(false);
+    expect(graph.runChain).toEqual({ nextRunId: 'run-2' });
+  });
+
   it('omits a timer deadline outside the range of Date', () => {
     const h = history();
     h.start();
