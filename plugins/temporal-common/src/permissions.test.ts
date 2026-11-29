@@ -19,10 +19,8 @@ import { resolve } from 'node:path';
 import { temporalPermissions } from './permissions';
 
 /**
- * The permissions are defined in the backend and copied to the frontend
- * (scripts/sync-common.mjs). Both packages are tested against the same list,
- * so a policy written with the backend objects matches what the frontend
- * asks for.
+ * Both the backend and the frontend import permissions from this package.
+ * This test checks the exported list against `test-fixtures/permissions.json`.
  */
 const expected = JSON.parse(
   readFileSync(

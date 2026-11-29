@@ -23,7 +23,7 @@
  * The package also exports the frontend extension points (the API ref and
  * the props of actions, list actions and sections) and
  * the conditions for entity pages. The permissions, annotations and response
- * types of the backend API are in `./common`.
+ * types of the backend API are in `@kwkevinchan/backstage-plugin-temporal-common`.
  *
  * @packageDocumentation
  */

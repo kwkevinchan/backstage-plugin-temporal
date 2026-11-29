@@ -28,10 +28,10 @@
     `TemporalScheduleActionBlueprint`, `TemporalWorkflowSectionBlueprint` and
     `TemporalControlActionBlueprint` (`./alpha`), and the `workflowActions`,
     `workflowListActions`, `scheduleActions` and `workflowSections` props and
-    `createTemporalControlActionDef()` for the legacy system. `./common` has
-    the permissions, the API types and the annotation constants; `./ui`
-    (alpha) has the building blocks of the pages for the companion packages
-    of this plugin.
+    `createTemporalControlActionDef()` for the legacy system. Shared
+    permissions, API types and annotation constants are in
+    `@kwkevinchan/backstage-plugin-temporal-common`; `./ui` (alpha) has the
+    building blocks of the pages for the companion packages of this plugin.
   - Experimental, no compatibility promise: the model calls and tool calls of
     the official Temporal AI integrations (the LLM panel) and Temporal Event
     Groups (group frames in the graph and the **Event Groups** tab).

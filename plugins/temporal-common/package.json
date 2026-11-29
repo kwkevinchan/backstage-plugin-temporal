@@ -38,6 +38,7 @@
   "publishConfig": {
     "access": "public"
   },
+  "sideEffects": false,
   "backstage": {
     "role": "common-library",
     "pluginId": "temporal",

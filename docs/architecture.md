@@ -95,7 +95,7 @@ and the classes are described in
 | `services/`     | The query classes (`EntityWorkflowSources`, `WorkflowHistoryReader`, `WorkflowListQueries`, `WorkflowQueries`, `AiWorkflowQueries`, `CatalogWorkflowQueries`), `WorkflowCommands` (the operations), `ScheduleOwnership` (which schedules a caller may operate) and the conversion from Temporal data to API types. | Use cases                   |
 | `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules), `callTemporal` (the deadline and the error mapping of every call) and the Temporal error mapping.                                                                                 | Gateways                    |
 
-The model (the API types) is in `src/common`, and the shared client in
+The model (the API types) is in `temporal-common`, and the shared client in
 `src/node`. The classes are plain; `plugin.ts` creates and wires them, and
 there is no repository interface and no dependency-injection container inside
 the plugin. The routes that change workflows are their own router
@@ -190,11 +190,9 @@ false` removes the routes that change workflows (404, not 403) and their
   of repeating the checks, so there is one definition of "who may see this
   workflow". The interface is the one deliberate contract in the plugin (see
   [CONTRIBUTING.md](../CONTRIBUTING.md#backend-layout)).
-- **Shared definitions: the backend has the original, the frontend a copy.**
-  Frontend and backend must agree on types, permission names and paths.
-  `temporal-backend/src/common` is the single source, tested against a
-  fixture; `temporal/src/common` is generated from it and checked in
-  CI.
+- **Shared definitions live in `temporal-common`.** Frontend and backend must
+  agree on types, permission names and paths. `plugins/temporal-common` is the
+  single source, tested against a fixture, and both sides import it directly.
 - **No database in the plugin.** Temporal already is the system of record. The
   plugin queries it each time and keeps only a small in-memory cache (progress of
   closed runs), so there is nothing to migrate or to keep consistent.

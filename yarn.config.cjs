@@ -38,6 +38,7 @@ const FRONTEND_ROLES = new Set([
 /** Packages that only make sense on the Node side. */
 const isNodeOnlyDep = name =>
   /^@backstage\/backend-/.test(name) ||
+  /^@backstage\/plugin-[a-z0-9-]+-backend(?:-module-[a-z0-9-]+)?$/.test(name) ||
   /^@backstage\/plugin-[a-z-]+-node$/.test(name) ||
   /^@temporalio\//.test(name);
 

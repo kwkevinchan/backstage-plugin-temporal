@@ -184,7 +184,7 @@ contract between the plugin and its modules (`temporalAccessServiceRef`).
 `plugins/temporal-backend/src/schema/openapi.yaml` (OpenAPI 3.1, where the
 Backstage tooling looks for it) describes every route under
 `/api/temporal`, including the definition route of the Zigflow backend
-module. Change it together with the routes and the types in `src/common`:
+module. Change it together with the routes and the types in `plugins/temporal-common`:
 
 - `yarn lint:openapi` lints it with the Backstage rules
   (`backstage-repo-tools repo schema openapi lint --strict`) and validates it

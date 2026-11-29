@@ -38,8 +38,9 @@
     `temporalServiceRef` (one shared Temporal client, with TLS and bearer token
     authentication) and `TemporalPluginClient`; `./alpha` has
     `temporalAccessServiceRef`, `temporalControlExtensionPoint` (custom
-    actions) and the permission conditions; `./common` has the permissions,
-    the API types and paths and the annotation constants.
+    actions) and the permission conditions. Shared permissions, API types and
+    paths, and annotation constants are in
+    `@kwkevinchan/backstage-plugin-temporal-common`.
   - The OpenAPI 3.1 spec of the HTTP API, `src/schema/openapi.yaml`,
     published with the package.
   - Experimental, no compatibility promise: the model calls and tool calls of

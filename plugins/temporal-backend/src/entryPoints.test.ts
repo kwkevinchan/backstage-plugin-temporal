@@ -15,9 +15,9 @@
  */
 
 /*
- * Backend modules import `./node`, `./alpha` and `./common`. Those entry
- * points must not load the plugin itself (its routes and their
- * dependencies): each of these modules throws when it is loaded.
+ * Backend modules import `./node` and `./alpha`. Those entry points must not
+ * load the plugin itself (its routes and their dependencies): each of these
+ * modules throws when it is loaded.
  */
 jest.mock('./plugin', () => {
   throw new Error('loaded src/plugin.ts');

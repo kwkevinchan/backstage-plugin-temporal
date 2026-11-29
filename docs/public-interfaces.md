@@ -57,7 +57,7 @@ Each number is one kind of interface; the sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
 what crosses a process boundary (HTTP, Temporal).
 
-1. **npm entry points** of the seven packages ([npm entry points](#npm-entry-points)).
+1. **npm entry points** of the eight packages ([npm entry points](#npm-entry-points)).
 2. **Frontend extension**: blueprints, legacy props and `temporalApiRef`
    ([Frontend extension](#frontend-extension)).
 3. **HTTP API** under `/api/temporal` ([HTTP API](#http-api)).
@@ -161,7 +161,7 @@ internal helpers shared by the packages of this plugin) live in `./alpha`
 | `EntityTemporalContent`, `EntityTemporalContentProps`                                                                                                                             | `.`       | The entity tab, and its props                                                     | Legacy `EntityPage.tsx`                                     |
 | `TemporalPage`, `TemporalPageProps`                                                                                                                                               | `.`       | The Temporal page, and its props                                                  | Legacy `App.tsx`                                            |
 | `EntityTemporalWorkflowSummaryCard`, `EntityTemporalRelatedWorkflowsCard`                                                                                                         | `.`       | Overview cards of `TemporalWorkflow` entities and of entities that depend on them | Legacy entity pages                                         |
-| `isTemporalAvailable`, `isTemporalWorkflowEntity`, `getDependsOnTemporalWorkflowRefs`                                                                                             | `.`       | Conditions for `EntitySwitch` and `if` (also in `./common`)                       | Legacy entity pages                                         |
+| `isTemporalAvailable`, `isTemporalWorkflowEntity`, `getDependsOnTemporalWorkflowRefs`                                                                                             | `.`       | Conditions for `EntitySwitch` and `if` (also in `temporal-common`)                | Legacy entity pages                                         |
 | `TemporalWorkflowActionDef`, `TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`, `TemporalScheduleActionDef`                                                           | `.`       | What the legacy props take                                                        | Legacy props                                                |
 | `TemporalWorkflowExtensionProps`, `TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`                                                                                | `.`       | Props your components receive, in both systems                                    | Writing a button, tab or control                            |
 | `createTemporalControlActionDef`, `TemporalControlActionButtonOptions`                                                                                                            | `.`       | A legacy action whose button runs a custom backend action                         | Legacy `workflowActions`                                    |
@@ -406,7 +406,7 @@ Below either page, the details of a run are at
 `namespaces/:namespace/workflows/:workflowId/runs/:runId`: for the
 Temporal page on `/temporal` that is
 `/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId`, which
-`buildWorkflowRunPath` of `./common` builds after the page path. The
+`buildWorkflowRunPath` of `temporal-common` builds after the page path. The
 `workflowUrl` output of the Scaffolder module (and of the actions registry
 module) uses this shape, under `temporal.pagePath` (default `/temporal`);
 `buildWorkflowUrl` of `./node` builds it. Without the
@@ -601,7 +601,7 @@ plugin applies the conditions of `temporal-workflow` itself, so it loads no
 workflows for `apply-conditions`: a request for that resource type answers
 `501`.
 
-The path helpers of `./common` (`buildWorkflowPath`, `buildWorkflowRunPath`,
+The path helpers of `temporal-common` (`buildWorkflowPath`, `buildWorkflowRunPath`,
 `buildEntityWorkflowsPath`, `buildWorkflowOperationPath`,
 `buildWorkflowActionPath`, …) build these paths; prefer them to writing
 paths by hand. From the browser, use `temporalApiRef` instead.
@@ -626,7 +626,7 @@ when the operations are off.
 
 ## Permissions
 
-The plugin registers 9 permissions (`temporalPermissions` in `./common`;
+The plugin registers 9 permissions (`temporalPermissions` in `temporal-common`;
 `temporalControlPermissions` are the six that change workflows). Write
 policies with these objects or names; the [README](../README.md#permissions)
 explains each one and has policy examples.
@@ -709,7 +709,7 @@ own `app.baseUrl`, for the `workflowUrl` output.
 
 ## Catalog: annotations and the `TemporalWorkflow` kind
 
-Annotations on any entity (constants in `./common`):
+Annotations on any entity (constants in `temporal-common`):
 
 | Annotation                  | Constant                            | Value                           |
 | --------------------------- | ----------------------------------- | ------------------------------- |
@@ -927,10 +927,10 @@ released together and the route is for the tab only.
 
 - the model calls and tool calls: always on. The route
   `GET /:wf/llm-calls/:eventId`, the `TemporalApi` method `getLlmCall`
-  (`@alpha`), the names of `llm.ts` in `./common`, the fields `llm` and
+  (`@alpha`), the names of `llm.ts` in `temporal-common/alpha`, the fields `llm` and
   `tool` of `WorkflowGraphNode`.
 - the event groups: always on, read from the history. The names of
-  `eventGroups.ts` in `./common`, the field `groups` of `WorkflowGraphNode`
+  `eventGroups.ts` in `temporal-common/alpha`, the field `groups` of `WorkflowGraphNode`
   and the fields `eventGroups` and `eventGroupsTruncated` of
   `WorkflowGraphResponse` ([README](../README.md#event-groups)). They need
   Temporal server 1.32 or later and an SDK that writes Event Groups
@@ -1244,17 +1244,16 @@ instead (`listEntityWorkflows(entityRef, { status: 'Running' })`).
 
 Questions that come up, and what to use instead:
 
-| You look for                                                         | Why it is not exported                                               | Use                                                                                              |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The JSON schema of the `TemporalWorkflow` kind, the name patterns    | Exporting them would make every new `spec` field a change of the API | The catalog module validates the kind; `isValidNamespaceName` and the other checks of `./common` |
-| A resource reference of a workflow, to authorize from another plugin | The plugin applies the conditions of `temporal-workflow` itself      | The HTTP API as the user ([example](#call-the-http-api-from-another-backend))                    |
-| `DefaultTemporalAccessService`                                       | The checks are one contract through the interface                    | `temporalAccessServiceRef`, or your own factory for it                                           |
-| The routers, `WorkflowQueries`, `WorkflowCommands`, the repositories | Internal layers, wired by `plugin.ts`                                | The HTTP API, the extension points                                                               |
-| `temporalWorkflowExtensionsApiRef`, `TemporalWorkflowExtensionsApi`  | The collection of blueprints is an implementation detail             | The blueprints; disable `api:temporal/workflow-extensions` to remove every extension             |
-| The plugin's extensions by name (`temporalPage`, …)                  | Exported extensions would freeze their params                        | `getExtension(id)` and `withOverrides()` ([IDs](#extension-ids))                                 |
-| The Zigflow types (`WorkflowDefinitionResponse`, …)                  | The route serves only the Definition tab                             | The Definition tab                                                                               |
-| A frontend import of `@kwkevinchan/backstage-plugin-temporal-common` | A frontend plugin must not import a backend plugin                   | `@kwkevinchan/backstage-plugin-temporal-common`, the same definitions                            |
-| `./ui` components in your own plugin                                 | Made for the Zigflow module, `@alpha`                                | `@backstage/ui`                                                                                  |
+| You look for                                                          | Why it is not exported                                                  | Use                                                                                                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The JSON schema of the `TemporalWorkflow` kind                        | Exporting it would make every new `spec` field a change of the API      | The catalog module validates the kind; `isValidNamespaceName` and the other checks of `temporal-common` |
+| A resource reference of a workflow, to authorize from another plugin  | The plugin applies the conditions of `temporal-workflow` itself         | The HTTP API as the user ([example](#call-the-http-api-from-another-backend))                           |
+| `DefaultTemporalAccessService`                                        | The checks are one contract through the interface                       | `temporalAccessServiceRef`, or your own factory for it                                                  |
+| The routers, `WorkflowQueries`, `WorkflowCommands`, the repositories  | Internal layers, wired by `plugin.ts`                                   | The HTTP API, the extension points                                                                      |
+| `temporalWorkflowExtensionsApiRef`, `TemporalWorkflowExtensionsApi`   | The collection of blueprints is an implementation detail                | The blueprints; disable `api:temporal/workflow-extensions` to remove every extension                    |
+| The plugin's extensions by name (`temporalPage`, …)                   | Exported extensions would freeze their params                           | `getExtension(id)` and `withOverrides()` ([IDs](#extension-ids))                                        |
+| The Zigflow types (`WorkflowDefinitionResponse`, …) and name patterns | Internal helpers in `temporal-common/alpha` for packages of this plugin | The Definition tab; `isValidNamespaceName` and the other public checks of `temporal-common`             |
+| `./ui` components in your own plugin                                  | Made for the Zigflow module, `@alpha`                                   | `@backstage/ui`                                                                                         |
 
 ## Keeping this guide true
 
@@ -1279,11 +1278,12 @@ this guide in the same pull request when the change adds, removes or
 renames a name listed here.
 
 Some reports carry warnings that API Extractor writes into them
-(`// Warning: ...`), allowed for `temporal-backend` and `temporal`
+(`// Warning: ...`), allowed for `temporal-common` and `temporal`
 (`--allow-warnings`); a new warning still shows up in the report diff. Every
 one of them is a type of one entry point that names a type of another entry
-point of the same package (for example `TemporalApi` and the response types
-of `./common`), which this repository does not export twice. The
+point of the same package (for example `WorkflowGraphResponse` referencing
+`@alpha` types in `temporal-common/alpha`), which this repository does not
+export twice. The
 experimental fields of the graph types (`WorkflowGraphNode.llm`, `.tool` and
 `.groups`, `WorkflowGraphResponse.eventGroups` and `.eventGroupsTruncated`)
 are marked `@alpha`: they can change in

@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
-- Extracted shared permissions, API types and paths, annotation constants,
-  `TemporalWorkflow` entity helpers, and internal shared definitions from the
-  backend and frontend plugins into `@kwkevinchan/backstage-plugin-temporal-common`.
+- First release of the shared library for the Temporal plugin.
+  - `.`: permissions (`temporalPermissions`, `temporalWorkflowReadPermission`
+    and the others), HTTP API types and path builders, catalog annotation
+    constants, and `TemporalWorkflow` entity helpers.
+  - `./alpha`: experimental types (LLM calls and Event Groups) and internal
+    helpers shared by the packages of this plugin.

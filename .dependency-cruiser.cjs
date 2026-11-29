@@ -147,10 +147,10 @@ module.exports = {
       },
     },
     {
-      name: 'modules-use-core-entry-points',
+      name: 'packages-use-common-entry-points',
       severity: 'error',
       comment:
-        'Packages import temporal-common and the core package of their side only through exported entry points.',
+        'Packages import temporal-common only through its exported entry points (. and ./alpha).',
       from: {
         path: '^plugins/(?!temporal-common/)[^/]+/src/',
       },
@@ -160,7 +160,7 @@ module.exports = {
       },
     },
     {
-      name: 'modules-use-side-core-entry-points',
+      name: 'modules-use-core-entry-points',
       severity: 'error',
       comment:
         'A module imports the core package of its side only through the entry points the core package exports.',
