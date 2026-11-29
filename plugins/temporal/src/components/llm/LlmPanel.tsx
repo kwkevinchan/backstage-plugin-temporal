@@ -530,21 +530,27 @@ function useLlmCall(
     data?: WorkflowLlmCallResponse;
     error?: Error;
     loading: boolean;
+    /** Run and step the `data` was loaded for. */
+    callKey?: string;
   }>({ loading: enabled });
-  const key = `${ref?.namespace}/${ref?.workflowId}/${ref?.runId}/${step.id}/${step.status}`;
+  const callKey = `${ref?.namespace}/${ref?.workflowId}/${ref?.runId}/${step.id}`;
+  const key = `${callKey}/${step.status}`;
   useEffect(() => {
     if (!enabled || !ref) {
       setState({ loading: false });
       return undefined;
     }
     let current = true;
+    // Keep the record only for this run and step. The same step id in
+    // another run is a different call.
     setState(s => ({
-      data: s.data?.nodeId === step.id ? s.data : undefined,
+      data: s.callKey === callKey ? s.data : undefined,
       loading: true,
+      callKey,
     }));
     api.getLlmCall(ref, step.id, { entityRef }).then(
-      data => current && setState({ data, loading: false }),
-      error => current && setState({ error, loading: false }),
+      data => current && setState({ data, loading: false, callKey }),
+      error => current && setState({ error, loading: false, callKey }),
     );
     return () => {
       current = false;

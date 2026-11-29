@@ -305,6 +305,49 @@ describe('definition graph', () => {
       expect(targets(g, '/do/0/a/do/0/s')).toHaveLength(3);
       expect(targets(g, '/do/0/a/do/1/z')).toEqual([['/do/2/c', '']]);
     });
+
+    it('follows the then of a switch when nothing matches', () => {
+      const ended = buildDefinitionGraph({
+        do: [
+          {
+            s: {
+              switch: [{ one: { when: '${ $input.x }', then: 'continue' } }],
+              then: 'end',
+            },
+          },
+          { z: { set: {} } },
+        ],
+      });
+      expect(targets(ended, '/do/0/s')).toEqual([
+        [END_ID, 'no match'],
+        ['/do/1/z', 'one'],
+      ]);
+
+      const named = buildDefinitionGraph({
+        do: [
+          {
+            s: {
+              switch: [{ one: { when: '${ $input.x }', then: 'z' } }],
+              then: 'later',
+            },
+          },
+          { z: { set: {} } },
+          { later: { set: {} } },
+        ],
+      });
+      expect(targets(named, '/do/0/s')).toEqual([
+        ['/do/1/z', 'one'],
+        ['/do/2/later', 'no match'],
+      ]);
+    });
+
+    it('connects a fork with no branches to its join', () => {
+      const g = buildDefinitionGraph({
+        do: [{ empty: { fork: { branches: [] } } }, { next: { set: {} } }],
+      });
+      expect(targets(g, '/do/0/empty')).toEqual([['/do/0/empty#join', '']]);
+      expect(targets(g, '/do/0/empty#join')).toEqual([['/do/1/next', '']]);
+    });
   });
 
   it('survives documents of any shape', () => {
@@ -488,6 +531,44 @@ describe('run overlay', () => {
     );
     expect(overlay.marks.get('/do/0/approvals')?.status).toBe('Waiting');
     expect(overlay.marks.get('/do/1/later')?.status).toBe('Pending');
+  });
+
+  it('does not treat a signal and an update of the same name as one event', () => {
+    const doc = {
+      document: { dsl: '1.0.0', workflowType: 'w' },
+      do: [
+        {
+          both: {
+            listen: {
+              to: {
+                all: [
+                  { with: { id: 'paid', type: 'signal' } },
+                  { with: { id: 'paid', type: 'update' } },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    };
+    const signalOnly = overlayRun(
+      doc,
+      run('Running', [step('signal', 'paid', 'Completed', 1)]),
+    );
+    expect(signalOnly.marks.get('/do/0/both')?.status).toBe('Waiting');
+    const updateOnly = overlayRun(
+      doc,
+      run('Running', [step('update', 'paid', 'Completed', 1)]),
+    );
+    expect(updateOnly.marks.get('/do/0/both')?.status).toBe('Waiting');
+    const both = overlayRun(
+      doc,
+      run('Running', [
+        step('signal', 'paid', 'Completed', 1),
+        step('update', 'paid', 'Completed', 2),
+      ]),
+    );
+    expect(both.marks.get('/do/0/both')?.status).toBe('Completed');
   });
 
   it('does not mark tasks that share a name', () => {

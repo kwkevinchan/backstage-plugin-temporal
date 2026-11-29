@@ -62,6 +62,16 @@ export function useDetailSelection(options: {
   const [focusGroup, setFocusGroup] = useState<{ key: string }>();
   // How the graph draws each group, for the Event Groups tab.
   const [groupDisplay, setGroupDisplay] = useState<GroupDisplay>();
+  // A new run starts with its own groups: the previous run's open groups,
+  // focused group and display do not carry over. Reset during render so the
+  // first paint of the new run does not show them.
+  const [groupRunKey, setGroupRunKey] = useState(runKey);
+  if (groupRunKey !== runKey) {
+    setGroupRunKey(runKey);
+    setGroupViews({});
+    setFocusGroup(undefined);
+    setGroupDisplay(undefined);
+  }
   const showGroupDisplay = useCallback(
     (display: GroupDisplay) =>
       setGroupDisplay(last =>

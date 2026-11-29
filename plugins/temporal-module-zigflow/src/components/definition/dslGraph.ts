@@ -482,9 +482,11 @@ export function buildDefinitionGraph(document: unknown): DefinitionGraph {
           subtitle: `End of ${name}`,
           badges: [],
         });
+        let branchCount = 0;
         branches?.list.forEach((raw, index) => {
           const item = definitionTaskItem(raw);
           if (!item) return;
+          branchCount += 1;
           const branch = buildTask(
             item.name,
             item.task,
@@ -502,6 +504,8 @@ export function buildDefinitionGraph(document: unknown): DefinitionGraph {
             } else addEdge(exit, join);
           }
         });
+        // No branch still meets the join, or the fork would be a dead end.
+        if (branchCount === 0) addEdge({ from: id }, join);
         return { entry: id, exits: [{ from: join }] };
       }
       case 'try': {
@@ -561,7 +565,13 @@ export function buildDefinitionGraph(document: unknown): DefinitionGraph {
           });
         }
         if (!hasDefault) {
-          exits.push({ from: id, label: 'no match', then: 'continue' });
+          // The switch's own `then` (left out: the next task). A hardcoded
+          // `continue` would hide that `then`.
+          exits.push({
+            from: id,
+            label: 'no match',
+            then: directiveOf(t.then),
+          });
         }
         return { entry: id, exits };
       }

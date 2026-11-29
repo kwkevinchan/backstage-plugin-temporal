@@ -34,6 +34,11 @@ import {
 import { classHighlighter } from '@lezer/highlight';
 import { tp } from '../styles';
 
+/** CodeMirror stores newlines as `\n`. A comparison has to use the same. */
+function normalizeNewlines(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 /** Lines of a range, from 1. */
 export interface LineRange {
   startLine: number;
@@ -168,7 +173,7 @@ export function YamlView(props: YamlViewProps) {
     const editor = new EditorView({
       parent: host.current,
       state: EditorState.create({
-        doc: content,
+        doc: normalizeNewlines(content),
         extensions: [
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
@@ -193,10 +198,10 @@ export function YamlView(props: YamlViewProps) {
               event.preventDefault();
               const from = latest.current.cursorLine ?? 0;
               const last = cm.state.doc.lines;
-              const next =
-                event.key === 'ArrowDown'
-                  ? Math.min(last, from + 1)
-                  : Math.max(1, from - 1);
+              const next = Math.min(
+                last,
+                Math.max(1, event.key === 'ArrowDown' ? from + 1 : from - 1),
+              );
               latest.current.onLineSelect(next);
               cm.dispatch({
                 effects: EditorView.scrollIntoView(
@@ -239,11 +244,16 @@ export function YamlView(props: YamlViewProps) {
   useEffect(() => {
     const editor = view.current;
     if (!editor) return;
-    const changed = editor.state.doc.toString() !== content;
-    const doc = changed ? editor.state.toText(content) : editor.state.doc;
+    const normalized = normalizeNewlines(content);
+    const changed = editor.state.doc.toString() !== normalized;
+    const doc = changed ? editor.state.toText(normalized) : editor.state.doc;
     editor.dispatch({
       ...(changed && {
-        changes: { from: 0, to: editor.state.doc.length, insert: content },
+        changes: {
+          from: 0,
+          to: editor.state.doc.length,
+          insert: normalized,
+        },
       }),
       effects: marks.current.reconfigure(
         EditorView.decorations.of(

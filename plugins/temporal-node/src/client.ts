@@ -166,7 +166,9 @@ export class TemporalPluginClient {
   ): Promise<WorkflowListResponse> {
     const params = new URLSearchParams();
     if (options.status) params.set('status', options.status);
-    if (options.pageSize) params.set('pageSize', String(options.pageSize));
+    if (options.pageSize !== undefined) {
+      params.set('pageSize', String(options.pageSize));
+    }
     const search = params.toString() ? `?${params}` : '';
     return this.call(
       'GET',
