@@ -36,6 +36,7 @@ import {
   resolveDefinitionTarget,
 } from './definitionTarget';
 import { parseDefinition } from './definitionYaml';
+import { DefinitionReadMetrics, type DefinitionReadResult } from './metrics';
 
 /** Largest definition file read by default: 1 MiB. */
 export const DEFAULT_DEFINITION_MAX_BYTES = 1024 * 1024;
@@ -82,6 +83,8 @@ export interface DefinitionReaderOptions {
    * listed here.
    */
   allow?: DefinitionAllowRule[];
+  /** Custom definition-read metrics; failures here are ignored. */
+  metrics?: DefinitionReadMetrics;
 }
 
 /**
@@ -96,6 +99,7 @@ export class DefinitionReader {
   readonly maxBytes: number;
   private readonly reader: UrlReaderService;
   private readonly logger?: LoggerService;
+  private readonly metrics?: DefinitionReadMetrics;
   private readonly targetRules: DefinitionTargetRules;
   private readonly cacheTtlMs: number;
   private readonly cacheMaxEntries: number;
@@ -112,6 +116,7 @@ export class DefinitionReader {
     config: Config,
     reader: UrlReaderService,
     logger?: LoggerService,
+    metrics?: DefinitionReadMetrics,
   ): DefinitionReader {
     const maxBytes =
       config.getOptionalNumber('temporal.definitions.maxBytes') ??
@@ -175,6 +180,7 @@ export class DefinitionReader {
       reader,
       integrations,
       logger,
+      metrics,
       maxBytes,
       cacheTtlSeconds,
       cacheMaxEntries,
@@ -200,6 +206,7 @@ export class DefinitionReader {
   constructor(options: DefinitionReaderOptions) {
     this.reader = options.reader;
     this.logger = options.logger;
+    this.metrics = options.metrics;
     this.maxBytes = options.maxBytes ?? DEFAULT_DEFINITION_MAX_BYTES;
     this.cacheTtlMs =
       (options.cacheTtlSeconds ?? DEFAULT_CACHE_TTL_SECONDS) * 1000;
@@ -213,6 +220,15 @@ export class DefinitionReader {
       allow: (options.allow ?? []).map(compileAllowRule),
       readFileLocations: options.readFileLocations ?? false,
     };
+  }
+
+  /** Records a definition read that never reached {@link DefinitionReader.read}. */
+  recordResult(result: DefinitionReadResult): void {
+    this.record(result);
+  }
+
+  private record(result: DefinitionReadResult): void {
+    this.metrics?.record(result);
   }
 
   private async fetch(where: DefinitionLocation) {
@@ -317,6 +333,7 @@ export class DefinitionReader {
       this.logger
         ?.child({ entityRef: entityRef })
         .debug('The target of a definition cannot be used', error as Error);
+      this.record('error');
       return {
         ...base,
         error: {
@@ -338,6 +355,7 @@ export class DefinitionReader {
         this.logger
           ?.child({ entityRef, targetType: where.type })
           .debug('The definition file is larger than the limit');
+        this.record('too_large');
         return {
           ...base,
           url,
@@ -348,6 +366,7 @@ export class DefinitionReader {
         };
       }
       if (error instanceof TargetError) {
+        this.record('error');
         return {
           ...base,
           url,
@@ -358,6 +377,7 @@ export class DefinitionReader {
         this.logger
           ?.child({ entityRef, targetType: where.type })
           .warn('Too many definition files were read');
+        this.record('rate_limited');
         return {
           ...base,
           url,
@@ -372,18 +392,20 @@ export class DefinitionReader {
       this.logger
         ?.child({ entityRef: entityRef, targetType: where.type })
         .warn('Could not read the definition of an entity', error as Error);
+      const missing =
+        name === 'NotFoundError' ||
+        (error as { code?: string }).code === 'ENOENT';
+      this.record(missing ? 'not_found' : 'error');
       return {
         ...base,
         url,
         error: {
           kind: 'read',
-          message:
-            name === 'NotFoundError' ||
-            (error as { code?: string }).code === 'ENOENT'
-              ? 'The file was not found'
-              : `The file could not be read${
-                  error instanceof Error && name !== 'Error' ? ` (${name})` : ''
-                }: check the target and the integrations of the backend`,
+          message: missing
+            ? 'The file was not found'
+            : `The file could not be read${
+                error instanceof Error && name !== 'Error' ? ` (${name})` : ''
+              }: check the target and the integrations of the backend`,
         },
       };
     }
@@ -391,6 +413,7 @@ export class DefinitionReader {
     const parsed = parseDefinition(content);
     // A file that is not a valid definition may be another file of the
     // repository: its text is not returned.
+    this.record('ok');
     return {
       ...base,
       url,

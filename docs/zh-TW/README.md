@@ -13,6 +13,7 @@
 | [外掛和 Temporal Web UI](compared-to-temporal-ui.md) | 想知道還需不需要 Temporal Web UI，或某件事該用哪一個。                                                            | 所有人                       |
 | [流程和 catalog 的對應](catalog-model.md)            | 想知道為什麼 execution 不是 catalog 實體、流程怎麼對到實體、誰可以宣告。                                          | 平台工程師、catalog 的維護者 |
 | [公開接口](public-interfaces.md)                     | 要安裝外掛、寫模組擴充它、或從別的程式呼叫它，想知道哪些接口可以依賴，並看範例。                                  | 對接的開發者、模組作者       |
+| [可觀測性](observability.md)                         | 想看指標表，或想知道如何用 OpenTelemetry auto-instrumentation 啟用 tracing。                                      | 安裝外掛的平台工程師         |
 | [導覽](walkthrough.md)                               | 想用本版本庫的範例 Worker，在自己的機器上把每個畫面和操作走一遍。                                                 | 所有人；約兩小時             |
 
 第一次閱讀的建議順序：入門、概念對照，再做導覽。要修改或擴充外掛前，先讀「運作方式」和「架構」；要在它之上開發前，先讀「公開接口」。
