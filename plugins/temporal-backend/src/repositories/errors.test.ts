@@ -198,18 +198,20 @@ describe('mapQueryError', () => {
       'FAILED_PRECONDITION',
       'no poller seen for task queue recently, worker may be down',
     );
-    expect(() => mapQueryError(error)).toThrow(
+    let thrown: unknown;
+    try {
+      mapQueryError(error);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toEqual(
       expect.objectContaining({
         name: 'ServiceUnavailableError',
         message: NO_WORKER,
       }),
     );
-    try {
-      mapQueryError(error);
-    } catch (thrown) {
-      expect((thrown as Error).message).not.toContain('poller');
-      expect((thrown as Error).message).not.toContain('task queue');
-    }
+    expect((thrown as Error).message).not.toContain('poller');
+    expect((thrown as Error).message).not.toContain('task queue');
   });
 
   it('maps a drained deployment version with no pollers to 503', () => {
@@ -219,17 +221,19 @@ describe('mapQueryError', () => {
       'FAILED_PRECONDITION',
       `You are trying to query a closed Workflow that is PINNED to Worker Deployment Version ${version}, but ${version} is drained and has no pollers to answer the query.`,
     );
-    expect(() => mapQueryError(error)).toThrow(
+    let thrown: unknown;
+    try {
+      mapQueryError(error);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toEqual(
       expect.objectContaining({
         name: 'ServiceUnavailableError',
         message: NO_WORKER,
       }),
     );
-    try {
-      mapQueryError(error);
-    } catch (thrown) {
-      expect((thrown as Error).message).not.toContain(version);
-    }
+    expect((thrown as Error).message).not.toContain(version);
   });
 
   it('maps a task queue that has never had a worker to 503', () => {
@@ -259,17 +263,19 @@ describe('mapQueryError', () => {
 
   it('keeps a failed query handler as 400', () => {
     const error = grpcStatus(3, 'INVALID_ARGUMENT', 'handler says no');
-    expect(() => mapQueryError(error)).toThrow(
+    let thrown: unknown;
+    try {
+      mapQueryError(error);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toEqual(
       expect.objectContaining({
         name: 'InputError',
         message: 'The workflow failed the query',
       }),
     );
-    try {
-      mapQueryError(error);
-    } catch (thrown) {
-      expect((thrown as Error).message).not.toContain('handler says no');
-    }
+    expect((thrown as Error).message).not.toContain('handler says no');
   });
 
   it('keeps a FailedPrecondition that is not a missing worker as 409', () => {

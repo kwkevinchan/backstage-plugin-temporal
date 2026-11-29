@@ -752,7 +752,7 @@ describe('deadlines of queries and schedule reads', () => {
     // A paused workflow answers with queryRejected rather than a gRPC error.
     workflowService.queryWorkflow.mockResolvedValue({
       queryRejected: { status: 'WORKFLOW_EXECUTION_STATUS_PAUSED' },
-    });
+    } as any);
     const res = await request(server)
       .post(`${wf}/query${withEntity}`)
       .send({ name: 'state' });
