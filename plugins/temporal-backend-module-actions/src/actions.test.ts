@@ -834,7 +834,7 @@ describe('errors of the plugin', () => {
       ).rejects.toMatchObject({
         name: 'NotAllowedError',
         message: expect.stringMatching(
-          /Service principals cannot call .* by default.*signed-in user token.*temporal.actions.allowServiceWrites/,
+          /Non-user principals cannot call .* by default.*signed-in user token.*temporal.actions.allowServiceWrites/,
         ),
       });
     }
@@ -891,5 +891,56 @@ describe('errors of the plugin', () => {
     ).resolves.toMatchObject({
       output: { runId: 'r-2', result: { ok: true } },
     });
+  });
+
+  it('rejects a non-user non-service principal on write actions unless allowServiceWrites is set', async () => {
+    const anonymous = mockCredentials.none();
+    const restricted = setup([], {
+      start: jest.fn().mockResolvedValue({
+        namespace: 'default',
+        workflowId: 'wf-1',
+        runId: 'r-1',
+      }),
+      listEntityWorkflows: jest.fn().mockResolvedValue({ items: [] }),
+    });
+    await expect(
+      restricted.invoke(
+        'list-workflows',
+        { entityRef: 'component:default/orders' },
+        anonymous,
+      ),
+    ).resolves.toMatchObject({ output: { items: [], hasMore: false } });
+    await expect(
+      restricted.invoke(
+        'start-workflow',
+        { workflowType: 'wf', taskQueue: 'q' },
+        anonymous,
+      ),
+    ).rejects.toMatchObject({
+      name: 'NotAllowedError',
+      message: expect.stringMatching(
+        /Non-user principals cannot call .* by default.*temporal.actions.allowServiceWrites/,
+      ),
+    });
+    expect(restricted.client.start).not.toHaveBeenCalled();
+
+    const optedIn = setup(
+      [],
+      {
+        start: jest.fn().mockResolvedValue({
+          namespace: 'default',
+          workflowId: 'wf-3',
+          runId: 'r-3',
+        }),
+      },
+      { allowServiceWrites: true },
+    );
+    await expect(
+      optedIn.invoke(
+        'start-workflow',
+        { workflowType: 'wf', taskQueue: 'q' },
+        anonymous,
+      ),
+    ).resolves.toMatchObject({ output: { runId: 'r-3' } });
   });
 });

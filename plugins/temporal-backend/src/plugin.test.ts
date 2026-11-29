@@ -592,16 +592,34 @@ describe('temporal backend plugin', () => {
     );
   });
 
-  it('rejects a bad history pageSize and pageToken before loading the workflow', async () => {
+  it('rejects a bad history pageSize before loading the workflow', async () => {
     const { server, workflowService } = await start();
     const pageSize = await request(server).get(
       `/api/temporal/namespaces/default/workflows/wf-1/runs/wf-1-run/history?entityRef=${ref}&pageSize=501`,
     );
     expect(pageSize.status).toBe(400);
-    const pageToken = await request(server).get(
+    expect(workflowService.describeWorkflowExecution).not.toHaveBeenCalled();
+  });
+
+  it('rejects a bad history pageToken after the workflow is authorized', async () => {
+    const { backend, workflowService } = await start();
+    const pageToken = await request(backend).get(
       `/api/temporal/namespaces/default/workflows/wf-1/runs/wf-1-run/history?entityRef=${ref}&pageToken=not-a-token!`,
     );
     expect(pageToken.status).toBe(400);
+    expect(pageToken.body.error.message).toMatch(/page token/i);
+    expect(workflowService.describeWorkflowExecution).toHaveBeenCalled();
+  });
+
+  it('does not report a bad history pageToken to a caller who may not read the workflow', async () => {
+    const { backend, workflowService } = await start({
+      deny: ['temporal.workflow.read'],
+    });
+    const res = await request(backend).get(
+      `/api/temporal/namespaces/default/workflows/wf-1/runs/wf-1-run/history?entityRef=${ref}&pageToken=not-a-token!`,
+    );
+    expect(res.status).toBe(403);
+    expect(res.body.error.message ?? '').not.toMatch(/page token/i);
     expect(workflowService.describeWorkflowExecution).not.toHaveBeenCalled();
   });
 

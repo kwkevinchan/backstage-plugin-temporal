@@ -149,7 +149,13 @@ export class CatalogWorkflowQueries {
     opened: OpenedWorkflow,
   ): Promise<Entity | undefined> {
     const { workflow, context, matchedEntityRef, credentials } = opened;
-    if (context && isTemporalWorkflowEntity(context.entity)) {
+    // A child of another type opened on a parent TemporalWorkflow entity
+    // must not inherit that entity's spec.messages.
+    if (
+      context &&
+      isTemporalWorkflowEntity(context.entity) &&
+      describesWorkflowType(context.entity, workflow)
+    ) {
       return context.entity;
     }
     const matched = matchedEntityRef
@@ -209,7 +215,7 @@ export class CatalogWorkflowQueries {
         }
         this.logger
           .child({ entityRef })
-          .warn('Could not read the workflows of an entity', error as Error);
+          .debug('Could not read the workflows of an entity', error as Error);
         return Promise.resolve(failedOverview(entityRef, error));
       }),
     );

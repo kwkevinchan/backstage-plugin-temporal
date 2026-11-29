@@ -207,7 +207,18 @@ export class DefaultTemporalAccessService implements TemporalAccessService {
         initiatorAttribute: this.options.initiatorAttribute,
       });
     } catch (error) {
-      if (error instanceof NotAllowedError) throw error;
+      if (error instanceof NotAllowedError) {
+        this.logger
+          .child({
+            permission: temporalWorkflowListPermission.name,
+            errorName: error.name,
+          })
+          .warn(
+            'A permission condition cannot be applied, so the list shows nothing',
+            error,
+          );
+        throw error;
+      }
       this.logger
         .child({
           permission: temporalWorkflowListPermission.name,

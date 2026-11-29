@@ -356,6 +356,10 @@ describe('operations without entityRef', () => {
       expect(res.status).toBeLessThan(300);
       expect(res.called).toBe(true);
       expect(new Set(res.checkedOn)).toEqual(new Set([ordersRef]));
+      // The action route reuses the entity loaded for the permission check,
+      // so that permission is checked on the entity exactly once.
+      const actionRoute = op.suffix.startsWith('actions/');
+      expect(res.checkedOn).toEqual(actionRoute ? [ordersRef] : res.checkedOn);
     },
   );
 

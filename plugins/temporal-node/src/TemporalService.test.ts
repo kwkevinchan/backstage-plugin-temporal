@@ -89,6 +89,40 @@ describe('readTemporalServiceOptions', () => {
     );
   });
 
+  it('warns about an invalid webUi.baseUrl and ignores an empty one quietly', () => {
+    const logger = recordingLogger();
+    const options = readTemporalServiceOptions(
+      new ConfigReader({
+        temporal: {
+          connection: { address: 'temporal:7233' },
+          webUi: { baseUrl: 'ftp://ui.example.com' },
+        },
+      }),
+      logger,
+    );
+    expect(options.webUiBaseUrl).toBeUndefined();
+    expect(logger.records).toContainEqual(
+      expect.objectContaining({
+        level: 'warn',
+        message:
+          'Ignoring temporal.webUi.baseUrl because it is not an http(s) URL',
+      }),
+    );
+    const quiet = recordingLogger();
+    expect(
+      readTemporalServiceOptions(
+        new ConfigReader({
+          temporal: {
+            connection: { address: 'temporal:7233' },
+            webUi: { baseUrl: '   ' },
+          },
+        }),
+        quiet,
+      ).webUiBaseUrl,
+    ).toBeUndefined();
+    expect(quiet.records).toEqual([]);
+  });
+
   it('rejects invalid names', () => {
     expect(() =>
       readTemporalServiceOptions(
@@ -361,6 +395,56 @@ describe('close', () => {
       .mockResolvedValue({ close } as unknown as Connection);
     const temporal = new DefaultTemporalService(options);
     await temporal.getConnection();
+    await temporal.close();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes a connection that resolves after close and does not cache it', async () => {
+    let resolveConnect: (connection: Connection) => void = () => undefined;
+    const close = jest.fn().mockResolvedValue(undefined);
+    const connect = jest.spyOn(Connection, 'connect').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveConnect = resolve;
+        }),
+    );
+    const temporal = new DefaultTemporalService(options);
+    const first = temporal.getConnection();
+    const closing = temporal.close();
+    resolveConnect({ close } as unknown as Connection);
+    await closing;
+    await expect(first).rejects.toThrow('The Temporal connection was closed');
+    expect(close).toHaveBeenCalledTimes(1);
+
+    const closeAgain = jest.fn().mockResolvedValue(undefined);
+    connect.mockResolvedValue({ close: closeAgain } as unknown as Connection);
+    await expect(temporal.getConnection()).resolves.toEqual({
+      close: closeAgain,
+    });
+    await temporal.close();
+    expect(closeAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not drop a newer connection when an older connect fails', async () => {
+    let rejectFirst: (error: Error) => void = () => undefined;
+    const close = jest.fn().mockResolvedValue(undefined);
+    jest
+      .spyOn(Connection, 'connect')
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockResolvedValue({ close } as unknown as Connection);
+    const temporal = new DefaultTemporalService(options);
+    const first = temporal.getConnection().catch(() => undefined);
+    const closing = temporal.close();
+    const second = temporal.getConnection();
+    rejectFirst(new Error('connection refused'));
+    await closing;
+    await first;
+    await expect(second).resolves.toEqual({ close });
     await temporal.close();
     expect(close).toHaveBeenCalledTimes(1);
   });

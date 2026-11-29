@@ -624,7 +624,7 @@ describe('POST /workflow-types/overview', () => {
     expect(JSON.stringify(res.body)).not.toContain('not allowed');
     expect(recorder.records).toContainEqual(
       expect.objectContaining({
-        level: 'warn',
+        level: 'debug',
         message: 'Could not read the workflows of an entity',
         error: expect.objectContaining({
           message: 'Temporal namespace is not allowed: audit',

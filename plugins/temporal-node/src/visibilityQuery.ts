@@ -19,13 +19,15 @@ import { InputError } from '@backstage/errors';
 /**
  * Quotes a validated value for a visibility query. The value is wrapped in
  * single quotes. A value with a single or double quote, a backslash, a
- * whitespace character or a parenthesis is refused with an InputError.
+ * whitespace character, a parenthesis or a control character is refused
+ * with an InputError.
  *
  * @alpha
  */
 export function quote(value: string): string {
   // Values are validated before they get here; this is a second guard.
-  if (/['"\\\s()]/.test(value)) {
+  // eslint-disable-next-line no-control-regex
+  if (/['"\\\s()\u0000-\u001f\u007f]/.test(value)) {
     throw new InputError('Value is not allowed in a visibility query');
   }
   return `'${value}'`;
