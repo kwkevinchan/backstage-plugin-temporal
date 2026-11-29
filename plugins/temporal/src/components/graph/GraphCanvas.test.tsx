@@ -101,7 +101,7 @@ describe('GraphCanvas', () => {
 
 describe('arrows into a later row', () => {
   type SidesNode = Node<{ source: Position; target: Position }, 'sides'>;
-  function SidesNode({ data }: NodeProps<SidesNode>) {
+  function SidesBox({ data }: NodeProps<SidesNode>) {
     return (
       <div>
         <Handle type="target" position={data.target} />
@@ -109,7 +109,7 @@ describe('arrows into a later row', () => {
       </div>
     );
   }
-  const nodeTypes = { sides: SidesNode };
+  const nodeTypes = { sides: SidesBox };
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
   const steps = ids.map(id => ({ id }));
   const arrows = ids.slice(1).map((id, i) => ({ source: ids[i], target: id }));

@@ -1483,7 +1483,7 @@ describe('straight arrows and side lanes in stacked loops', () => {
 describe('arrows without frames to leave or enter', () => {
   /** The smooth step React Flow draws from a right side to a left side. */
   const smoothStep = (
-    ends: {
+    arrow: {
       sourceX: number;
       sourceY: number;
       targetX: number;
@@ -1492,7 +1492,7 @@ describe('arrows without frames to leave or enter', () => {
     centerY?: number,
   ) =>
     getSmoothStepPath({
-      ...ends,
+      ...arrow,
       sourcePosition: Position.Right,
       targetPosition: Position.Left,
       centerY,
@@ -1524,8 +1524,8 @@ describe('arrows without frames to leave or enter', () => {
       }
     }
     const random = randomFrom(4001);
-    const at = (span: number, fraction: number) =>
-      Math.round((random() * span - span / 4) * fraction) / fraction;
+    const at = (range: number, fraction: number) =>
+      Math.round((random() * range - range / 4) * fraction) / fraction;
     for (let i = 0; i < 3000; i++) {
       // Whole numbers, halves and any number.
       const fraction = [1, 2, 1000][i % 3];
