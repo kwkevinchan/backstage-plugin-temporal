@@ -312,6 +312,22 @@ export function createTemporalWorkflowStartAction(
 }
 
 /**
+ * A Bool search attribute counts as true when it is the scalar `true`, or a
+ * single-element array `[true]`.
+ *
+ * `describe` returns the stored payload value. The untyped TypeScript SDK
+ * writes a Bool as `[true]`; a scalar `true` is the other shape this action
+ * already accepted. `false`, `[false]`, `[true, false]` and `['true']` are
+ * not true.
+ */
+function isTrueBoolSearchAttribute(value: unknown): boolean {
+  return (
+    value === true ||
+    (Array.isArray(value) && value.length === 1 && value[0] === true)
+  );
+}
+
+/**
  * `temporal:workflow:wait`: waits until a workflow closes, or until a Bool
  * search attribute of it is true (for example `ApprovalPending`). It only
  * reads, so it accepts any initiator.
@@ -431,7 +447,7 @@ export function createTemporalWorkflowWaitAction(
             // The list does not show the new run yet: look again later.
             runId = undefined;
           } else if (
-            attribute === true ||
+            isTrueBoolSearchAttribute(attribute) ||
             CLOSED_STATUSES.has(workflow.status)
           ) {
             ctx.output('status', workflow.status);
@@ -439,7 +455,7 @@ export function createTemporalWorkflowWaitAction(
             if (workflow.searchAttributes) {
               ctx.output('searchAttributes', workflow.searchAttributes);
             }
-            if (attribute === true) {
+            if (isTrueBoolSearchAttribute(attribute)) {
               ctx.logger.info(
                 `${input.workflowId}: ${input.untilSearchAttribute} is true`,
               );
