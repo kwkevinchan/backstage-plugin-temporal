@@ -32,6 +32,7 @@ const PURE_FRONTEND = [
   `${FE}/components/timeline/timeline\\.ts$`,
   `${GRAPH}/edgeKind\\.ts$`,
   `${GRAPH}/eventGroups\\.ts$`,
+  `${GRAPH}/frameEdge\\.ts$`,
   `${GRAPH}/layout\\.ts$`,
   `${GRAPH}/stackLayout\\.ts$`,
   `${GRAPH}/geometry\\.ts$`,
@@ -93,7 +94,7 @@ module.exports = {
       name: 'pure-frontend-files-without-react',
       severity: 'error',
       comment:
-        'These files hold logic without React, so that it can be tested and reused outside a component: they reach no component file (.tsx) and no React package. They reach @xyflow/react only through graph/frameEdge.ts (see only-frame-edge-imports-react-flow).',
+        'These files hold logic without React, so that it can be tested and reused outside a component: they reach no component file (.tsx) and no React package.',
       from: { path: PURE_FRONTEND },
       to: {
         path: [
@@ -107,20 +108,26 @@ module.exports = {
       name: 'layout-without-react-flow',
       severity: 'error',
       comment:
-        'The layout of the graph does not depend on the drawing library. Exception: layout.ts reaches @xyflow/react through frameEdge.ts, which routes the edges with the path function of React Flow (getSmoothStepPath) so that the layout leaves room for the lines that React Flow draws.',
+        'The layout of the graph, with the routes of its arrows, does not depend on the drawing library: an upgrade of React Flow cannot move a box. frameEdge.ts computes the smooth step that React Flow draws itself; its tests compare the two.',
       from: {
-        path: [`${GRAPH}/stackLayout\\.ts$`, `${GRAPH}/geometry\\.ts$`],
+        path: [
+          `${GRAPH}/eventGroups\\.ts$`,
+          `${GRAPH}/frameEdge\\.ts$`,
+          `${GRAPH}/geometry\\.ts$`,
+          `${GRAPH}/layout\\.ts$`,
+          `${GRAPH}/stackLayout\\.ts$`,
+        ],
       },
       to: { path: '^node_modules/@xyflow/react/', reachable: true },
     },
     {
-      name: 'only-frame-edge-imports-react-flow',
+      name: 'only-components-import-react-flow',
       severity: 'error',
       comment:
-        'Of the files without React, only graph/frameEdge.ts imports @xyflow/react (the exception of layout-without-react-flow).',
+        'Only component files (.tsx) import @xyflow/react: no file of logic takes its types or its functions.',
       from: {
         path: '^plugins/[^/]+/src/',
-        pathNot: ['\\.tsx$', `${GRAPH}/frameEdge\\.ts$`],
+        pathNot: '\\.tsx$',
       },
       to: { path: '^node_modules/@xyflow/react/' },
     },
