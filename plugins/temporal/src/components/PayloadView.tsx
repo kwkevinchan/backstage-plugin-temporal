@@ -18,6 +18,7 @@ import type { JsonObject, JsonValue } from '@backstage/types';
 import type {
   DecodedPayload,
   ExternalPayload,
+  WorkflowGraphNode,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { Text } from '@backstage/ui';
 import { CopyButton } from './CopyButton';
@@ -112,7 +113,12 @@ export function JsonView(props: { value: JsonValue; open?: boolean }) {
   );
 }
 
-function One(props: { payload: JsonValue; open?: boolean }) {
+/** A step `input` or `result`, which may be a shell the memo does not use. */
+type StepPayload = NonNullable<
+  WorkflowGraphNode['input'] | WorkflowGraphNode['result']
+>;
+
+function One(props: { payload: JsonValue | StepPayload; open?: boolean }) {
   const { payload } = props;
   if (isDecoded(payload) && 'undecodable' in payload) {
     const info = undecodableInfo(payload.encoding, payload.metadata);
@@ -153,7 +159,10 @@ function One(props: { payload: JsonValue; open?: boolean }) {
  * could not be decoded show their kind, encoding, size and metadata;
  * payloads stored in External Storage show where they are stored.
  */
-export function PayloadView(props: { payload?: JsonValue; open?: boolean }) {
+export function PayloadView(props: {
+  payload?: JsonValue | StepPayload;
+  open?: boolean;
+}) {
   const { payload } = props;
   if (payload === undefined) {
     return (

@@ -16,7 +16,10 @@
 
 import { act, render, screen } from '@testing-library/react';
 import type { NodeProps } from '@xyflow/react';
-import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type {
+  WorkflowGraphNode,
+  WorkflowNodeStatus,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { StepNode, type StepFlowNode } from './StepNode';
 
 jest.mock('@xyflow/react', () => ({
@@ -29,7 +32,10 @@ jest.mock('@xyflow/react', () => ({
   },
 }));
 
-function makeNodeProps(step: WorkflowGraphNode): NodeProps<StepFlowNode> {
+function makeNodeProps(
+  step: WorkflowGraphNode,
+  workflowRunning = true,
+): NodeProps<StepFlowNode> {
   return {
     id: step.id,
     type: 'step',
@@ -37,6 +43,7 @@ function makeNodeProps(step: WorkflowGraphNode): NodeProps<StepFlowNode> {
       step,
       selected: false,
       onSelect: jest.fn(),
+      workflowRunning,
     },
     selected: false,
     isConnectable: false,
@@ -104,5 +111,85 @@ describe('StepNode', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  function makeStep(
+    status: WorkflowNodeStatus,
+    extra: Partial<WorkflowGraphNode> = {},
+  ): WorkflowGraphNode {
+    return {
+      id: 'step-1',
+      kind: 'timer',
+      name: 'Timer 50s',
+      status,
+      events: [],
+      ...extra,
+    };
+  }
+
+  // Terminated and Canceled are closed workflow statuses: graph.status is
+  // not Running, so WorkflowGraph passes workflowRunning false.
+  it.each(['Terminated', 'Canceled'] as const)(
+    'does not pulse a Waiting step on a %s workflow',
+    () => {
+      render(<StepNode {...makeNodeProps(makeStep('Waiting'), false)} />);
+      expect(screen.getByTestId('step-step-1')).toHaveAttribute(
+        'data-active',
+        'false',
+      );
+    },
+  );
+
+  it('does not pulse a step left Running or Retrying after the workflow closed', () => {
+    for (const status of ['Running', 'Retrying'] as const) {
+      const { unmount } = render(
+        <StepNode {...makeNodeProps(makeStep(status), false)} />,
+      );
+      expect(screen.getByTestId('step-step-1')).toHaveAttribute(
+        'data-active',
+        'false',
+      );
+      unmount();
+    }
+  });
+
+  it('pulses Running and Retrying steps while the workflow is running', () => {
+    for (const status of ['Running', 'Retrying'] as const) {
+      const { unmount } = render(
+        <StepNode {...makeNodeProps(makeStep(status), true)} />,
+      );
+      expect(screen.getByTestId('step-step-1')).toHaveAttribute(
+        'data-active',
+        'true',
+      );
+      unmount();
+    }
+  });
+
+  it('keeps a Waiting step dashed and not pulsing while the workflow is running', () => {
+    render(<StepNode {...makeNodeProps(makeStep('Waiting'), true)} />);
+    const node = screen.getByTestId('step-step-1');
+    expect(node).toHaveAttribute('data-active', 'false');
+    expect(node).toHaveAttribute('data-dashed', 'true');
+  });
+
+  it('pulses a running tool step only while the workflow is running', () => {
+    const tool = makeStep('Running', {
+      id: 'tool-1',
+      kind: 'activity',
+      name: 'read_file',
+      tool: { name: 'read_file' },
+    });
+    const { unmount } = render(<StepNode {...makeNodeProps(tool, true)} />);
+    expect(screen.getByTestId('step-tool-1')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    unmount();
+    render(<StepNode {...makeNodeProps(tool, false)} />);
+    expect(screen.getByTestId('step-tool-1')).toHaveAttribute(
+      'data-active',
+      'false',
+    );
   });
 });

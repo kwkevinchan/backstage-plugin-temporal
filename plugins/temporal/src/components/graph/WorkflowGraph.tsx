@@ -308,6 +308,7 @@ function StepCanvas(
           step,
           selected: step.id === selectedId,
           onSelect,
+          workflowRunning: running,
           nextRun:
             step.kind === 'workflowClosed' ? structure.nextRun : undefined,
         },

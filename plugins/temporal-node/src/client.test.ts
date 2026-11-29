@@ -192,8 +192,9 @@ describe('TemporalPluginClient', () => {
   });
 
   it('reads the result of a run', async () => {
+    const result = { encoding: 'json/plain', value: 'ok' };
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ status: 'Completed', result: 'ok' })),
+      new Response(JSON.stringify({ status: 'Completed', result })),
     );
     const { c } = client();
     const outcome = await c.result(
@@ -201,7 +202,7 @@ describe('TemporalPluginClient', () => {
       undefined,
       mockCredentials.user(),
     );
-    expect(outcome.result).toBe('ok');
+    expect(outcome.result).toEqual(result);
     expect(fetchMock.mock.calls[0][0]).toBe(
       'http://backend/api/temporal/namespaces/default/workflows/w/runs/r/result',
     );

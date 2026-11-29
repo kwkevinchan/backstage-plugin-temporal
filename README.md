@@ -1805,9 +1805,10 @@ env.registerInit({
     template above decides where such a link can go.
   - **Scaffolder `temporal:workflow:wait` outputs.** `temporal:workflow:wait`
     writes `searchAttributes` and (when `includeResult: true`) `result` to
-    Scaffolder task outputs. While the action reads Temporal as the caller who
-    runs the template, once stored in task outputs, who can view them is
-    decided by Scaffolder task permissions rather than
+    Scaffolder task outputs. `result` is the decoded payload shell from
+    `GET .../result`; a JSON value is `result.value`. While the action reads
+    Temporal as the caller who runs the template, once stored in task outputs,
+    who can view them is decided by Scaffolder task permissions rather than
     `temporal.workflow.read`. Restrict Scaffolder task visibility or
     avoid `includeResult: true` and sensitive search attributes in shared
     templates.

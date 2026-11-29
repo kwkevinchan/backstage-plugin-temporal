@@ -382,13 +382,21 @@ export function createTemporalWorkflowWaitAction(
           z
             .boolean()
             .optional()
-            .describe('Output the workflow result. False by default'),
+            .describe(
+              'When true, output the workflow result as the payload shell from GET .../result (read JSON as result.value). False by default',
+            ),
       },
       output: {
         status: z =>
           z.string().describe('The status of the run; Unknown in a dry run'),
         runId: z => z.string(),
-        result: z => z.any().optional(),
+        result: z =>
+          z
+            .any()
+            .optional()
+            .describe(
+              'When includeResult is true and the run completed with a result: the DecodedPayload shell from GET .../result ({ encoding, value }, { encoding, size, undecodable: true, metadata? } or { encoding, external }), an array of those shells when there are several payloads, or null when the payload list is empty. A JSON value is result.value, for example ${{ steps.wait.output.result.value }}. Unlike temporal:workflow:update, this is not the unwrapped value',
+            ),
         searchAttributes: z => z.record(z.any()).optional(),
       },
     },
