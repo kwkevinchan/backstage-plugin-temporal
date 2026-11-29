@@ -17,7 +17,7 @@
 // Written by scripts/event-group-graphs.mjs from test-fixtures/event-groups/codec-loop.json:
 // the loop with labels encrypted by a payload codec. Run `yarn sync:test-graphs` to write it again.
 
-import type { WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 export const codecLoopGraph: WorkflowGraphResponse = {
   status: 'Completed',

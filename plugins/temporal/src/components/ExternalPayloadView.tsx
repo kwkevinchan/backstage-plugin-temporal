@@ -17,7 +17,7 @@
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import { ButtonLink, Flex, Text } from '@backstage/ui';
 import { RiCloudLine, RiExternalLinkLine } from '@remixicon/react';
-import type { ExternalPayload } from '../common';
+import type { ExternalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { CopyButton } from './CopyButton';
 import { externalObjectUrl } from './externalStorage';
 import { tp } from './styles';

@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-// Copy of plugins/temporal-backend/src/common/namePatterns.ts, written by scripts/sync-common.mjs.
-// Edit the backend file and run `yarn sync:common`.
-
 /**
  * Allowed characters for annotation values. Values end up inside a Temporal
  * visibility query, so quotes, backslashes, spaces and brackets are rejected.
  * The same patterns validate the `TemporalWorkflow` spec.
+ *
+ * @alpha
  */
 export const NAME_PATTERN_SOURCES = {
   namespace: '^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$',
@@ -31,14 +30,22 @@ export const NAME_PATTERN_SOURCES = {
 /**
  * Longest name of a signal, update or query, in `spec.messages` of a
  * `TemporalWorkflow` entity and in a request.
+ *
+ * @alpha
  */
 export const MAX_MESSAGE_NAME_LENGTH = 200;
 
 /**
  * `userField` of a message in `spec.messages`: a JavaScript identifier of at
  * most 100 characters.
+ *
+ * @alpha
  */
 export const USER_FIELD_PATTERN_SOURCE = '^[A-Za-z_$][A-Za-z0-9_$]{0,99}$';
 
-/** Name of a search attribute in a visibility query or in config. */
+/**
+ * Name of a search attribute in a visibility query or in config.
+ *
+ * @alpha
+ */
 export const SEARCH_ATTRIBUTE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;

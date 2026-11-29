@@ -16,7 +16,7 @@
 
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { WorkflowMessageDefinition } from '../common';
+import type { WorkflowMessageDefinition } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { temporalApiRef } from '../extensions';
 import type { TemporalWorkflowExtensionProps } from '../extensions';
@@ -32,7 +32,7 @@ import {
   temporalWorkflowSignalPermission,
   temporalWorkflowTerminatePermission,
   temporalWorkflowUpdatePermission,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { useApi } from '@backstage/core-plugin-api';
 import { useControlConfig, useControlEnabled } from './config';
 import { ConfirmDialog } from './ConfirmDialog';

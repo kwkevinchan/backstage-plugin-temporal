@@ -15,7 +15,10 @@
  */
 
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import type { WorkflowGraphResponse, WorkflowStatus } from '../../common';
+import type {
+  WorkflowGraphResponse,
+  WorkflowStatus,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { Button, Flex, Text } from '@backstage/ui';
 import { groupHues } from '../graph/eventGroups';
 import { tp } from '../styles';

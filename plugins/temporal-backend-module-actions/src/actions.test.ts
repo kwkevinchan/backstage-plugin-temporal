@@ -34,9 +34,9 @@ import { STEP_KINDS as BACKEND_STEP_KINDS } from '../../temporal-backend/src/ser
 import {
   FAILED_STATUSES,
   OPEN_STATUSES,
-} from '../../temporal-backend/src/common/stepRules';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 // eslint-disable-next-line @backstage/no-relative-monorepo-imports
-import { MAX_MESSAGE_NAME_LENGTH as BACKEND_MAX_MESSAGE_NAME_LENGTH } from '../../temporal-backend/src/common/namePatterns';
+import { MAX_MESSAGE_NAME_LENGTH as BACKEND_MAX_MESSAGE_NAME_LENGTH } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /** What the client throws when the Temporal backend serves no operations. */
 const CONTROL_DISABLED_MESSAGE =

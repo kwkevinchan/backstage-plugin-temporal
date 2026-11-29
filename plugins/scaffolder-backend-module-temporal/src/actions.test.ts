@@ -33,7 +33,7 @@ import {
 } from './actions';
 // The limit of the backend is not public, so the test reads it from its source.
 // eslint-disable-next-line @backstage/no-relative-monorepo-imports
-import { MAX_MESSAGE_NAME_LENGTH as BACKEND_MAX_MESSAGE_NAME_LENGTH } from '../../temporal-backend/src/common/namePatterns';
+import { MAX_MESSAGE_NAME_LENGTH as BACKEND_MAX_MESSAGE_NAME_LENGTH } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 const user = mockCredentials.user('user:default/alice');
 

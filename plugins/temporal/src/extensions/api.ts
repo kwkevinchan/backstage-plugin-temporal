@@ -22,7 +22,6 @@ import type {
   WorkflowMessageResponse,
   WorkflowUpdateRequest,
   WorkflowGraphResponse,
-  WorkflowLlmCallResponse,
   WorkflowHistoryResponse,
   WorkflowProgressResponse,
   WorkflowListResponse,
@@ -35,7 +34,8 @@ import type {
   WorkflowStartResponse,
   TemporalScheduleNoteRequest,
   TemporalScheduleOperation,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalWorkflowExtensionsApi } from './extensions';
 
 /**

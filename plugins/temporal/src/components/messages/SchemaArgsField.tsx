@@ -32,7 +32,7 @@ import {
   JsonMessageArgsField,
   type MessageArgsFieldProps,
 } from './shared';
-import { isJsonObject } from '../../common/json';
+import { isJsonObject } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { tp } from '../styles';
 
 /** Largest input schema shown as a form: its JSON, in characters. */

@@ -54,9 +54,9 @@ export type {
   TemporalWorkflowSectionDef,
 } from './extensions';
 // Conditions for the EntitySwitch of a legacy entity page; the rest of the
-// shared definitions is imported from `./common`.
+// shared definitions is imported from `@kwkevinchan/backstage-plugin-temporal-common`.
 export {
   getDependsOnTemporalWorkflowRefs,
   isTemporalAvailable,
   isTemporalWorkflowEntity,
-} from './common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';

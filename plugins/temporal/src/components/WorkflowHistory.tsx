@@ -16,7 +16,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
-import type { WorkflowHistoryEvent, WorkflowRunRef } from '../common';
+import type {
+  WorkflowHistoryEvent,
+  WorkflowRunRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef } from '../extensions';
 import {
   Button,

@@ -24,7 +24,7 @@ import {
   WorkflowHistoryEvent,
   WorkflowStatus,
   WorkflowSummary,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { describeUndecodable } from '../lib/payloads';
 import {
   referenceInfo,

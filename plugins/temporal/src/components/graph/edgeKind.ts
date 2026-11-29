@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import type { WorkflowEventGroupKind, WorkflowNodeKind } from '../../common';
+import type { WorkflowNodeKind } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroupKind } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * The kind tint of a step box: a pale background by kind, so that the

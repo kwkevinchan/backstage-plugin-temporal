@@ -22,7 +22,7 @@ import {
   WorkflowMessageDefinition,
   WorkflowMessageDefinitionsResponse,
   WorkflowRunRef,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   Alert,
   Button,

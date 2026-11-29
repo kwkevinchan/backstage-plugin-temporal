@@ -20,7 +20,7 @@ import {
   isValidNamespaceName,
   isValidTaskQueueName,
   isValidWorkflowTypeName,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalWorkflowPermissionResourceRef } from '../node/alpha';
 import { z } from 'zod';
 import {

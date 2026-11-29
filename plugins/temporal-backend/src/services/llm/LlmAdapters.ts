@@ -15,7 +15,7 @@
  */
 
 import type { JsonValue } from '@backstage/types';
-import type { WorkflowLlmRecord } from '../../common';
+import type { WorkflowLlmRecord } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { openaiAgentsAdapter } from './openaiAgents';
 import { vercelAiSdkAdapter } from './vercelAiSdk';
 

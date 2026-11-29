@@ -16,10 +16,10 @@
 
 import { Edge, getSmoothStepPath, Position } from '@xyflow/react';
 import type {
-  WorkflowEventGroup,
   WorkflowGraphEdge,
   WorkflowGraphNode,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { routeRowGaps } from './frameEdge';
 import { GroupedLayout, GroupViews, layoutGroupedSteps } from './eventGroups';
 import {

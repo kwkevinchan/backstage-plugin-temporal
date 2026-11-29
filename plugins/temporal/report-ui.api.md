@@ -9,10 +9,9 @@ import { Node as Node_2 } from '@xyflow/react';
 import { NodeTypes } from '@xyflow/react';
 import { ReactNode } from 'react';
 import { RouteRef } from '@backstage/core-plugin-api';
+import type { WorkflowNodeStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
 
-// Warning: (ae-forgotten-export) The symbol "WorkflowStatus" needs to be exported by the entry point ui.d.ts
-// Warning: (ae-forgotten-export) The symbol "WorkflowNodeStatus" needs to be exported by the entry point ui.d.ts
-//
 // @alpha
 export type AnyStatus = WorkflowStatus | WorkflowNodeStatus;
 

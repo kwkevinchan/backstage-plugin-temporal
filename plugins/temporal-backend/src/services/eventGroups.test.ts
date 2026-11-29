@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import type { WorkflowEventGroup, WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { readHistoryFixture } from '../__testUtils__/fixtures';
 import {
   inferEventGroupParents,

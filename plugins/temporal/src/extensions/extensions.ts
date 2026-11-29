@@ -16,7 +16,11 @@
 
 import type { ComponentType } from 'react';
 import type { Entity } from '@backstage/catalog-model';
-import type { TemporalSchedule, WorkflowDetail, WorkflowRef } from '../common';
+import type {
+  TemporalSchedule,
+  WorkflowDetail,
+  WorkflowRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * Props of components shown on the workflow details page.

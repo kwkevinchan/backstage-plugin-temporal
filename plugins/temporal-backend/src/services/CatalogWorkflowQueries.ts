@@ -30,7 +30,7 @@ import {
   WorkflowListResponse,
   WorkflowMessageDefinitionsResponse,
   WorkflowTypeOverviewResponse,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowTypeEntities } from '../access/WorkflowTypeEntities';
 import type {
   TemporalAccessService,

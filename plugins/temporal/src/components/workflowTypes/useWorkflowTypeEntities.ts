@@ -24,7 +24,7 @@ import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import {
   MAX_WORKFLOW_TYPE_OVERVIEW_REFS,
   TEMPORAL_WORKFLOW_KIND,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /** Rows on one page of the Workflows tab. */
 const WORKFLOW_TYPES_PAGE_SIZE = MAX_WORKFLOW_TYPE_OVERVIEW_REFS;

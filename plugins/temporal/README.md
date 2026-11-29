@@ -30,8 +30,8 @@ It needs the backend plugin
 [`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/README.md):
 without it the pages show an error that says the backend does not serve the
 Temporal plugin and names that package. This package does not depend on the
-backend package; it carries its own copy of the shared definitions in
-`./common`.
+backend package; shared types, permissions and annotations live in
+[`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md).
 See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) for the setup of both frontend systems and
 the configuration.
 
@@ -103,7 +103,7 @@ that call the Temporal backend from their own components, use these exports.
 
 The permissions, the annotation constants and the response types of the
 backend API (`WorkflowDetail`, `WorkflowSummary` and the others) are in
-`./common` (`@kwkevinchan/backstage-plugin-temporal/common`). `./ui`
+`@kwkevinchan/backstage-plugin-temporal-common`. `./ui`
 has building blocks of the pages for companion packages such as the Zigflow
 module (alpha: a change that breaks them comes in a minor version while the
 plugin is `0.x`, never in a patch).

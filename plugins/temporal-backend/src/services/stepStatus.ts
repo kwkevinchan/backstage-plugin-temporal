@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
-import type { WorkflowNodeStatus } from '../common';
-import { FAILED_STATUSES, OPEN_STATUSES } from '../common/stepRules';
+import type { WorkflowNodeStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import {
+  FAILED_STATUSES,
+  OPEN_STATUSES,
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /** A step while the graph is built: `last` is unset while it is open. */
 interface StatusStep {

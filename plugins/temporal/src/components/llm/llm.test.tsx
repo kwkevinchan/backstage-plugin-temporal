@@ -26,7 +26,8 @@ import {
 import { WorkflowGraph } from '../graph/WorkflowGraph';
 import { layoutSteps, stepSize, visibleSteps } from '../graph/layout';
 import { StepDrawer } from '../StepDrawer';
-import type { WorkflowGraphResponse, WorkflowLlmMessage } from '../../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowLlmMessage } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { MAX_ITEMS, MAX_TEXT_CHARS } from './LlmPanel';
 import {
   formatCallDuration,

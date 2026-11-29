@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import type { WorkflowEventGroupKind, WorkflowNodeKind } from '../../common';
+import type { WorkflowNodeKind } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroupKind } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { endpointKindTint, groupKindTint } from './edgeKind';
 
 const nodes: Array<{ id: string; kind: WorkflowNodeKind }> = [

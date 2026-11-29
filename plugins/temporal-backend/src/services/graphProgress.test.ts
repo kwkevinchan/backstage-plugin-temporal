@@ -35,7 +35,10 @@ jest.mock('./llm/llm', () => {
 
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { PendingActivity, WorkflowProgressResponse } from '../common';
+import type {
+  PendingActivity,
+  WorkflowProgressResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { readHistoryFixture } from '../__testUtils__/fixtures';
 import {
   agentToolCallIdHistory,

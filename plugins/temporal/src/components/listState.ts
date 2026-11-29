@@ -22,8 +22,11 @@ import {
   useState,
 } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { WORKFLOW_STATUSES, WorkflowStatus } from '../common';
-import { LIST_PAGE_SIZE } from '../common/listLimits';
+import {
+  WORKFLOW_STATUSES,
+  WorkflowStatus,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /*
  * State of the workflow lists, kept when the user opens a workflow and comes

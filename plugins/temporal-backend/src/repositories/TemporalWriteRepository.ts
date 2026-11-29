@@ -19,7 +19,10 @@ import type { LoggerService } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import type { JsonValue } from '@backstage/types';
 import type { Client, Connection } from '@temporalio/client';
-import type { WorkflowIdReusePolicy, WorkflowRef } from '../common';
+import type {
+  WorkflowIdReusePolicy,
+  WorkflowRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WORKFLOW_ID_REUSE_POLICY } from '../lib/workflowIdReusePolicy';
 import { TEMPORAL_DEADLINES } from '../lib/deadlines';
 import { encodeJsonPayloads, TemporalJsonPayload } from '../lib/payloads';

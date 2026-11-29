@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type {
   WorkflowEventGroup,
   WorkflowEventGroupKind,
-  WorkflowGraphNode,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { formatDuration } from './format';
 import { tokensText } from './llm/llmText';
 

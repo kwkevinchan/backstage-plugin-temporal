@@ -19,7 +19,7 @@
  * against the names, and the gateway sends the values.
  */
 
-import type { WorkflowIdReusePolicy } from '../common';
+import type { WorkflowIdReusePolicy } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /** The workflow ID reuse policies a start takes, with their protobuf values. */
 export const WORKFLOW_ID_REUSE_POLICY: Record<WorkflowIdReusePolicy, number> = {

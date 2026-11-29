@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { buildEntityDefinitionPath, walkDefinitionTasks } from './definition';
+import {
+  buildEntityDefinitionPath,
+  walkDefinitionTasks,
+} from './zigflowDefinition';
 
 describe('workflow definitions', () => {
   it('builds the path of a definition', () => {

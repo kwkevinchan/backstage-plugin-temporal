@@ -17,7 +17,7 @@
 // Written by scripts/event-group-graphs.mjs from test-fixtures/event-groups/parallel.json:
 // two groups in parallel, one with a nested group, then two groups that share a step without one being inside the other. Run `yarn sync:test-graphs` to write it again.
 
-import type { WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 export const parallelGraph: WorkflowGraphResponse = {
   status: 'Completed',

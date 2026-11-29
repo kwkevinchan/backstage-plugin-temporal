@@ -17,8 +17,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
-import { MAX_WORKFLOW_TYPE_OVERVIEW_REFS } from '../../common';
-import { OVERVIEW_CACHE_TTL_MS } from '../../common/listLimits';
+import { MAX_WORKFLOW_TYPE_OVERVIEW_REFS } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { OVERVIEW_CACHE_TTL_MS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { temporalApiRef } from '../../extensions';
 import {
   isFailure,

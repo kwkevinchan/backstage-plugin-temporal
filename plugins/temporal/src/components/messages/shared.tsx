@@ -19,7 +19,10 @@ import { usePermission } from '@backstage/plugin-permission-react';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import type { JsonValue } from '@backstage/types';
 import { Button, Flex, Link, Text } from '@backstage/ui';
-import { exampleArgs, type WorkflowMessageDefinition } from '../../common';
+import {
+  exampleArgs,
+  type WorkflowMessageDefinition,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalWorkflowExtensionProps } from '../../extensions';
 import { ErrorAlert } from '../feedback';
 import { tp } from '../styles';

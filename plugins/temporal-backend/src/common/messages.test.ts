@@ -19,7 +19,7 @@ import {
   exampleArgs,
   getTemporalWorkflowMessages,
   mergeWorkflowMessageDefinitions,
-} from './messages';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalWorkflowEntityV1alpha1Schema } from '../catalog/temporalWorkflowEntitySchema';
 
 const validate = entityKindSchemaValidator(

@@ -15,7 +15,7 @@
  */
 
 import { useMemo } from 'react';
-import type { WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   Cell,
   Column,

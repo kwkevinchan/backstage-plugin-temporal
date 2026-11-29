@@ -14,17 +14,22 @@
  * limitations under the License.
  */
 
-import { addLlmUsage } from '../common';
+import { addLlmUsage } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type {
+  WorkflowGraphNode,
+  WorkflowNodeStatus,
+  WorkflowStatus,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import type {
   WorkflowEventGroup,
   WorkflowEventGroupKind,
-  WorkflowGraphNode,
   WorkflowLlmUsage,
-  WorkflowNodeStatus,
-  WorkflowStatus,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { decodePayload, dropUndefined, summaryText } from './convert';
-import { CLOSED_WITH_FAILURE, FAILED_STATUSES } from '../common/stepRules';
+import {
+  CLOSED_WITH_FAILURE,
+  FAILED_STATUSES,
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { stepsStatus } from './stepStatus';
 
 /*

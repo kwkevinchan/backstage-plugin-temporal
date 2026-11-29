@@ -97,7 +97,7 @@ function runStatus(events) {
   return statuses[last] ?? 'Running';
 }
 
-const header = readFileSync(join(root, 'scripts/sync-common.mjs'), 'utf8')
+const header = readFileSync(fileURLToPath(import.meta.url), 'utf8')
   .split('\n')
   .slice(1, 16)
   .join('\n');
@@ -119,7 +119,7 @@ for (const graph of graphs) {
     `// Written by scripts/event-group-graphs.mjs from test-fixtures/${graph.fixture}:`,
     `// ${graph.about}. Run \`yarn sync:test-graphs\` to write it again.`,
     '',
-    "import type { WorkflowGraphResponse } from '../common';",
+    "import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';",
     '',
     `export const ${graph.name}: WorkflowGraphResponse = ${JSON.stringify(
       response,

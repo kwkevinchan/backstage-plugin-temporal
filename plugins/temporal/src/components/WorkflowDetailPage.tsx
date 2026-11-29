@@ -18,7 +18,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useParams, useResolvedPath } from 'react-router-dom';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import type { WorkflowRef } from '../common';
+import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   TemporalWorkflowActionDef,
   TemporalWorkflowSectionDef,

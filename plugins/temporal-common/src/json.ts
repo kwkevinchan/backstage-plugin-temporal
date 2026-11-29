@@ -16,7 +16,11 @@
 
 import type { JsonObject } from '@backstage/types';
 
-/** True for a JSON object: not null, not an array. */
+/**
+ * True for a JSON object: not null, not an array.
+ *
+ * @alpha
+ */
 export function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

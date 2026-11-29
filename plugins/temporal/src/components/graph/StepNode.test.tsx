@@ -16,7 +16,7 @@
 
 import { act, render, screen } from '@testing-library/react';
 import type { NodeProps } from '@xyflow/react';
-import type { WorkflowGraphNode } from '../../common';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { StepNode, type StepFlowNode } from './StepNode';
 
 jest.mock('@xyflow/react', () => ({

@@ -38,8 +38,8 @@ import {
   WorkflowStartResponse,
   WorkflowStatus,
   WORKFLOWS_PATH,
-} from '../common';
-import { hasErrorBody } from '../common/errorBody';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * The message of a 404 without an error body from a route that changes

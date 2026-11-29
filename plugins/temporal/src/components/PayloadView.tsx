@@ -15,7 +15,10 @@
  */
 
 import type { JsonObject, JsonValue } from '@backstage/types';
-import type { DecodedPayload, ExternalPayload } from '../common';
+import type {
+  DecodedPayload,
+  ExternalPayload,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { Text } from '@backstage/ui';
 import { CopyButton } from './CopyButton';
 import { ExternalPayloadView } from './ExternalPayloadView';

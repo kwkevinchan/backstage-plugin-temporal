@@ -29,7 +29,10 @@ import {
   TemporalScheduleActionBlueprint,
   TemporalWorkflowListActionBlueprint,
 } from '../extensions/blueprints';
-import { isTemporalWorkflowEntity, WorkflowDetail } from '../common';
+import {
+  isTemporalWorkflowEntity,
+  WorkflowDetail,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalControlActionButtonOptions } from './ControlActionButton';
 
 /**

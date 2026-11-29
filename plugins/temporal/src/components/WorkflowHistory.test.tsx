@@ -22,7 +22,7 @@ import type {
   WorkflowHistoryEvent,
   WorkflowHistoryResponse,
   WorkflowRunRef,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalApiRef } from '../extensions';
 import { mockTemporalApi } from '../testData';
 import { WorkflowHistory } from './WorkflowHistory';

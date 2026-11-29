@@ -25,7 +25,7 @@ jest.mock('./graph', () => {
 
 import { NotFoundError } from '@backstage/errors';
 import { memoryS3, storeExternally } from '../__testUtils__/externalStorage';
-import { WorkflowDetail } from '../common';
+import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { AiWorkflowQueries } from './AiWorkflowQueries';
 import { buildWorkflowGraphWithLlm } from './graph';
 import {

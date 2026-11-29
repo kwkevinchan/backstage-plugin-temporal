@@ -19,7 +19,7 @@ import { Document, isMap, isSeq, LineCounter } from 'yaml';
 import {
   walkDefinitionTasks,
   WorkflowDefinitionTask,
-} from '../common/definition';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /** Last line with text in `[start, end)`, from 1. */
 function lastLine(

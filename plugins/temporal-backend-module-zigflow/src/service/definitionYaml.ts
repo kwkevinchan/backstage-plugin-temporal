@@ -19,7 +19,7 @@ import { isScalar, LineCounter, parseDocument, visit as visitYaml } from 'yaml';
 import type {
   WorkflowDefinitionError,
   WorkflowDefinitionTask,
-} from '../common/definition';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { definitionTaskLines } from './definitionTasks';
 
 /**

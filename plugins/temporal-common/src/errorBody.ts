@@ -14,18 +14,16 @@
  * limitations under the License.
  */
 
-// Copy of plugins/temporal-backend/src/common/errorBody.ts, written by scripts/sync-common.mjs.
-// Edit the backend file and run `yarn sync:common`.
-
 /*
- * The error body of the backend's responses, for the clients of the plugin
- * in the backend and the frontend. Not exported from the package: the
- * frontend has a copy of this folder.
+ * The error body of the backend's responses, shared by the clients of this
+ * plugin in the backend and the frontend.
  */
 
 /**
  * True when a response carries a Backstage error body (`{ error }`). A 404
  * without one comes from a route that does not exist, not from the plugin.
+ *
+ * @alpha
  */
 export async function hasErrorBody(response: Response): Promise<boolean> {
   try {

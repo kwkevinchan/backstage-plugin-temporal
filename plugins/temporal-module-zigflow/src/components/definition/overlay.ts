@@ -18,8 +18,11 @@ import {
   WorkflowGraphNode,
   WorkflowGraphResponse,
   WorkflowNodeStatus,
-} from '@kwkevinchan/backstage-plugin-temporal/common';
-import { isObject, walkDefinitionTasks } from '../../common/definition';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import {
+  isObject,
+  walkDefinitionTasks,
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { listenEvents, Obj, str, taskKind } from './dslGraph';
 
 /*

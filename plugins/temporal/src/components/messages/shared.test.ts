@@ -15,7 +15,7 @@
  */
 
 import type { JsonValue } from '@backstage/types';
-import { exampleArgs } from '../../common';
+import { exampleArgs } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { argsText, parseArgs } from './shared';
 
 describe('the arguments field', () => {

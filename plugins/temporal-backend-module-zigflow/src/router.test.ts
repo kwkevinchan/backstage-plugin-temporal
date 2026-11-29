@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { temporalWorkflowReadPermission } from '@kwkevinchan/backstage-plugin-temporal-backend/common';
+import { temporalWorkflowReadPermission } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   temporalAccessServiceFactory,
   temporalAccessServiceRef,

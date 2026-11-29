@@ -14,23 +14,35 @@
  * limitations under the License.
  */
 
-// Copy of plugins/temporal-backend/src/common/listLimits.ts, written by scripts/sync-common.mjs.
-// Edit the backend file and run `yarn sync:common`.
-
 /*
  * Limits of the lists that the backend applies and the frontend's lists and
- * their texts follow. Not exported from the package: the frontend has a copy
- * of this folder.
+ * their texts follow. Shared by the packages of this plugin.
  */
 
-/** Default and largest page size of a list of runs. */
+/**
+ * Default and largest page size of a list of runs.
+ *
+ * @alpha
+ */
 export const LIST_PAGE_SIZE = { default: 20, max: 100 } as const;
 
-/** Most schedules a list reads. */
+/**
+ * Most schedules a list reads.
+ *
+ * @alpha
+ */
 export const MAX_SCHEDULES = 500;
 
-/** Days that the completed and failed counts of the overview cover. */
+/**
+ * Days that the completed and failed counts of the overview cover.
+ *
+ * @alpha
+ */
 export const OVERVIEW_WINDOW_DAYS = 7;
 
-/** How long the overview numbers of one entity are kept, in milliseconds. */
+/**
+ * How long the overview numbers of one entity are kept, in milliseconds.
+ *
+ * @alpha
+ */
 export const OVERVIEW_CACHE_TTL_MS = 60_000;

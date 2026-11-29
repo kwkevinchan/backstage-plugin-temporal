@@ -24,7 +24,10 @@ import type {
   TemporalScheduleActionDef,
   TemporalWorkflowListActionDef,
 } from '../extensions';
-import { isTemporalWorkflowEntity, WorkflowDetail } from '../common';
+import {
+  isTemporalWorkflowEntity,
+  WorkflowDetail,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   ControlActionButton,
   TemporalControlActionButtonOptions,

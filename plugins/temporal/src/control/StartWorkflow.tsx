@@ -44,7 +44,7 @@ import {
   getTemporalWorkflowSource,
   temporalWorkflowStartPermission,
   WorkflowRunRef,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { useApi } from '@backstage/core-plugin-api';
 import { useControlEnabled } from './config';
 

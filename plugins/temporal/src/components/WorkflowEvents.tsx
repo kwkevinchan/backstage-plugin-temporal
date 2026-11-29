@@ -15,7 +15,10 @@
  */
 
 import { useState } from 'react';
-import type { WorkflowGraphNode, WorkflowRunRef } from '../common';
+import type {
+  WorkflowGraphNode,
+  WorkflowRunRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   Button,
   Flex,

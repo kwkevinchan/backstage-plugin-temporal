@@ -9,7 +9,6 @@ import { ConditionalPolicyDecision } from '@backstage/plugin-permission-common';
 import { Conditions } from '@backstage/plugin-permission-node';
 import type { Entity } from '@backstage/catalog-model';
 import { ExtensionPoint } from '@backstage/backend-plugin-api';
-import type { JsonObject } from '@backstage/types';
 import type { JsonValue } from '@backstage/types';
 import { PermissionCondition } from '@backstage/plugin-permission-common';
 import { PermissionCriteria } from '@backstage/plugin-permission-common';
@@ -18,6 +17,9 @@ import { PermissionRule } from '@backstage/plugin-permission-node';
 import { ResourcePermission } from '@backstage/plugin-permission-common';
 import { ServiceFactory } from '@backstage/backend-plugin-api';
 import { ServiceRef } from '@backstage/backend-plugin-api';
+import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowSummary } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @alpha
 export const createTemporalWorkflowConditionalDecision: (
@@ -39,8 +41,6 @@ export function quote(value: string): string;
 export interface TemporalAccessibleWorkflow {
   context?: TemporalEntityContext;
   matchedEntityRef?: string;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowDetail" needs to be exported by the entry point alpha.d.ts
-  //
   // (undocumented)
   workflow: WorkflowDetail;
 }
@@ -62,7 +62,6 @@ export interface TemporalAccessService {
     permission: ResourcePermission<'catalog-entity'>,
     credentials: BackstageCredentials,
   ): Promise<TemporalEntityContext>;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowRunRef" needs to be exported by the entry point alpha.d.ts
   loadWorkflow(
     ref: WorkflowRunRef,
     options: {
@@ -234,8 +233,4 @@ export const temporalWorkflowPermissionRules: {
     }
   >;
 };
-
-// Warnings were encountered during analysis:
-//
-// src/alpha.d.ts:24:5 - (ae-forgotten-export) The symbol "WorkflowSummary" needs to be exported by the entry point alpha.d.ts
 ```

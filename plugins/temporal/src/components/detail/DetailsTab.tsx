@@ -17,7 +17,7 @@
 import type { ReactNode } from 'react';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Flex, Text } from '@backstage/ui';
-import type { WorkflowDetail } from '../../common';
+import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { DefinitionList } from '../DefinitionList';
 import { FailureView } from '../FailureView';
 import { formatDuration, formatTime } from '../format';

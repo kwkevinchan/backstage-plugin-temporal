@@ -15,13 +15,13 @@
  */
 
 import type { JsonValue } from '@backstage/types';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type {
-  WorkflowGraphNode,
   WorkflowLlmRecord,
   WorkflowLlmSummary,
   WorkflowLlmToolCallRef,
-} from '../../common';
-import { OPEN_STATUSES } from '../../common/stepRules';
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { OPEN_STATUSES } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { decodePayloads } from '../convert';
 import { canonicalJson, isObject, Json, str } from './json';
 import {

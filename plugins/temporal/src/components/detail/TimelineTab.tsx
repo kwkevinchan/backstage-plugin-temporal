@@ -21,7 +21,7 @@ import type {
   WorkflowGraphResponse,
   WorkflowRef,
   WorkflowRunRef,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
 import { StepDrawer } from '../StepDrawer';
 import { tp } from '../styles';
 import { WorkflowTimeline } from '../timeline/WorkflowTimeline';

@@ -68,13 +68,6 @@ describe('entry points for backend modules', () => {
     });
   });
 
-  it('./common loads without the plugin', () => {
-    jest.isolateModules(() => {
-      const common = require('./common');
-      expect(common.temporalPermissions.length).toBeGreaterThan(0);
-    });
-  });
-
   it('the root entry point does load the plugin', () => {
     jest.isolateModules(() => {
       expect(() => require('./index')).toThrow(/loaded src\//);

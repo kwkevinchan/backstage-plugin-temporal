@@ -17,7 +17,7 @@
 // Written by scripts/event-group-graphs.mjs from test-fixtures/event-groups/ambiguous.json:
 // groups given as options to single steps, read as nesting. Run `yarn sync:test-graphs` to write it again.
 
-import type { WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 export const ambiguousGraph: WorkflowGraphResponse = {
   status: 'Completed',

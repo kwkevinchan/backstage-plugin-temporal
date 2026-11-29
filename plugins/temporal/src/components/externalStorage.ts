@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { ExternalPayload } from '../common';
+import type { ExternalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 const BUCKET_PLACEHOLDER = 'temporal-bucket-placeholder';
 const KEY_PLACEHOLDER = 'temporal-key-placeholder';

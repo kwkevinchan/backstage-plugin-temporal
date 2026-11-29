@@ -15,8 +15,11 @@
  */
 
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { WorkflowDetail, WorkflowRunRef } from '../common';
-import { CLOSED_WITH_FAILURE } from '../common/stepRules';
+import {
+  WorkflowDetail,
+  WorkflowRunRef,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalReadRepository } from '../repositories/TemporalReadRepository';
 import { EntityWorkflowSources } from './EntityWorkflowSources';
 

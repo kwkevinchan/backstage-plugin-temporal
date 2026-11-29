@@ -16,7 +16,6 @@ import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { ExtensionInput } from '@backstage/frontend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { IconElement } from '@backstage/frontend-plugin-api';
-import type { JsonObject } from '@backstage/types';
 import { JSX as JSX_2 } from 'react';
 import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
@@ -24,6 +23,9 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @alpha
 const _default: OverridableFrontendPlugin<
@@ -261,9 +263,9 @@ const _default: OverridableFrontendPlugin<
           | (
               | 'development'
               | 'deployment'
+              | 'operation'
               | 'overview'
               | 'documentation'
-              | 'operation'
               | 'observability'
             )
           | (string & {});
@@ -522,9 +524,7 @@ export const TemporalWorkflowSectionBlueprint: ExtensionBlueprint<{
 // src/alpha.d.ts:48:13 - (ae-forgotten-export) The symbol "TemporalWorkflowListActionDef" needs to be exported by the entry point alpha.d.ts
 // src/alpha.d.ts:53:13 - (ae-forgotten-export) The symbol "TemporalScheduleActionDef" needs to be exported by the entry point alpha.d.ts
 // src/alpha.d.ts:203:13 - (ae-forgotten-export) The symbol "TemporalScheduleActionProps" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:204:13 - (ae-forgotten-export) The symbol "TemporalSchedule" needs to be exported by the entry point alpha.d.ts
 // src/alpha.d.ts:215:13 - (ae-forgotten-export) The symbol "TemporalWorkflowExtensionProps" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:216:13 - (ae-forgotten-export) The symbol "WorkflowDetail" needs to be exported by the entry point alpha.d.ts
 // src/alpha.d.ts:227:13 - (ae-forgotten-export) The symbol "TemporalWorkflowListActionProps" needs to be exported by the entry point alpha.d.ts
 // src/control/alpha.d.ts:81:5 - (ae-forgotten-export) The symbol "TemporalControlActionButtonOptions" needs to be exported by the entry point alpha.d.ts
 ```

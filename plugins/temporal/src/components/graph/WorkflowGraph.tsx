@@ -17,10 +17,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Edge, ReactFlowProvider } from '@xyflow/react';
 import type {
-  WorkflowEventGroup,
   WorkflowGraphEdge,
   WorkflowGraphResponse,
-} from '../../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { Flex, Switch, Text } from '@backstage/ui';
 import { ErrorAlert } from '../feedback';
 import { isMarkerStep, isOpenStep } from '../steps';

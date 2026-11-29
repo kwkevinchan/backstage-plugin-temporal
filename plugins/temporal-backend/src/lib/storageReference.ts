@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { ExternalPayload } from '../common';
+import type { ExternalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /*
  * References to payloads in Temporal External Storage (the SDKs'

@@ -14,29 +14,23 @@
  * limitations under the License.
  */
 
-// Copy of plugins/temporal-backend/src/common/index.ts, written by scripts/sync-common.mjs.
-// Edit the backend file and run `yarn sync:common`.
-
 /**
- * Definitions shared by the frontend, the backend and their modules: the
- * permissions, the API types and paths, the annotation constants and the
- * `TemporalWorkflow` entity. Permission policies import the permissions
- * from here.
+ * Alpha entry point of `@kwkevinchan/backstage-plugin-temporal-common`:
+ * experimental types (LLM calls, Event Groups) and internal helpers shared
+ * by the packages of this plugin. The internal helpers are intended for
+ * packages of this plugin and may change without notice.
  *
  * @packageDocumentation
  */
 
-export * from './types';
-export * from './annotations';
-export * from './permissions';
-export * from './paths';
-export * from './workflowEntity';
-export * from './graph';
-export * from './controls';
-export * from './messages';
-export * from './schedules';
-export * from './definition';
 // Experimental, @alpha: the model calls and tool calls.
 export * from './llm';
 // Experimental, @alpha: Temporal Event Groups.
 export * from './eventGroups';
+// Internal helpers shared by the packages of this plugin.
+export * from './errorBody';
+export * from './json';
+export * from './listLimits';
+export * from './namePatterns';
+export * from './stepRules';
+export * from './zigflowDefinition';

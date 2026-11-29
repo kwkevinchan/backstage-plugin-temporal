@@ -14,21 +14,22 @@
  * limitations under the License.
  */
 
-/*
- * The error body of the backend's responses, for the clients of the plugin
- * in the backend and the frontend. Not exported from the package: the
- * frontend has a copy of this folder.
+/**
+ * Definitions shared by the frontend, the backend and their modules: the
+ * permissions, the API types and paths, the annotation constants and the
+ * `TemporalWorkflow` entity. Permission policies import the permissions
+ * from here.
+ *
+ * @packageDocumentation
  */
 
-/**
- * True when a response carries a Backstage error body (`{ error }`). A 404
- * without one comes from a route that does not exist, not from the plugin.
- */
-export async function hasErrorBody(response: Response): Promise<boolean> {
-  try {
-    const body = JSON.parse(await response.text());
-    return typeof body?.error?.name === 'string';
-  } catch {
-    return false;
-  }
-}
+export * from './types';
+export * from './annotations';
+export * from './permissions';
+export * from './paths';
+export * from './workflowEntity';
+export * from './graph';
+export * from './controls';
+export * from './messages';
+export * from './schedules';
+export * from './definition';

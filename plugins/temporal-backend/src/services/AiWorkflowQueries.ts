@@ -18,8 +18,8 @@ import { NotFoundError } from '@backstage/errors';
 import {
   WorkflowDetail,
   ExternalPayload,
-  WorkflowLlmCallResponse,
-} from '../common';
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { decodePayloads } from './convert';
 import { buildWorkflowGraphWithLlm } from './graph';
 import { FAILURE_DETAIL_LEVELS } from './llm/llm';

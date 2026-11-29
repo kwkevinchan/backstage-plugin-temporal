@@ -17,7 +17,7 @@
 // Written by scripts/event-group-graphs.mjs from test-fixtures/event-groups/loop-ts-sdk-1.25.json:
 // a loop of three rounds, each round a group inside the loop group, a signal handler group and a group of one step. Run `yarn sync:test-graphs` to write it again.
 
-import type { WorkflowGraphResponse } from '../common';
+import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 export const loopGraph: WorkflowGraphResponse = {
   status: 'Completed',
