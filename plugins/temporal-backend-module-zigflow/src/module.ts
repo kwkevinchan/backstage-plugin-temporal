@@ -22,6 +22,10 @@ import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { temporalAccessServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { createRouter } from './router';
 import { DefinitionReader } from './service/definition';
+import {
+  DefinitionReadMetrics,
+  optionalMetricsServiceRef,
+} from './service/metrics';
 
 /**
  * Module of the Temporal backend plugin for workflows written in the
@@ -45,6 +49,7 @@ export const temporalModuleZigflow = createBackendModule({
         access: temporalAccessServiceRef,
         urlReader: coreServices.urlReader,
         catalog: catalogServiceRef,
+        metrics: optionalMetricsServiceRef,
       },
       async init({
         logger,
@@ -54,13 +59,19 @@ export const temporalModuleZigflow = createBackendModule({
         access,
         urlReader,
         catalog,
+        metrics: metricsService,
       }) {
         httpRouter.use(
           await createRouter({
             httpAuth,
             access,
             catalog,
-            definitions: DefinitionReader.fromConfig(config, urlReader, logger),
+            definitions: DefinitionReader.fromConfig(
+              config,
+              urlReader,
+              logger,
+              DefinitionReadMetrics.from(metricsService),
+            ),
           }),
         );
       },

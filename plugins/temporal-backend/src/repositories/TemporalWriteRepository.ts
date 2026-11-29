@@ -33,6 +33,7 @@ import {
   mapCommandError,
   mapConnectionError,
 } from './errors';
+import type { TemporalMetrics } from '../lib/metrics';
 import { callTemporal } from './temporalCall';
 
 /**
@@ -141,6 +142,7 @@ export class TemporalWriteRepository {
   constructor(
     private readonly temporal: TemporalService,
     private readonly logger: LoggerService,
+    private readonly metrics?: TemporalMetrics,
   ) {}
 
   /** A call to the workflow service, with the errors of operations. */
@@ -158,6 +160,7 @@ export class TemporalWriteRepository {
         temporalCall,
         namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       c => fn(c.workflowService),
     );
@@ -188,6 +191,7 @@ export class TemporalWriteRepository {
         temporalCall,
         namespace: ref.namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       c => fn(c.workflowService),
     );
@@ -207,6 +211,7 @@ export class TemporalWriteRepository {
         temporalCall: 'customAction',
         namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       async () =>
         run(

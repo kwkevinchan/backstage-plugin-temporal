@@ -29,6 +29,7 @@ import {
   mapTemporalError,
 } from './errors';
 import { scheduleClientOf } from './scheduleClient';
+import type { TemporalMetrics } from '../lib/metrics';
 import { callTemporal } from './temporalCall';
 
 /** A schedule to operate: what it starts, and its overlap policy. */
@@ -51,6 +52,7 @@ export class TemporalScheduleRepository {
   constructor(
     private readonly temporal: TemporalService,
     private readonly logger: LoggerService,
+    private readonly metrics?: TemporalMetrics,
   ) {}
 
   /**
@@ -72,6 +74,7 @@ export class TemporalScheduleRepository {
         temporalCall: 'schedule.list',
         namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       async connection => {
         const client = scheduleClientOf(connection, namespace);
@@ -103,6 +106,7 @@ export class TemporalScheduleRepository {
         temporalCall: 'schedule.describe',
         namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       connection =>
         scheduleClientOf(connection, namespace)
@@ -132,6 +136,7 @@ export class TemporalScheduleRepository {
         temporalCall,
         namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       connection =>
         fn(scheduleClientOf(connection, namespace).getHandle(scheduleId)),

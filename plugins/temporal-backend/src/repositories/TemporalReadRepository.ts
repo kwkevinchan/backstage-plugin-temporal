@@ -20,6 +20,7 @@ import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common'
 import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import { mapQueryError, mapTemporalError } from './errors';
 import { TEMPORAL_DEADLINES } from '../lib/deadlines';
+import type { TemporalMetrics } from '../lib/metrics';
 import { callTemporal, QUERY_CALL } from './temporalCall';
 
 /**
@@ -72,6 +73,7 @@ export class TemporalReadRepository {
   constructor(
     private readonly temporal: TemporalService,
     private readonly logger: LoggerService,
+    private readonly metrics?: TemporalMetrics,
   ) {}
 
   /** A read call to the workflow service, with the errors of reads. */
@@ -89,6 +91,7 @@ export class TemporalReadRepository {
         temporalCall,
         namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       c => fn(c.workflowService),
     );
@@ -254,6 +257,7 @@ export class TemporalReadRepository {
         temporalCall: QUERY_CALL,
         namespace: ref.namespace,
         logger: this.logger,
+        metrics: this.metrics,
       },
       connection =>
         connection.workflowService.queryWorkflow({

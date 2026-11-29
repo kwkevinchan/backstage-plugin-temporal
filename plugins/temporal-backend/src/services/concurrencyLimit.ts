@@ -17,12 +17,19 @@
 import { ServiceUnavailableError } from '@backstage/errors';
 import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
 
+export type LimiterRejectReason = 'queue_deadline' | 'rate_limit';
+
 export interface KeyedConcurrencyLimitOptions {
   /**
    * Maximum tasks started per second per key (token bucket). When omitted,
    * only the concurrency limit applies.
    */
   maxPerSecond?: number;
+  /**
+   * Called when a waiting task is rejected because its deadline expired.
+   * Failures in this callback are swallowed.
+   */
+  onRejected?: (reason: LimiterRejectReason) => void;
 }
 
 /**
@@ -31,8 +38,11 @@ export interface KeyedConcurrencyLimitOptions {
  * in time.
  */
 export class QueueDeadlineError extends ServiceUnavailableError {
-  constructor() {
+  readonly reason: LimiterRejectReason;
+
+  constructor(reason: LimiterRejectReason = 'queue_deadline') {
     super(TEMPORAL_ERROR_MESSAGES.deadline);
+    this.reason = reason;
   }
 }
 
@@ -75,6 +85,8 @@ export class KeyedConcurrencyLimit {
   private readonly maxPerSecond: number | undefined;
   private readonly burst: number;
 
+  private readonly onRejected?: (reason: LimiterRejectReason) => void;
+
   constructor(
     private readonly max: number,
     options: KeyedConcurrencyLimitOptions = {},
@@ -86,6 +98,7 @@ export class KeyedConcurrencyLimit {
       throw new Error('maxPerSecond must be a positive number');
     }
     this.maxPerSecond = options.maxPerSecond;
+    this.onRejected = options.onRejected;
     this.burst =
       options.maxPerSecond !== undefined
         ? Math.max(1, Math.min(max, options.maxPerSecond))
@@ -158,7 +171,7 @@ export class KeyedConcurrencyLimit {
     const state = this.stateOf(key);
     if (deadlineAt !== undefined && deadlineAt - this.clock() <= 0) {
       this.cleanupIfIdle(key, state);
-      return Promise.reject(new QueueDeadlineError());
+      return Promise.reject(this.reject('queue_deadline'));
     }
     if (
       state.waiting.length === 0 &&
@@ -191,7 +204,7 @@ export class KeyedConcurrencyLimit {
         waiter.timer = setTimeout(() => {
           const idx = state.waiting.indexOf(waiter);
           if (idx >= 0) state.waiting.splice(idx, 1);
-          waiter.reject(new QueueDeadlineError());
+          waiter.reject(this.reject(this.waitingReason(state)));
           this.drain(key, state);
         }, remainingMs);
         // A waiting task alone does not keep the process alive.
@@ -237,6 +250,26 @@ export class KeyedConcurrencyLimit {
       state.rateTimer = undefined;
     }
     this.cleanupIfIdle(key, state);
+  }
+
+  /**
+   * Why a waiter was still queued when its deadline expired: the token
+   * bucket when a concurrency slot was already free, otherwise the queue.
+   */
+  private waitingReason(state: KeyState): LimiterRejectReason {
+    if (this.maxPerSecond !== undefined && state.active < this.max) {
+      return 'rate_limit';
+    }
+    return 'queue_deadline';
+  }
+
+  private reject(reason: LimiterRejectReason): QueueDeadlineError {
+    try {
+      this.onRejected?.(reason);
+    } catch {
+      // Metrics or other observers must not change the rejection.
+    }
+    return new QueueDeadlineError(reason);
   }
 
   private cleanupIfIdle(key: string, state: KeyState): void {

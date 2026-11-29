@@ -230,5 +230,85 @@ describe('KeyedConcurrencyLimit', () => {
         limit.run('default', fn, { deadlineAt: limit.clock() }),
       ).rejects.toBeInstanceOf(QueueDeadlineError);
     });
+
+    it('records queue_deadline when a waiter expires while a concurrency slot is held', async () => {
+      const onRejected = jest.fn();
+      const limit = new KeyedConcurrencyLimit(1, { onRejected });
+      const first = pending();
+      const r1 = limit.run('default', () => first.task());
+      const r2 = limit
+        .run(
+          'default',
+          async () => {
+            throw new Error('should not run');
+          },
+          { deadlineAt: limit.clock() + 200 },
+        )
+        .catch(err => err);
+      await Promise.resolve();
+      await jest.advanceTimersByTimeAsync(200);
+      const err = await r2;
+      expect(err).toBeInstanceOf(QueueDeadlineError);
+      expect(err.reason).toBe('queue_deadline');
+      expect(onRejected).toHaveBeenCalledWith('queue_deadline');
+      first.finish();
+      await r1;
+    });
+
+    it('records rate_limit when a waiter expires while waiting for a token', async () => {
+      const onRejected = jest.fn();
+      // Burst is 1. The first task takes the token; after it finishes,
+      // concurrency slots are free and the second task waits for a refill.
+      const limit = new KeyedConcurrencyLimit(4, {
+        maxPerSecond: 1,
+        onRejected,
+      });
+      const first = pending();
+      const r1 = limit.run('default', () => first.task());
+      const r2 = limit
+        .run('default', async () => 'late', {
+          deadlineAt: limit.clock() + 200,
+        })
+        .catch(err => err);
+      await Promise.resolve();
+      first.finish();
+      await r1;
+      await jest.advanceTimersByTimeAsync(200);
+      const err = await r2;
+      expect(err).toBeInstanceOf(QueueDeadlineError);
+      expect(err.reason).toBe('rate_limit');
+      expect(onRejected).toHaveBeenCalledWith('rate_limit');
+    });
+
+    it('still rejects when onRejected throws', async () => {
+      const limit = new KeyedConcurrencyLimit(1, {
+        onRejected: () => {
+          throw new Error('metrics down');
+        },
+      });
+      const first = pending();
+      const r1 = limit.run('default', () => first.task());
+      const r2 = limit
+        .run('default', async () => 'no', { deadlineAt: limit.clock() + 100 })
+        .catch(err => err);
+      await Promise.resolve();
+      await jest.advanceTimersByTimeAsync(100);
+      const err = await r2;
+      expect(err).toBeInstanceOf(QueueDeadlineError);
+      first.finish();
+      await r1;
+    });
+
+    it('uses queue_deadline when the deadline has already passed', async () => {
+      const onRejected = jest.fn();
+      const limit = new KeyedConcurrencyLimit(4, {
+        maxPerSecond: 5,
+        onRejected,
+      });
+      await expect(
+        limit.run('default', async () => 'no', { deadlineAt: limit.clock() }),
+      ).rejects.toMatchObject({ reason: 'queue_deadline' });
+      expect(onRejected).toHaveBeenCalledWith('queue_deadline');
+    });
   });
 });

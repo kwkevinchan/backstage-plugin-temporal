@@ -17,6 +17,7 @@
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import type { Connection } from '@temporalio/client';
 import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
+import { TemporalMetrics } from '../lib/metrics';
 import {
   describeTemporalFailure,
   grpcErrorOf,
@@ -39,6 +40,8 @@ export interface TemporalCallOptions {
   temporalCall: string;
   namespace?: string;
   logger: LoggerService;
+  /** Custom call metrics; failures here are ignored. */
+  metrics?: TemporalMetrics;
 }
 
 /**
@@ -58,12 +61,30 @@ export interface TemporalCallOptions {
  * Only IDs, names, statuses, durations and the message of the error are
  * logged, never what a call sends or receives.
  */
+/** Low-cardinality `error.type`: a gRPC status name, or the error name. */
+function callErrorType(
+  error: unknown,
+  options: { query?: boolean } = {},
+): string {
+  const failure = describeTemporalFailure(error, options);
+  return failure.grpcStatus ?? failure.errorName;
+}
+
 export async function callTemporal<T>(
   temporal: Pick<TemporalService, 'getConnection'>,
   options: TemporalCallOptions,
   call: (connection: Connection) => Promise<T>,
 ): Promise<T> {
-  const { timeoutMs, mapError, temporalCall, namespace } = options;
+  const { timeoutMs, mapError, temporalCall, namespace, metrics } = options;
+  const startedAt = Date.now();
+  const record = (errorType?: string, durationMs?: number) => {
+    metrics?.recordCall({
+      operation: temporalCall,
+      namespace,
+      durationSeconds: (durationMs ?? Date.now() - startedAt) / 1000,
+      errorType,
+    });
+  };
   const connection = await temporal
     .getConnection({ namespace })
     .catch(error => {
@@ -78,6 +99,7 @@ export async function callTemporal<T>(
           errorName,
         })
         .warn('Could not open the connection to Temporal');
+      record(callErrorType(error));
       return mapConnectionError(error);
     });
   const started = Date.now();
@@ -90,9 +112,12 @@ export async function callTemporal<T>(
     const result = await connection.withDeadline(started + timeoutMs, () =>
       call(connection),
     );
+    const durationMs = Date.now() - started;
     options.logger.child(fields()).debug('Called Temporal');
+    record('none', durationMs);
     return result;
   } catch (error) {
+    const durationMs = Date.now() - started;
     const { level, ...failure } = describeTemporalFailure(error, {
       query: temporalCall === QUERY_CALL,
     });
@@ -106,6 +131,10 @@ export async function callTemporal<T>(
         errorMessage: grpcErrorOf(error).message,
       })
       [level]('Call to Temporal failed');
+    record(
+      callErrorType(error, { query: temporalCall === QUERY_CALL }),
+      durationMs,
+    );
     return mapError(error);
   }
 }

@@ -74,6 +74,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
+    "@backstage/backend-app-api": "backstage:^",
     "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-openapi-utils": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",

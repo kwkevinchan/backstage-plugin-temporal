@@ -18,6 +18,7 @@ import {
   coreServices,
   createServiceFactory,
 } from '@backstage/backend-plugin-api';
+import { optionalMetricsServiceRef, TemporalMetrics } from '../lib/metrics';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
@@ -48,10 +49,19 @@ export const temporalAccessServiceFactory = createServiceFactory({
     permissionsRegistry: coreServices.permissionsRegistry,
     catalog: catalogServiceRef,
     temporal: temporalServiceRef,
+    metrics: optionalMetricsServiceRef,
   },
-  factory({ logger, permissions, permissionsRegistry, catalog, temporal }) {
+  factory({
+    logger,
+    permissions,
+    permissionsRegistry,
+    catalog,
+    temporal,
+    metrics: metricsService,
+  }) {
+    const metrics = TemporalMetrics.from(metricsService);
     const sources = new EntityWorkflowSources(temporal, logger);
-    const temporalReads = new TemporalReadRepository(temporal, logger);
+    const temporalReads = new TemporalReadRepository(temporal, logger, metrics);
     const queries = new WorkflowQueries(
       temporal,
       logger,
