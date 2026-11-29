@@ -421,7 +421,13 @@ export interface WorkflowGraphNode {
   // @alpha
   groups?: string[];
   id: string;
-  input?: JsonValue;
+  input?:
+    | DecodedPayload
+    | DecodedPayload[]
+    | {
+        [name: string]: DecodedPayload | DecodedPayload[] | null;
+      }
+    | null;
   internal?: boolean;
   // (undocumented)
   kind: WorkflowNodeKind;
@@ -432,7 +438,7 @@ export interface WorkflowGraphNode {
   // (undocumented)
   maximumAttempts?: number;
   name: string;
-  result?: JsonValue;
+  result?: DecodedPayload | DecodedPayload[] | null;
   // (undocumented)
   startTime?: string;
   // (undocumented)
@@ -619,7 +625,7 @@ export interface WorkflowRef {
 export interface WorkflowResultResponse {
   // (undocumented)
   failure?: WorkflowFailure;
-  result?: JsonValue;
+  result?: DecodedPayload | DecodedPayload[] | null;
   // (undocumented)
   status: WorkflowStatus;
 }

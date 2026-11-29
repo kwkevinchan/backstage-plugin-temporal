@@ -15,8 +15,8 @@
  */
 
 import { Entity } from '@backstage/catalog-model';
-import type { JsonObject } from '@backstage/types';
 import type {
+  DecodedPayload,
   WorkflowDetail,
   WorkflowGraphNode,
   WorkflowGraphResponse,
@@ -143,7 +143,7 @@ export const historyResponse: WorkflowHistoryResponse = {
 };
 
 /** One payload of each kind the plugin cannot decode. */
-export const undecodablePayloads: Record<string, JsonObject> = {
+export const undecodablePayloads: Record<string, DecodedPayload> = {
   encrypted: {
     encoding: 'binary/encrypted',
     size: 64,

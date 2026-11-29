@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import type { JsonObject, JsonValue } from '@backstage/types';
+import type { JsonObject } from '@backstage/types';
 import type { WorkflowEventGroup } from './eventGroups';
 import type { WorkflowLlmSummary, WorkflowLlmToolLink } from './llm';
-import type { WorkflowFailure, WorkflowStatus } from './types';
+import type { DecodedPayload, WorkflowFailure, WorkflowStatus } from './types';
 
 /**
  * Kind of a step in the workflow graph.
@@ -160,10 +160,22 @@ export interface WorkflowGraphNode {
   attempt?: number;
   maximumAttempts?: number;
   attempts?: WorkflowNodeAttempt[];
-  /** Decoded input. */
-  input?: JsonValue;
-  /** Decoded result. */
-  result?: JsonValue;
+  /**
+   * Input of the step. One {@link DecodedPayload}, an array of them when
+   * there are several payloads, or `null` when the payload list is empty.
+   * A marker's details are a map of those values, keyed by detail name.
+   * Not the unwrapped JSON.
+   */
+  input?:
+    | DecodedPayload
+    | DecodedPayload[]
+    | { [name: string]: DecodedPayload | DecodedPayload[] | null }
+    | null;
+  /**
+   * Result of the step: one {@link DecodedPayload}, an array of them, or
+   * `null` when the payload list is empty. Not the unwrapped JSON.
+   */
+  result?: DecodedPayload | DecodedPayload[] | null;
   failure?: WorkflowFailure;
   /**
    * The child workflow, the target of a sent signal, or the next run of a

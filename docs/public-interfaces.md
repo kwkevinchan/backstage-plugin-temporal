@@ -164,6 +164,10 @@ internal helpers shared by the packages of this plugin) live in `./alpha`
 `DecodedPayload` keeps its three shapes (`{ encoding, value }`,
 `{ encoding, size, undecodable: true, metadata? }` and
 `{ encoding, external }`); later versions only add optional fields.
+`WorkflowResultResponse.result` and `result` on a graph step are that shell:
+one payload, an array of them, or `null` when the payload list is empty. A
+graph step's `input` is the same, except a marker's details are a map of
+those values keyed by detail name. They are not the unwrapped JSON.
 
 ### `temporal-react`
 
@@ -876,7 +880,10 @@ runs the template (they may run in another backend than the plugin):
 and `/result` for its result). Because `wait` writes `searchAttributes` and
 (when `includeResult: true`) `result` to Scaffolder task outputs, visibility
 of those persisted outputs is governed by Scaffolder task permissions rather than
-`temporal.workflow.read`. Without `runId`, `wait`, `signal` and `update` look up
+`temporal.workflow.read`. That `result` is the payload shell from
+`GET .../result` (a JSON value is `result.value`, for example
+`${{ steps.wait.output.result.value }}`). `temporal:workflow:update`
+returns the unwrapped value instead. Without `runId`, `wait`, `signal` and `update` look up
 the latest run in the run list of the workflow ID (which can lag behind a
 start; pass `runId: ${{ steps.start.output.runId }}` after a start). `wait`
 follows a run that continued as new to the run it continued as; `signal`

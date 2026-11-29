@@ -361,7 +361,11 @@ export type DecodedPayload =
  */
 export interface WorkflowResultResponse {
   status: WorkflowStatus;
-  /** Decoded workflow result, when completed. */
-  result?: JsonValue;
+  /**
+   * Result of a completed run: one {@link DecodedPayload}, an array of them
+   * when the close event has several payloads, or `null` when that list is
+   * empty. Not the unwrapped JSON.
+   */
+  result?: DecodedPayload | DecodedPayload[] | null;
   failure?: WorkflowFailure;
 }

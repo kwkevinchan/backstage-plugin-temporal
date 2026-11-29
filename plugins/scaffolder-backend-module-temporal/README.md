@@ -96,7 +96,27 @@ signal arrived (a 409 that names the run it continued as), it sends once more
 to that run. A given `runId` is never replaced. `update` outputs the run it used to
 locate the execution chain; the update acts on the run of the chain that is
 currently running, so it needs no second send. `result` is set when the update
-returns a value, including `null`, and left out when it returns none.
+returns a value, including `null`, and left out when it returns none. That
+value is the JSON the update returned, not a payload shell.
+
+When `includeResult` is true and the run completed with a result,
+`temporal:workflow:wait` writes a different `result`: the payload shell from
+`GET .../result` (`{ encoding, value }`,
+`{ encoding, size, undecodable: true, metadata? }` or `{ encoding, external }`).
+Several payloads are an array of those shells. An empty payload list is
+`null`. A JSON result is `result.value`, for example
+`${{ steps.wait.output.result.value }}`.
+
+```yaml
+# A later step reads the JSON with ${{ steps.wait.output.result.value }}
+- id: wait
+  action: temporal:workflow:wait
+  input:
+    workflowId: ${{ steps.start.output.workflowId }}
+    runId: ${{ steps.start.output.runId }}
+    namespace: ${{ steps.start.output.namespace }}
+    includeResult: true
+```
 
 `wait`, `signal` and `update` read the entity from the catalog as the user who runs the
 template; an entity that cannot be read is an error, not the default

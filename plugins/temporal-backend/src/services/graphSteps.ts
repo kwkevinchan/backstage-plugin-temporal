@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import type { JsonObject, JsonValue } from '@backstage/types';
+import type { JsonObject } from '@backstage/types';
 import type {
+  DecodedPayload,
   PendingActivity,
   WorkflowFailure,
   WorkflowGraphNode,
@@ -166,7 +167,7 @@ class StepReader {
   }
 
   /** The decoded payloads of a step; undefined when details are not read. */
-  private payloads(raw: Json): JsonValue | undefined {
+  private payloads(raw: Json): DecodedPayload | DecodedPayload[] | undefined {
     return this.details ? decodePayloads(raw) : undefined;
   }
 
@@ -651,7 +652,9 @@ class StepReader {
     if (a) {
       const markerName: string = a.markerName ?? 'Marker';
       const isLocalActivity = isLocalActivityMarker(markerName);
-      const details: JsonObject = {};
+      const details: {
+        [name: string]: DecodedPayload | DecodedPayload[] | null;
+      } = {};
       for (const [k, v] of Object.entries(a.details ?? {})) {
         details[k] = this.payloads(v) ?? null;
       }

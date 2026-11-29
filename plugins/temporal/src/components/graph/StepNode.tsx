@@ -54,6 +54,11 @@ export type StepNodeData = {
   step: WorkflowGraphNode;
   selected: boolean;
   onSelect(id: string): void;
+  /**
+   * True while the workflow run is still executing. A step left open after
+   * the run has closed does not pulse.
+   */
+  workflowRunning: boolean;
   /** Number of the next run, for the end of a run that continued as new. */
   nextRun?: number;
 };
@@ -145,7 +150,8 @@ function LlmLines(props: { step: WorkflowGraphNode; badge?: string }) {
 export const StepNode = memo(function StepNodeView(
   props: NodeProps<StepFlowNode>,
 ) {
-  const { step, selected, onSelect } = props.data;
+  const { step, selected, onSelect, workflowRunning } = props.data;
+  const active = workflowRunning && isActiveStatus(step.status);
   const hasCountdown = isOpenStep(step) && Boolean(step.deadline);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -181,7 +187,7 @@ export const StepNode = memo(function StepNodeView(
           data-llm={step.llm ? 'call' : 'tool'}
           data-selected={selected}
           data-dashed={step.status === 'Waiting'}
-          data-active={isActiveStatus(step.status)}
+          data-active={active}
           data-status={step.status}
           data-testid={`step-${step.id}`}
           aria-label={`${text}, ${statusLabel(step.status)}${
@@ -249,7 +255,7 @@ export const StepNode = memo(function StepNodeView(
         data-kind-tint={kindTint(step.kind)}
         data-selected={selected}
         data-dashed={dashed}
-        data-active={isActiveStatus(step.status)}
+        data-active={active}
         data-status={step.status}
         data-testid={`step-${step.id}`}
         aria-label={`${text.title}, ${statusLabel(step.status)}${
