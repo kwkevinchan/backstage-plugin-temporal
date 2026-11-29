@@ -22,10 +22,8 @@ import {
   TestApiProvider,
 } from '@backstage/test-utils';
 import type { Entity } from '@backstage/catalog-model';
-import {
-  temporalApiRef,
-  temporalWorkflowExtensionsApiRef,
-} from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { temporalWorkflowExtensionsApiRef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { mockTemporalApi, scheduleListResponse } from '../testData';
 import { temporalControlScheduleActions } from '../control';
 import { SchedulesCard } from './SchedulesCard';

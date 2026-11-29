@@ -37,13 +37,14 @@ import {
   isTemporalAvailable,
   isTemporalWorkflowEntity,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef, temporalWorkflowExtensionsApiRef } from './extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   temporalWorkflowActionDataRef,
+  temporalWorkflowExtensionsApiRef,
   temporalWorkflowListActionDataRef,
   temporalScheduleActionDataRef,
   temporalWorkflowSectionDataRef,
-} from './extensions/blueprints';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { TemporalClient } from './api';
 import { entityContentRouteRef, rootRouteRef } from './routes';
 import {
@@ -55,23 +56,19 @@ import {
 /**
  * Entry point for the new frontend system: the plugin (default export), with
  * its extensions (including the operations that change workflows, shown
- * unless `temporal.control.enabled` is false), and the blueprints for
- * workflow actions, list actions, schedule actions, sections and buttons of
- * custom backend actions that other plugins and app modules add. The
- * extensions of the plugin are not exported by name; an app reaches them
- * with `getExtension()` and `withOverrides()` of the plugin.
+ * unless `temporal.control.enabled` is false), and
+ * `TemporalControlActionBlueprint` for buttons of custom backend actions.
+ * The other frontend extension blueprints (`TemporalWorkflowActionBlueprint`,
+ * `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
+ * `TemporalWorkflowSectionBlueprint`) live in
+ * `@kwkevinchan/backstage-plugin-temporal-react/alpha`. The extensions of the
+ * plugin are not exported by name; an app reaches them with `getExtension()`
+ * and `withOverrides()` of the plugin.
  *
  * @packageDocumentation
  */
 
 export { TemporalControlActionBlueprint } from './control/alpha';
-
-export {
-  TemporalWorkflowActionBlueprint,
-  TemporalWorkflowListActionBlueprint,
-  TemporalScheduleActionBlueprint,
-  TemporalWorkflowSectionBlueprint,
-} from './extensions/blueprints';
 
 const temporalApi = ApiBlueprint.make({
   params: defineParams =>

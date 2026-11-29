@@ -24,7 +24,7 @@ import {
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { listResponse, mockTemporalApi } from '../testData';
 import { listSearch, readListParams, savedListSearch } from './listState';
 import { TemporalPageContent } from './TemporalPage';

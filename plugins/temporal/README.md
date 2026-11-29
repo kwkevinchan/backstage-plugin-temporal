@@ -49,10 +49,11 @@ are not exported by name; to change one, use
 `plugin.getExtension('page:temporal').override(...)` with
 `plugin.withOverrides(...)` (see
 [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending)
-in the repository README). Besides the plugin, `./alpha` exports
-`TemporalWorkflowActionBlueprint`, `TemporalWorkflowListActionBlueprint`,
-`TemporalScheduleActionBlueprint`, `TemporalWorkflowSectionBlueprint` and
-`TemporalControlActionBlueprint`.
+in the repository README). Besides the plugin, `./alpha` exports `TemporalControlActionBlueprint`. The
+other four blueprints (`TemporalWorkflowActionBlueprint`,
+`TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
+`TemporalWorkflowSectionBlueprint`) live in
+[`@kwkevinchan/backstage-plugin-temporal-react/alpha`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
 
 The legacy system uses the main entry point (`.`) and the new one `./alpha`.
 Both show the same pages and read the same shared extensions, but they differ
@@ -82,24 +83,15 @@ operations first; the `workflowActions`, `workflowListActions` and
 
 ## Extension points
 
-Plugins and app modules that add buttons or tabs to the workflow page, or
-that call the Temporal backend from their own components, use these exports.
-
-- `temporalApiRef`, `TemporalApi`: client of the backend plugin, with the
-  workflow reads, queries and message definition names, the operations that change
-  workflows and custom backend actions. New methods come in minor versions;
-  to replace the API, extend `TemporalClient` rather than implement every
-  method.
-- `TemporalWorkflowActionDef`, `TemporalWorkflowSectionDef`,
-  `TemporalWorkflowListActionDef`, `TemporalScheduleActionDef`: actions,
-  tabs, list actions and schedule actions for the legacy frontend system
-  (props `workflowActions`, `workflowSections`, `workflowListActions` and
-  `scheduleActions` of `EntityTemporalContent` and `TemporalPage`).
-- `TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`,
-  `TemporalWorkflowExtensionProps`: props of the components of actions, list
-  actions, schedule actions and sections. The workflow of the details page
-  comes as `TemporalWorkflowExtensionProps` (`workflow`, `reload`,
-  `workflowHref`); to test a component, render it with these props.
+The frontend API ref (`temporalApiRef`, `TemporalApi`), the legacy extension
+definition and prop types (`TemporalWorkflowActionDef`,
+`TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`,
+`TemporalScheduleActionDef`, `TemporalWorkflowExtensionProps`,
+`TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`), and the four
+workflow/schedule blueprints (`./alpha`) live in
+[`@kwkevinchan/backstage-plugin-temporal-react`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
+Because `temporal-react` is a `web-library` package, any frontend plugin can
+import it without triggering `@backstage/no-mixed-plugin-imports`.
 
 The permissions, the annotation constants and the response types of the
 backend API (`WorkflowDetail`, `WorkflowSummary` and the others) are in
@@ -107,12 +99,6 @@ backend API (`WorkflowDetail`, `WorkflowSummary` and the others) are in
 has building blocks of the pages for companion packages such as the Zigflow
 module (alpha: a change that breaks them comes in a minor version while the
 plugin is `0.x`, never in a patch).
-
-Backstage's lint rule `@backstage/no-mixed-plugin-imports` warns when a
-frontend plugin with another `pluginId` imports this package. Add the
-extensions from an app module (`createFrontendModule`, as in
-`packages/app-next`) or a frontend plugin module, or list this package in the
-rule's `excludedTargetPackages`.
 
 See [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending) in the repository README for
 examples.

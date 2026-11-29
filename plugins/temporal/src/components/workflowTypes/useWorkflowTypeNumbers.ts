@@ -19,7 +19,7 @@ import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
 import { MAX_WORKFLOW_TYPE_OVERVIEW_REFS } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { OVERVIEW_CACHE_TTL_MS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { temporalApiRef } from '../../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   isFailure,
   isOverview,

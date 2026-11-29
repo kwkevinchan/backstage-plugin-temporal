@@ -11,12 +11,13 @@
 
 ## 套件
 
-![套件分成兩邊：Backstage app 裡是 temporal 和它的兩個模組；Backstage 後端裡是 temporal-backend 和它的三個模組。每個模組只依賴它那一邊的核心；前端透過 HTTP 呼叫後端，並帶著一份共用定義的副本。](images/package-map.svg)
+![十個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的兩個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的三個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-zigflow 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.svg)
 
-所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
+所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心與函式庫套件，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
 
 - **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
 - **Node 函式庫**（`temporal-node`）：共用的 Temporal client 服務（`temporalServiceRef`）、`TemporalPluginClient`（`.`），以及存取服務 ref、控制擴充點、權限 resource ref 與 visibility 查詢工具（`./alpha`）。後端模組只依賴 `temporal-node` 和 `temporal-common`，不依賴 `temporal-backend`。
+- **Web 函式庫**（`temporal-react`）：`temporalApiRef`、`TemporalApi`、舊前端系統的擴充定義與 props 型別（`.`），以及四個流程與排程 blueprint（`./alpha`）。其他前端外掛與模組可直接 import `temporal-react`，不會觸發 `@backstage/no-mixed-plugin-imports`。
 - **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並匯出權限規則與條件（`./alpha`）。一行 `backend.add()` 就全部裝好。
 - **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁和各操作的按鈕，兩套前端系統都支援。它需要後端。
 - **Zigflow**（`temporal-module-zigflow`、`temporal-backend-module-zigflow`）：Definition 分頁。各自需要它那一邊的核心。
@@ -84,10 +85,10 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 
 | 你想要                         | 使用                                                                                                                                               | 位置                                       |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| 在詳細頁加按鈕                 | `TemporalWorkflowActionBlueprint`（新前端系統）或 `workflowActions`（舊系統）                                                                      | `temporal/alpha`、`temporal`               |
-| 在詳細頁加分頁                 | `TemporalWorkflowSectionBlueprint` 或 `workflowSections`                                                                                           | `temporal/alpha`、`temporal`               |
-| 在流程清單上方加控制項         | `TemporalWorkflowListActionBlueprint` 或 `workflowListActions`                                                                                     | `temporal/alpha`、`temporal`               |
-| 從別的外掛呼叫這個外掛         | `temporalApiRef`                                                                                                                                   | `temporal`                                 |
+| 在詳細頁加按鈕                 | `TemporalWorkflowActionBlueprint`（新前端系統）或 `workflowActions`（舊系統）                                                                      | `temporal-react/alpha`、`temporal`         |
+| 在詳細頁加分頁                 | `TemporalWorkflowSectionBlueprint` 或 `workflowSections`                                                                                           | `temporal-react/alpha`、`temporal`         |
+| 在流程清單上方加控制項         | `TemporalWorkflowListActionBlueprint` 或 `workflowListActions`                                                                                     | `temporal-react/alpha`、`temporal`         |
+| 從別的外掛呼叫這個外掛         | `temporalApiRef`                                                                                                                                   | `temporal-react`                           |
 | 從其他後端程式呼叫 Temporal    | `temporalServiceRef`（`getClient()`）                                                                                                              | `temporal-node`                            |
 | 加一個會改動流程的後端 action  | `temporalControlExtensionPoint.addControlAction()`；以 `POST …/actions/:actionId` 提供，走同樣的授權檢查、它自己的權限、選用的 `filter` 和稽核紀錄 | `temporal-node/alpha`                      |
 | 把後端 action 顯示成按鈕       | `TemporalControlActionBlueprint` 或 `createTemporalControlActionDef()`                                                                             | `temporal`（`/alpha`）                     |

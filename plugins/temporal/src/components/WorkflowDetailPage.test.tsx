@@ -26,7 +26,7 @@ import type {
   WorkflowDetail,
   WorkflowGraphResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { failedWorkflow, graphResponse, mockTemporalApi } from '../testData';
 import { TemporalPageContent } from './TemporalPage';
 

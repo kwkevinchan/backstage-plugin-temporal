@@ -1,0 +1,16 @@
+# @kwkevinchan/backstage-plugin-temporal-react
+
+Web library for frontend plugins, app modules, and companion packages that
+integrate with the unofficial Backstage Temporal plugin:
+
+- `.` (`@kwkevinchan/backstage-plugin-temporal-react`): `temporalApiRef`,
+  `TemporalApi`, and the prop and definition types for workflow actions, list
+  actions, schedule actions, and sections.
+- `./alpha` (`@kwkevinchan/backstage-plugin-temporal-react/alpha`):
+  `TemporalWorkflowActionBlueprint`, `TemporalWorkflowListActionBlueprint`,
+  `TemporalScheduleActionBlueprint`, `TemporalWorkflowSectionBlueprint`, and
+  internal extension data refs and helpers used by the Temporal frontend
+  plugin.
+
+See the [repository README](../../README.md) and
+[public interfaces](../../docs/public-interfaces.md) for usage.

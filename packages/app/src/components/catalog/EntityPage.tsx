@@ -40,9 +40,9 @@ import {
   isTemporalAvailable,
   getDependsOnTemporalWorkflowRefs,
   isTemporalWorkflowEntity,
-  TemporalWorkflowActionDef,
   createTemporalControlActionDef,
 } from '@kwkevinchan/backstage-plugin-temporal';
+import { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { EntityTemporalDefinitionContent } from '@kwkevinchan/backstage-plugin-temporal-module-zigflow';
 import { CopyWorkflowIdAction } from '../temporal/CopyWorkflowIdAction';
 

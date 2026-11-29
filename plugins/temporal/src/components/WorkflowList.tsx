@@ -21,7 +21,10 @@ import {
   isTemporalWorkflowEntityRef,
   type RelatedWorkflows,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { TemporalWorkflowListActionDef, temporalApiRef } from '../extensions';
+import {
+  TemporalWorkflowListActionDef,
+  temporalApiRef,
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { Alert, Button, Switch } from '@backstage/ui';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { ErrorAlert } from './feedback';

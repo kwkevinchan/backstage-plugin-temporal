@@ -26,7 +26,7 @@ import type {
   TemporalWorkflowActionDef,
   TemporalWorkflowListActionDef,
   TemporalWorkflowSectionDef,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { SchedulesCard } from './SchedulesCard';
 import { tp } from './styles';
 import { withControls } from '../control';

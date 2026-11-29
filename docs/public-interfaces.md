@@ -51,13 +51,13 @@ experimental routes and key.
 
 ## Where the interfaces are
 
-![Where the interfaces of the plugin are. In the Backstage app, your app and plugins use the npm entry points of temporal (1) and its extensions: blueprints, props and temporalApiRef (2). The browser, other backend plugins, the Scaffolder module and the actions module call the HTTP API under /api/temporal (3). In the Backstage backend, your modules use the extension points and service refs (4), your permission policy the permissions and conditions (5), the catalog gets the TemporalWorkflow kind, and the plugin reads that kind and the annotations of entities (6), and app-config holds the temporal keys (7). The backend reaches Temporal with @temporalio/client and writes search attributes, the identity and audit events (8). Workers run your workflow code.](images/interfaces-overview.svg)
+![Where the interfaces of the plugin are. In the Backstage app, your app and plugins use the npm entry points of temporal and temporal-react (1) and the frontend extensions: blueprints, props and temporalApiRef in temporal-react (2). The browser, other backend plugins, the Scaffolder module and the actions module call the HTTP API under /api/temporal (3). In the Backstage backend, your modules use the extension points and service refs of temporal-node (4), your permission policy uses the permissions in temporal-common and conditions in temporal-backend/alpha (5), the catalog gets the TemporalWorkflow kind, and the plugin reads that kind and the annotations of entities (6), and app-config holds the temporal keys (7). The backend reaches Temporal with @temporalio/client and writes search attributes, the identity and audit events (8). Workers run your workflow code.](images/interfaces-overview.svg)
 
 Each number is one kind of interface; the sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
 what crosses a process boundary (HTTP, Temporal).
 
-1. **npm entry points** of the nine packages ([npm entry points](#npm-entry-points)).
+1. **npm entry points** of the ten packages ([npm entry points](#npm-entry-points)).
 2. **Frontend extension**: blueprints, legacy props and `temporalApiRef`
    ([Frontend extension](#frontend-extension)).
 3. **HTTP API** under `/api/temporal` ([HTTP API](#http-api)).
@@ -72,30 +72,32 @@ what crosses a process boundary (HTTP, Temporal).
 
 ## npm entry points
 
-![The seven published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-backend: . 3 public (report.api.md), ./alpha 17 alpha (report-alpha.api.md), ./node 12 public (report-node.api.md), ./common 110, of which 97 public and 13 experimental alpha (report-common.api.md). temporal: . 22 public, ./alpha 6 alpha, ./common the same 110, ./ui 26 alpha, for companion packages only (report-ui.api.md). temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 2 public, ./alpha 2 alpha.](images/entry-points.svg)
+![The ten published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-common: . 97 public (report.api.md), ./alpha 39 alpha (report-alpha.api.md). temporal-node: . 12 public (report.api.md), ./alpha 13 alpha (report-alpha.api.md). temporal-react: . 9 public (report.api.md), ./alpha 12 alpha (report-alpha.api.md). temporal-backend: . 3 public (report.api.md), ./alpha 4 alpha (report-alpha.api.md). temporal: . 13 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md), ./ui 26 alpha, for companion packages only (report-ui.api.md). temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 2 public, ./alpha 2 alpha.](images/entry-points.svg)
 
 All package names start with `@kwkevinchan/backstage-plugin-`. The full,
 generated list of each entry point is its API report (the last column);
 the tables below say what each name is for.
 
-| Package                              | Entry     | Names | Tag       | For                                                                | API report                                                                         |
-| ------------------------------------ | --------- | ----: | --------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `temporal-common`                    | `.`       |    97 | `@public` | Shared types, paths, permissions, annotations, entity helpers      | [`report.api.md`](../plugins/temporal-common/report.api.md)                        |
-|                                      | `./alpha` |    39 | `@alpha`  | Experimental types (LLM, Event Groups) and internal shared helpers | [`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)            |
-| `temporal-node`                      | `.`       |    12 | `@public` | Other backend code that needs Temporal or the plugin HTTP client   | [`report.api.md`](../plugins/temporal-node/report.api.md)                          |
-|                                      | `./alpha` |    13 | `@alpha`  | Backend modules: access ref, control extension point, query utils  | [`report-alpha.api.md`](../plugins/temporal-node/report-alpha.api.md)              |
-| `temporal-backend`                   | `.`       |     3 | `@public` | Installing the backend                                             | [`report.api.md`](../plugins/temporal-backend/report.api.md)                       |
-|                                      | `./alpha` |     4 | `@alpha`  | Access service default factory, permission rules and conditions    | [`report-alpha.api.md`](../plugins/temporal-backend/report-alpha.api.md)           |
-| `temporal`                           | `.`       |    22 | `@public` | Legacy frontend system, and types for extensions                   | [`report.api.md`](../plugins/temporal/report.api.md)                               |
-|                                      | `./alpha` |     6 | `@alpha`  | New frontend system: the plugin and the blueprints                 | [`report-alpha.api.md`](../plugins/temporal/report-alpha.api.md)                   |
-|                                      | `./ui`    |    26 | `@alpha`  | Companion packages of this repository only                         | [`report-ui.api.md`](../plugins/temporal/report-ui.api.md)                         |
-| `temporal-backend-module-zigflow`    | `.`       |     1 | `@public` | Installing the module                                              | [`report.api.md`](../plugins/temporal-backend-module-zigflow/report.api.md)        |
-| `temporal-module-zigflow`            | `.`       |     1 | `@public` | Legacy frontend system                                             | [`report.api.md`](../plugins/temporal-module-zigflow/report.api.md)                |
-|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                | [`report-alpha.api.md`](../plugins/temporal-module-zigflow/report-alpha.api.md)    |
-| `temporal-backend-module-actions`    | `.`       |     1 | `@public` | Installing the module                                              | [`report.api.md`](../plugins/temporal-backend-module-actions/report.api.md)        |
-| `scaffolder-backend-module-temporal` | `.`       |     1 | `@public` | Installing the module                                              | [`report.api.md`](../plugins/scaffolder-backend-module-temporal/report.api.md)     |
-| `scaffolder-module-temporal`         | `.`       |     2 | `@public` | Legacy frontend system                                             | [`report.api.md`](../plugins/scaffolder-module-temporal/report.api.md)             |
-|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                | [`report-alpha.api.md`](../plugins/scaffolder-module-temporal/report-alpha.api.md) |
+| Package                              | Entry     | Names | Tag       | For                                                                  | API report                                                                         |
+| ------------------------------------ | --------- | ----: | --------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `temporal-common`                    | `.`       |    97 | `@public` | Shared types, paths, permissions, annotations, entity helpers        | [`report.api.md`](../plugins/temporal-common/report.api.md)                        |
+|                                      | `./alpha` |    39 | `@alpha`  | Experimental types (LLM, Event Groups) and internal shared helpers   | [`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)            |
+| `temporal-node`                      | `.`       |    12 | `@public` | Other backend code that needs Temporal or the plugin HTTP client     | [`report.api.md`](../plugins/temporal-node/report.api.md)                          |
+|                                      | `./alpha` |    13 | `@alpha`  | Backend modules: access ref, control extension point, query utils    | [`report-alpha.api.md`](../plugins/temporal-node/report-alpha.api.md)              |
+| `temporal-react`                     | `.`       |     9 | `@public` | Other frontend code: `temporalApiRef`, `TemporalApi`, legacy types   | [`report.api.md`](../plugins/temporal-react/report.api.md)                         |
+|                                      | `./alpha` |    12 | `@alpha`  | Frontend modules: 4 workflow/schedule blueprints & internal refs     | [`report-alpha.api.md`](../plugins/temporal-react/report-alpha.api.md)             |
+| `temporal-backend`                   | `.`       |     3 | `@public` | Installing the backend                                               | [`report.api.md`](../plugins/temporal-backend/report.api.md)                       |
+|                                      | `./alpha` |     4 | `@alpha`  | Access service default factory, permission rules and conditions      | [`report-alpha.api.md`](../plugins/temporal-backend/report-alpha.api.md)           |
+| `temporal`                           | `.`       |    13 | `@public` | Legacy frontend system: plugin, pages, cards, `TemporalClient`       | [`report.api.md`](../plugins/temporal/report.api.md)                               |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system: the plugin and `TemporalControlActionBlueprint` | [`report-alpha.api.md`](../plugins/temporal/report-alpha.api.md)                   |
+|                                      | `./ui`    |    26 | `@alpha`  | Companion packages of this repository only                           | [`report-ui.api.md`](../plugins/temporal/report-ui.api.md)                         |
+| `temporal-backend-module-zigflow`    | `.`       |     1 | `@public` | Installing the module                                                | [`report.api.md`](../plugins/temporal-backend-module-zigflow/report.api.md)        |
+| `temporal-module-zigflow`            | `.`       |     1 | `@public` | Legacy frontend system                                               | [`report.api.md`](../plugins/temporal-module-zigflow/report.api.md)                |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                  | [`report-alpha.api.md`](../plugins/temporal-module-zigflow/report-alpha.api.md)    |
+| `temporal-backend-module-actions`    | `.`       |     1 | `@public` | Installing the module                                                | [`report.api.md`](../plugins/temporal-backend-module-actions/report.api.md)        |
+| `scaffolder-backend-module-temporal` | `.`       |     1 | `@public` | Installing the module                                                | [`report.api.md`](../plugins/scaffolder-backend-module-temporal/report.api.md)     |
+| `scaffolder-module-temporal`         | `.`       |     2 | `@public` | Legacy frontend system                                               | [`report.api.md`](../plugins/scaffolder-module-temporal/report.api.md)             |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                  | [`report-alpha.api.md`](../plugins/scaffolder-module-temporal/report-alpha.api.md) |
 
 Both frontend and backend code import shared definitions from
 `@kwkevinchan/backstage-plugin-temporal-common` (and experimental or internal
@@ -103,8 +105,11 @@ shared helpers from `@kwkevinchan/backstage-plugin-temporal-common/alpha`; the
 internal helpers are intended for packages of this plugin). Backend modules
 import service refs, extension points and the HTTP client from
 `@kwkevinchan/backstage-plugin-temporal-node` (`.` and `./alpha`) without
-depending on `temporal-backend`. `temporal-backend/alpha` does not load the
-plugin itself.
+depending on `temporal-backend`. Frontend modules and other plugins import
+`temporalApiRef`, legacy extension types and the four workflow/schedule
+blueprints from `@kwkevinchan/backstage-plugin-temporal-react` (`.` and
+`./alpha`) without depending on `temporal`. `temporal-backend/alpha` does not
+load the plugin itself.
 
 ### `temporal-backend`
 
@@ -160,21 +165,29 @@ internal helpers shared by the packages of this plugin) live in `./alpha`
 `{ encoding, size, undecodable: true, metadata? }` and
 `{ encoding, external }`); later versions only add optional fields.
 
+### `temporal-react`
+
+| Name                                                                                                                                                                                                                                                                 | Entry     | What it is                                                                 | Use it when                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `temporalApiRef`, `TemporalApi`                                                                                                                                                                                                                                      | `.`       | The client of the backend: ref and interface                               | Another plugin calls the backend, or you replace it    |
+| `TemporalWorkflowActionDef`, `TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`, `TemporalScheduleActionDef`                                                                                                                                              | `.`       | What the legacy props take                                                 | Legacy props                                           |
+| `TemporalWorkflowExtensionProps`, `TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`                                                                                                                                                                   | `.`       | Props your components receive, in both systems                             | Writing a button, tab or control                       |
+| `TemporalWorkflowActionBlueprint`, `TemporalWorkflowSectionBlueprint`, `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`                                                                                                                      | `./alpha` | The four workflow and schedule blueprints ([below](#blueprints-and-props)) | You add a button, a tab or a control in the new system |
+| `temporalWorkflowActionDataRef`, `temporalWorkflowSectionDataRef`, `temporalWorkflowListActionDataRef`, `temporalScheduleActionDataRef`, `TEMPORAL_WORKFLOW_EXTENSIONS_API_ID`, `temporalWorkflowExtensionsApiRef`, `TemporalWorkflowExtensionsApi`, `lazyComponent` | `./alpha` | Internal data refs, extensions API ref and loader helper                   | Used by `@kwkevinchan/backstage-plugin-temporal`       |
+
 ### `temporal`
 
-| Name                                                                                                                                                                              | Entry     | What it is                                                                        | Use it when                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `default`                                                                                                                                                                         | `./alpha` | The plugin for the new frontend system, with 9 extensions ([IDs](#extension-ids)) | You install it in a new-system app                          |
-| `TemporalWorkflowActionBlueprint`, `TemporalWorkflowSectionBlueprint`, `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`, `TemporalControlActionBlueprint` | `./alpha` | The five blueprints ([below](#blueprints-and-props))                              | You add a button, a tab or a control                        |
-| `temporalPlugin`                                                                                                                                                                  | `.`       | The plugin for the legacy system                                                  | `createApp({ plugins: [...] })` of a legacy app             |
-| `EntityTemporalContent`, `EntityTemporalContentProps`                                                                                                                             | `.`       | The entity tab, and its props                                                     | Legacy `EntityPage.tsx`                                     |
-| `TemporalPage`, `TemporalPageProps`                                                                                                                                               | `.`       | The Temporal page, and its props                                                  | Legacy `App.tsx`                                            |
-| `EntityTemporalWorkflowSummaryCard`, `EntityTemporalRelatedWorkflowsCard`                                                                                                         | `.`       | Overview cards of `TemporalWorkflow` entities and of entities that depend on them | Legacy entity pages                                         |
-| `isTemporalAvailable`, `isTemporalWorkflowEntity`, `getDependsOnTemporalWorkflowRefs`                                                                                             | `.`       | Conditions for `EntitySwitch` and `if` (also in `temporal-common`)                | Legacy entity pages                                         |
-| `TemporalWorkflowActionDef`, `TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`, `TemporalScheduleActionDef`                                                           | `.`       | What the legacy props take                                                        | Legacy props                                                |
-| `TemporalWorkflowExtensionProps`, `TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`                                                                                | `.`       | Props your components receive, in both systems                                    | Writing a button, tab or control                            |
-| `createTemporalControlActionDef`, `TemporalControlActionButtonOptions`                                                                                                            | `.`       | A legacy action whose button runs a custom backend action                         | Legacy `workflowActions`                                    |
-| `temporalApiRef`, `TemporalApi`, `TemporalClient`                                                                                                                                 | `.`       | The client of the backend: ref, interface and default implementation              | Another plugin calls the backend, or you replace the client |
+| Name                                                                                  | Entry     | What it is                                                                        | Use it when                                     |
+| ------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `default`                                                                             | `./alpha` | The plugin for the new frontend system, with 9 extensions ([IDs](#extension-ids)) | You install it in a new-system app              |
+| `TemporalControlActionBlueprint`                                                      | `./alpha` | Blueprint for a button that runs a custom backend action                          | You add a control button in the new system      |
+| `temporalPlugin`                                                                      | `.`       | The plugin for the legacy system                                                  | `createApp({ plugins: [...] })` of a legacy app |
+| `EntityTemporalContent`, `EntityTemporalContentProps`                                 | `.`       | The entity tab, and its props                                                     | Legacy `EntityPage.tsx`                         |
+| `TemporalPage`, `TemporalPageProps`                                                   | `.`       | The Temporal page, and its props                                                  | Legacy `App.tsx`                                |
+| `EntityTemporalWorkflowSummaryCard`, `EntityTemporalRelatedWorkflowsCard`             | `.`       | Overview cards of `TemporalWorkflow` entities and of entities that depend on them | Legacy entity pages                             |
+| `isTemporalAvailable`, `isTemporalWorkflowEntity`, `getDependsOnTemporalWorkflowRefs` | `.`       | Conditions for `EntitySwitch` and `if` (also in `temporal-common`)                | Legacy entity pages                             |
+| `createTemporalControlActionDef`, `TemporalControlActionButtonOptions`                | `.`       | A legacy action whose button runs a custom backend action                         | Legacy `workflowActions`                        |
+| `TemporalClient`                                                                      | `.`       | Default implementation of `TemporalApi`                                           | Extending or replacing the default client       |
 
 `./ui` (graph canvas, status helpers, panels, class names, `entityContentRouteRef`) exists for
 `temporal-module-zigflow`, which is released with the same version. Its
@@ -1062,8 +1075,8 @@ The development backend has a fuller one
 ```tsx
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { Text } from '@backstage/ui';
-import { TemporalWorkflowSectionBlueprint } from '@kwkevinchan/backstage-plugin-temporal/alpha';
-import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal';
+import { TemporalWorkflowSectionBlueprint } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 export function OwnerSection(props: TemporalWorkflowExtensionProps) {
   const owner = props.entity?.spec?.owner;

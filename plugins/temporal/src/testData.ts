@@ -27,7 +27,7 @@ import type {
   TemporalScheduleListResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import type { TemporalApi } from './extensions';
+import type { TemporalApi } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 export const entity: Entity = {
   apiVersion: 'backstage.io/v1alpha1',

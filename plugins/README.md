@@ -4,6 +4,7 @@
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------- |
 | [`temporal-common`](temporal-common)                                       | `@kwkevinchan/backstage-plugin-temporal-common`                    | Backend and app   |
 | [`temporal-node`](temporal-node)                                           | `@kwkevinchan/backstage-plugin-temporal-node`                      | Backstage backend |
+| [`temporal-react`](temporal-react)                                         | `@kwkevinchan/backstage-plugin-temporal-react`                     | Backstage app     |
 | [`temporal-backend`](temporal-backend)                                     | `@kwkevinchan/backstage-plugin-temporal-backend`                   | Backstage backend |
 | [`temporal`](temporal)                                                     | `@kwkevinchan/backstage-plugin-temporal`                           | Backstage app     |
 | [`temporal-backend-module-zigflow`](temporal-backend-module-zigflow)       | `@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`    | Backstage backend |
@@ -14,7 +15,9 @@
 
 `temporal-common` holds the shared types, permissions, annotations and paths;
 `temporal-node` holds the backend service refs, HTTP client and extension
-points; the backend and the frontend package are the plugin; backend modules
-build on `temporal-common` and `temporal-node`, and frontend modules on
-`temporal-common` and `temporal`. See the
+points; `temporal-react` holds the frontend API ref, extension types and
+blueprints; the backend and the frontend package are the plugin; backend
+modules build on `temporal-common` and `temporal-node`, and frontend modules on
+`temporal-common` and `temporal-react` (and `temporal/ui` for companion UI
+building blocks). See the
 [repository README](../README.md#packages) for which ones to install.

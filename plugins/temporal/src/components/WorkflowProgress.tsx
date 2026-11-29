@@ -20,7 +20,7 @@ import type {
   WorkflowProgressResponse,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ButtonIcon, Skeleton } from '@backstage/ui';
 import { RiRefreshLine } from '@remixicon/react';
 import { deadlineText } from './format';

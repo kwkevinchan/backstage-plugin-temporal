@@ -29,7 +29,7 @@ import type {
   WorkflowLlmRecord,
   WorkflowLlmToolCallRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { temporalApiRef } from '../../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { Button, Flex, Switch, Text } from '@backstage/ui';
 import {
   RiArrowRightLine,

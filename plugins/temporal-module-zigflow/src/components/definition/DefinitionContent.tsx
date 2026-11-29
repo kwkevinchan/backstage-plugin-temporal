@@ -36,7 +36,7 @@ import { useApi, useRouteRef } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Alert, ButtonLink, Flex, Link, Select, Text } from '@backstage/ui';
 import { RiExternalLinkLine } from '@remixicon/react';
-import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   getTemporalWorkflowDefinitionSpec,
   getTemporalWorkflowSource,

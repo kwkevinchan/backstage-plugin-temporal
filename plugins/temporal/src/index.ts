@@ -17,13 +17,13 @@
 /**
  * Unofficial Backstage frontend plugin for Temporal workflows (legacy
  * frontend system). The new frontend system uses the `./alpha` entry point,
- * which also has the blueprints for workflow actions, list actions, schedule
- * actions, sections and buttons of custom backend actions.
+ * which exports the plugin and `TemporalControlActionBlueprint`.
  *
- * The package also exports the frontend extension points (the API ref and
- * the props of actions, list actions and sections) and
- * the conditions for entity pages. The permissions, annotations and response
- * types of the backend API are in `@kwkevinchan/backstage-plugin-temporal-common`.
+ * `temporalApiRef`, the extension prop and definition types, and the other
+ * frontend extension blueprints live in
+ * `@kwkevinchan/backstage-plugin-temporal-react`. The permissions,
+ * annotations and response types of the backend API are in
+ * `@kwkevinchan/backstage-plugin-temporal-common`.
  *
  * @packageDocumentation
  */
@@ -42,17 +42,6 @@ export type {
 export { TemporalClient } from './api';
 export { createTemporalControlActionDef } from './control';
 export type { TemporalControlActionButtonOptions } from './control';
-export { temporalApiRef } from './extensions';
-export type {
-  TemporalApi,
-  TemporalWorkflowExtensionProps,
-  TemporalWorkflowActionDef,
-  TemporalWorkflowListActionProps,
-  TemporalWorkflowListActionDef,
-  TemporalScheduleActionProps,
-  TemporalScheduleActionDef,
-  TemporalWorkflowSectionDef,
-} from './extensions';
 // Conditions for the EntitySwitch of a legacy entity page; the rest of the
 // shared definitions is imported from `@kwkevinchan/backstage-plugin-temporal-common`.
 export {

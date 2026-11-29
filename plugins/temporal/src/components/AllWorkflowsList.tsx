@@ -21,7 +21,10 @@ import {
   isValidWorkflowTypeName,
   WorkflowStatus,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { TemporalWorkflowListActionDef, temporalApiRef } from '../extensions';
+import {
+  TemporalWorkflowListActionDef,
+  temporalApiRef,
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { Button, Flex, Text, TextField } from '@backstage/ui';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { ErrorAlert } from './feedback';

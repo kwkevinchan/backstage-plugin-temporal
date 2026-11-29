@@ -23,7 +23,7 @@ import {
   exampleArgs,
   type WorkflowMessageDefinition,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { TemporalWorkflowExtensionProps } from '../../extensions';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ErrorAlert } from '../feedback';
 import { tp } from '../styles';
 

@@ -24,8 +24,14 @@ import { ReactElement } from 'react';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { TemporalScheduleActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalScheduleActionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalWorkflowListActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalWorkflowListActionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalWorkflowSectionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @alpha
 const _default: OverridableFrontendPlugin<
@@ -420,111 +426,7 @@ export const TemporalControlActionBlueprint: ExtensionBlueprint<{
   dataRefs: never;
 }>;
 
-// @alpha
-export const TemporalScheduleActionBlueprint: ExtensionBlueprint<{
-  kind: 'temporal-schedule-action';
-  params: {
-    loader: () => Promise<ComponentType<TemporalScheduleActionProps>>;
-    filter?: (schedule: TemporalSchedule) => boolean;
-  };
-  output: ExtensionDataRef<
-    TemporalScheduleActionDef,
-    'temporal.schedule-action',
-    {}
-  >;
-  inputs: {};
-  config: {};
-  configInput: {};
-  dataRefs: {
-    scheduleAction: ConfigurableExtensionDataRef<
-      TemporalScheduleActionDef,
-      'temporal.schedule-action',
-      {}
-    >;
-  };
-}>;
-
-// @alpha
-export const TemporalWorkflowActionBlueprint: ExtensionBlueprint<{
-  kind: 'temporal-workflow-action';
-  params: {
-    loader: () => Promise<ComponentType<TemporalWorkflowExtensionProps>>;
-    filter?: (workflow: WorkflowDetail) => boolean;
-  };
-  output: ExtensionDataRef<
-    TemporalWorkflowActionDef,
-    'temporal.workflow-action',
-    {}
-  >;
-  inputs: {};
-  config: {};
-  configInput: {};
-  dataRefs: {
-    action: ConfigurableExtensionDataRef<
-      TemporalWorkflowActionDef,
-      'temporal.workflow-action',
-      {}
-    >;
-  };
-}>;
-
-// @alpha
-export const TemporalWorkflowListActionBlueprint: ExtensionBlueprint<{
-  kind: 'temporal-workflow-list-action';
-  params: {
-    loader: () => Promise<ComponentType<TemporalWorkflowListActionProps>>;
-    filter?: (context: { entity?: Entity }) => boolean;
-  };
-  output: ExtensionDataRef<
-    TemporalWorkflowListActionDef,
-    'temporal.workflow-list-action',
-    {}
-  >;
-  inputs: {};
-  config: {};
-  configInput: {};
-  dataRefs: {
-    listAction: ConfigurableExtensionDataRef<
-      TemporalWorkflowListActionDef,
-      'temporal.workflow-list-action',
-      {}
-    >;
-  };
-}>;
-
-// @alpha
-export const TemporalWorkflowSectionBlueprint: ExtensionBlueprint<{
-  kind: 'temporal-workflow-section';
-  params: {
-    title: string;
-    loader: () => Promise<ComponentType<TemporalWorkflowExtensionProps>>;
-    filter?: (workflow: WorkflowDetail) => boolean;
-  };
-  output: ExtensionDataRef<
-    TemporalWorkflowSectionDef,
-    'temporal.workflow-section',
-    {}
-  >;
-  inputs: {};
-  config: {};
-  configInput: {};
-  dataRefs: {
-    section: ConfigurableExtensionDataRef<
-      TemporalWorkflowSectionDef,
-      'temporal.workflow-section',
-      {}
-    >;
-  };
-}>;
-
 // Warnings were encountered during analysis:
 //
-// src/alpha.d.ts:38:13 - (ae-forgotten-export) The symbol "TemporalWorkflowActionDef" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:43:13 - (ae-forgotten-export) The symbol "TemporalWorkflowSectionDef" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:48:13 - (ae-forgotten-export) The symbol "TemporalWorkflowListActionDef" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:53:13 - (ae-forgotten-export) The symbol "TemporalScheduleActionDef" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:203:13 - (ae-forgotten-export) The symbol "TemporalScheduleActionProps" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:215:13 - (ae-forgotten-export) The symbol "TemporalWorkflowExtensionProps" needs to be exported by the entry point alpha.d.ts
-// src/alpha.d.ts:227:13 - (ae-forgotten-export) The symbol "TemporalWorkflowListActionProps" needs to be exported by the entry point alpha.d.ts
 // src/control/alpha.d.ts:81:5 - (ae-forgotten-export) The symbol "TemporalControlActionButtonOptions" needs to be exported by the entry point alpha.d.ts
 ```

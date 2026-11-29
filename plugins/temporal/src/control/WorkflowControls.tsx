@@ -18,8 +18,8 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { WorkflowMessageDefinition } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { temporalApiRef } from '../extensions';
-import type { TemporalWorkflowExtensionProps } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { PermissionButton } from '../components/messages/shared';
 import {
   MessageDialog,

@@ -55,14 +55,15 @@ const roleOf = workspace => workspace.manifest.backstage?.role;
 /**
  * Published workspace dependency layers:
  * - COMMON_LIB depends on no other workspace (and no Node-only or web-only dep).
- * - NODE_LIB may only depend on COMMON_LIB.
+ * - NODE_LIB and REACT_LIB may only depend on COMMON_LIB.
  * - BACKEND_CORE may only depend on COMMON_LIB and NODE_LIB.
- * - FRONTEND_CORE may only depend on COMMON_LIB.
+ * - FRONTEND_CORE may only depend on COMMON_LIB and REACT_LIB.
  * - Backend modules may only depend on COMMON_LIB and NODE_LIB (not BACKEND_CORE at runtime).
- * - Frontend modules may only depend on COMMON_LIB and FRONTEND_CORE.
+ * - Frontend modules may only depend on COMMON_LIB, REACT_LIB, and (when needed) FRONTEND_CORE.
  */
 const COMMON_LIB = '@kwkevinchan/backstage-plugin-temporal-common';
 const NODE_LIB = '@kwkevinchan/backstage-plugin-temporal-node';
+const REACT_LIB = '@kwkevinchan/backstage-plugin-temporal-react';
 const BACKEND_CORE = '@kwkevinchan/backstage-plugin-temporal-backend';
 const FRONTEND_CORE = '@kwkevinchan/backstage-plugin-temporal';
 
@@ -139,7 +140,10 @@ module.exports = defineConfig({
           dep.error(
             `${workspace.ident} must not depend on other packages of this repository (${dep.ident})`,
           );
-        } else if (workspace.ident === NODE_LIB) {
+        } else if (
+          workspace.ident === NODE_LIB ||
+          workspace.ident === REACT_LIB
+        ) {
           if (dep.ident !== COMMON_LIB) {
             dep.error(
               `${workspace.ident} may only depend on ${COMMON_LIB} of this repository, not ${dep.ident}`,
@@ -152,9 +156,9 @@ module.exports = defineConfig({
             );
           }
         } else if (workspace.ident === FRONTEND_CORE) {
-          if (dep.ident !== COMMON_LIB) {
+          if (dep.ident !== COMMON_LIB && dep.ident !== REACT_LIB) {
             dep.error(
-              `${workspace.ident} may only depend on ${COMMON_LIB} of this repository, not ${dep.ident}`,
+              `${workspace.ident} may only depend on ${COMMON_LIB} or ${REACT_LIB} of this repository, not ${dep.ident}`,
             );
           }
         } else if (BACKEND_ROLES.has(roleOf(workspace))) {
@@ -164,9 +168,13 @@ module.exports = defineConfig({
             );
           }
         } else {
-          if (dep.ident !== FRONTEND_CORE && dep.ident !== COMMON_LIB) {
+          if (
+            dep.ident !== FRONTEND_CORE &&
+            dep.ident !== REACT_LIB &&
+            dep.ident !== COMMON_LIB
+          ) {
             dep.error(
-              `${workspace.ident} may only depend on ${COMMON_LIB} or ${FRONTEND_CORE} of this repository, not ${dep.ident}`,
+              `${workspace.ident} may only depend on ${COMMON_LIB}, ${REACT_LIB} or ${FRONTEND_CORE} of this repository, not ${dep.ident}`,
             );
           }
         }

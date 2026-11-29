@@ -4,7 +4,7 @@
 > endorsed by, or supported by Temporal Technologies, Inc. or the Backstage
 > project. "Temporal" is used only to describe what the plugin connects to.
 
-**Status: pre-release.** The first release will be `0.1.0`. The nine
+**Status: pre-release.** The first release will be `0.1.0`. The ten
 published packages always have the same version. Until `1.0.0`, minor
 versions may change the API.
 
@@ -97,17 +97,18 @@ workflow definition.
 
 ## Packages
 
-| Package                                                                                                          | Role                   | Install in        | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@kwkevinchan/backstage-plugin-temporal-common`](plugins/temporal-common)                                       | common-library         | Backend and app   | Shared definitions: permissions, HTTP API types and paths, catalog annotation constants, and `TemporalWorkflow` entity helpers (`.`); experimental types and internal helpers shared by packages of this plugin (`./alpha`). Installed automatically by the other packages; declare it in your own `package.json` when your code imports it directly (for example in a permission policy).                                                |
-| [`@kwkevinchan/backstage-plugin-temporal-node`](plugins/temporal-node)                                           | node-library           | Backstage backend | Node library for backend modules and plugins: the shared Temporal client service (`temporalServiceRef`), `TemporalPluginClient` (`.`), `temporalAccessServiceRef`, `temporalControlExtensionPoint`, `temporalWorkflowPermissionResourceRef`, `inCondition`, and `quote` (`./alpha`). Installed automatically by the backend plugin and backend modules; declare it in your `package.json` when your own backend code imports it directly. |
-| [`@kwkevinchan/backstage-plugin-temporal-backend`](plugins/temporal-backend)                                     | backend-plugin         | Backstage backend | The core. REST API under `/api/temporal` that reads and operates workflows, the permission checks, the `TemporalWorkflow` catalog kind, and the permission rules and conditions for permission policies (`./alpha`).                                                                                                                                                                                                                      |
-| [`@kwkevinchan/backstage-plugin-temporal`](plugins/temporal)                                                     | frontend-plugin        | Backstage app     | Entity tab, workflow details, Temporal page and the buttons of the operations. Legacy entry point; `./alpha` for the new frontend system with the blueprints for workflow actions, list actions, schedule actions, sections and buttons of custom backend actions; `./ui` for companion packages. Needs the backend.                                                                                                                      |
-| [`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](plugins/temporal-backend-module-zigflow)       | backend-plugin-module  | Backstage backend | Reads the definition files for the Definition tab (optional, with the module below). Needs the backend plugin.                                                                                                                                                                                                                                                                                                                            |
-| [`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](plugins/temporal-module-zigflow)                       | frontend-plugin-module | Backstage app     | Definition tab for workflows written in YAML and run by Zigflow (optional). Needs the frontend plugin and the backend module above.                                                                                                                                                                                                                                                                                                       |
-| [`@kwkevinchan/backstage-plugin-temporal-backend-module-actions`](plugins/temporal-backend-module-actions)       | backend-plugin-module  | Backstage backend | Actions registry actions: list and read workflows, start them, send signals and updates, for AI assistants and MCP clients                                                                                                                                                                                                                                                                                                                |
-| [`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](plugins/scaffolder-backend-module-temporal) | backend-plugin-module  | Backstage backend | Scaffolder actions: start a workflow, wait for it, send a signal, send an update (optional). Calls a reachable Temporal backend plugin.                                                                                                                                                                                                                                                                                                   |
-| [`@kwkevinchan/backstage-plugin-scaffolder-module-temporal`](plugins/scaffolder-module-temporal)                 | frontend-plugin-module | Backstage app     | Scaffolder form field `TemporalWorkflowPicker` (optional). Needs the frontend plugin.                                                                                                                                                                                                                                                                                                                                                     |
+| Package                                                                                                          | Role                   | Install in        | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@kwkevinchan/backstage-plugin-temporal-common`](plugins/temporal-common)                                       | common-library         | Backend and app   | Shared definitions: permissions, HTTP API types and paths, catalog annotation constants, and `TemporalWorkflow` entity helpers (`.`); experimental types and internal helpers shared by packages of this plugin (`./alpha`). Installed automatically by the other packages; declare it in your own `package.json` when your code imports it directly (for example in a permission policy).                                                    |
+| [`@kwkevinchan/backstage-plugin-temporal-node`](plugins/temporal-node)                                           | node-library           | Backstage backend | Node library for backend modules and plugins: the shared Temporal client service (`temporalServiceRef`), `TemporalPluginClient` (`.`), `temporalAccessServiceRef`, `temporalControlExtensionPoint`, `temporalWorkflowPermissionResourceRef`, `inCondition`, and `quote` (`./alpha`). Installed automatically by the backend plugin and backend modules; declare it in your own `package.json` when your own backend code imports it directly. |
+| [`@kwkevinchan/backstage-plugin-temporal-react`](plugins/temporal-react)                                         | web-library            | Backstage app     | Web library for frontend modules and plugins: `temporalApiRef`, `TemporalApi`, and the legacy extension definition and prop types (`.`), plus the four workflow/schedule extension blueprints (`./alpha`). Installed automatically by the frontend plugin and frontend modules; declare it in your own `package.json` when your own frontend code imports it directly.                                                                        |
+| [`@kwkevinchan/backstage-plugin-temporal-backend`](plugins/temporal-backend)                                     | backend-plugin         | Backstage backend | The core. REST API under `/api/temporal` that reads and operates workflows, the permission checks, the `TemporalWorkflow` catalog kind, and the permission rules and conditions for permission policies (`./alpha`).                                                                                                                                                                                                                          |
+| [`@kwkevinchan/backstage-plugin-temporal`](plugins/temporal)                                                     | frontend-plugin        | Backstage app     | Entity tab, workflow details, Temporal page and the buttons of the operations. Legacy entry point; `./alpha` for the new frontend system with `TemporalControlActionBlueprint`; `./ui` for companion packages. Needs the backend.                                                                                                                                                                                                             |
+| [`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](plugins/temporal-backend-module-zigflow)       | backend-plugin-module  | Backstage backend | Reads the definition files for the Definition tab (optional, with the module below). Needs the backend plugin.                                                                                                                                                                                                                                                                                                                                |
+| [`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](plugins/temporal-module-zigflow)                       | frontend-plugin-module | Backstage app     | Definition tab for workflows written in YAML and run by Zigflow (optional). Needs the frontend plugin and the backend module above.                                                                                                                                                                                                                                                                                                           |
+| [`@kwkevinchan/backstage-plugin-temporal-backend-module-actions`](plugins/temporal-backend-module-actions)       | backend-plugin-module  | Backstage backend | Actions registry actions: list and read workflows, start them, send signals and updates, for AI assistants and MCP clients                                                                                                                                                                                                                                                                                                                    |
+| [`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](plugins/scaffolder-backend-module-temporal) | backend-plugin-module  | Backstage backend | Scaffolder actions: start a workflow, wait for it, send a signal, send an update (optional). Calls a reachable Temporal backend plugin.                                                                                                                                                                                                                                                                                                       |
+| [`@kwkevinchan/backstage-plugin-scaffolder-module-temporal`](plugins/scaffolder-module-temporal)                 | frontend-plugin-module | Backstage app     | Scaffolder form field `TemporalWorkflowPicker` (optional). Needs the frontend plugin.                                                                                                                                                                                                                                                                                                                                                         |
 
 Which ones to install:
 
@@ -139,8 +140,12 @@ The catalog module of the backend package is skipped when the backend has no
 catalog plugin; a split deployment adds `catalogModuleTemporalWorkflowKind` to
 the backend that runs the catalog.
 
-Plugins and app modules that add buttons or tabs to the workflow page use the
-frontend plugin (`./alpha` for the blueprints); backend modules use
+Plugins and app modules that add buttons or tabs to the workflow page, or call
+the Temporal backend from the frontend, use
+`@kwkevinchan/backstage-plugin-temporal-react` (`.` for `temporalApiRef` and
+legacy types, `./alpha` for the four workflow/schedule blueprints;
+`TemporalControlActionBlueprint` stays in
+`@kwkevinchan/backstage-plugin-temporal/alpha`). Backend modules use
 `@kwkevinchan/backstage-plugin-temporal-node` (`.` and `./alpha`), and
 permission policies use `@kwkevinchan/backstage-plugin-temporal-common` and
 `@kwkevinchan/backstage-plugin-temporal-backend/alpha`.
@@ -1472,7 +1477,7 @@ do the same from the frontend with `temporalApiRef`.
 ## Extending
 
 New frontend system, with the blueprints of
-`@kwkevinchan/backstage-plugin-temporal/alpha`:
+`@kwkevinchan/backstage-plugin-temporal-react/alpha`:
 
 ```ts
 TemporalWorkflowActionBlueprint.make({
@@ -1491,20 +1496,24 @@ the shared mount point `api:temporal/workflow-extensions`, so they show on
 the pages of the entity tab and of the Temporal page. In the legacy system, pass
 `workflowActions`, `workflowSections`, `workflowListActions` and
 `scheduleActions` to `EntityTemporalContent` and to `TemporalPage`. Components get the workflow, `reload` and
-`workflowHref` as props (`TemporalWorkflowExtensionProps`).
+`workflowHref` as props (`TemporalWorkflowExtensionProps` from `@kwkevinchan/backstage-plugin-temporal-react`).
 
 ### Entry points and the two frontend systems
 
-The package `@kwkevinchan/backstage-plugin-temporal` has one entry
-point for each frontend system:
+The frontend plugin (`@kwkevinchan/backstage-plugin-temporal`) has one entry
+point for each frontend system, and `@kwkevinchan/backstage-plugin-temporal-react`
+holds the shared API ref, legacy extension types, and four workflow/schedule
+blueprints:
 
-- `.` is the legacy frontend system: `temporalPlugin`, the page components
-  (`EntityTemporalContent`, `TemporalPage`, the cards), the definitions you
-  pass as props (`TemporalWorkflowActionDef` and the others) and
-  `createTemporalControlActionDef()`.
-- `./alpha` is the new frontend system: the plugin as the default export and
-  the blueprints. It is `@alpha`, so its shape can change before a stable
-  release.
+- `.` of `temporal` is the legacy frontend system: `temporalPlugin`, the page
+  components (`EntityTemporalContent`, `TemporalPage`, the cards) and
+  `createTemporalControlActionDef()`. The definitions you pass as props
+  (`TemporalWorkflowActionDef` and the others) and `temporalApiRef` are in `.`
+  of `temporal-react`.
+- `./alpha` of `temporal` is the new frontend system: the plugin as the default
+  export and `TemporalControlActionBlueprint`; `./alpha` of `temporal-react`
+  exports the four workflow/schedule blueprints. Both are `@alpha`, so their
+  shape can change before a stable release.
 
 Both entry points show the same pages, and both read the same shared
 extensions, so an action or tab from either system appears on the entity tab
@@ -1563,9 +1572,8 @@ temporalPlugin.getExtension('api:temporal').override({
 ```
 
 To remove an extension, disable it in `app.extensions`. The shared mount
-point `api:temporal/workflow-extensions` is internal: it can be disabled, but
-its API is not exported, so it cannot be replaced with your own
-implementation.
+point `api:temporal/workflow-extensions` is internal to the Temporal plugin
+(`@alpha`).
 
 Backend modules that serve their own routes under `/api/temporal` use the
 plugin's access checks through `temporalAccessServiceRef`

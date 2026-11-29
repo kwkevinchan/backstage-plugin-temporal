@@ -23,7 +23,7 @@ import {
 } from '@backstage/test-utils';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalPageContent } from './TemporalPage';
 import { failedWorkflow, listResponse, mockTemporalApi } from '../testData';
 

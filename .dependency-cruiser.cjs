@@ -21,6 +21,7 @@
 
 const COMMON = '^plugins/temporal-common/src';
 const NODE = '^plugins/temporal-node/src';
+const REACT = '^plugins/temporal-react/src';
 const BE = '^plugins/temporal-backend/src';
 const FE = '^plugins/temporal/src';
 const GRAPH = `${FE}/components/graph`;
@@ -171,6 +172,19 @@ module.exports = {
       to: {
         path: '^plugins/temporal-node/src/',
         pathNot: [`${NODE}/(index|alpha)\\.ts$`],
+      },
+    },
+    {
+      name: 'packages-use-react-entry-points',
+      severity: 'error',
+      comment:
+        'Packages import temporal-react only through its exported entry points (. and ./alpha).',
+      from: {
+        path: '^plugins/(?!temporal-react/)[^/]+/src/',
+      },
+      to: {
+        path: '^plugins/temporal-react/src/',
+        pathNot: [`${REACT}/(index|alpha)\\.ts$`],
       },
     },
     {

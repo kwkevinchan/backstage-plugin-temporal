@@ -85,11 +85,15 @@ export const TEMPORAL_WORKFLOW_EXTENSIONS_API_ID =
   'api:temporal/workflow-extensions';
 const ATTACH_ID = TEMPORAL_WORKFLOW_EXTENSIONS_API_ID;
 
-type Loader<P> = () => Promise<ComponentType<P>>;
-
+/**
+ * Wraps an async component loader in `ExtensionBoundary` and `Suspense`, used
+ * by the Temporal extension blueprints.
+ *
+ * @alpha
+ */
 export function lazyComponent<P extends object>(
   node: Parameters<typeof ExtensionBoundary>[0]['node'],
-  loader: Loader<P>,
+  loader: () => Promise<ComponentType<P>>,
 ): ComponentType<P> {
   // Typed loosely: React cannot check the props of a generic lazy component.
   const Lazy = lazy<ComponentType<any>>(() =>
