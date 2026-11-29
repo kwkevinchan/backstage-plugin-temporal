@@ -98,11 +98,13 @@ export function createRouter(options: RouterOptions): express.Router {
       try {
         spec = getTemporalWorkflowDefinitionSpec(entity);
       } catch (error) {
+        definitions.recordResult('error');
         throw new InputError(
           error instanceof Error ? error.message : 'Invalid spec.definition',
         );
       }
       if (!spec) {
+        definitions.recordResult('not_found');
         throw new NotFoundError(`${entityRef} has no spec.definition`);
       }
       res.json(await definitions.read(entity, spec));

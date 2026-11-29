@@ -17,6 +17,7 @@
 import { Connection } from '@temporalio/client';
 import { mapTemporalError } from './errors';
 import { recordingLogger } from '../__testUtils__/recordingLogger';
+import { TemporalMetrics } from '../lib/metrics';
 import { callTemporal, QUERY_CALL } from './temporalCall';
 
 const options = (
@@ -283,5 +284,134 @@ describe('callTemporal', () => {
       expect(logged).not.toContain('bearer-token-value');
       expect(logged).not.toContain('cert-body');
     });
+  });
+});
+
+function recordingMetrics() {
+  const duration = { record: jest.fn() };
+  const rejected = { add: jest.fn() };
+  const service = {
+    createHistogram: jest.fn(() => duration),
+    createCounter: jest.fn(() => rejected),
+    createUpDownCounter: jest.fn(),
+    createGauge: jest.fn(),
+    createObservableCounter: jest.fn(),
+    createObservableUpDownCounter: jest.fn(),
+    createObservableGauge: jest.fn(),
+  };
+  return {
+    service,
+    duration,
+    rejected,
+    metrics: TemporalMetrics.from(service as any),
+  };
+}
+
+function openConnection() {
+  return {
+    getConnection: async () =>
+      ({
+        withDeadline: async (_at: number, fn: () => Promise<unknown>) => fn(),
+      } as any),
+  };
+}
+
+describe('callTemporal metrics', () => {
+  it('records the duration of a successful call with error.type none', async () => {
+    const { metrics, duration } = recordingMetrics();
+    await expect(
+      callTemporal(openConnection(), { ...options(), metrics }, async () => 1),
+    ).resolves.toBe(1);
+    expect(duration.record).toHaveBeenCalledTimes(1);
+    const [value, attributes] = duration.record.mock.calls[0];
+    expect(value).toBeGreaterThanOrEqual(0);
+    expect(value).toBeLessThan(2);
+    expect(attributes).toEqual({
+      operation: 'describeWorkflowExecution',
+      namespace: 'default',
+      'error.type': 'none',
+    });
+  });
+
+  it('records a gRPC failure as error.type and still maps the error', async () => {
+    const { metrics, duration } = recordingMetrics();
+    await expect(
+      callTemporal(openConnection(), { ...options(), metrics }, async () => {
+        throw Object.assign(new Error('4 DEADLINE_EXCEEDED'), { code: 4 });
+      }),
+    ).rejects.toMatchObject({
+      name: 'ServiceUnavailableError',
+      message: 'Temporal did not answer in time',
+    });
+    expect(duration.record).toHaveBeenCalledTimes(1);
+    const [, attributes] = duration.record.mock.calls[0];
+    expect(attributes).toEqual({
+      operation: 'describeWorkflowExecution',
+      namespace: 'default',
+      'error.type': 'DEADLINE_EXCEEDED',
+    });
+  });
+
+  it('records a connection that cannot be opened', async () => {
+    const { metrics, duration } = recordingMetrics();
+    const temporal = {
+      getConnection: async () => {
+        throw new Error('Failed to connect before the deadline');
+      },
+    };
+    await expect(
+      callTemporal(temporal, { ...options(), metrics }, jest.fn()),
+    ).rejects.toMatchObject({
+      name: 'ServiceUnavailableError',
+      message: 'Temporal is not reachable',
+    });
+    expect(duration.record).toHaveBeenCalledTimes(1);
+    const [, attributes] = duration.record.mock.calls[0];
+    expect(attributes.operation).toBe('describeWorkflowExecution');
+    expect(attributes.namespace).toBe('default');
+    expect(attributes['error.type']).toBe('Error');
+  });
+
+  it('does not change a successful result when metrics throw', async () => {
+    const metrics = TemporalMetrics.from({
+      createHistogram: () => ({
+        record: () => {
+          throw new Error('metrics down');
+        },
+      }),
+      createCounter: () => ({ add: jest.fn() }),
+    } as any);
+    await expect(
+      callTemporal(
+        openConnection(),
+        { ...options(), metrics },
+        async () => 'ok',
+      ),
+    ).resolves.toBe('ok');
+  });
+
+  it('does not change a mapped error when metrics throw', async () => {
+    const metrics = TemporalMetrics.from({
+      createHistogram: () => ({
+        record: () => {
+          throw new Error('metrics down');
+        },
+      }),
+      createCounter: () => ({ add: jest.fn() }),
+    } as any);
+    await expect(
+      callTemporal(openConnection(), { ...options(), metrics }, async () => {
+        throw Object.assign(new Error('5 NOT_FOUND'), { code: 5 });
+      }),
+    ).rejects.toMatchObject({
+      name: 'NotFoundError',
+      message: 'Not found in Temporal',
+    });
+  });
+
+  it('still runs the call when no metrics are provided', async () => {
+    await expect(
+      callTemporal(openConnection(), options(), async () => 7),
+    ).resolves.toBe(7);
   });
 });

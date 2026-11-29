@@ -18,6 +18,7 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { optionalMetricsServiceRef, TemporalMetrics } from './lib/metrics';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { temporalPermissions } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
@@ -87,6 +88,7 @@ export const temporalPlugin = createBackendPlugin({
         catalog: catalogServiceRef,
         temporal: temporalServiceRef,
         access: temporalAccessServiceRef,
+        metrics: optionalMetricsServiceRef,
       },
       async init({
         logger,
@@ -98,15 +100,22 @@ export const temporalPlugin = createBackendPlugin({
         catalog,
         temporal,
         access,
+        metrics: metricsService,
       }) {
+        const metrics = TemporalMetrics.from(metricsService);
         permissionsRegistry.addPermissions(temporalPermissions);
         // Layers: routes → access (permissions, catalog; shared with the
         // modules through temporalAccessServiceRef) → services (use cases)
         // → repositories (Temporal).
-        const temporalReads = new TemporalReadRepository(temporal, logger);
+        const temporalReads = new TemporalReadRepository(
+          temporal,
+          logger,
+          metrics,
+        );
         const temporalSchedules = new TemporalScheduleRepository(
           temporal,
           logger,
+          metrics,
         );
         const sources = new EntityWorkflowSources(temporal, logger);
         const controlEnabled =
@@ -117,7 +126,7 @@ export const temporalPlugin = createBackendPlugin({
         const pluginRouter = express.Router();
         if (controlEnabled) {
           const commands = new WorkflowCommands(
-            new TemporalWriteRepository(temporal, logger),
+            new TemporalWriteRepository(temporal, logger, metrics),
             temporalSchedules,
             readControlOptions(config),
             logger,
@@ -174,9 +183,12 @@ export const temporalPlugin = createBackendPlugin({
           sources,
           historyReader,
           logger,
-          overviewRatePerSecond !== undefined
-            ? { overviewRatePerSecond }
-            : undefined,
+          {
+            metrics,
+            ...(overviewRatePerSecond !== undefined
+              ? { overviewRatePerSecond }
+              : {}),
+          },
         );
         // Workflows as a permission resource, for the list permission.
         // Modules can add more rules (addPermissionRules). The plugin

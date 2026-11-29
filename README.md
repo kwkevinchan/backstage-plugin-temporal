@@ -19,11 +19,11 @@ This README is the reference. The guides in [`docs/`](docs/README.md) explain ho
 the plugin works and why: a Temporal primer, how a request travels from the
 browser to Temporal, the architecture, a comparison with the Temporal Web UI,
 a walkthrough with the example worker,
-[how workflows map to the catalog](docs/catalog-model.md), and the
+[how workflows map to the catalog](docs/catalog-model.md), the
 [public interfaces](docs/public-interfaces.md) for integrators: every entry
-point, extension point, route, permission and setting other code can rely on.
-They are also available in Traditional Chinese
-([繁體中文](docs/zh-TW/README.md)).
+point, extension point, route, permission and setting other code can rely on,
+and [observability](docs/observability.md) (metrics and tracing). They are also
+available in Traditional Chinese ([繁體中文](docs/zh-TW/README.md)).
 
 ## Terms
 
@@ -173,6 +173,19 @@ The Zigflow backend module parses YAML with [`yaml`](https://eemeli.org/yaml/) (
 The frontend uses `@rjsf/core`, `@rjsf/utils` and `@rjsf/validator-ajv8` at
 the exact version that Backstage 1.56's Scaffolder uses (5.24.13), so an app
 with the Scaffolder has one copy of them.
+
+## Observability
+
+The plugin records a small set of low-cardinality metrics through Backstage's
+`metricsServiceRef` (from `@backstage/backend-plugin-api/alpha`). It does not
+create its own trace spans. See [Observability](docs/observability.md) for the
+metric table, how to enable OpenTelemetry auto-instrumentation at the app
+layer, and what happens if the host does not register the metrics service.
+
+This plugin supports Backstage **1.56.x** only.
+`@backstage/backend-defaults` `createBackend()` registers
+`metricsServiceFactory`. A host that does not register that factory can still
+start the plugin; the custom metrics are then not recorded.
 
 ## Installation
 

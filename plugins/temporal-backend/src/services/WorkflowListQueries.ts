@@ -58,6 +58,7 @@ import {
   quote,
   scheduleBelongsToSources,
 } from './visibilityQuery';
+import type { TemporalMetrics } from '../lib/metrics';
 import { KeyedConcurrencyLimit, QueueDeadlineError } from './concurrencyLimit';
 import { EntityWorkflowSources } from './EntityWorkflowSources';
 import { buildWorkflowProgress } from './graphProgress';
@@ -175,10 +176,14 @@ export class WorkflowListQueries {
     private readonly sources: EntityWorkflowSources,
     private readonly historyReader: WorkflowHistoryReader,
     private readonly logger: LoggerService,
-    options: { overviewRatePerSecond?: number } = {},
+    options: {
+      overviewRatePerSecond?: number;
+      metrics?: TemporalMetrics;
+    } = {},
   ) {
     this.overviewLimit = new KeyedConcurrencyLimit(OVERVIEW_CONCURRENCY, {
       maxPerSecond: options.overviewRatePerSecond ?? OVERVIEW_RATE_PER_SECOND,
+      onRejected: reason => options.metrics?.recordLimiterRejected(reason),
     });
   }
 
