@@ -26,8 +26,7 @@ same access check. After that, a read goes to a query service and
 runs inside an audit record, and `WorkflowCommands` hands it to
 `TemporalWriteRepository` (an operation on a schedule to
 `TemporalScheduleRepository`). The repositories make every call to Temporal,
-all on the same shared connection; the figure draws the call of the operation
-without its repository. The layers are described in
+all on the same shared connection. The layers are described in
 [Architecture](architecture.md#the-layers).
 
 ### Read: open the details page

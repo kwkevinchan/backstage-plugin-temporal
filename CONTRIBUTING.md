@@ -156,8 +156,9 @@ The query classes in `services/` each cover one kind of read:
 | `AiWorkflowQueries`      | The records of a run's model calls                                                                                                                                  |
 | `CatalogWorkflowQueries` | What joins workflows with catalog entities: the entity links of a run, the message definitions of its entity, the overview of entities, the runs of one workflow ID |
 
-`EntityWorkflowSources` is used by the others, and `WorkflowHistoryReader` by
-`WorkflowQueries`, `WorkflowListQueries` and `AiWorkflowQueries`;
+`EntityWorkflowSources` is used by `WorkflowHistoryReader`, `WorkflowQueries`
+and `WorkflowListQueries`, and `WorkflowHistoryReader` by `WorkflowQueries`,
+`WorkflowListQueries` and `AiWorkflowQueries`;
 `CatalogWorkflowQueries` uses `WorkflowQueries` and `WorkflowListQueries`.
 None of them depends on a class that uses it. The access service uses
 `EntityWorkflowSources` and `WorkflowQueries`; `CatalogWorkflowQueries` and

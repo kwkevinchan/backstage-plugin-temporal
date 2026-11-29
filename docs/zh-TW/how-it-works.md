@@ -10,7 +10,7 @@
 
 ![看和做兩種請求由上往下經過瀏覽器、Routes、Access 授權和 Services，到共用連線和 Temporal。讀取經過 TemporalReadRepository，操作經過 TemporalWriteRepository。兩者共用同一個授權檢查；操作多一道操作權限和稽核紀錄。](images/request-path.svg)
 
-青綠色是讀取路徑，橘色是操作路徑（改動流程的路由；`temporal.control.enabled` 設為 false 時沒有這條路）。兩條路經過同一個授權檢查。之後，讀取交給查詢 service 和 `TemporalReadRepository`；操作要再過第二道操作權限，整段包在稽核紀錄裡，由 `WorkflowCommands` 交給 `TemporalWriteRepository`（排程的操作交給 `TemporalScheduleRepository`）。對 Temporal 的每個呼叫都由 repository 發出，用的是同一條共用連線；圖裡操作的呼叫沒有畫出它的 repository。各層的說明見[架構](architecture.md#各層)。
+青綠色是讀取路徑，橘色是操作路徑（改動流程的路由；`temporal.control.enabled` 設為 false 時沒有這條路）。兩條路經過同一個授權檢查。之後，讀取交給查詢 service 和 `TemporalReadRepository`；操作要再過第二道操作權限，整段包在稽核紀錄裡，由 `WorkflowCommands` 交給 `TemporalWriteRepository`（排程的操作交給 `TemporalScheduleRepository`）。對 Temporal 的每個呼叫都由 repository 發出，用的是同一條共用連線。各層的說明見[架構](architecture.md#各層)。
 
 ### 讀取：打開詳細頁
 

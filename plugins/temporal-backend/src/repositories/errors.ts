@@ -25,6 +25,7 @@ import {
   WorkflowUpdateFailedError,
   WorkflowUpdateRPCTimeoutOrCancelledError,
 } from '@temporalio/client';
+import { BACKSTAGE_ERRORS } from '../common/backstageErrors';
 import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
 
 /** gRPC status codes used to map Temporal errors to HTTP errors. */
@@ -60,18 +61,6 @@ export function grpcErrorOf(error: unknown): {
     message: details ? `${message}: ${details}` : message,
   };
 }
-
-/** Names of the errors of `@backstage/errors` that have an HTTP status. */
-export const BACKSTAGE_ERRORS = new Set([
-  'InputError',
-  'AuthenticationError',
-  'NotAllowedError',
-  'NotFoundError',
-  'ConflictError',
-  'NotModifiedError',
-  'NotImplementedError',
-  'ServiceUnavailableError',
-]);
 
 /** Names of the gRPC status codes, as they appear in log fields. */
 const GRPC_STATUS_NAMES: Record<number, string> = {
