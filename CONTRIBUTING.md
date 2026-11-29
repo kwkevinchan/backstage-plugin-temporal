@@ -86,10 +86,10 @@ imports a core package only through its entry points; in the backend,
 `common/` imports nothing else of the package, `services/` neither
 `repositories/` (only the types of the repositories it is given) nor
 Express, and `repositories/` and `lib/` nothing above them; in the frontend, the files
-without React (the timeline model, the layout and event groups of the
-graph) reach no component and no React package, and of them only
-`graph/frameEdge.ts` imports `@xyflow/react`. Each rule says why in its
-`comment`.
+without React (the timeline model, the layout, the arrow routes and the
+event groups of the graph) reach no component and no React package, and
+only component files (`.tsx`) import `@xyflow/react`. Each rule says why in
+its `comment`.
 
 ## Shared definitions
 
