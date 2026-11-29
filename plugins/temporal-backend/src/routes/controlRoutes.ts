@@ -41,11 +41,11 @@ import {
   WorkflowIdReusePolicy,
   WorkflowRunRef,
 } from '../common';
+import { WORKFLOW_ID_REUSE_POLICY } from '../common/workflowIdReusePolicy';
 import { TemporalService } from '../node';
 import { TemporalAccessService, TemporalControlAction } from '../node/alpha';
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
-import { WORKFLOW_ID_REUSE_POLICY } from '../repositories/TemporalWriteRepository';
 import {
   MAX_WORKFLOW_ID_LENGTH,
   WorkflowChainRef,

@@ -20,6 +20,7 @@ import { InputError } from '@backstage/errors';
 import type { JsonValue } from '@backstage/types';
 import type { Client, Connection } from '@temporalio/client';
 import type { WorkflowIdReusePolicy, WorkflowRef } from '../common';
+import { WORKFLOW_ID_REUSE_POLICY } from '../common/workflowIdReusePolicy';
 import { TEMPORAL_DEADLINES } from '../lib/deadlines';
 import { encodeJsonPayloads, TemporalJsonPayload } from '../lib/payloads';
 import type { TemporalService } from '../node';
@@ -43,13 +44,6 @@ export type WorkflowChainRef = {
   | { firstExecutionRunId: string; runId?: undefined }
   | { firstExecutionRunId?: undefined; runId: string }
 );
-
-/** The workflow ID reuse policies a start takes, with their protobuf values. */
-export const WORKFLOW_ID_REUSE_POLICY: Record<WorkflowIdReusePolicy, number> = {
-  ALLOW_DUPLICATE: 1,
-  ALLOW_DUPLICATE_FAILED_ONLY: 2,
-  REJECT_DUPLICATE: 3,
-};
 
 const UPDATE_STAGE_COMPLETED = 3;
 
