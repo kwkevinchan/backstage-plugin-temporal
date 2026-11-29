@@ -224,8 +224,8 @@ export interface TemporalAccessService {
 
 /**
  * The access service of the Temporal backend plugin (plugin scope). The
- * default export of the package installs its default factory
- * (`temporalAccessServiceFactory`).
+ * default export of `@kwkevinchan/backstage-plugin-temporal-backend` installs
+ * its default factory (`temporalAccessServiceFactory`).
  *
  * @alpha
  */

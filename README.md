@@ -4,7 +4,7 @@
 > endorsed by, or supported by Temporal Technologies, Inc. or the Backstage
 > project. "Temporal" is used only to describe what the plugin connects to.
 
-**Status: pre-release.** The first release will be `0.1.0`. The seven
+**Status: pre-release.** The first release will be `0.1.0`. The nine
 published packages always have the same version. Until `1.0.0`, minor
 versions may change the API.
 

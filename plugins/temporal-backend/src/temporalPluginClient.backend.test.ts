@@ -28,7 +28,7 @@ import {
 import { ResponseError } from '@backstage/errors';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AddressInfo } from 'node:net';
-import temporalBackend from '..';
+import temporalBackend from '.';
 import {
   TemporalPluginClient,
   TemporalService,

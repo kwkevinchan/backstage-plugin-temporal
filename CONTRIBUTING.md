@@ -178,8 +178,9 @@ mounts the routes that change workflows (`createControlRouter`) unless
 `repositories/`: `services/` are given the repositories and import only
 their types.
 
-The one interface is `TemporalAccessService` in `src/node/alpha.ts`: the
-contract between the plugin and its modules (`temporalAccessServiceRef`).
+The one interface is `TemporalAccessService` in
+`plugins/temporal-node/src/alpha.ts`: the contract between the plugin and its
+modules (`temporalAccessServiceRef`).
 
 ## HTTP API spec
 

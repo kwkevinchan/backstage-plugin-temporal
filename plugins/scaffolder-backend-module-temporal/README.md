@@ -22,10 +22,10 @@ runs the template**, so its permission checks, audit records and search
 attributes (`entityRef`, `initiator`) apply as when the user uses the pages.
 The Temporal backend plugin can run in another backend; the actions reach
 it through the discovery service and only over HTTP. The module depends on
-the whole backend package `@kwkevinchan/backstage-plugin-temporal-backend`
-(for its shared definitions), so a backend that runs only the Scaffolder
-also installs that package's dependencies, such as `@temporalio/client`; it
-does not start the Temporal plugin. Starting, signals and updates need its
+`@kwkevinchan/backstage-plugin-temporal-node` for the HTTP client and
+`@kwkevinchan/backstage-plugin-temporal-common` for the shared definitions; it
+does not depend on the backend plugin package at runtime (a backend that runs
+only the Scaffolder still installs `@temporalio/client` via `-node`). Starting, signals and updates need its
 operations: when `temporal.control.enabled` is false there, `start` and
 `signal` fail with a message that names that key, and `wait` keeps working.
 The user's token

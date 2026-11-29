@@ -14,11 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  coreServices,
-  createServiceFactory,
-  type LoggerService,
-} from '@backstage/backend-plugin-api';
+import type { LoggerService } from '@backstage/backend-plugin-api';
 
 /** One call to a logger, with the fields of the child loggers it went through. */
 export interface LogRecord {
@@ -57,13 +53,4 @@ export function recordingLogger(
     debug: log('debug'),
     child: meta => recordingLogger(records, { ...inherited, ...meta }),
   };
-}
-
-/** The logger service of a plugin, backed by a recording logger. */
-export function recordingLoggerFactory(logger: LoggerService) {
-  return createServiceFactory({
-    service: coreServices.logger,
-    deps: {},
-    factory: () => logger,
-  });
 }
