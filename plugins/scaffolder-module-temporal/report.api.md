@@ -4,7 +4,7 @@
 
 ```ts
 import { FieldExtensionComponent } from '@backstage/plugin-scaffolder-react';
-import type { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowStatusFilter } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @public
 export const TemporalWorkflowPickerFieldExtension: FieldExtensionComponent<
@@ -17,7 +17,7 @@ export type TemporalWorkflowPickerUiOptions = {
   entityRef?: string;
   workflowType?: string;
   namespace?: string;
-  status?: WorkflowStatus | 'any';
+  status?: WorkflowStatusFilter | 'any';
   searchAttribute?: string;
 };
 ```

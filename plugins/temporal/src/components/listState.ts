@@ -24,7 +24,7 @@ import {
 import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   WORKFLOW_STATUSES,
-  WorkflowStatus,
+  WorkflowStatusFilter,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
@@ -50,7 +50,7 @@ const DEFAULT_PAGE_SIZE = LIST_PAGE_SIZE.default;
 const MAX_PAGE_SIZE = LIST_PAGE_SIZE.max;
 
 export interface ListFilters {
-  status: WorkflowStatus | '';
+  status: WorkflowStatusFilter | '';
   allRuns: boolean;
   workflowId: string;
   workflowType: string;
@@ -96,7 +96,7 @@ export function readListParams(search: URLSearchParams) {
   return {
     filters: {
       status: (WORKFLOW_STATUSES as readonly string[]).includes(status)
-        ? (status as WorkflowStatus)
+        ? (status as WorkflowStatusFilter)
         : '',
       allRuns: search.get('allRuns') === 'true',
       workflowId: search.get('workflowId') ?? '',

@@ -23,20 +23,27 @@
 
 import type { CompoundEntityRef } from '@backstage/catalog-model';
 import type { JsonObject } from '@backstage/types';
+import { encodePathSegment } from './pathSegment';
 
 /**
  * Builds the path of the definition of a `TemporalWorkflow` entity, relative
  * to the root of the Temporal backend plugin:
- * `/entities/:kind/:namespace/:name/definition`.
+ * `/entities/:kind/:namespace/:name/definition`. Kind, namespace and name
+ * are lowercased. An empty segment, `.`, or `..` is rejected.
  *
  * @alpha
  */
 export function buildEntityDefinitionPath(entity: CompoundEntityRef): string {
-  return `/entities/${encodeURIComponent(
+  return `/entities/${encodePathSegment(
     entity.kind.toLocaleLowerCase('en-US'),
-  )}/${encodeURIComponent(
+    'kind',
+  )}/${encodePathSegment(
     entity.namespace.toLocaleLowerCase('en-US'),
-  )}/${encodeURIComponent(entity.name.toLocaleLowerCase('en-US'))}/definition`;
+    'namespace',
+  )}/${encodePathSegment(
+    entity.name.toLocaleLowerCase('en-US'),
+    'name',
+  )}/definition`;
 }
 
 /**

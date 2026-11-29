@@ -33,20 +33,27 @@ export type WorkflowStatus =
   | 'Unknown';
 
 /**
+ * Status that workflow lists accept as a filter. `Unknown` remains a
+ * runtime status of a workflow. The list routes reject `?status=Unknown`.
+ *
+ * @public
+ */
+export type WorkflowStatusFilter = Exclude<WorkflowStatus, 'Unknown'>;
+
+/**
  * Every status that can be used to filter workflow lists.
  *
  * @public
  */
-export const WORKFLOW_STATUSES: readonly Exclude<WorkflowStatus, 'Unknown'>[] =
-  [
-    'Running',
-    'Completed',
-    'Failed',
-    'Canceled',
-    'Terminated',
-    'ContinuedAsNew',
-    'TimedOut',
-  ];
+export const WORKFLOW_STATUSES: readonly WorkflowStatusFilter[] = [
+  'Running',
+  'Completed',
+  'Failed',
+  'Canceled',
+  'Terminated',
+  'ContinuedAsNew',
+  'TimedOut',
+];
 
 /**
  * Identifies a workflow ID, or one run of it with `runId`. Lists and links

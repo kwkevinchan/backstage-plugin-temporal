@@ -21,7 +21,7 @@ import {
   isValidWorkflowTypeName,
   TemporalAnnotations,
   WORKFLOW_STATUSES,
-  WorkflowStatus,
+  WorkflowStatusFilter,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { SEARCH_ATTRIBUTE_NAME } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
@@ -35,7 +35,7 @@ export { inCondition, quote };
 const ENTITY_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,511}$/;
 
 /** Parses a status query parameter; rejects anything outside the list. */
-export function parseStatus(value: unknown): WorkflowStatus | undefined {
+export function parseStatus(value: unknown): WorkflowStatusFilter | undefined {
   if (value === undefined || value === '') return undefined;
   if (
     typeof value !== 'string' ||
@@ -45,7 +45,7 @@ export function parseStatus(value: unknown): WorkflowStatus | undefined {
       `Invalid status, expected one of ${WORKFLOW_STATUSES.join(', ')}`,
     );
   }
-  return value as WorkflowStatus;
+  return value as WorkflowStatusFilter;
 }
 
 /** True for a value that may be an entity reference in a visibility query. */
@@ -211,7 +211,7 @@ const LATEST_RUNS = `ExecutionStatus != 'ContinuedAsNew'`;
 export function buildEntityVisibilityQuery(
   filter: EntityWorkflowFilter,
   options?: {
-    status?: WorkflowStatus;
+    status?: WorkflowStatusFilter;
     allRuns?: boolean;
     /** A Bool search attribute that must be true. */
     searchAttribute?: string;
@@ -331,7 +331,7 @@ export function matchingWorkflowEntity(
 
 /** Filters of the list of every workflow in a namespace. */
 export interface NamespaceWorkflowFilter {
-  status?: WorkflowStatus;
+  status?: WorkflowStatusFilter;
   workflowType?: string;
   /** Start of the workflow ID. */
   workflowIdPrefix?: string;

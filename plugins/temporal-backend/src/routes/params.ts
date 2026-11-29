@@ -96,12 +96,18 @@ export function entityRefFromParams(req: Request): string {
 /** Longest workflow ID and run ID of a path. */
 export const MAX_PATH_ID_LENGTH = 1000;
 
-/** True for a non-empty path ID within {@link MAX_PATH_ID_LENGTH}. */
+/**
+ * True for a path ID within {@link MAX_PATH_ID_LENGTH} that is not empty
+ * and not the dot segments `.` or `..`. A value may still contain dots,
+ * for example `order.v2`.
+ */
 export function isValidPathId(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value.length > 0 &&
-    value.length <= MAX_PATH_ID_LENGTH
+    value.length <= MAX_PATH_ID_LENGTH &&
+    value !== '.' &&
+    value !== '..'
   );
 }
 
