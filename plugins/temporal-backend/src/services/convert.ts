@@ -17,6 +17,7 @@
 import type { JsonObject, JsonValue } from '@backstage/types';
 import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
+  DecodedPayload,
   PendingActivity,
   WorkflowResultResponse,
   WorkflowDetail,
@@ -504,14 +505,21 @@ export function decodePageToken(token: unknown): Uint8Array | undefined {
   return Buffer.from(token, 'base64');
 }
 
-/** Decodes `{ payloads: [...] }`: one payload becomes its value. */
-export function decodePayloads(raw: Json): JsonValue | undefined {
+/**
+ * Decodes `{ payloads }`. One payload becomes a {@link DecodedPayload};
+ * several become an array of them. An empty list is undefined.
+ */
+export function decodePayloads(
+  raw: Json,
+): DecodedPayload | DecodedPayload[] | undefined {
   const payloads: Json[] | undefined = raw?.payloads;
   if (!Array.isArray(payloads) || payloads.length === 0) return undefined;
   const decoded = payloads.map(p =>
     isPayload(p) ? decodePayload(p) : (toDisplayJson(p) as JsonObject),
   );
-  return decoded.length === 1 ? decoded[0] : decoded;
+  return (decoded.length === 1 ? decoded[0] : decoded) as
+    | DecodedPayload
+    | DecodedPayload[];
 }
 
 /**

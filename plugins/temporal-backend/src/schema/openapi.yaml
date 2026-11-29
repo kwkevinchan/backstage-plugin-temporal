@@ -703,6 +703,55 @@ components:
           type: string
           description: SHA-256 of the stored object, lowercase hex.
       additionalProperties: false
+    DecodedPayload:
+      description: >-
+        A payload decoded with the default data converter. JSON payloads have
+        a `value`. Payloads that cannot be decoded (binary, or encrypted by a
+        codec) have their encoding, their size in bytes, `undecodable: true`
+        and the other metadata as text; the data itself is not sent. Payloads
+        in External Storage have `external` and no value.
+      oneOf:
+        - type: object
+          required:
+            - encoding
+            - value
+          properties:
+            encoding:
+              type: string
+            value:
+              description: The decoded JSON value, including `null`.
+          additionalProperties: false
+        - type: object
+          required:
+            - encoding
+            - size
+            - undecodable
+          properties:
+            encoding:
+              type: string
+            size:
+              type: integer
+              minimum: 0
+              description: Size of the payload data in bytes.
+            undecodable:
+              type: boolean
+              enum:
+                - true
+            metadata:
+              type: object
+              description: Metadata other than `encoding`, as text.
+              additionalProperties: {}
+          additionalProperties: false
+        - type: object
+          required:
+            - encoding
+            - external
+          properties:
+            encoding:
+              type: string
+            external:
+              $ref: '#/components/schemas/ExternalPayload'
+          additionalProperties: false
     WorkflowResultResponse:
       type: object
       required:
@@ -711,7 +760,18 @@ components:
         status:
           $ref: '#/components/schemas/WorkflowStatus'
         result:
-          description: Decoded workflow result, when completed.
+          description: >-
+            Result of a completed run: one `DecodedPayload` (`{ encoding, value }`,
+            `{ encoding, size, undecodable: true, metadata? }` or
+            `{ encoding, external }`), an array of them when the close event has
+            several payloads, or `null` when that list is empty. Not the unwrapped
+            JSON. Absent unless the run completed.
+          oneOf:
+            - $ref: '#/components/schemas/DecodedPayload'
+            - type: array
+              items:
+                $ref: '#/components/schemas/DecodedPayload'
+            - type: 'null'
         failure:
           $ref: '#/components/schemas/WorkflowFailure'
       additionalProperties: false
@@ -851,9 +911,34 @@ components:
           items:
             $ref: '#/components/schemas/WorkflowNodeAttempt'
         input:
-          description: Decoded input.
+          description: >-
+            Input of the step: one `DecodedPayload`, an array of them when there
+            are several payloads, or `null` when the payload list is empty. A
+            marker's details are an object of those values, keyed by detail
+            name. Not the unwrapped JSON.
+          oneOf:
+            - $ref: '#/components/schemas/DecodedPayload'
+            - type: array
+              items:
+                $ref: '#/components/schemas/DecodedPayload'
+            - type: 'null'
+            - type: object
+              additionalProperties:
+                oneOf:
+                  - $ref: '#/components/schemas/DecodedPayload'
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/DecodedPayload'
+                  - type: 'null'
         result:
-          description: Decoded result.
+          description: >-
+            Result of the step, in the same shape as `input`.
+          oneOf:
+            - $ref: '#/components/schemas/DecodedPayload'
+            - type: array
+              items:
+                $ref: '#/components/schemas/DecodedPayload'
+            - type: 'null'
         failure:
           $ref: '#/components/schemas/WorkflowFailure'
         workflow:

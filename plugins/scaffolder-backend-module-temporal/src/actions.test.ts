@@ -284,7 +284,7 @@ describe('temporal:workflow:wait', () => {
       .mockResolvedValueOnce({ ...running, status: 'Completed' });
     client.result.mockResolvedValue({
       status: 'Completed',
-      result: 'deployed',
+      result: { encoding: 'json/plain', value: 'deployed' },
     });
     const ctx = context({
       workflowId: 'release-1',
@@ -299,7 +299,10 @@ describe('temporal:workflow:wait', () => {
       user,
     );
     expect(ctx.output).toHaveBeenCalledWith('status', 'Completed');
-    expect(ctx.output).toHaveBeenCalledWith('result', 'deployed');
+    expect(ctx.output).toHaveBeenCalledWith('result', {
+      encoding: 'json/plain',
+      value: 'deployed',
+    });
   });
 
   it('stops when a search attribute is true', async () => {
