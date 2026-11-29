@@ -19,7 +19,7 @@ import { renderInTestApp } from '@backstage/test-utils';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { graphResponse } from '../../testData';
 import { loopGraph } from '../../testGraphs/loopGraph';
-import { layoutSteps, CHAIN_LAYOUT_LIMIT } from './layout';
+import { layoutSteps, ARROW_LAYOUT_LIMIT, CHAIN_LAYOUT_LIMIT } from './layout';
 import { layoutGroupedSteps } from './eventGroups';
 import { WorkflowGraph } from './WorkflowGraph';
 
@@ -166,6 +166,59 @@ describe('WorkflowGraph layout errors', () => {
     expect(screen.getByTestId('step-list')).toHaveTextContent('step-0');
     expect(screen.getByTestId('step-details')).toHaveTextContent(
       'Details of step-0',
+    );
+  });
+
+  it('fails fast above ARROW_LAYOUT_LIMIT and points to the Steps tab', async () => {
+    const batch = Math.ceil(Math.sqrt(ARROW_LAYOUT_LIMIT + 1));
+    const nodes = [
+      ...Array.from({ length: batch }, (_, i) => ({
+        id: `a${i}`,
+        kind: 'activity' as const,
+        name: `left-${i}`,
+        status: 'Completed' as const,
+        events: [],
+      })),
+      ...Array.from({ length: batch }, (_, i) => ({
+        id: `b${i}`,
+        kind: 'activity' as const,
+        name: `right-${i}`,
+        status: 'Completed' as const,
+        events: [],
+      })),
+    ];
+    const edges: { id: string; source: string; target: string }[] = [];
+    for (let s = 0; s < batch; s++) {
+      for (let t = 0; t < batch; t++) {
+        edges.push({
+          id: `a${s}->b${t}`,
+          source: `a${s}`,
+          target: `b${t}`,
+        });
+      }
+    }
+    expect(edges.length).toBeGreaterThan(ARROW_LAYOUT_LIMIT);
+
+    await renderInTestApp(
+      <Page
+        graph={{
+          ...graphResponse,
+          nodes,
+          edges,
+          completedSteps: nodes.length,
+          totalSteps: nodes.length,
+        }}
+      />,
+    );
+
+    const alert = within(screen.getByTestId('workflow-graph')).getByTestId(
+      'temporal-error',
+    );
+    expect(alert).toHaveTextContent('The graph could not be laid out');
+    expect(alert).toHaveTextContent('Use the Steps tab to inspect them.');
+    expect(screen.getByTestId('step-list')).toHaveTextContent('left-0');
+    expect(screen.getByTestId('step-details')).toHaveTextContent(
+      'Details of left-0',
     );
   });
 });

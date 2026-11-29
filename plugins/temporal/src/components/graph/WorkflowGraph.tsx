@@ -118,7 +118,10 @@ export interface WorkflowGraphProps {
 
 type Structure = ReturnType<typeof useStructure>;
 
-/** Shown in place of the engine's own message when the call stack would run out. */
+/**
+ * Shown when layout throws `RangeError`: the chain is too long for dagre,
+ * or the arrows about to be laid out are over the safety cap.
+ */
 const TOO_MANY_STEPS =
   'The run has too many steps in a row to lay out as a graph. Use the Steps tab to inspect them.';
 
@@ -190,8 +193,9 @@ function useStructure(
         ) as StepGraphLayout;
       }
     } catch (err) {
-      // A long chain can exhaust the call stack in dagre (`RangeError`);
-      // other layout failures must not take down the run page either.
+      // A long chain can exhaust the call stack in dagre, and too many
+      // arrows are refused before dagre runs. Both throw `RangeError`.
+      // Other layout failures must not take down the run page either.
       if (err instanceof RangeError) {
         layoutError = new Error(TOO_MANY_STEPS);
       } else {

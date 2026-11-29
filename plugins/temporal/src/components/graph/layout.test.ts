@@ -18,10 +18,12 @@ import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-c
 import { graphResponse } from '../../testData';
 import { routeRowGaps } from './frameEdge';
 import {
+  ARROW_LAYOUT_LIMIT,
   CHAIN_LAYOUT_LIMIT,
   clearArrowsThrough,
   FramedGraph,
   graphHeight,
+  hideSteps,
   initialViewport,
   keepInGraph,
   layoutSteps,
@@ -452,5 +454,78 @@ describe('CHAIN_LAYOUT_LIMIT', () => {
     expect(nodes.length).toBe(1251);
     const result = layoutSteps(nodes, edges, 1400);
     expect(result.positions.size).toBe(1251);
+  });
+});
+
+describe('ARROW_LAYOUT_LIMIT', () => {
+  /** Complete bipartite graph: `sources` × `targets` arrows, chain length 2. */
+  function denseBipartite(sources: number, targets: number) {
+    const nodes = [
+      ...Array.from({ length: sources }, (_, i) => ({ id: `a${i}` })),
+      ...Array.from({ length: targets }, (_, i) => ({ id: `b${i}` })),
+    ];
+    const edges: { source: string; target: string }[] = [];
+    for (let s = 0; s < sources; s++) {
+      for (let t = 0; t < targets; t++) {
+        edges.push({ source: `a${s}`, target: `b${t}` });
+      }
+    }
+    return { nodes, edges };
+  }
+
+  it('rejects a dense arrow count above ARROW_LAYOUT_LIMIT before dagre runs', () => {
+    const batch = Math.ceil(Math.sqrt(ARROW_LAYOUT_LIMIT + 1));
+    const { nodes, edges } = denseBipartite(batch, batch);
+    expect(edges.length).toBeGreaterThan(ARROW_LAYOUT_LIMIT);
+    expect(nodes.length).toBeLessThanOrEqual(CHAIN_LAYOUT_LIMIT);
+    expect(() => layoutSteps(nodes, edges, 1400)).toThrow(
+      new RangeError(
+        `Arrow count exceeds layout limit (${ARROW_LAYOUT_LIMIT})`,
+      ),
+    );
+  });
+
+  it('counts arrows after hideSteps joins through a hidden step', () => {
+    const batch = Math.ceil(Math.sqrt(ARROW_LAYOUT_LIMIT + 1));
+    const sources = Array.from({ length: batch }, (_, i) => `a${i}`);
+    const targets = Array.from({ length: batch }, (_, i) => `b${i}`);
+    const nodes = [
+      ...sources.map(id => node(id)),
+      node('ver', {
+        kind: 'marker',
+        name: 'Version',
+        details: { markerName: 'Version' },
+      }),
+      ...targets.map(id => node(id)),
+    ];
+    const edges = [
+      ...sources.map(id => ({ id: `${id}->ver`, source: id, target: 'ver' })),
+      ...targets.map(id => ({ id: `ver->${id}`, source: 'ver', target: id })),
+    ];
+    expect(edges.length).toBeLessThanOrEqual(ARROW_LAYOUT_LIMIT);
+
+    const shown = layoutSteps(nodes, edges, 1400);
+    expect(shown.positions.size).toBe(nodes.length);
+
+    const hidden = hideSteps(nodes, edges, new Set(['ver']));
+    expect(hidden.edges.length).toBe(batch * batch);
+    expect(hidden.edges.length).toBeGreaterThan(ARROW_LAYOUT_LIMIT);
+    expect(() =>
+      layoutSteps(
+        hidden.nodes.map(step => ({ id: step.id })),
+        hidden.edges,
+        1400,
+      ),
+    ).toThrow(
+      new RangeError(
+        `Arrow count exceeds layout limit (${ARROW_LAYOUT_LIMIT})`,
+      ),
+    );
+
+    const byVisibleSteps = visibleSteps(nodes, edges, { showMarkers: false });
+    expect(byVisibleSteps.edges.length).toBe(hidden.edges.length);
+    expect(() =>
+      layoutSteps(byVisibleSteps.nodes, byVisibleSteps.edges, 1400),
+    ).toThrow(RangeError);
   });
 });
