@@ -21,6 +21,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { ResourcePermission } from '@backstage/plugin-permission-common';
 import type { JsonObject } from '@backstage/types';
+import type { Entity } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
   isValidNamespaceName,
@@ -86,7 +87,8 @@ export async function loadRequestWorkflow(
  * `?entityRef=` would (see {@link verifiedLinkedEntity}). A workflow without
  * such an entity is only allowed when the policy allows the permission for
  * every entity (an unconditional ALLOW). Returns the entity reference the
- * permission was checked on.
+ * permission was checked on, and the entity already loaded for that check,
+ * so the caller does not load it again.
  */
 export async function authorizeOnWorkflow(
   access: TemporalAccessService,
@@ -95,7 +97,7 @@ export async function authorizeOnWorkflow(
     LoadedWorkflow,
     'credentials' | 'context' | 'matchedEntityRef' | 'workflow'
   >,
-): Promise<string | undefined> {
+): Promise<{ entityRef?: string; entity?: Entity }> {
   const { context, matchedEntityRef } = loaded.context
     ? loaded
     : await verifiedLinkedEntity(access, loaded);
@@ -104,7 +106,7 @@ export async function authorizeOnWorkflow(
   if (matchedEntityRef && matchedEntityRef !== entityRef) {
     await access.authorizeOn(permission, matchedEntityRef, loaded.credentials);
   }
-  return entityRef;
+  return { entityRef, entity: context?.entity };
 }
 
 /**

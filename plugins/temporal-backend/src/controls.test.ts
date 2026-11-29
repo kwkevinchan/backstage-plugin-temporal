@@ -1507,6 +1507,22 @@ describe('workflow controls', () => {
       expect(handle).not.toHaveBeenCalled();
     });
 
+    it('does not reveal whether an action exists before the workflow is authorized', async () => {
+      const { backend, workflowService } = await start({
+        action,
+        deny: ['temporal.workflow.read'],
+      });
+      for (const id of ['escalate', 'unknown', '1-not-an-id']) {
+        const res = await request(backend)
+          .post(`${wf}/actions/${id}${withEntity}`)
+          .send({});
+        expect(res.status).toBe(403);
+        expect(JSON.stringify(res.body)).not.toContain('No workflow action');
+      }
+      expect(workflowService.describeWorkflowExecution).not.toHaveBeenCalled();
+      expect(handle).not.toHaveBeenCalled();
+    });
+
     it('records an unknown action as a failed audit event', async () => {
       const { server, backend, auditor, auditEvent, workflowService } =
         await start({ action });
@@ -1530,8 +1546,9 @@ describe('workflow controls', () => {
         error: expect.objectContaining({ name: 'NotFoundError' }),
       });
       expect(auditEvent.success).not.toHaveBeenCalled();
-      // Refused before the workflow is read.
-      expect(workflowService.describeWorkflowExecution).not.toHaveBeenCalled();
+      // An authorized caller may learn that the id is missing, after the
+      // workflow is read.
+      expect(workflowService.describeWorkflowExecution).toHaveBeenCalled();
 
       // An ID that does not match the pattern is not recorded as sent.
       auditor.createEvent.mockClear();

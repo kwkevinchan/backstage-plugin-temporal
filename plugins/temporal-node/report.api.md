@@ -56,6 +56,7 @@ export class DefaultTemporalService implements TemporalService {
 // @public
 export function readTemporalServiceOptions(
   config: Config,
+  logger?: LoggerService,
 ): TemporalServiceOptions;
 
 // @public

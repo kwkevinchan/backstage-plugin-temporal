@@ -59,8 +59,8 @@ export interface TemporalActionsOptions extends WorkflowNamespaceOptions {
   /** The path of the Temporal page (`temporal.pagePath`), for the link. */
   pagePath?: string;
   /**
-   * Allow service principals to invoke workflow-changing actions. Defaults to
-   * false.
+   * Allow principals that are not signed-in users to invoke workflow-changing
+   * actions. Defaults to false.
    */
   allowServiceWrites?: boolean;
 }
@@ -194,10 +194,10 @@ export function registerTemporalActions(
         if (
           action.attributes?.readOnly !== true &&
           !options.allowServiceWrites &&
-          options.auth.isPrincipal(context.credentials, 'service')
+          !options.auth.isPrincipal(context.credentials, 'user')
         ) {
           throw new NotAllowedError(
-            `Service principals cannot call ${action.name} by default. Connect with a signed-in user token so per-user permissions apply, or set temporal.actions.allowServiceWrites: true to opt in.`,
+            `Non-user principals cannot call ${action.name} by default. Connect with a signed-in user token so per-user permissions apply, or set temporal.actions.allowServiceWrites: true to opt in.`,
           );
         }
         try {

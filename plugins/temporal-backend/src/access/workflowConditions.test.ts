@@ -35,6 +35,11 @@ import {
   fakeTemporalServiceFactory,
   FakeWorkflowService,
 } from '../testUtils';
+import {
+  recordingLogger,
+  recordingLoggerFactory,
+  type RecordingLogger,
+} from '../__testUtils__/recordingLogger';
 import { criteriaToVisibilityQuery } from './DefaultTemporalAccessService';
 import { temporalAccessServiceFactory } from './temporalAccessServiceFactory';
 
@@ -81,7 +86,7 @@ const condition = (
 
 async function start(
   conditions: PermissionCriteria<PermissionCondition>,
-  options?: { initiatorAttribute?: string },
+  options?: { initiatorAttribute?: string; recorder?: RecordingLogger },
 ) {
   const workflowService = createFakeWorkflowService();
   const permissions = mockServices.permissions.mock({
@@ -105,6 +110,7 @@ async function start(
       catalogServiceMock.factory({ entities: [] }),
       fakeTemporalServiceFactory(workflowService, options),
       permissions.factory,
+      ...(options?.recorder ? [recordingLoggerFactory(options.recorder)] : []),
     ],
   });
   return { server, workflowService };
@@ -322,6 +328,27 @@ describe('criteriaToVisibilityQuery', () => {
   it('refuses a not condition on a query', () => {
     expect(() => criteriaToVisibilityQuery({ not: "A = 'a'" }, scope)).toThrow(
       'cannot be applied',
+    );
+  });
+
+  it('warns and still refuses a not condition on the workflow list', async () => {
+    const recorder = recordingLogger();
+    const { server, workflowService } = await start(
+      { not: condition('IS_ORDER_WORKFLOW') },
+      { recorder },
+    );
+    const res = await request(server).get('/api/temporal/workflows');
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toBe(
+      'A "not" condition cannot be applied to the workflow list',
+    );
+    expect(workflowService.listWorkflowExecutions).not.toHaveBeenCalled();
+    expect(recorder.records).toContainEqual(
+      expect.objectContaining({
+        level: 'warn',
+        message:
+          'A permission condition cannot be applied, so the list shows nothing',
+      }),
     );
   });
 

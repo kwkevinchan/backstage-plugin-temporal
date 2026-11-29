@@ -35,8 +35,8 @@ The module uses the actions registry service of Backstage (`@alpha` in
 `@backstage/backend-defaults` already provides. It reads `app.baseUrl` and
 `temporal.pagePath` (for the links to the workflow pages, `/temporal` by
 default) and, as the Temporal plugin does,
-`temporal.connection.defaultNamespace`. Workflow-changing actions reject service
-principals by default; set `temporal.actions.allowServiceWrites: true` to allow
+`temporal.connection.defaultNamespace`. Workflow-changing actions reject callers
+that are not signed-in users by default; set `temporal.actions.allowServiceWrites: true` to allow
 them (see [Permissions, audit and errors](#permissions-audit-and-errors)).
 
 The module depends on `@kwkevinchan/backstage-plugin-temporal-node` for the
@@ -147,10 +147,11 @@ authenticates as a service (for example an MCP client with a static token from
 `backend.auth.externalAccess`):
 
 - **Write actions (`start-workflow`, `signal-workflow`, `update-workflow`) are
-  blocked for service principals by default** (`NotAllowedError`), before
+  blocked unless the caller is a signed-in user** (`NotAllowedError`), before
   calling the catalog or the Temporal backend. Read actions (`list-workflows`,
-  `get-workflow`) remain available to service callers.
-- To allow service principals to invoke workflow-changing actions as well, set
+  `get-workflow`) remain available.
+- To allow other callers, including service principals, to invoke
+  workflow-changing actions as well, set
   `temporal.actions.allowServiceWrites: true` in `app-config.yaml`:
 
   ```yaml

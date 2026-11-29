@@ -16,7 +16,7 @@
 
 /*
  * The workflow ID reuse policies of a start: the routes check a request
- * against the names, and the gateway sends the values.
+ * against the names, and the write repository sends the protobuf values.
  */
 
 import type { WorkflowIdReusePolicy } from '@kwkevinchan/backstage-plugin-temporal-common';

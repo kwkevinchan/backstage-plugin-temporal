@@ -209,6 +209,18 @@ describe('query routes of the core plugin', () => {
     expect(auditEvent.success).toHaveBeenCalled();
   });
 
+  it('does not report a bad query body to a caller who may not query the workflow', async () => {
+    const { backend, workflowService } = await start({
+      deny: ['temporal.workflow.query'],
+    });
+    const res = await request(backend)
+      .post(`${wf}/query${withEntity}`)
+      .send({ name: 1 });
+    expect(res.status).toBe(403);
+    expect(res.body.error.message ?? '').not.toMatch(/required|array/i);
+    expect(workflowService.queryWorkflow).not.toHaveBeenCalled();
+  });
+
   it('answers 403 for a query without temporal.workflow.query', async () => {
     const { server, workflowService, auditor, auditEvent } = await start({
       deny: ['temporal.workflow.query'],

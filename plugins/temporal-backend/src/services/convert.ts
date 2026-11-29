@@ -64,13 +64,26 @@ function isTimestampLike(value: Json): boolean {
   );
 }
 
+/** Largest absolute millisecond value `Date#toISOString` can format. */
+const MAX_DATE_MS = 8.64e15;
+
+/** ISO time of an epoch millisecond, or undefined when `Date` cannot format it. */
+export function isoFromEpochMs(ms: number): string | undefined {
+  if (!Number.isFinite(ms) || Math.abs(ms) > MAX_DATE_MS) return undefined;
+  try {
+    return new Date(ms).toISOString();
+  } catch {
+    return undefined;
+  }
+}
+
 export function toIsoTime(value: Json): string | undefined {
   if (!isTimestampLike(value)) return undefined;
   const ms =
     Number(value.seconds ?? 0) * 1000 +
     Math.floor(Number(value.nanos ?? 0) / 1e6);
   if (!Number.isFinite(ms) || ms <= 0) return undefined;
-  return new Date(ms).toISOString();
+  return isoFromEpochMs(ms);
 }
 
 /** Milliseconds of a `Duration` message (JSON form). */

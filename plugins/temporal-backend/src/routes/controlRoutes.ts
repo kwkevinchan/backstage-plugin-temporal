@@ -239,11 +239,11 @@ export function createControlRouter(
    * workflow does not open with, counts as no entity: the permission must
    * then be allowed for every entity.
    */
-  const authorizeControl = (
+  const authorizeControl = async (
     permission: ResourcePermission<'catalog-entity'>,
     loaded: LoadedWorkflow,
   ): Promise<string | undefined> =>
-    authorizeOnWorkflow(access, permission, loaded);
+    (await authorizeOnWorkflow(access, permission, loaded)).entityRef;
 
   /** Values of the configured search attributes of a new workflow. */
   function startAttributes(
@@ -428,34 +428,23 @@ export function createControlRouter(
       }),
       'medium',
       async setMeta => {
+        // Authorize before revealing whether the action id exists.
+        const loaded = await loadWorkflow(req);
         const action = validActionId
           ? options.actions.find(a => a.id === actionId)
           : undefined;
         if (!action) {
           throw new NotFoundError(`No workflow action ${actionId}`);
         }
-        const loaded = await loadWorkflow(req);
-        const entityRef = await authorizeControl(action.permission, loaded);
+        const { entityRef, entity: authorizedEntity } =
+          await authorizeOnWorkflow(access, action.permission, loaded);
         setMeta(workflowMeta(loaded.workflow, entityRef, { actionId }));
         if (action.filter && !action.filter(loaded.workflow)) {
           throw new ConflictError(
             `Action ${actionId} does not apply to workflow ${loaded.workflow.workflowId}`,
           );
         }
-        const entity =
-          loaded.context?.entity ??
-          (entityRef
-            ? (
-                await access
-                  .loadEntity(entityRef, action.permission, loaded.credentials)
-                  // The entity may be gone from the catalog; the permission on
-                  // it was checked above.
-                  .catch(error => {
-                    if (error instanceof NotFoundError) return undefined;
-                    throw error;
-                  })
-              )?.entity
-            : undefined);
+        const entity = loaded.context?.entity ?? authorizedEntity;
         return commands.runAction(loaded.workflow.namespace, client =>
           action.handle(runRef(loaded.workflow), req.body as JsonValue, {
             entity,

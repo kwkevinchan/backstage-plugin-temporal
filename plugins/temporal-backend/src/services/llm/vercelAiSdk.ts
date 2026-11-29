@@ -197,7 +197,8 @@ function readRecord(input: CallInput | undefined, result: CallResult) {
   if (Array.isArray(input?.options.tools)) {
     record.toolDefinitions = input!.options.tools as JsonValue[];
   }
-  const parameters: JsonObject = {};
+  // A null prototype so a key such as "__proto__" stays data.
+  const parameters = Object.create(null) as JsonObject;
   for (const [key, value] of Object.entries(input?.options ?? {})) {
     if (!SKIPPED_OPTIONS.has(key) && value !== undefined) {
       parameters[key] = value as JsonValue;

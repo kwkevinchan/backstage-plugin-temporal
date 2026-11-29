@@ -102,15 +102,17 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       reject(new Error('The task was cancelled'));
       return;
     }
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        reject(new Error('The task was cancelled'));
-      },
-      { once: true },
-    );
+    const pending: { timer?: ReturnType<typeof setTimeout> } = {};
+    const onAbort = () => {
+      clearTimeout(pending.timer);
+      signal?.removeEventListener('abort', onAbort);
+      reject(new Error('The task was cancelled'));
+    };
+    pending.timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort);
   });
 }
 
@@ -441,6 +443,16 @@ export function createTemporalWorkflowWaitAction(
                 credentials,
               ));
             if (next && next !== runId) {
+              if (Date.now() >= deadline) {
+                throw new Error(
+                  `Workflow ${input.workflowId} is still running after ${
+                    timeoutMs / 1000
+                  } seconds`,
+                );
+              }
+              if (ctx.signal?.aborted) {
+                throw new Error('The task was cancelled');
+              }
               runId = next;
               continue;
             }

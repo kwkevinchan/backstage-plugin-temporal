@@ -57,6 +57,13 @@ export interface TemporalPage<T> {
   nextPageToken?: Uint8Array;
 }
 
+/** An empty token means there is no next page. */
+function nextPageTokenOf(
+  token: Uint8Array | undefined,
+): Uint8Array | undefined {
+  return token && token.length > 0 ? token : undefined;
+}
+
 /**
  * The read calls the plugin makes to Temporal's workflow service. Results
  * are protobuf JSON; errors are mapped to Backstage errors. Nothing here
@@ -109,7 +116,7 @@ export class TemporalReadRepository {
     );
     return {
       items: (response.executions ?? []).map(toJson),
-      nextPageToken: response.nextPageToken ?? undefined,
+      nextPageToken: nextPageTokenOf(response.nextPageToken),
     };
   }
 
@@ -227,10 +234,7 @@ export class TemporalReadRepository {
     );
     return {
       items: (response.history?.events ?? []).map(toJson),
-      nextPageToken:
-        response.nextPageToken && response.nextPageToken.length > 0
-          ? response.nextPageToken
-          : undefined,
+      nextPageToken: nextPageTokenOf(response.nextPageToken),
     };
   }
 

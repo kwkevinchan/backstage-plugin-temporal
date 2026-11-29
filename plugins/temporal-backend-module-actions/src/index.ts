@@ -17,10 +17,10 @@
 /**
  * Actions of the unofficial Backstage Temporal plugin for the actions
  * registry: list and read workflows, start them, send signals and updates.
- * AI assistants and MCP clients call them as the signed-in user. A service
- * principal can list and read workflows; it can change them only with
- * `temporal.actions.allowServiceWrites`, and the Temporal backend does not
- * apply permission policies to it.
+ * AI assistants and MCP clients call them as the signed-in user. A principal
+ * that is not a signed-in user can list and read workflows; it can change
+ * them only with `temporal.actions.allowServiceWrites`, and the Temporal
+ * backend does not apply permission policies to a service principal.
  *
  * @packageDocumentation
  */

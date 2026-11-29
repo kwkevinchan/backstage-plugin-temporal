@@ -491,6 +491,58 @@ describe('buildWorkflowGraph', () => {
     expect(graph.runChain).toEqual({ nextRunId: 'run-2' });
   });
 
+  it('keeps the next run id of a truncated continued-as-new history', () => {
+    const h = history();
+    h.start();
+    h.task();
+    const graph = buildWorkflowGraph(
+      h.events,
+      options({
+        status: 'ContinuedAsNew',
+        truncated: true,
+        closeEvent: {
+          eventId: '9000',
+          eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_CONTINUED_AS_NEW',
+          workflowExecutionContinuedAsNewEventAttributes: {
+            newExecutionRunId: 'run-2',
+          },
+        },
+      }),
+    );
+    expect(graph.nodes.some(n => n.kind === 'workflowClosed')).toBe(false);
+    expect(graph.runChain).toEqual({ nextRunId: 'run-2' });
+  });
+
+  it('keeps the next run id from describe when the close event is missing', () => {
+    const h = history();
+    h.start();
+    h.task();
+    const graph = buildWorkflowGraph(
+      h.events,
+      options({
+        status: 'ContinuedAsNew',
+        truncated: true,
+        continuedAsNewRunId: 'run-2',
+      }),
+    );
+    expect(graph.nodes.some(n => n.kind === 'workflowClosed')).toBe(false);
+    expect(graph.runChain).toEqual({ nextRunId: 'run-2' });
+  });
+
+  it('omits a timer deadline outside the range of Date', () => {
+    const h = history();
+    h.start();
+    h.task();
+    h.add('TimerStarted', {
+      timerId: 'late',
+      startToFireTimeout: { seconds: String(10 ** 16) },
+    });
+    const graph = buildWorkflowGraph(h.events, options({ status: 'Running' }));
+    const timer = graph.nodes.find(n => n.kind === 'timer');
+    expect(timer).toMatchObject({ status: 'Waiting' });
+    expect(timer?.deadline).toBeUndefined();
+  });
+
   it('links a run to the run it continued from', () => {
     const h = history();
     h.add('WorkflowExecutionStarted', {
