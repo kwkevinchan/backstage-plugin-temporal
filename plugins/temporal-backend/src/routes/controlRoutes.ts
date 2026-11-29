@@ -403,12 +403,12 @@ export function createControlRouter(
           // Keeps the entity of the run; the initiator is the caller.
           searchAttributes: startAttributes(undefined, loaded.credentials),
         });
-        // The new execution's ids replace the source run's ids of the same
-        // name. `setMeta` merges, so namespace, workflowType and entityRef
-        // from the source stay.
+        // The new execution sits beside the source run. `workflowId` and
+        // `runId` stay the run that was rerun; `setMeta` merges, so
+        // namespace, workflowType and entityRef stay too.
         setMeta({
-          workflowId: created.workflowId,
-          runId: created.runId,
+          newWorkflowId: created.workflowId,
+          newRunId: created.runId,
         });
         return created;
       },

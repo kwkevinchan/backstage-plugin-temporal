@@ -16,6 +16,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 
 /*
  * Permission policies and backends that wire features individually import
@@ -52,18 +53,30 @@ describe('entry points of temporal-backend', () => {
   });
 
   it('keeps @packageDocumentation on the emitted declaration of ./alpha', () => {
-    // `yarn tsc` writes this. Reading the source is not enough: an import
-    // placed first after the tag is erased, and the comment goes with it.
-    const declaration = join(
-      __dirname,
-      '../../../dist-types/plugins/temporal-backend/src/alpha.d.ts',
-    );
-    const text = readFileSync(declaration, 'utf8');
+    // Emit the declaration from the current source. Reading the source is
+    // not enough, and a declaration file left by an earlier `tsc` can be
+    // missing or stale: an import placed first after the tag is erased, and
+    // the package comment goes with it.
+    const sourcePath = join(__dirname, 'alpha.ts');
+    const emitted = ts.transpileDeclaration(readFileSync(sourcePath, 'utf8'), {
+      fileName: sourcePath,
+      compilerOptions: {
+        declaration: true,
+        emitDeclarationOnly: true,
+        module: ts.ModuleKind.ES2020,
+        removeComments: false,
+        target: ts.ScriptTarget.ES2022,
+      },
+    });
+    const text = emitted.outputText;
     const exportAt = text.indexOf('export ');
     expect(exportAt).toBeGreaterThan(0);
     const beforeExport = text.slice(0, exportAt);
     expect(beforeExport).toContain('@packageDocumentation');
     expect(beforeExport).toContain('Alpha API of the Temporal backend plugin');
     expect(beforeExport).toContain('temporalAccessServiceFactory');
+    expect(text.slice(exportAt)).toMatch(
+      /^export \{ temporalAccessServiceFactory \} from '\.\/access\/temporalAccessServiceFactory';/,
+    );
   });
 });

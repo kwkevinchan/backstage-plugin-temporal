@@ -1022,8 +1022,39 @@ describe('workflow controls', () => {
           namespace: 'default',
           workflowType: 'orderWorkflow',
           entityRef: 'component:default/orders',
-          workflowId: res.body.workflowId,
-          runId: res.body.runId,
+          workflowId: 'wf-1',
+          runId: 'wf-1-run',
+          newWorkflowId: res.body.workflowId,
+          newRunId: res.body.runId,
+        }),
+      });
+    });
+
+    it('records the given workflow id and the new run id when a rerun sends workflowId', async () => {
+      const { server, workflowService, auditEvent } = await start({
+        status: 'FAILED',
+      });
+      const res = await request(server)
+        .post(`${wf}/rerun${withEntity}`)
+        .send({ workflowId: 'order-again' })
+        .expect(201);
+      expect(
+        workflowService.startWorkflowExecution.mock.calls[0][0].workflowId,
+      ).toBe('order-again');
+      expect(res.body).toEqual({
+        namespace: 'default',
+        workflowId: 'order-again',
+        runId: 'new-run',
+      });
+      expect(auditEvent.success).toHaveBeenCalledWith({
+        meta: expect.objectContaining({
+          namespace: 'default',
+          workflowType: 'orderWorkflow',
+          entityRef: 'component:default/orders',
+          workflowId: 'wf-1',
+          runId: 'wf-1-run',
+          newWorkflowId: 'order-again',
+          newRunId: 'new-run',
         }),
       });
     });
