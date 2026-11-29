@@ -16,7 +16,7 @@
 
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import express from 'express';
-import { BACKSTAGE_ERRORS } from '../repositories/errors';
+import { BACKSTAGE_ERRORS } from '../lib/backstageErrors';
 
 /** The message of an error that no route expected. */
 export const UNEXPECTED_ERROR_MESSAGE = 'Internal server error';

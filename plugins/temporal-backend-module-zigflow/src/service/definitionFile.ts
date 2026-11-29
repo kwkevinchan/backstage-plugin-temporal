@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { constants, lstat, open, realpath, stat } from 'node:fs/promises';
+import { constants, lstat, open, realpath } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, sep } from 'node:path';
 import type { Readable } from 'node:stream';
 import { TargetError, TooLargeError } from './definitionErrors';
@@ -38,7 +39,7 @@ export async function readLimited(stream: Readable, maxBytes: number) {
   return Buffer.concat(chunks);
 }
 
-/** True when `path` is `root` or a path below it. */
+/** True when `path` is below `root`; `root` itself is not. */
 export function isInside(root: string, path: string): boolean {
   const inside = relative(root, path);
   return (
@@ -59,7 +60,9 @@ export async function readFileLimited(
   maxBytes: number,
 ) {
   // A file outside the folder, a missing file and one that cannot be read
-  // all give the same answer, and nothing outside the folder is opened.
+  // all give the same answer. A path that resolves outside the folder is
+  // not opened; when the folder changes during the checks, a file outside
+  // it may be opened before it is refused.
   let realRoot: string;
   try {
     realRoot = await realpath(root);
@@ -91,20 +94,44 @@ export async function readFileLimited(
   }
   if (!isInside(realRoot, realFile)) throw new TargetError(FILE_FOLDER_MESSAGE);
   // Without O_NONBLOCK, opening a FIFO waits until another process writes.
-  const handle = await open(
-    realFile,
-    constants.O_RDONLY | constants.O_NONBLOCK,
-  );
+  // O_NOFOLLOW (where the platform has it) refuses a link that took the
+  // place of the file after `realpath`.
+  let handle: FileHandle;
+  try {
+    handle = await open(
+      realFile,
+      constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0),
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ELOOP') {
+      throw new TargetError(FILE_FOLDER_MESSAGE);
+    }
+    throw error;
+  }
   try {
     const opened = await handle.stat();
+    // The opened file must be the checked one. O_NOFOLLOW covers only the
+    // last name of the path, so a folder above it that became a link is
+    // found by resolving the path again; `lstat` does not follow a link at
+    // the last name, which gives another device or inode. This finds only a
+    // folder that stays replaced: one that is put back between the checks
+    // is not found (Node has no `openat`).
+    const [checked, resolved] = await Promise.all([
+      lstat(realFile),
+      realpath(realFile),
+    ]).catch(() => {
+      throw new TargetError(FILE_FOLDER_MESSAGE);
+    });
+    if (
+      resolved !== realFile ||
+      !isInside(realRoot, resolved) ||
+      checked.dev !== opened.dev ||
+      checked.ino !== opened.ino
+    ) {
+      throw new TargetError(FILE_FOLDER_MESSAGE);
+    }
     if (!opened.isFile()) {
       throw new TargetError('The target is not a regular file');
-    }
-    // The opened file must be the checked one: a link that changes between
-    // `realpath` and `open` gives another device or inode.
-    const checked = await stat(realFile);
-    if (checked.dev !== opened.dev || checked.ino !== opened.ino) {
-      throw new TargetError(FILE_FOLDER_MESSAGE);
     }
     if (opened.size > maxBytes) throw new TooLargeError();
     // Read up to one byte past the limit: some files (such as those in

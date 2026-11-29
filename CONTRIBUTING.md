@@ -88,8 +88,11 @@ imports a core package only through its entry points; in the backend,
 Express, and `repositories/` and `lib/` nothing above them; in the frontend, the files
 without React (the timeline model, the layout, the arrow routes and the
 event groups of the graph) reach no component and no React package, and
-only component files (`.tsx`) import `@xyflow/react`. Each rule says why in
-its `comment`.
+only component files (`.tsx`) import a package of `@xyflow`; in the Zigflow
+frontend module, the components of the Definition tab import `api.ts` for
+types only (they are given their `DefinitionSource`), except
+`DefinitionContentPage.tsx`, which creates the client. Each rule says why
+in its `comment`.
 
 ## Shared definitions
 
@@ -131,16 +134,16 @@ want protobufjs 7).
 `plugins/temporal-backend/src` has four folders a request goes down in
 order, and four for the other parts of the package:
 
-| Folder          | Holds                                                                                                                                                               | In clean-architecture terms |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `routes/`       | Express handlers: parse and validate the request, call access and services (`router.ts` reads, `controlRoutes.ts` operates)                                         | Controllers                 |
-| `access/`       | `DefaultTemporalAccessService`: permission checks and catalog lookups; `WorkflowTypeEntities`: the links to the entity of a workflow type                           | Authorization               |
-| `services/`     | The query classes below, `WorkflowCommands`, `ScheduleOwnership` and the conversions from Temporal data to API types                                                | Use cases                   |
-| `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules) and the Temporal error mapping      | Gateways                    |
-| `lib/`          | What `services/` and `repositories/` share: JSON payloads, the parser of External Storage references, the deadlines of calls and the fixed messages of their errors |                             |
-| `common/`       | The shared definitions (`./common`)                                                                                                                                 | Model                       |
-| `node/`         | `temporalServiceRef`, the client of the plugin's routes, the extension points and the access service interface (`./node`, `./alpha`)                                | Ports for modules           |
-| `catalog/`      | The catalog module with the `TemporalWorkflow` kind and its JSON schema                                                                                             |                             |
+| Folder          | Holds                                                                                                                                                                                                                                                                                           | In clean-architecture terms |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `routes/`       | Express handlers: parse and validate the request, call access and services (`router.ts` reads, `controlRoutes.ts` operates)                                                                                                                                                                     | Controllers                 |
+| `access/`       | `DefaultTemporalAccessService`: permission checks and catalog lookups; `WorkflowTypeEntities`: the links to the entity of a workflow type                                                                                                                                                       | Authorization               |
+| `services/`     | The query classes below, `WorkflowCommands`, `ScheduleOwnership` and the conversions from Temporal data to API types                                                                                                                                                                            | Use cases                   |
+| `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules) and the Temporal error mapping                                                                                                                                  | Gateways                    |
+| `lib/`          | What `services/` and `repositories/` share: JSON payloads, the parser of External Storage references, the deadlines of calls and the fixed messages of their errors; and two lists that `routes/` and `repositories/` share (the workflow ID reuse policies, the names of the Backstage errors) |                             |
+| `common/`       | The shared definitions (`./common`)                                                                                                                                                                                                                                                             | Model                       |
+| `node/`         | `temporalServiceRef`, the client of the plugin's routes, the extension points and the access service interface (`./node`, `./alpha`)                                                                                                                                                            | Ports for modules           |
+| `catalog/`      | The catalog module with the `TemporalWorkflow` kind and its JSON schema                                                                                                                                                                                                                         |                             |
 
 The query classes in `services/` each cover one kind of read:
 
@@ -153,8 +156,9 @@ The query classes in `services/` each cover one kind of read:
 | `AiWorkflowQueries`      | The records of a run's model calls                                                                                                                                  |
 | `CatalogWorkflowQueries` | What joins workflows with catalog entities: the entity links of a run, the message definitions of its entity, the overview of entities, the runs of one workflow ID |
 
-`EntityWorkflowSources` is used by the others, and `WorkflowHistoryReader` by
-`WorkflowQueries`, `WorkflowListQueries` and `AiWorkflowQueries`;
+`EntityWorkflowSources` is used by `WorkflowHistoryReader`, `WorkflowQueries`
+and `WorkflowListQueries`, and `WorkflowHistoryReader` by `WorkflowQueries`,
+`WorkflowListQueries` and `AiWorkflowQueries`;
 `CatalogWorkflowQueries` uses `WorkflowQueries` and `WorkflowListQueries`.
 None of them depends on a class that uses it. The access service uses
 `EntityWorkflowSources` and `WorkflowQueries`; `CatalogWorkflowQueries` and

@@ -81,14 +81,13 @@ function isYamlFile(
   const isYaml = (path: string) => /\.ya?ml$/i.test(path);
   if (where.type === 'file') return isYaml(where.target);
   const url = new URL(where.target);
-  if (isYaml(decodeFully(url.pathname))) return true;
-  // Azure DevOps names the file in the `path` query parameter.
-  const queryPath = url.searchParams.get('path');
-  return (
-    integrations.byUrl(where.target)?.type === 'azure' &&
-    queryPath !== null &&
-    isYaml(decodeFully(queryPath))
-  );
+  // Azure DevOps names the file in the `path` query parameter; its pathname
+  // ends with the name of the repository, which may itself end in `.yaml`.
+  if (integrations.byUrl(where.target)?.type === 'azure') {
+    const queryPath = url.searchParams.get('path');
+    return queryPath !== null && isYaml(decodeFully(queryPath));
+  }
+  return isYaml(decodeFully(url.pathname));
 }
 
 function resolveLocation(

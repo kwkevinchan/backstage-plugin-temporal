@@ -16,6 +16,8 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   act,
   fireEvent,
@@ -483,6 +485,61 @@ describe('Definition tab', () => {
       expect(api.getWorkflowGraph).toHaveBeenCalledTimes(2);
     });
 
+    it('does not reload a run that is chosen after the tab is shown again', async () => {
+      const api = mockTemporalApi();
+      api.getWorkflowGraph.mockImplementation(async ({ runId }) =>
+        runId === 'run-2' ? running : runGraph,
+      );
+      api.getEntityDefinition.mockResolvedValue(definition);
+      const NextRun = () => {
+        const navigate = useNavigate();
+        return (
+          <button
+            onClick={() => navigate('/?workflowId=payment-1&runId=run-2')}
+          >
+            Next run
+          </button>
+        );
+      };
+      await renderInTestApp(
+        <TestApiProvider
+          apis={[
+            [temporalApiRef, api as any],
+            [permissionApiRef, mockApis.permission()],
+          ]}
+        >
+          <NextRun />
+          <EntityProvider entity={yamlEntity}>
+            <DefinitionContent definitions={api} />
+          </EntityProvider>
+        </TestApiProvider>,
+        {
+          routeEntries: ['/?workflowId=order-1&runId=run-1'],
+          mountedRoutes: { '/temporal': entityContentRouteRef },
+        },
+      );
+      await waitFor(() =>
+        expect(api.getWorkflowGraph).toHaveBeenCalledTimes(1),
+      );
+      await screen.findByTestId('definition-legend');
+      await act(async () => setVisibility('hidden'));
+      await act(async () => setVisibility('visible'));
+      await tick(0);
+      expect(api.getWorkflowGraph).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next run' }));
+      await tick(0);
+      expect(api.getWorkflowGraph).toHaveBeenCalledTimes(2);
+      expect(api.getWorkflowGraph).toHaveBeenLastCalledWith(
+        { namespace: 'default', workflowId: 'payment-1', runId: 'run-2' },
+        { entityRef: 'temporalworkflow:default/order-flow' },
+      );
+      await tick(9_000);
+      expect(api.getWorkflowGraph).toHaveBeenCalledTimes(2);
+      await tick(1_000);
+      expect(api.getWorkflowGraph).toHaveBeenCalledTimes(3);
+    });
+
     it('does not start a reload while one is running', async () => {
       const api = mockTemporalApi();
       api.getWorkflowGraph.mockResolvedValueOnce(running);
@@ -506,6 +563,64 @@ describe('Definition tab', () => {
       expect(
         screen.getByText('The run could not be loaded'),
       ).toBeInTheDocument();
+    });
+  });
+
+  it('loads the definition of another entity before it reads its runs', async () => {
+    const otherEntity: Entity = {
+      ...yamlEntity,
+      metadata: { name: 'payment-flow', namespace: 'default' },
+    };
+    const otherRef = 'temporalworkflow:default/payment-flow';
+    const api = mockTemporalApi();
+    let resolveOther: (value: WorkflowDefinitionResponse) => void = () => {};
+    api.getEntityDefinition.mockImplementation((entityRef: string) =>
+      entityRef === otherRef
+        ? new Promise<WorkflowDefinitionResponse>(resolve => {
+            resolveOther = resolve;
+          })
+        : Promise.resolve(definition),
+    );
+    const Entities = () => {
+      const [entity, setEntity] = useState(yamlEntity);
+      return (
+        <>
+          <button onClick={() => setEntity(otherEntity)}>Other entity</button>
+          <EntityProvider entity={entity}>
+            <DefinitionContent definitions={api} />
+          </EntityProvider>
+        </>
+      );
+    };
+    await renderInTestApp(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, api as any],
+          [permissionApiRef, mockApis.permission()],
+        ]}
+      >
+        <Entities />
+      </TestApiProvider>,
+      { mountedRoutes: { '/temporal': entityContentRouteRef } },
+    );
+    await screen.findByTestId('definition-yaml');
+    expect(api.listEntityWorkflows).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Other entity' }));
+    await waitFor(() =>
+      expect(api.getEntityDefinition).toHaveBeenCalledWith(otherRef),
+    );
+    // The first definition is not shown with the second entity.
+    expect(screen.queryByTestId('definition-yaml')).toBeNull();
+    expect(api.listEntityWorkflows).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveOther(definition));
+    await screen.findByTestId('definition-yaml');
+    await waitFor(() =>
+      expect(api.listEntityWorkflows).toHaveBeenCalledTimes(2),
+    );
+    expect(api.listEntityWorkflows).toHaveBeenLastCalledWith(otherRef, {
+      pageSize: 20,
     });
   });
 

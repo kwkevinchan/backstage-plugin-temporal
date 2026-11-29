@@ -55,7 +55,9 @@ const RADIUS = 5;
 /**
  * An arrow as the canvas takes it (an edge of React Flow has these fields):
  * `smoothstep` is the plain arrow that React Flow draws, `frameEdge` and
- * `rowGap` are drawn along {@link frameEdgePath}.
+ * `rowGap` are drawn along {@link frameEdgePath}. For an arrow whose handles
+ * are not right out and left in, and that has no inset, `GraphCanvas` uses
+ * the `getSmoothStepPath` of React Flow instead.
  */
 export interface RoutedEdge {
   source: string;

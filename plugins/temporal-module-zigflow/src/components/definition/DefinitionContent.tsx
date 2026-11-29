@@ -328,9 +328,12 @@ function DefinitionView(props: {
       wasHidden.current = true;
       return undefined;
     }
-    if (!running) return undefined;
-    if (wasHidden.current) retry();
+    // Only a run that was already running in the background is reloaded: a
+    // run that is chosen after the tab is shown again has just been loaded.
+    const hidden = wasHidden.current;
     wasHidden.current = false;
+    if (!running) return undefined;
+    if (hidden) retry();
     const timer = window.setInterval(() => {
       if (!loading.current) retry();
     }, AUTO_REFRESH_MS);
@@ -600,5 +603,13 @@ export function DefinitionContent(props: { definitions: DefinitionSource }) {
     );
   }
   if (!spec) return <SourceLinks entity={entity} />;
-  return <LoadedDefinition entity={entity} definitions={props.definitions} />;
+  // The key starts again for another entity, so that no definition is shown
+  // with an entity it does not belong to.
+  return (
+    <LoadedDefinition
+      key={stringifyEntityRef(entity)}
+      entity={entity}
+      definitions={props.definitions}
+    />
+  );
 }

@@ -74,7 +74,7 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 
 超過期限的呼叫回 `503`（「Temporal did not answer in time」；query、update 和操作是「No worker answered in time」）。被 Temporal 限流的呼叫（`RESOURCE_EXHAUSTED`：被限流的是後端自己的連線，不是這位使用者）和開不了的連線（「Temporal is not reachable」，和伺服器無法使用時一樣）也回 `503`。期限不跟著 HTTP 請求：瀏覽器放棄的請求，仍會等它的呼叫結束。
 
-授權服務位在 routes 和 services 之間，但它也會用到查詢 service（要讀過流程才能決定誰能看）。在查詢 service 之中，`EntityWorkflowSources` 被另外三個用，`WorkflowQueries` 被 `WorkflowListQueries` 和 `AiWorkflowQueries` 用；沒有任何一個依賴到用到它的類別。
+授權服務位在 routes 和 services 之間，但它也會用到查詢 service（要讀過流程才能決定誰能看）。在查詢 service 之中，`EntityWorkflowSources` 被 `WorkflowHistoryReader`、`WorkflowQueries` 和 `WorkflowListQueries` 用，`WorkflowHistoryReader` 被 `WorkflowQueries`、`WorkflowListQueries` 和 `AiWorkflowQueries` 用；`CatalogWorkflowQueries` 用 `WorkflowQueries` 和 `WorkflowListQueries`。沒有任何一個依賴到用到它的類別。
 
 前端方面，`TemporalClient`（預設的 `temporalApiRef`）透過後端讀取與操作。各操作的按鈕自己讀 `temporal.control.enabled`，是 false 時什麼都不顯示，兩套前端系統都一樣。畫面使用 `@backstage/ui`。
 

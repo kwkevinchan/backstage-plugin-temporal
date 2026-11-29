@@ -69,6 +69,28 @@ describe('plugin styles', () => {
     ).toEqual([]);
   });
 
+  it('are all in the list that the class names are taken from', () => {
+    // A stylesheet that is not in the list is not put on the page, and its
+    // classes get no scoped name.
+    const source = read(join(__dirname, 'styles.ts'));
+    const imported = new Map(
+      [
+        ...source.matchAll(/^import (\w+) from '\.\/(.+\.module\.css)';$/gm),
+      ].map(([, name, file]) => [join(__dirname, file), name]),
+    );
+    const listed = source
+      .match(/const STYLESHEETS[^=]*= \[([^\]]*)\]/)![1]
+      .split(',')
+      .map(name => name.trim())
+      .filter(Boolean);
+    expect(stylesheets.length).toBeGreaterThan(0);
+    expect(
+      stylesheets
+        .map(({ path }) => path)
+        .filter(path => !listed.includes(imported.get(path) ?? '')),
+    ).toEqual([]);
+  });
+
   it('keep the keyframes of an animation in the stylesheet that uses it', () => {
     // Keyframe names are scoped to their stylesheet, like class names.
     const missing: string[] = [];
