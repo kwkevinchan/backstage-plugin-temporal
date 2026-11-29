@@ -206,13 +206,13 @@ export function createRouter(options: RouterOptions): express.Router {
 
   router.get(workflowRunSubpath('history'), async (req, res) => {
     const pageSize = parsePageSize(req.query.pageSize, HISTORY_PAGE_SIZE);
+    const { ref, workflow } = await loadWorkflow(req);
     const pageToken = optionalString(req.query.pageToken, 'pageToken');
     try {
       decodePageToken(pageToken);
     } catch {
       throw new InputError('Invalid page token');
     }
-    const { ref, workflow } = await loadWorkflow(req);
     res.json(
       await queries.history(
         { ...ref, runId: workflow.runId },
@@ -265,12 +265,12 @@ export function createRouter(options: RouterOptions): express.Router {
       'medium',
       async setMeta => {
         const loaded = await loadWorkflow(req);
-        const { name, args } = parseMessageBody(req);
-        const entityRef = await authorizeOnWorkflow(
+        const { entityRef } = await authorizeOnWorkflow(
           access,
           temporalWorkflowQueryPermission,
           loaded,
         );
+        const { name, args } = parseMessageBody(req);
         setMeta(workflowMeta(loaded.workflow, entityRef, { name }));
         return queries.query(loaded.workflow, name, args);
       },

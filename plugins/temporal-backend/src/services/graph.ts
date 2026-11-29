@@ -55,8 +55,7 @@ export function buildWorkflowGraph(
 
 /**
  * The graph of a run, the model calls the LLM adapters read from its steps
- * (by node ID), and the payloads of the activities and local activities
- * that the adapters read them from.
+ * (by node ID), and the activity step entries the adapters read them from.
  */
 export function buildWorkflowGraphWithLlm(
   events: Json[],
@@ -84,8 +83,7 @@ export function buildWorkflowGraphWithLlm(
   const startNode = nodes.find(n => n.kind === 'workflowStarted');
   const endNode = nodes.find(n => n.kind === 'workflowClosed');
   const previousRunId = startNode?.details?.continuedFromRunId;
-  const nextRunId =
-    endNode?.status === 'ContinuedAsNew' ? endNode.workflow?.runId : undefined;
+  const nextRunId = continuedAsNewRunId(endNode, options);
   const response: WorkflowGraphResponse = {
     status: options.status,
     nodes: nodes.map(({ first: _f, last: _l, ...node }) => dropUndefined(node)),
@@ -107,6 +105,27 @@ export function buildWorkflowGraphWithLlm(
     eventGroupsTruncated: groups.truncated || undefined,
   };
   return { graph: dropUndefined(response), llm, llmEntries };
+}
+
+/**
+ * The run a ContinuedAsNew execution continued as. A truncated history may
+ * not include the close event in the events the nodes were built from; the
+ * close event read separately still carries the next run id.
+ */
+function continuedAsNewRunId(
+  endNode: Step | undefined,
+  options: BuildGraphOptions,
+): string | undefined {
+  if (options.status !== 'ContinuedAsNew') return undefined;
+  const fromNode =
+    endNode?.status === 'ContinuedAsNew' ? endNode.workflow?.runId : undefined;
+  if (typeof fromNode === 'string' && fromNode !== '') return fromNode;
+  const fromClose =
+    options.closeEvent?.workflowExecutionContinuedAsNewEventAttributes
+      ?.newExecutionRunId;
+  return typeof fromClose === 'string' && fromClose !== ''
+    ? fromClose
+    : undefined;
 }
 
 /**

@@ -27,8 +27,9 @@ export function str(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
-/** A count: a non-negative number (or numeric text), rounded. */
+/** A count: a non-negative number (or numeric text), rounded. Blank text is not zero. */
 export function int(value: unknown): number | undefined {
+  if (typeof value === 'string' && value.trim() === '') return undefined;
   const n = typeof value === 'string' ? Number(value) : value;
   return typeof n === 'number' && Number.isFinite(n) && n >= 0
     ? Math.round(n)
@@ -75,7 +76,8 @@ export function canonicalJson(
         return undefined;
       }
       const keys = Object.keys(v).sort();
-      const out: Record<string, unknown> = {};
+      // A null prototype so a key such as "__proto__" stays data.
+      const out = Object.create(null) as Record<string, unknown>;
       for (const k of keys) {
         out[k] = sort(v[k], depth + 1);
         if (exceeded) return undefined;

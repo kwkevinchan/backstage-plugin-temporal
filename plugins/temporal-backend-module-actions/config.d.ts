@@ -19,13 +19,13 @@ export interface Config {
     /** Actions registry module (`temporal-backend-module-actions`). */
     actions?: {
       /**
-       * Allow service principals (for example static tokens from
-       * `backend.auth.externalAccess`) to call workflow-changing actions
-       * (`start-workflow`, `signal-workflow`, `update-workflow`). Defaults to
-       * false so service callers cannot start, signal or update workflows
-       * through these actions. This key does not restrict the HTTP routes of
-       * the Temporal backend plugin. Read actions (`list-workflows`,
-       * `get-workflow`) are always available to service callers.
+       * Allow principals that are not signed-in users (for example service
+       * tokens from `backend.auth.externalAccess`) to call workflow-changing
+       * actions (`start-workflow`, `signal-workflow`, `update-workflow`).
+       * Defaults to false so those callers cannot start, signal or update
+       * workflows through these actions. This key does not restrict the HTTP
+       * routes of the Temporal backend plugin. Read actions
+       * (`list-workflows`, `get-workflow`) stay available.
        */
       allowServiceWrites?: boolean;
     };

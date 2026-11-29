@@ -516,6 +516,103 @@ describe('temporal:workflow:wait across runs', () => {
   });
 });
 
+describe('temporal:workflow:wait boundaries', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(0);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('stops following continued-as-new runs after the timeout', async () => {
+    const { client, options } = setup();
+    client.describe.mockImplementation(async () => {
+      jest.setSystemTime(2000);
+      return {
+        status: 'ContinuedAsNew',
+        runId: 'run-1',
+        continuedAsNewRunId: 'run-2',
+      };
+    });
+    await expect(
+      createTemporalWorkflowWaitAction(options).handler(
+        context({
+          workflowId: 'long-1',
+          runId: 'run-1',
+          timeoutSeconds: 1,
+        }),
+      ),
+    ).rejects.toThrow('still running after 1 seconds');
+    expect(client.describe).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops following continued-as-new runs when the task is aborted', async () => {
+    const { client, options } = setup();
+    const controller = new AbortController();
+    let calls = 0;
+    client.describe.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 2) controller.abort();
+      return {
+        status: 'ContinuedAsNew',
+        runId: `run-${calls}`,
+        continuedAsNewRunId: `run-${calls + 1}`,
+      };
+    });
+    await expect(
+      createTemporalWorkflowWaitAction(options).handler(
+        context(
+          { workflowId: 'long-1', runId: 'run-1', timeoutSeconds: 60 },
+          { signal: controller.signal },
+        ),
+      ),
+    ).rejects.toThrow('The task was cancelled');
+    expect(calls).toBe(2);
+  });
+
+  it('removes the abort listener when a pause ends', async () => {
+    const { client, options } = setup();
+    client.describe
+      .mockResolvedValueOnce({ status: 'Running', runId: 'r' })
+      .mockResolvedValueOnce({ status: 'Completed', runId: 'r' });
+    const controller = new AbortController();
+    const remove = jest.spyOn(controller.signal, 'removeEventListener');
+    const done = createTemporalWorkflowWaitAction(options).handler(
+      context(
+        { workflowId: 'w', timeoutSeconds: 30, intervalSeconds: 1 },
+        { signal: controller.signal },
+      ),
+    );
+    await jest.advanceTimersByTimeAsync(1000);
+    await done;
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+
+  it('removes the abort listener when the task is cancelled during a pause', async () => {
+    const { client, options } = setup();
+    client.describe.mockResolvedValue({ status: 'Running', runId: 'r' });
+    const controller = new AbortController();
+    const remove = jest.spyOn(controller.signal, 'removeEventListener');
+    const done = createTemporalWorkflowWaitAction(options).handler(
+      context(
+        { workflowId: 'w', timeoutSeconds: 30, intervalSeconds: 10 },
+        { signal: controller.signal },
+      ),
+    );
+    const settled = done.then(
+      () => 'ok',
+      (error: Error) => error,
+    );
+    await jest.advanceTimersByTimeAsync(0);
+    controller.abort();
+    await expect(settled).resolves.toMatchObject({
+      message: 'The task was cancelled',
+    });
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+});
+
 describe('temporal:workflow:wait polling interval', () => {
   const running = { status: 'Running', runId: 'r', searchAttributes: {} };
 

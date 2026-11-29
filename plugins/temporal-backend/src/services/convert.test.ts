@@ -21,6 +21,7 @@ import {
   decodeSearchAttributes,
   encodePageToken,
   toHistoryEvent,
+  toIsoTime,
   toWorkflowDetail,
   toWorkflowFailure,
   resultFromCloseEvent,
@@ -297,6 +298,17 @@ describe('resultFromCloseEvent', () => {
         workflowExecutionCanceledEventAttributes: {},
       }),
     ).toEqual({});
+  });
+});
+
+describe('toIsoTime', () => {
+  it('formats a timestamp and omits one Date cannot represent', () => {
+    expect(toIsoTime({ seconds: '1', nanos: 0 })).toBe(
+      '1970-01-01T00:00:01.000Z',
+    );
+    expect(toIsoTime({ seconds: '0' })).toBeUndefined();
+    expect(toIsoTime({ seconds: '-1' })).toBeUndefined();
+    expect(toIsoTime({ seconds: String(10 ** 16) })).toBeUndefined();
   });
 });
 

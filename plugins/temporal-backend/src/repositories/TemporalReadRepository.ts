@@ -61,6 +61,13 @@ export interface TemporalPage<T> {
  * are protobuf JSON; errors are mapped to Backstage errors. Nothing here
  * checks permissions or namespaces: the services above do.
  */
+/** An empty token means there is no next page. */
+function nextPageTokenOf(
+  token: Uint8Array | undefined,
+): Uint8Array | undefined {
+  return token && token.length > 0 ? token : undefined;
+}
+
 export class TemporalReadRepository {
   constructor(
     private readonly temporal: TemporalService,
@@ -106,7 +113,7 @@ export class TemporalReadRepository {
     );
     return {
       items: (response.executions ?? []).map(toJson),
-      nextPageToken: response.nextPageToken ?? undefined,
+      nextPageToken: nextPageTokenOf(response.nextPageToken),
     };
   }
 
@@ -224,10 +231,7 @@ export class TemporalReadRepository {
     );
     return {
       items: (response.history?.events ?? []).map(toJson),
-      nextPageToken:
-        response.nextPageToken && response.nextPageToken.length > 0
-          ? response.nextPageToken
-          : undefined,
+      nextPageToken: nextPageTokenOf(response.nextPageToken),
     };
   }
 

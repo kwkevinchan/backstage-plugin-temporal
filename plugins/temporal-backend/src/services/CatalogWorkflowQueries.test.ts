@@ -160,16 +160,50 @@ describe('CatalogWorkflowQueries', () => {
       queries: [],
     };
 
-    it('uses the opened TemporalWorkflow entity', async () => {
+    it('uses the opened TemporalWorkflow entity when it describes the workflow type', async () => {
+      const opened = {
+        ...orderWorkflowEntity,
+        spec: {
+          ...orderWorkflowEntity.spec,
+          messages: {
+            signals: [{ name: 'approve', description: 'Approves the payment' }],
+          },
+        },
+      };
       const { queries, link } = setup();
       await expect(
         queries.messageDefinitions({
           credentials,
           workflow,
-          context: context(described, []),
+          context: context(opened, []),
         }),
       ).resolves.toEqual(merged);
       expect(link).not.toHaveBeenCalled();
+    });
+
+    it('does not apply the messages of a parent TemporalWorkflow entity to a child of another type', async () => {
+      const parent = {
+        ...orderWorkflowEntity,
+        spec: {
+          ...orderWorkflowEntity.spec,
+          messages: {
+            signals: [{ name: 'approve', description: 'Approves the order' }],
+          },
+        },
+      };
+      const { queries, link } = setup();
+      await expect(
+        queries.messageDefinitions({
+          credentials,
+          workflow: { ...workflow, workflowType: 'paymentWorkflow' },
+          context: context(parent, []),
+        }),
+      ).resolves.toEqual({
+        signals: [{ name: 'approve' }],
+        updates: [],
+        queries: [],
+      });
+      expect(link).toHaveBeenCalled();
     });
 
     it('prefers the related entity the run matched to the entity of its type', async () => {
@@ -270,6 +304,12 @@ describe('CatalogWorkflowQueries', () => {
       expect(logger.child).toHaveBeenCalledWith({
         entityRef: paymentWorkflowRef,
       });
+      const child = logger.child.mock.results[0].value;
+      expect(child.debug).toHaveBeenCalledWith(
+        'Could not read the workflows of an entity',
+        error,
+      );
+      expect(child.warn).not.toHaveBeenCalled();
     });
 
     it('warns once when rows waited in the queue until their deadline', async () => {

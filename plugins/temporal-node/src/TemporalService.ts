@@ -131,18 +131,26 @@ function readAuth(connection: Config): TemporalConnectionAuth {
 
 /**
  * `webUi.baseUrl` without a trailing slash. Only `http:` and `https:` URLs
- * make links; any other value is ignored.
+ * make links; any other value is logged and ignored. Empty is ignored quietly.
  */
-function readWebUiBaseUrl(value: string | undefined): string | undefined {
+function readWebUiBaseUrl(
+  value: string | undefined,
+  logger?: LoggerService,
+): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
   try {
     const { protocol } = new URL(trimmed);
-    if (protocol !== 'http:' && protocol !== 'https:') return undefined;
+    if (protocol === 'http:' || protocol === 'https:') {
+      return trimmed.replace(/\/+$/, '');
+    }
   } catch {
-    return undefined;
+    // Not a URL.
   }
-  return trimmed.replace(/\/+$/, '');
+  logger?.warn(
+    'Ignoring temporal.webUi.baseUrl because it is not an http(s) URL',
+  );
+  return undefined;
 }
 
 /**
@@ -154,6 +162,7 @@ function readWebUiBaseUrl(value: string | undefined): string | undefined {
  */
 export function readTemporalServiceOptions(
   config: Config,
+  logger?: LoggerService,
 ): TemporalServiceOptions {
   const temporal = config.getConfig('temporal');
   const connection = temporal.getConfig('connection');
@@ -186,7 +195,10 @@ export function readTemporalServiceOptions(
     tls: connection.getOptionalBoolean('tls') ?? false,
     defaultNamespace,
     namespaces,
-    webUiBaseUrl: readWebUiBaseUrl(temporal.getOptionalString('webUi.baseUrl')),
+    webUiBaseUrl: readWebUiBaseUrl(
+      temporal.getOptionalString('webUi.baseUrl'),
+      logger,
+    ),
     searchAttributes,
   };
 }
@@ -210,6 +222,8 @@ export class DefaultTemporalService implements TemporalService {
   readonly #logger?: LoggerService;
   #connection?: Promise<Connection>;
   readonly #clients = new Map<string, Promise<Client>>();
+  /** Bumped by `close` so a connection opened before it is not cached again. */
+  #epoch = 0;
 
   constructor(options: TemporalServiceOptions, logger?: LoggerService) {
     this.#options = options;
@@ -224,22 +238,40 @@ export class DefaultTemporalService implements TemporalService {
       const { address, auth } = this.#options;
       const tls = this.#options.tls === true;
       const bearer = auth?.type === 'bearer';
+      const epoch = this.#epoch;
       this.#logger
         ?.child({ address, tls, authType: bearer ? 'bearer' : 'none' })
         .info('Connecting to Temporal');
-      this.#connection = Connection.connect({
+      const pending = Connection.connect({
         address,
         // TLS only when configured (the client would turn it on for an API
         // key by itself). `apiKey` sends `Authorization: Bearer <token>`.
         tls,
         ...(bearer ? { apiKey: auth.token } : {}),
-      }).catch(error => {
-        this.#connection = undefined;
-        this.#logger
-          ?.child({ address })
-          .warn('Could not open the connection to Temporal', error);
-        throw error;
-      });
+      }).then(
+        connection => {
+          if (epoch !== this.#epoch || this.#connection !== pending) {
+            void connection.close().catch(() => undefined);
+            throw new Error('The Temporal connection was closed');
+          }
+          return connection;
+        },
+        (error: unknown) => {
+          // Only the connect that still owns the cache may clear it. A
+          // failure after `close` must not drop the next connection.
+          if (epoch === this.#epoch && this.#connection === pending) {
+            this.#connection = undefined;
+            this.#logger
+              ?.child({ address })
+              .warn(
+                'Could not open the connection to Temporal',
+                error instanceof Error ? error : undefined,
+              );
+          }
+          throw error;
+        },
+      );
+      this.#connection = pending;
     }
     return this.#connection;
   }
@@ -251,12 +283,21 @@ export class DefaultTemporalService implements TemporalService {
         new Error(`Temporal namespace is not allowed: ${namespace}`),
       );
     }
-    let client = this.#clients.get(namespace);
-    if (!client) {
-      client = this.getConnection({ namespace }).then(
-        connection => new Client({ connection, namespace }),
-      );
-      client.catch(() => this.#clients.delete(namespace));
+    const existing = this.#clients.get(namespace);
+    if (existing) return existing;
+    const epoch = this.#epoch;
+    const client = this.getConnection({ namespace }).then(connection => {
+      if (epoch !== this.#epoch) {
+        throw new Error('The Temporal connection was closed');
+      }
+      return new Client({ connection, namespace });
+    });
+    client.catch(() => {
+      if (this.#clients.get(namespace) === client) {
+        this.#clients.delete(namespace);
+      }
+    });
+    if (epoch === this.#epoch) {
       this.#clients.set(namespace, client);
     }
     return client;
@@ -289,15 +330,16 @@ export class DefaultTemporalService implements TemporalService {
 
   /** Closes the connection; the next call opens a new one. */
   async close(): Promise<void> {
+    this.#epoch += 1;
     const connection = this.#connection;
     this.#connection = undefined;
     this.#clients.clear();
-    if (connection) {
-      try {
-        await (await connection).close();
-      } catch {
-        // A connection that failed to open has nothing to close.
-      }
+    if (!connection) return;
+    try {
+      await (await connection).close();
+    } catch {
+      // A connection that failed to open, or one already closed because its
+      // epoch ended, has nothing left to close.
     }
   }
 }
@@ -321,7 +363,7 @@ export const temporalServiceRef = createServiceRef<TemporalService>({
       },
       factory({ config, logger, lifecycle }) {
         const temporal = new DefaultTemporalService(
-          readTemporalServiceOptions(config),
+          readTemporalServiceOptions(config, logger),
           logger,
         );
         lifecycle.addShutdownHook(() => temporal.close());

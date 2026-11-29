@@ -31,6 +31,7 @@ import type { JsonValue } from '@backstage/types';
 import { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import type { TemporalEntityContext } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
 import { decodeJsonPayloads, encodeJsonPayloads } from '../lib/payloads';
 import {
   convertOptionsOf,
@@ -144,6 +145,11 @@ export class WorkflowQueries {
     workflow: WorkflowDetail,
     context: TemporalEntityContext,
   ): Promise<string> {
+    if (workflow.namespace !== context.namespace) {
+      throw new NotFoundError(
+        `Workflow ${workflow.workflowId} does not belong to ${context.entityRef}`,
+      );
+    }
     const filter = this.sources.filterOf(context);
     let current: WorkflowDetail = workflow;
     for (let depth = 0; ; depth += 1) {
@@ -304,7 +310,7 @@ export class WorkflowQueries {
       args: encodeJsonPayloads(args),
     });
     if (response.rejected) {
-      throw new ConflictError('The workflow rejected the query');
+      throw new ConflictError(TEMPORAL_ERROR_MESSAGES.queryRejected);
     }
     return decodeJsonPayloads(response.result);
   }

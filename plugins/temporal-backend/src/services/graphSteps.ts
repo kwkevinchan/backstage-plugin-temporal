@@ -26,6 +26,7 @@ import {
   dropUndefined,
   durationToMs,
   eventTypeName,
+  isoFromEpochMs,
   summaryOf,
   toDisplayJson,
   toIsoTime,
@@ -81,7 +82,7 @@ export interface Steps {
   lastEventId: number;
   /** The event that closed the run (protobuf JSON), when it was read. */
   closeEvent: Json;
-  /** Activities and local activities, for the LLM adapters. */
+  /** Activity steps the LLM adapters read. */
   llmEntries: LlmStepEntry[];
   eventGroups: EventGroupCollector;
 }
@@ -415,7 +416,7 @@ class StepReader {
       const ms = durationToMs(a.startToFireTimeout);
       const fires =
         time && ms !== undefined
-          ? new Date(Date.parse(time) + ms).toISOString()
+          ? isoFromEpochMs(Date.parse(time) + ms)
           : undefined;
       const node = this.add(`timer-${event.eventId}`, event, {
         kind: 'timer',
