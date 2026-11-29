@@ -39,7 +39,7 @@ import {
   resolveWorkflowNamespace,
   TemporalPluginClient,
   type WorkflowNamespaceOptions,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+} from '@kwkevinchan/backstage-plugin-temporal-node';
 
 export interface TemporalActionsOptions extends WorkflowNamespaceOptions {
   client: TemporalPluginClient;

@@ -30,8 +30,10 @@ import { temporalPlugin } from './plugin';
  * one, for a backend that leaves some out.
  *
  * Backend modules import the Temporal connection service and the extension
- * points from `./node` and `./alpha`, and the permissions, types and
- * annotation constants from `@kwkevinchan/backstage-plugin-temporal-common`.
+ * points from `@kwkevinchan/backstage-plugin-temporal-node` (`.` and
+ * `./alpha`), and the permissions, types and annotation constants from
+ * `@kwkevinchan/backstage-plugin-temporal-common`. Permission rules and
+ * conditions for permission policies are in `./alpha`.
  *
  * @packageDocumentation
  */

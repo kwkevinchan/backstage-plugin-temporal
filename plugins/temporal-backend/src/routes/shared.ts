@@ -27,7 +27,10 @@ import {
   WorkflowDetail,
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { TemporalAccessService, TemporalEntityContext } from '../node/alpha';
+import {
+  TemporalAccessService,
+  TemporalEntityContext,
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { Request } from 'express';
 import { canonicalEntityRef } from '../access/DefaultTemporalAccessService';
 import {

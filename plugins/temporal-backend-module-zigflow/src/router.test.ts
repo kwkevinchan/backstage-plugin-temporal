@@ -15,12 +15,12 @@
  */
 
 import { temporalWorkflowReadPermission } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { temporalAccessServiceFactory } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
 import {
-  temporalAccessServiceFactory,
   temporalAccessServiceRef,
   type TemporalAccessService,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
-import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import type { Entity } from '@backstage/catalog-model';
 import { NotAllowedError } from '@backstage/errors';

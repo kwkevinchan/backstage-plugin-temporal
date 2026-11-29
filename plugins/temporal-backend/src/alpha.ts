@@ -15,24 +15,22 @@
  */
 
 /**
- * Alpha API of the Temporal backend plugin: for backend modules, the access
- * service the plugin and its modules share (`temporalAccessServiceRef`) and
- * the control extension point (`temporalControlExtensionPoint`); for
- * permission policies, the conditions of the `temporal-workflow` resource
- * type; and the default factory of the access service. This entry point does
- * not load the plugin itself.
+ * Alpha API of the Temporal backend plugin: the default factory of the access
+ * service (`temporalAccessServiceFactory`) and the permission rules and
+ * conditions of the `temporal-workflow` resource type for permission policies.
+ * Service refs, extension points and visibility query helpers live in
+ * `@kwkevinchan/backstage-plugin-temporal-node`. This entry point does not
+ * load the plugin itself.
  *
  * @packageDocumentation
  */
 
-import { temporalWorkflowPermissionRules } from './access/rules';
 import { createConditionExports } from '@backstage/plugin-permission-node';
-import { temporalWorkflowPermissionResourceRef } from './node/alpha';
+import { temporalWorkflowPermissionResourceRef } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import { temporalWorkflowPermissionRules } from './access/rules';
 
-export * from './node/alpha';
 export { temporalAccessServiceFactory } from './access/temporalAccessServiceFactory';
 export { temporalWorkflowPermissionRules };
-export { inCondition, quote } from './services/visibilityQuery';
 
 const { conditions, createConditionalDecision } = createConditionExports({
   resourceRef: temporalWorkflowPermissionResourceRef,

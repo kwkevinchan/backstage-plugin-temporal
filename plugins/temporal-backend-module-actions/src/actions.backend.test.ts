@@ -31,7 +31,7 @@ import { temporalAccessServiceFactory } from '@kwkevinchan/backstage-plugin-temp
 import {
   TemporalService,
   temporalServiceRef,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+} from '@kwkevinchan/backstage-plugin-temporal-node';
 import { temporalActionsModule } from './module';
 
 type DenyRule = string | { permission: string; resourceRef: string };

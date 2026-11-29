@@ -46,13 +46,14 @@
     "@backstage/plugin-catalog-node": "backstage:^",
     "@backstage/plugin-scaffolder-node": "backstage:^",
     "@backstage/types": "backstage:^",
-    "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^",
-    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",
+    "@kwkevinchan/backstage-plugin-temporal-node": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
-    "@backstage/plugin-scaffolder-node-test-utils": "backstage:^"
+    "@backstage/plugin-scaffolder-node-test-utils": "backstage:^",
+    "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^"
   },
   "files": [
     "dist",

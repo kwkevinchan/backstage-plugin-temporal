@@ -20,7 +20,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
-import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   createTemporalWorkflowSignalAction,
   createTemporalWorkflowStartAction,

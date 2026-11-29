@@ -19,11 +19,11 @@ import {
   createServiceFactory,
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
-import { temporalServiceRef } from '../node';
+import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   temporalAccessServiceRef,
   temporalWorkflowPermissionResourceRef,
-} from '../node/alpha';
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { TemporalReadRepository } from '../repositories/TemporalReadRepository';
 import { EntityWorkflowSources } from '../services/EntityWorkflowSources';
 import { WorkflowHistoryReader } from '../services/WorkflowHistoryReader';

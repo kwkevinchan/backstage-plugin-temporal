@@ -25,7 +25,7 @@ import {
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { TemporalAccessService } from '../node/alpha';
+import { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { AiWorkflowQueries } from '../services/AiWorkflowQueries';
 import { CatalogWorkflowQueries } from '../services/CatalogWorkflowQueries';
 import { EntityWorkflowSources } from '../services/EntityWorkflowSources';

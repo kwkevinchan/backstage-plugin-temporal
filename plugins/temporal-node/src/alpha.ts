@@ -14,9 +14,17 @@
  * limitations under the License.
  */
 
-// The alpha API for backend modules, exported from `./alpha`: the access
-// service that the plugin and its modules share, and the extension point
-// for workflow actions.
+/**
+ * Alpha API of `@kwkevinchan/backstage-plugin-temporal-node`: the access
+ * service ref (`temporalAccessServiceRef`), the control extension point
+ * (`temporalControlExtensionPoint`), the `temporal-workflow` permission
+ * resource ref (`temporalWorkflowPermissionResourceRef`), and visibility
+ * query helpers (`inCondition`, `quote`).
+ *
+ * @packageDocumentation
+ */
+
+export { inCondition, quote } from './visibilityQuery';
 
 import {
   BackstageCredentials,

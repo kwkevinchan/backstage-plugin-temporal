@@ -44,7 +44,7 @@ import {
   resolveWorkflowNamespace,
   type TemporalPluginClient,
   type WorkflowNamespaceOptions,
-} from '@kwkevinchan/backstage-plugin-temporal-backend/node';
+} from '@kwkevinchan/backstage-plugin-temporal-node';
 
 /** The zod that the registry gives to a schema. */
 type Zod = Parameters<

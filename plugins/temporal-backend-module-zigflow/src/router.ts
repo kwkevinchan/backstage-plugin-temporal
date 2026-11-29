@@ -26,7 +26,7 @@ import {
   isTemporalWorkflowEntity,
   temporalWorkflowReadPermission,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
+import type { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
 import { DefinitionReader } from './service/definition';

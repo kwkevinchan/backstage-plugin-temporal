@@ -26,7 +26,7 @@ import type {
 import { WORKFLOW_ID_REUSE_POLICY } from '../lib/workflowIdReusePolicy';
 import { TEMPORAL_DEADLINES } from '../lib/deadlines';
 import { encodeJsonPayloads, TemporalJsonPayload } from '../lib/payloads';
-import type { TemporalService } from '../node';
+import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   mapActionError,
   mapChainCommandError,

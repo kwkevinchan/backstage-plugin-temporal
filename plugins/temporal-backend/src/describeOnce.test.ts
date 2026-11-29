@@ -18,7 +18,10 @@ import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { createServiceFactory } from '@backstage/backend-plugin-api';
-import { temporalAccessServiceRef, TemporalAccessService } from './node/alpha';
+import {
+  temporalAccessServiceRef,
+  TemporalAccessService,
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import request from 'supertest';
 import { memoryS3, storeExternally } from './__testUtils__/externalStorage';
 import { temporalAccessServiceFactory } from './access/temporalAccessServiceFactory';

@@ -3,6 +3,7 @@
 | Folder                                                                     | Package                                                            | Runs in           |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------- |
 | [`temporal-common`](temporal-common)                                       | `@kwkevinchan/backstage-plugin-temporal-common`                    | Backend and app   |
+| [`temporal-node`](temporal-node)                                           | `@kwkevinchan/backstage-plugin-temporal-node`                      | Backstage backend |
 | [`temporal-backend`](temporal-backend)                                     | `@kwkevinchan/backstage-plugin-temporal-backend`                   | Backstage backend |
 | [`temporal`](temporal)                                                     | `@kwkevinchan/backstage-plugin-temporal`                           | Backstage app     |
 | [`temporal-backend-module-zigflow`](temporal-backend-module-zigflow)       | `@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`    | Backstage backend |
@@ -12,6 +13,8 @@
 | [`scaffolder-module-temporal`](scaffolder-module-temporal)                 | `@kwkevinchan/backstage-plugin-scaffolder-module-temporal`         | Backstage app     |
 
 `temporal-common` holds the shared types, permissions, annotations and paths;
-the backend and the frontend package are the plugin; the five modules build
-on `temporal-common` and the package of their side. See the
+`temporal-node` holds the backend service refs, HTTP client and extension
+points; the backend and the frontend package are the plugin; backend modules
+build on `temporal-common` and `temporal-node`, and frontend modules on
+`temporal-common` and `temporal`. See the
 [repository README](../README.md#packages) for which ones to install.

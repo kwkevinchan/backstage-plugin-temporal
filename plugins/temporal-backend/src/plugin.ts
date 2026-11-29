@@ -20,13 +20,13 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { temporalPermissions } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalServiceRef } from './node';
+import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   TemporalControlAction,
   temporalAccessServiceRef,
   temporalControlExtensionPoint,
   temporalWorkflowPermissionResourceRef,
-} from './node/alpha';
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { isValidControlActionId } from './routes/params';
 import { temporalWorkflowPermissionRules } from './access/rules';
 import { WorkflowTypeEntities } from './access/WorkflowTypeEntities';

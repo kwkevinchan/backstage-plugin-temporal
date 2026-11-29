@@ -15,7 +15,7 @@
  */
 
 import type { JsonObject, JsonValue } from '@backstage/types';
-import type { TemporalService } from '../node';
+import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   PendingActivity,
   WorkflowResultResponse,

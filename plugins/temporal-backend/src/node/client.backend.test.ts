@@ -29,8 +29,14 @@ import { ResponseError } from '@backstage/errors';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AddressInfo } from 'node:net';
 import temporalBackend from '..';
-import { CONTROL_DISABLED_MESSAGE, TemporalPluginClient } from './client';
-import { TemporalService, temporalServiceRef } from './TemporalService';
+import {
+  TemporalPluginClient,
+  TemporalService,
+  temporalServiceRef,
+} from '@kwkevinchan/backstage-plugin-temporal-node';
+
+const CONTROL_DISABLED_MESSAGE =
+  'The Temporal backend plugin does not serve the operations that change workflows: temporal.control.enabled is false in the app-config of the backend that runs it. Set temporal.control.enabled to true there (it is the default) to start, signal or update workflows';
 
 /** Temporal is never reached in these tests. */
 const temporal: TemporalService = {
