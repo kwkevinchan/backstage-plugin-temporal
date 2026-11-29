@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { parseEntityRef } from '@backstage/catalog-model';
 import { identityApiRef, useApi } from '@backstage/core-plugin-api';
@@ -93,8 +93,6 @@ export function useWorkflowTypeEntities() {
     column: 'name',
     direction: 'ascending',
   });
-  /** Cursors of the pages before the current one, and the current one. */
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
 
   const facets = useAsync(
     () =>
@@ -112,9 +110,35 @@ export function useWorkflowTypeEntities() {
     lifecycle,
     name,
   ]);
-  useEffect(() => {
-    setCursors([undefined]);
-  }, [filterKey, sort.direction]);
+  // The page is part of the query. Changing the filter or the order returns
+  // to the first page in this render, so the catalog is not queried once
+  // with the cursor of the page that was showing.
+  const queryKey = `${filterKey}\0${sort.direction}`;
+  const [cursorState, setCursorState] = useState<{
+    queryKey: string;
+    cursors: (string | undefined)[];
+  }>({ queryKey, cursors: [undefined] });
+  if (cursorState.queryKey !== queryKey) {
+    setCursorState({ queryKey, cursors: [undefined] });
+  }
+  const cursors =
+    cursorState.queryKey === queryKey ? cursorState.cursors : [undefined];
+  const setCursors = useCallback(
+    (
+      update:
+        | (string | undefined)[]
+        | ((current: (string | undefined)[]) => (string | undefined)[]),
+    ) =>
+      setCursorState(current => {
+        const previous =
+          current.queryKey === queryKey ? current.cursors : [undefined];
+        return {
+          queryKey,
+          cursors: typeof update === 'function' ? update(previous) : update,
+        };
+      }),
+    [queryKey],
+  );
   const cursor = cursors[cursors.length - 1];
 
   const entities = useAsyncRetry(async () => {

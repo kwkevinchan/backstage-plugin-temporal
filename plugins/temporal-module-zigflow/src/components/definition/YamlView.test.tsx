@@ -15,6 +15,7 @@
  */
 
 import { fireEvent, render } from '@testing-library/react';
+import { EditorView } from '@codemirror/view';
 import { YamlView } from './YamlView';
 
 /** The numbers of the rendered lines that carry a mark class. */
@@ -98,6 +99,41 @@ describe('YamlView', () => {
     fireEvent.click(
       getByTestId('definition-yaml').querySelector('[data-line="2"]')!,
     );
+    expect(onLineSelect).toHaveBeenCalledWith(2);
+  });
+
+  it('does not rewrite the document when only the line endings differ', () => {
+    const onLineSelect = jest.fn();
+    const content = 'a: 1\r\nb: 2\r\nc: 3\r\nd: 4';
+    const { getByTestId, rerender } = render(
+      <YamlView content={content} cursorLine={1} onLineSelect={onLineSelect} />,
+    );
+    const yaml = getByTestId('definition-yaml');
+    const doc = EditorView.findFromDOM(yaml)!.state.doc;
+    const scroller = yaml.querySelector('.cm-scroller') as HTMLElement;
+    scroller.scrollTop = 80;
+    rerender(
+      <YamlView content={content} cursorLine={3} onLineSelect={onLineSelect} />,
+    );
+    // A newline-only difference must not replace the document or the scroll.
+    expect(EditorView.findFromDOM(yaml)!.state.doc).toBe(doc);
+    expect(scroller.scrollTop).toBe(80);
+    expect(markedLines(yaml, 'tp-yaml-cursor')).toEqual([3]);
+  });
+
+  it('clamps ArrowUp to the last line when the cursor is past the document', () => {
+    const onLineSelect = jest.fn();
+    const { container } = render(
+      <YamlView
+        content={'a: 1\nb: 2'}
+        cursorLine={99}
+        onLineSelect={onLineSelect}
+      />,
+    );
+    const textbox = container.querySelector('[role="textbox"]')!;
+    expect(() => {
+      fireEvent.keyDown(textbox, { key: 'ArrowUp' });
+    }).not.toThrow();
     expect(onLineSelect).toHaveBeenCalledWith(2);
   });
 

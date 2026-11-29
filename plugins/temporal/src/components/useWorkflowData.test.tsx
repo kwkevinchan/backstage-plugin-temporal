@@ -305,6 +305,26 @@ describe('useWorkflowData', () => {
     expect(result.current.graph).toBe(graphs['run-3']);
   });
 
+  it('does not ask for the graph after it unmounts while the workflow is loading', async () => {
+    const pending = deferred<WorkflowDetail>();
+    const api = mockTemporalApi();
+    api.getWorkflow.mockReturnValue(pending.promise);
+    const hook = renderHook(() => useWorkflowData(ref, undefined, false), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestApiProvider apis={[[temporalApiRef, api]]}>
+          {children}
+        </TestApiProvider>
+      ),
+    });
+    expect(api.getWorkflow).toHaveBeenCalledTimes(1);
+    hook.unmount();
+    await act(async () => {
+      pending.resolve(running);
+    });
+    await settle();
+    expect(api.getWorkflowGraph).not.toHaveBeenCalled();
+  });
+
   it('loads once and waits to be shown when it is mounted in a hidden tab', async () => {
     setVisibility('hidden');
     const { api, result } = await setup(running);

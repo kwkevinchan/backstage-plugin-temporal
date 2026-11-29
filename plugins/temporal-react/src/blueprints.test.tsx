@@ -70,6 +70,16 @@ describe('blueprints', () => {
     ).toThrow(/needs a title/);
   });
 
+  it('rejects a workflow section whose title is only whitespace', () => {
+    const extension = TemporalWorkflowSectionBlueprint.make({
+      name: 'notes',
+      params: { title: ' \t ', loader: async () => () => null },
+    });
+    expect(() =>
+      createExtensionTester(extension).get(temporalWorkflowSectionDataRef),
+    ).toThrow(/needs a title/);
+  });
+
   it('outputs a workflow list action', () => {
     const filter = () => true;
     const extension = TemporalWorkflowListActionBlueprint.make({

@@ -77,8 +77,15 @@ function useNow(live: boolean, fixed?: number): number {
  * grouped and can be collapsed; a group inside another one is indented
  * under it. Drag across the chart, or scroll with Ctrl
  * held, to zoom.
+ *
+ * A new run mounts its own chart, so the zoom and which groups are open
+ * start again.
  */
 export function WorkflowTimeline(props: WorkflowTimelineProps) {
+  return <WorkflowTimelineView key={props.workflow.runId ?? ''} {...props} />;
+}
+
+function WorkflowTimelineView(props: WorkflowTimelineProps) {
   const { graph, workflow, selectedId, onSelect } = props;
   const now = useNow(Boolean(props.live), props.now);
   const model = useMemo(

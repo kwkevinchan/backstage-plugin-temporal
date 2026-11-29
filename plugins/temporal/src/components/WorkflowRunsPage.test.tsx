@@ -16,7 +16,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   mockApis,
   renderInTestApp,
@@ -141,6 +141,112 @@ describe('the runs of a workflow ID', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/namespaces/default/workflows/long-1',
     );
+  });
+
+  it('drops the page token when the workflow id or namespace changes', async () => {
+    const api = mockTemporalApi();
+    const calls: {
+      namespace: string;
+      workflowId: string;
+      pageToken?: string;
+    }[] = [];
+    api.listWorkflowRuns.mockImplementation(async (target, options) => {
+      calls.push({
+        namespace: target.namespace,
+        workflowId: target.workflowId,
+        pageToken: options?.pageToken,
+      });
+      if (options?.pageToken) {
+        return {
+          namespace: target.namespace,
+          items: [run('r1', 'ContinuedAsNew')],
+        };
+      }
+      return {
+        namespace: target.namespace,
+        items: [run('r3', 'Running'), run('r2', 'ContinuedAsNew')],
+        nextPageToken: 'page-2',
+      };
+    });
+    function Jump(props: { to: string; label: string }) {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate(props.to)}>
+          {props.label}
+        </button>
+      );
+    }
+    await renderInTestApp(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, api],
+          [permissionApiRef, mockApis.permission()],
+        ]}
+      >
+        <TemporalPageContent {...withControls({})} />
+        <Jump
+          to="/namespaces/default/workflows/other-1"
+          label="Other workflow"
+        />
+        <Jump
+          to="/namespaces/payments/workflows/other-1"
+          label="Other namespace"
+        />
+        <Location />
+      </TestApiProvider>,
+      {
+        routeEntries: ['/namespaces/default/workflows/long-1'],
+        mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
+      },
+    );
+    await screen.findByRole('link', { name: 'r3' });
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByRole('link', { name: 'r1' });
+    const afterPage = calls.length;
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Other workflow' }),
+    );
+    await waitFor(() =>
+      expect(calls.some(call => call.workflowId === 'other-1')).toBe(true),
+    );
+    const forOther = calls.slice(afterPage);
+    expect(forOther.every(call => call.pageToken === undefined)).toBe(true);
+    expect(
+      forOther.some(
+        call => call.workflowId === 'other-1' && call.namespace === 'default',
+      ),
+    ).toBe(true);
+    // The previous page had a single run. It must not open that run now.
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/namespaces/default/workflows/other-1',
+    );
+    await screen.findByRole('link', { name: 'r3' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await waitFor(() =>
+      expect(calls.at(-1)).toMatchObject({
+        workflowId: 'other-1',
+        pageToken: 'page-2',
+      }),
+    );
+    const afterSecondPage = calls.length;
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Other namespace' }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some(
+          call =>
+            call.namespace === 'payments' && call.workflowId === 'other-1',
+        ),
+      ).toBe(true),
+    );
+    expect(
+      calls
+        .slice(afterSecondPage)
+        .filter(call => call.namespace === 'payments')
+        .every(call => call.pageToken === undefined),
+    ).toBe(true);
   });
 
   it('says so when no run can be shown', async () => {

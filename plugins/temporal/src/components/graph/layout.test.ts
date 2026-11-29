@@ -263,6 +263,19 @@ describe('graphHeight', () => {
     expect(graphHeight(seven, 1200)).toBeLessThan(MAX_GRAPH_HEIGHT);
   });
 
+  it('stays a finite height when the graph or the width is empty', () => {
+    for (const height of [
+      graphHeight({ width: 0, height: 0 }, 0),
+      graphHeight({ width: 0, height: 0 }, 800),
+      graphHeight({ width: 0, height: 240 }, 0),
+      graphHeight({ width: 400, height: 240 }, 0),
+    ]) {
+      expect(Number.isFinite(height)).toBe(true);
+      expect(Number.isNaN(height)).toBe(false);
+      expect(height).toBe(MIN_GRAPH_HEIGHT);
+    }
+  });
+
   it('gives a one-row graph at least 400px and centers it', () => {
     const row = chain(2);
     const one = layoutSteps(row.nodes, row.edges, 1200);

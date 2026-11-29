@@ -19,25 +19,13 @@ import type { DiscoveryApi, FetchApi } from '@backstage/core-plugin-api';
 import { ResponseError } from '@backstage/errors';
 import {
   buildEntityDefinitionPath,
+  hasErrorBody,
   WorkflowDefinitionResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /** The error when the backend has no definition route. */
 export const MODULE_MISSING_MESSAGE =
   'The Temporal backend serves no workflow definitions: add @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow to the backend';
-
-/**
- * True when a response carries a Backstage error body (`{ error }`). The
- * core plugin's client has the same rule; a test compares them.
- */
-export async function hasErrorBody(response: Response): Promise<boolean> {
-  try {
-    const body = JSON.parse(await response.text());
-    return typeof body?.error?.name === 'string';
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Where the Definition tab reads the definition file of a `TemporalWorkflow`

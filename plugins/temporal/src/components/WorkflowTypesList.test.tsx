@@ -438,6 +438,7 @@ describe('Workflows tab of the Temporal page', () => {
     expect(api.getWorkflowTypeOverview).toHaveBeenLastCalledWith(
       entities.slice(25, 50).map(refOf),
     );
+    const callsBeforeSort = catalog.queryEntities.mock.calls.length;
     await userEvent.click(
       screen.getByRole('columnheader', { name: 'Workflow' }),
     );
@@ -449,9 +450,41 @@ describe('Workflows tab of the Temporal page', () => {
       ),
     );
     expect(catalog.queryEntities.mock.calls.at(-1)?.[0].cursor).toBeUndefined();
+    // The order change must not query the catalog with the old page cursor
+    // before the first-page request.
+    expect(
+      catalog.queryEntities.mock.calls
+        .slice(callsBeforeSort)
+        .some(call => call[0].cursor !== undefined),
+    ).toBe(false);
     expect(
       screen.getByRole('columnheader', { name: 'Workflow' }),
     ).toHaveAttribute('aria-sort', 'descending');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await waitFor(() =>
+      expect(catalog.queryEntities).toHaveBeenLastCalledWith(
+        expect.objectContaining({ cursor: '25' }),
+      ),
+    );
+    const callsBeforeFilter = catalog.queryEntities.mock.calls.length;
+    const name = screen.getByRole('searchbox', { name: 'Name' });
+    await userEvent.type(name, 'ord{Enter}');
+    await waitFor(() =>
+      expect(catalog.queryEntities).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          fullTextFilter: {
+            term: 'ord',
+            fields: ['metadata.name', 'metadata.title'],
+          },
+        }),
+      ),
+    );
+    expect(
+      catalog.queryEntities.mock.calls
+        .slice(callsBeforeFilter)
+        .some(call => call[0].cursor !== undefined),
+    ).toBe(false);
   }, 30_000);
 
   it('adds the columns picked in the Columns menu', async () => {

@@ -458,8 +458,9 @@ function GraphToolbar(props: {
 /**
  * The steps of a run as boxes and arrows. Colors follow the status;
  * running steps pulse, waiting steps are dashed and retried activities show
- * their attempt. The graph opens at a readable size, starting at its first
- * step; long runs wrap into rows, the rest can be panned to, and
+ * their attempt. The graph opens at a readable size, aligned to the
+ * top-left of the layout (the start step is not necessarily in view);
+ * long runs wrap into rows, the rest can be panned to, and
  * the fit view control zooms out to show every step.
  */
 export function WorkflowGraph(props: WorkflowGraphProps) {

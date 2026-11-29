@@ -54,6 +54,11 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--tp-fg) 30%, transparent);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .tp-group-frame[data-active='true'] {
+    animation: none;
+  }
+}
 
 .tp-group-frame[data-focused='true'] {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--bui-ring) 60%, transparent);

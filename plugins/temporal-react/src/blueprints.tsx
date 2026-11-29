@@ -233,7 +233,7 @@ export const TemporalWorkflowSectionBlueprint = createExtensionBlueprint({
     },
     { node },
   ) {
-    if (!params.title) {
+    if (!params.title.trim()) {
       throw new Error(
         `The workflow section ${node.spec.id} needs a title for its tab`,
       );

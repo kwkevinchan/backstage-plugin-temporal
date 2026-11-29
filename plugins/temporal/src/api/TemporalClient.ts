@@ -50,9 +50,9 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   buildLlmCallPath,
+  hasErrorBody,
   WorkflowLlmCallResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalApi } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 function queryString(params: Record<string, string | number | undefined>) {
@@ -145,7 +145,7 @@ export class TemporalClient implements TemporalApi {
     return (await response.json()) as T;
   }
 
-  listEntityWorkflows(
+  async listEntityWorkflows(
     entityRef: string,
     options?: {
       status?: WorkflowStatus;
@@ -155,7 +155,9 @@ export class TemporalClient implements TemporalApi {
       pageToken?: string;
     },
   ): Promise<WorkflowListResponse> {
-    return this.get(
+    // `async` so a malformed entity ref rejects the promise. A synchronous
+    // throw would skip the caller's `.catch()`.
+    return await this.get(
       buildEntityWorkflowsPath(parseEntityRef(entityRef)) +
         queryString({
           status: options?.status,
@@ -171,10 +173,10 @@ export class TemporalClient implements TemporalApi {
     return this.get(SCHEDULES_PATH);
   }
 
-  listEntitySchedules(
+  async listEntitySchedules(
     entityRef: string,
   ): Promise<TemporalScheduleListResponse> {
-    return this.get(buildEntitySchedulesPath(parseEntityRef(entityRef)));
+    return await this.get(buildEntitySchedulesPath(parseEntityRef(entityRef)));
   }
 
   listWorkflows(options?: {
@@ -306,11 +308,11 @@ export class TemporalClient implements TemporalApi {
     );
   }
 
-  startWorkflow(
+  async startWorkflow(
     request: WorkflowStartRequest,
     options?: { entityRef?: string },
   ): Promise<WorkflowStartResponse> {
-    return this.operate(
+    return await this.operate(
       options?.entityRef
         ? buildEntityWorkflowsPath(parseEntityRef(options.entityRef))
         : WORKFLOWS_PATH,
