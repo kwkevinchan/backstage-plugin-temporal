@@ -494,7 +494,9 @@ describe('Definition tab', () => {
       const NextRun = () => {
         const navigate = useNavigate();
         return (
-          <button onClick={() => navigate('/?workflowId=payment-1&runId=run-2')}>
+          <button
+            onClick={() => navigate('/?workflowId=payment-1&runId=run-2')}
+          >
             Next run
           </button>
         );
