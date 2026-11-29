@@ -88,7 +88,9 @@ list can still show the earlier run first, and `wait` would report that run.
 The run list needs `temporal.workflow.list` (with conditions that cover the
 run) when no `entityRef` is given, and with `entityRef` it does not include
 child workflows: pass `runId` in both cases. `wait` follows a run that continued as new
-to the run it continued as and outputs the run it ended on. `signal` outputs
+to the run it continued as and outputs the run it ended on. A Bool
+`untilSearchAttribute` ends the wait for a scalar `true` and for a
+single-element array `[true]`. `signal` outputs
 the run it sent to; when the run it looked up continued as new before the
 signal arrived (a 409 that names the run it continued as), it sends once more
 to that run. A given `runId` is never replaced. `update` outputs the run it used to

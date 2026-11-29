@@ -317,6 +317,64 @@ describe('temporal:workflow:wait', () => {
     expect(client.result).not.toHaveBeenCalled();
   });
 
+  it('stops when a search attribute is a single-element [true]', async () => {
+    const { client, options } = setup();
+    client.describe.mockResolvedValue({
+      ...running,
+      searchAttributes: { ApprovalPending: [true] },
+    });
+    const ctx = context({
+      workflowId: 'release-1',
+      untilSearchAttribute: 'ApprovalPending',
+    });
+    await createTemporalWorkflowWaitAction(options).handler(ctx);
+    expect(client.describe).toHaveBeenCalledTimes(1);
+    expect(ctx.output).toHaveBeenCalledWith('status', 'Running');
+    expect(client.result).not.toHaveBeenCalled();
+  });
+
+  // A running workflow must keep being polled. These values are not true,
+  // so the wait ends on the timeout, not on the attribute.
+  it.each([[false], [[false]], [[true, false]], [['true']]])(
+    'keeps waiting when a search attribute is %j',
+    async (value: unknown) => {
+      jest.useFakeTimers();
+      jest.setSystemTime(0);
+      try {
+        const { client, options } = setup();
+        const times: number[] = [];
+        client.describe.mockImplementation(async () => {
+          times.push(Date.now() / 1000);
+          return {
+            ...running,
+            searchAttributes: { ApprovalPending: value },
+          };
+        });
+        const ctx = context({
+          workflowId: 'release-1',
+          untilSearchAttribute: 'ApprovalPending',
+          timeoutSeconds: 20,
+          intervalSeconds: 5,
+        });
+        const result = createTemporalWorkflowWaitAction(options).handler(ctx);
+        const settled = result.then(
+          () => 'done',
+          e => e as Error,
+        );
+        await jest.advanceTimersByTimeAsync(20 * 1000);
+        const outcome = await settled;
+        expect(outcome).toBeInstanceOf(Error);
+        expect((outcome as Error).message).toBe(
+          'Workflow release-1 is still running after 20 seconds',
+        );
+        expect(times).toEqual([0, 5, 15, 20]);
+        expect(ctx.output).not.toHaveBeenCalledWith('status', 'Running');
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
   it('fails when the workflow does not complete', async () => {
     const { client, options } = setup();
     client.describe.mockResolvedValue({ ...running, status: 'Failed' });
