@@ -8,9 +8,9 @@
 
 ## 圖一：一個請求經過各層
 
-![看和做兩種請求由上往下經過瀏覽器、Routes、Access 授權和 Services，到共用連線和 Temporal。讀取經過 TemporalReadRepository，操作不經過。兩者共用同一個授權檢查；操作多一道操作權限和稽核紀錄。](images/request-path.svg)
+![看和做兩種請求由上往下經過瀏覽器、Routes、Access 授權和 Services，到共用連線和 Temporal。讀取經過 TemporalReadRepository，操作經過 TemporalWriteRepository。兩者共用同一個授權檢查；操作多一道操作權限和稽核紀錄。](images/request-path.svg)
 
-青綠色是讀取路徑，橘色是操作路徑（改動流程的路由；`temporal.control.enabled` 設為 false 時沒有這條路）。兩條路經過同一個授權檢查。之後，讀取交給查詢 service 和 `TemporalReadRepository`；操作要再過第二道操作權限，整段包在稽核紀錄裡，由 `WorkflowCommands` 用共用連線呼叫 Temporal。兩者用的是同一條連線。各層的說明見[架構](architecture.md#各層)。
+青綠色是讀取路徑，橘色是操作路徑（改動流程的路由；`temporal.control.enabled` 設為 false 時沒有這條路）。兩條路經過同一個授權檢查。之後，讀取交給查詢 service 和 `TemporalReadRepository`；操作要再過第二道操作權限，整段包在稽核紀錄裡，由 `WorkflowCommands` 交給 `TemporalWriteRepository`（排程的操作交給 `TemporalScheduleRepository`）。對 Temporal 的每個呼叫都由 repository 發出，用的是同一條共用連線；圖裡操作的呼叫沒有畫出它的 repository。各層的說明見[架構](architecture.md#各層)。
 
 ### 讀取：打開詳細頁
 
@@ -30,7 +30,7 @@ Temporal 頁的 **Workflows** 分頁從 catalog 讀出列，再把一頁的實�
 2. `controlRoutes.ts` 先呼叫同一個 `loadWorkflow()`。看不到某個流程的人，也就不能操作它。
 3. 再做第二道檢查：實體上的 `temporal.workflow.cancel` 權限。能讀不代表能取消。請求作用在打開的 run 所屬的整條執行鏈，所以已接續的流程也會被取消。
 4. `audited()` 先開一筆稽核事件，執行 `WorkflowCommands.cancel()`，並記下成功或失敗。
-5. `WorkflowCommands` 用共用連線送出取消請求，身分是 Backstage 使用者；頁面接著重新讀取流程。
+5. `WorkflowCommands` 把請求交給 `TemporalWriteRepository`，由它用共用連線送出，身分是 Backstage 使用者；頁面接著重新讀取流程。
 
 ### 圖一看得出來的事
 

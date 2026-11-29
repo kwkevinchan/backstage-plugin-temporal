@@ -143,9 +143,11 @@ browser abandons still waits for its call to end.
 
 The access service sits between routes and services but also uses the query
 services (it has to read a workflow to decide who may see it). Among the query
-services, `EntityWorkflowSources` is used by the other three, and `WorkflowQueries`
-by `WorkflowListQueries` and `AiWorkflowQueries`; none depends on a class that
-uses it.
+services, `EntityWorkflowSources` is used by `WorkflowHistoryReader`,
+`WorkflowQueries` and `WorkflowListQueries`, and `WorkflowHistoryReader` by
+`WorkflowQueries`, `WorkflowListQueries` and `AiWorkflowQueries`;
+`CatalogWorkflowQueries` uses `WorkflowQueries` and `WorkflowListQueries`.
+None depends on a class that uses it.
 
 On the frontend, `TemporalClient` (the default `temporalApiRef`) reads and
 operates through the backend. The buttons of the operations read `temporal.control.enabled` themselves and
