@@ -16,7 +16,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tp } from './styles';
+import { classNamesOf, tp } from './styles';
 
 /** The files under `dir` that `keep` accepts, in every folder. */
 function files(dir: string, keep: (name: string) => boolean): string[] {
@@ -93,5 +93,45 @@ describe('tp', () => {
     expect(tp('tp-node', 'tp-tone-danger')).toBe('tp-node tp-tone-danger');
     expect(tp('tp-node', 'some-other-class')).toBe('tp-node some-other-class');
     expect(tp()).toBe('');
+  });
+});
+
+describe('classNamesOf', () => {
+  // The tests get the class names as they are written, so `tp` shows only
+  // one name for a class: these stylesheets have scoped names.
+  const graph = { 'tp-node': 'graph_tp-node', 'tp-graph': 'graph_tp-graph' };
+  const eventGroups = {
+    'tp-node': 'eventGroups_tp-node',
+    'tp-hue': 'eventGroups_tp-hue',
+  };
+  const stepKinds = { 'tp-node': 'stepKinds_tp-node' };
+
+  it('returns the scoped name of every stylesheet that has rules for a class', () => {
+    const names = classNamesOf([graph, {}, eventGroups, stepKinds]);
+    expect(names('tp-node')).toBe(
+      'graph_tp-node eventGroups_tp-node stepKinds_tp-node',
+    );
+    expect(names('tp-graph', 'tp-hue')).toBe(
+      'graph_tp-graph eventGroups_tp-hue',
+    );
+    // The same answer the second time.
+    expect(names('tp-node')).toBe(
+      'graph_tp-node eventGroups_tp-node stepKinds_tp-node',
+    );
+  });
+
+  it('returns one name when the stylesheets give a class the same name', () => {
+    const names = classNamesOf([
+      { 'tp-node': 'tp-node' },
+      { 'tp-node': 'tp-node' },
+    ]);
+    expect(names('tp-node')).toBe('tp-node');
+  });
+
+  it('returns a name that no stylesheet has as it is', () => {
+    const names = classNamesOf([graph, eventGroups]);
+    expect(names('tp-node', 'tp-drawer', 'other')).toBe(
+      'graph_tp-node eventGroups_tp-node tp-drawer other',
+    );
   });
 });

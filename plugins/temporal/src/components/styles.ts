@@ -57,30 +57,36 @@ const STYLESHEETS: Record<string, string>[] = [
   overview,
 ];
 
-const scopedNames = new Map<string, string>();
-
-/** The scoped names of a class, or the name itself when it is no class of the styles. */
-function scoped(name: string): string {
-  let names = scopedNames.get(name);
-  if (names === undefined) {
-    const found = new Set<string>();
-    for (const stylesheet of STYLESHEETS) {
-      const scopedName = stylesheet[name];
-      if (scopedName) found.add(scopedName);
+/**
+ * The function that gives the scoped class names of `stylesheets`: for each
+ * name, the scoped name of every stylesheet that has the class, or the name
+ * itself when none has it.
+ */
+export function classNamesOf(
+  stylesheets: Record<string, string>[],
+): (...names: string[]) => string {
+  const scopedNames = new Map<string, string>();
+  const scoped = (name: string): string => {
+    let names = scopedNames.get(name);
+    if (names === undefined) {
+      const found = new Set<string>();
+      for (const stylesheet of stylesheets) {
+        const scopedName = stylesheet[name];
+        if (scopedName) found.add(scopedName);
+      }
+      names = found.size > 0 ? [...found].join(' ') : name;
+      scopedNames.set(name, names);
     }
-    names = found.size > 0 ? [...found].join(' ') : name;
-    scopedNames.set(name, names);
-  }
-  return names;
+    return names;
+  };
+  return (...names) => names.map(scoped).join(' ');
 }
 
 /**
  * Scoped class names of the plugin styles, joined with spaces. A name that
  * is not one of them is returned as it is.
  */
-export function tp(...names: string[]): string {
-  return names.map(scoped).join(' ');
-}
+export const tp: (...names: string[]) => string = classNamesOf(STYLESHEETS);
 
 /**
  * The classes of the plugin styles that companion packages may use: the
