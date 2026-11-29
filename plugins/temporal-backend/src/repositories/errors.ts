@@ -187,7 +187,37 @@ export function mapConnectionError(_error: unknown): never {
   throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.notReachable);
 }
 
-/** Like {@link mapTemporalError}, with the errors of a query. */
+/**
+ * FailedPrecondition text that means no worker is polling the task queue.
+ * Matching returns the first, about a second before the deadline, when it has
+ * not seen a poller within its window (the worker has stopped). A drained
+ * worker-deployment version returns the second. Neither text names the task
+ * queue. A task queue that has never run a worker is a deadline instead, and
+ * any other FailedPrecondition is the workflow's state.
+ */
+const NO_WORKER_QUERY =
+  /no poller seen for task queue recently, worker may be down|has no pollers to answer the query/;
+
+/** The gRPC message and details, so a wrapped error is still recognizable. */
+function queryErrorText(error: unknown): string {
+  const { message } = grpcErrorOf(error);
+  const own = (error as { details?: unknown })?.details;
+  const details = typeof own === 'string' ? own : '';
+  return details ? `${message}\n${details}` : message;
+}
+
+/**
+ * Like {@link mapTemporalError}, with the errors of a query.
+ *
+ * A query handler that fails, or a query name the workflow does not have, is
+ * `INVALID_ARGUMENT` (400). `FAILED_PRECONDITION` is 409, except when its text
+ * says no worker is polling, which is 503. A workflow that rejects the query
+ * in its response (`queryRejected`, including because its state rejects
+ * queries) is not an error here. A deadline is 503: the server answers
+ * `DEADLINE_EXCEEDED` ("query timed out before a worker could process it")
+ * when a worker that was polling recently does not answer, and when the task
+ * queue has never run a worker.
+ */
 export function mapQueryError(error: unknown): never {
   const { code } = grpcErrorOf(error);
   if (code === GRPC_INVALID_ARGUMENT) {
@@ -195,6 +225,9 @@ export function mapQueryError(error: unknown): never {
     throw new InputError(TEMPORAL_ERROR_MESSAGES.queryFailed);
   }
   if (code === GRPC_FAILED_PRECONDITION) {
+    if (NO_WORKER_QUERY.test(queryErrorText(error))) {
+      throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.noWorker);
+    }
     throw new ConflictError(TEMPORAL_ERROR_MESSAGES.queryRejected);
   }
   if (code === GRPC_DEADLINE_EXCEEDED) {

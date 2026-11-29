@@ -693,14 +693,93 @@ describe('deadlines of queries and schedule reads', () => {
         new Error(
           '4 DEADLINE_EXCEEDED: query timed out before a worker could process it',
         ),
-        { code: 4 },
+        {
+          code: 4,
+          details: 'query timed out before a worker could process it',
+        },
       ),
     );
     const res = await request(server)
       .post(`${wf}/query${withEntity}`)
       .send({ name: 'state' });
     expect(res.status).toBe(503);
-    expect(res.body.error.message).toContain('No worker answered in time');
+    expect(res.body.error.message).toBe('No worker answered in time');
+  });
+
+  it('answers 503 when the worker has stopped', async () => {
+    const { server, workflowService } = await start();
+    workflowService.queryWorkflow.mockRejectedValue(
+      Object.assign(
+        new Error(
+          '9 FAILED_PRECONDITION: no poller seen for task queue recently, worker may be down',
+        ),
+        {
+          code: 9,
+          details: 'no poller seen for task queue recently, worker may be down',
+        },
+      ),
+    );
+    const res = await request(server)
+      .post(`${wf}/query${withEntity}`)
+      .send({ name: 'state' });
+    expect(res.status).toBe(503);
+    expect(res.body.error.message).toBe('No worker answered in time');
+    expect(res.body.error.message).not.toContain('poller');
+  });
+
+  it('answers 503 when the task queue has never had a worker', async () => {
+    const { server, workflowService } = await start();
+    workflowService.queryWorkflow.mockRejectedValue(
+      Object.assign(
+        new Error(
+          '4 DEADLINE_EXCEEDED: query timed out before a worker could process it',
+        ),
+        {
+          code: 4,
+          details: 'query timed out before a worker could process it',
+        },
+      ),
+    );
+    const res = await request(server)
+      .post(`${wf}/query${withEntity}`)
+      .send({ name: 'state' });
+    expect(res.status).toBe(503);
+    expect(res.body.error.message).toBe('No worker answered in time');
+  });
+
+  it('answers 409 when the workflow rejects the query', async () => {
+    const { server, workflowService } = await start();
+    // A paused workflow answers with queryRejected rather than a gRPC error.
+    workflowService.queryWorkflow.mockResolvedValue({
+      queryRejected: { status: 'WORKFLOW_EXECUTION_STATUS_PAUSED' },
+    } as any);
+    const res = await request(server)
+      .post(`${wf}/query${withEntity}`)
+      .send({ name: 'state' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toBe('The workflow rejected the query');
+  });
+
+  it('answers 409 when a workflow task in a failed state rejects the query', async () => {
+    const { server, workflowService } = await start();
+    workflowService.queryWorkflow.mockRejectedValue(
+      Object.assign(
+        new Error(
+          '9 FAILED_PRECONDITION: Unable to query workflow due to Workflow Task in failed state.',
+        ),
+        {
+          code: 9,
+          details:
+            'Unable to query workflow due to Workflow Task in failed state.',
+        },
+      ),
+    );
+    const res = await request(server)
+      .post(`${wf}/query${withEntity}`)
+      .send({ name: 'state' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toBe('The workflow rejected the query');
+    expect(res.body.error.message).not.toContain('Workflow Task');
   });
 
   it('reads every page of the schedule list under one 15-second deadline', async () => {
