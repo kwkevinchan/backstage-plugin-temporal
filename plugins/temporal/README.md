@@ -92,6 +92,10 @@ workflow/schedule blueprints (`./alpha`) live in
 [`@kwkevinchan/backstage-plugin-temporal-react`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
 Because `temporal-react` is a `web-library` package, any frontend plugin can
 import it without triggering `@backstage/no-mixed-plugin-imports`.
+`TemporalControlActionBlueprint` and `createTemporalControlActionDef` remain in
+`@kwkevinchan/backstage-plugin-temporal`, so importing them from a frontend
+plugin with another `pluginId` still triggers
+`@backstage/no-mixed-plugin-imports`.
 
 The permissions, the annotation constants and the response types of the
 backend API (`WorkflowDetail`, `WorkflowSummary` and the others) are in

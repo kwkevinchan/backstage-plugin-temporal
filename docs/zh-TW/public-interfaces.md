@@ -222,7 +222,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 前端擴充
 
-![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁。左邊是新前端系統：五個 blueprint 接到 api:temporal/workflow-extensions（不匯出）的 actions、sections、listActions、scheduleActions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.svg)
+![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁。左邊是新前端系統：@kwkevinchan/backstage-plugin-temporal-react/alpha 的四個 blueprint 和 @kwkevinchan/backstage-plugin-temporal/alpha 的 TemporalControlActionBlueprint 接到 api:temporal/workflow-extensions（內部用，在 temporal-react/alpha）的 actions、sections、listActions、scheduleActions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.svg)
 
 ### Blueprint 和 props
 
@@ -266,23 +266,23 @@ list action 收到 `{ entity?, workflowHref(ref) }`；schedule action 收到 `{ 
 
 `temporalApiRef`（`plugin.temporal.api`）和它的 interface `TemporalApi` 是 [HTTP API](#http-api) 的 client：讀取（`listEntityWorkflows`、`listWorkflows`、`listWorkflowRuns`、`getWorkflow`、`getWorkflowGraph`…）和操作（`startWorkflow`、`signalWorkflow`、`runWorkflowAction`…）。針對一次執行的方法都收 `WorkflowRunRef`（帶 run ID）和流程所屬的 `entityRef`，後端在它上面檢查權限；`listWorkflowRuns` 列出一個 workflow ID 的所有 run。你的擴充和其他外掛用 `useApi` 呼叫它；外掛提供 `TemporalClient` 作為預設（新系統是擴充 `api:temporal`，舊系統是 `temporalPlugin`）。新方法會跟著它呼叫的後端路由在 minor 版本加入，這不算 breaking change。要換掉 client，請繼承 `TemporalClient`，只覆寫你要改的方法，新方法才會照常運作。
 
-它和擴充的收集是兩回事：`api:temporal/workflow-extensions` 只替頁面收集 blueprint 的輸出，而且不匯出。換掉 `api:temporal` 會改變每個頁面和擴充跟後端溝通的方式（[範例](#覆寫一個擴充)）。
+它和擴充的收集是兩回事：`api:temporal/workflow-extensions` 只替頁面收集 blueprint 的輸出（內部用，API ref 放在 `temporal-react/alpha` 供前端本體使用）。換掉 `api:temporal` 會改變每個頁面和擴充跟後端溝通的方式（[範例](#覆寫一個擴充)）。
 
 ### Extension ID
 
 新系統的外掛有這些擴充。用 `temporalPlugin.getExtension(id).override(...)` 加 `temporalPlugin.withOverrides(...)` 改它，或在 `app.extensions` 停用它：
 
-| ID                                             | 是什麼                                   |
-| ---------------------------------------------- | ---------------------------------------- |
-| `page:temporal`                                | `/temporal` 上的 Temporal 頁             |
-| `entity-content:temporal`                      | 實體的 Temporal 分頁                     |
-| `entity-card:temporal/workflow-summary`        | `TemporalWorkflow` 實體的摘要卡片        |
-| `entity-card:temporal/related-workflows`       | 依賴流程實體的實體上的流程實體卡片       |
-| `api:temporal`                                 | `temporalApiRef`，預設 `TemporalClient`  |
-| `api:temporal/workflow-extensions`             | blueprint 的收集點；可以停用，不能替換   |
-| `temporal-workflow-action:temporal/controls`   | Signal、Update、Cancel、Terminate、Rerun |
-| `temporal-workflow-list-action:temporal/start` | Start workflow                           |
-| `temporal-schedule-action:temporal/controls`   | Pause、Resume、Run now                   |
+| ID                                             | 是什麼                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `page:temporal`                                | `/temporal` 上的 Temporal 頁                                   |
+| `entity-content:temporal`                      | 實體的 Temporal 分頁                                           |
+| `entity-card:temporal/workflow-summary`        | `TemporalWorkflow` 實體的摘要卡片                              |
+| `entity-card:temporal/related-workflows`       | 依賴流程實體的實體上的流程實體卡片                             |
+| `api:temporal`                                 | `temporalApiRef`，預設 `TemporalClient`                        |
+| `api:temporal/workflow-extensions`             | blueprint 的收集點；內部用（`temporal-react/alpha`），可以停用 |
+| `temporal-workflow-action:temporal/controls`   | Signal、Update、Cancel、Terminate、Rerun                       |
+| `temporal-workflow-list-action:temporal/start` | Start workflow                                                 |
+| `temporal-schedule-action:temporal/controls`   | Pause、Resume、Run now                                         |
 
 模組另外加上 `entity-content:temporal/definition`（Zigflow）和 `scaffolder-form-field:scaffolder/temporal-workflow-picker`（Scaffolder）。你用 blueprint 做的擴充，ID 的形式是 `<kind>:<plugin ID>/<name>`，例如 `temporal` 外掛的模組裡，`TemporalControlActionBlueprint.make({ name: 'escalate' })` 產生的按鈕是 `temporal-control-action:temporal/escalate`。
 
@@ -798,7 +798,7 @@ export async function listRunningWorkflows(
 | 流程的 resource reference，讓其他外掛做授權                         | 外掛自己套用 `temporal-workflow` 的條件              | 以使用者身分呼叫 HTTP API（[範例](#從其他後端呼叫-http-api)）               |
 | `DefaultTemporalAccessService`                                      | 檢查只透過 interface 這一個約定提供                  | `temporalAccessServiceRef`，或為它提供自己的 factory                        |
 | 各個 router、`WorkflowQueries`、`WorkflowCommands`、repository      | 內部分層，由 `plugin.ts` 接起來                      | HTTP API、擴充點                                                            |
-| `temporalWorkflowExtensionsApiRef`、`TemporalWorkflowExtensionsApi` | 收集 blueprint 是實作細節                            | blueprint；要拿掉所有擴充就停用 `api:temporal/workflow-extensions`          |
+| `temporalWorkflowExtensionsApiRef`、`TemporalWorkflowExtensionsApi` | 在 `temporal-react/alpha`，只供前端外掛本體使用      | blueprint；要拿掉所有擴充就停用 `api:temporal/workflow-extensions`          |
 | 外掛的擴充本身（`temporalPage`…）                                   | 匯出擴充會把它們的參數固定下來                       | `getExtension(id)` 和 `withOverrides()`（[ID](#extension-id)）              |
 | Zigflow 的型別（`WorkflowDefinitionResponse`…）和名稱的 pattern     | 在 `temporal-common/alpha`，只供本外掛自己的套件使用 | Definition 分頁；`temporal-common` 的 `isValidNamespaceName` 等公開檢查     |
 | 在你的外掛用 `./ui` 的元件                                          | 是為 Zigflow 模組做的，`@alpha`                      | `@backstage/ui`                                                             |

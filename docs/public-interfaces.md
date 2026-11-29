@@ -311,7 +311,7 @@ catalog rejects `TemporalWorkflow` entities.
 
 ## Frontend extension
 
-![Where frontend extensions appear. On the right, the pages of the entity tab and of the Temporal page: above a workflow list the list actions (Start workflow, then yours), on each schedule the schedule actions, on the details page of a run the actions in the action bar (Signal, Cancel and the other operations, then yours, before Query and Refresh) and the sections as tabs after Steps, Timeline, Events and Details. On the left, the new frontend system: the five blueprints attach to the inputs actions, sections, listActions and scheduleActions of api:temporal/workflow-extensions, which is not exported; the legacy system: the props workflowActions, workflowSections, workflowListActions and scheduleActions of EntityTemporalContent and TemporalPage, and createTemporalControlActionDef. Both meet at the same places, props first, one entry per id. Components get TemporalWorkflowExtensionProps and call the backend with temporalApiRef (api:temporal, TemporalClient).](images/frontend-mounts.svg)
+![Where frontend extensions appear. On the right, the pages of the entity tab and of the Temporal page: above a workflow list the list actions (Start workflow, then yours), on each schedule the schedule actions, on the details page of a run the actions in the action bar (Signal, Cancel and the other operations, then yours, before Query and Refresh) and the sections as tabs after Steps, Timeline, Events and Details. On the left, the new frontend system: the four blueprints from @kwkevinchan/backstage-plugin-temporal-react/alpha and TemporalControlActionBlueprint from @kwkevinchan/backstage-plugin-temporal/alpha attach to the inputs actions, sections, listActions and scheduleActions of api:temporal/workflow-extensions (internal to the frontend plugin, in temporal-react/alpha); the legacy system: the props workflowActions, workflowSections, workflowListActions and scheduleActions of EntityTemporalContent and TemporalPage, and createTemporalControlActionDef. Both meet at the same places, props first, one entry per id. Components get TemporalWorkflowExtensionProps and call the backend with temporalApiRef (api:temporal, TemporalClient).](images/frontend-mounts.svg)
 
 ### Blueprints and props
 
@@ -385,8 +385,9 @@ override what you change, so that the new methods keep working.
 
 It is separate from the collection of extensions:
 `api:temporal/workflow-extensions` only gathers the blueprints' output for
-the pages, and is not exported. Replacing `api:temporal` changes how every
-page and extension talks to the backend
+the pages (internal to the frontend plugin; its API ref is in
+`temporal-react/alpha` for `temporal` itself). Replacing `api:temporal`
+changes how every page and extension talks to the backend
 ([example](#override-an-extension)).
 
 ### Extension IDs
@@ -395,17 +396,17 @@ The plugin of the new system has these extensions. Change one with
 `temporalPlugin.getExtension(id).override(...)` and
 `temporalPlugin.withOverrides(...)`, or disable one in `app.extensions`:
 
-| ID                                             | What                                                                  |
-| ---------------------------------------------- | --------------------------------------------------------------------- |
-| `page:temporal`                                | Temporal page on `/temporal`                                          |
-| `entity-content:temporal`                      | Temporal tab of entities                                              |
-| `entity-card:temporal/workflow-summary`        | Summary card of `TemporalWorkflow` entities                           |
-| `entity-card:temporal/related-workflows`       | Workflow entities card of entities that depend on them                |
-| `api:temporal`                                 | `temporalApiRef`, default `TemporalClient`                            |
-| `api:temporal/workflow-extensions`             | The collection point of the blueprints; can be disabled, not replaced |
-| `temporal-workflow-action:temporal/controls`   | Signal, Update, Cancel, Terminate, Rerun                              |
-| `temporal-workflow-list-action:temporal/start` | Start workflow                                                        |
-| `temporal-schedule-action:temporal/controls`   | Pause, Resume, Run now                                                |
+| ID                                             | What                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `page:temporal`                                | Temporal page on `/temporal`                                                               |
+| `entity-content:temporal`                      | Temporal tab of entities                                                                   |
+| `entity-card:temporal/workflow-summary`        | Summary card of `TemporalWorkflow` entities                                                |
+| `entity-card:temporal/related-workflows`       | Workflow entities card of entities that depend on them                                     |
+| `api:temporal`                                 | `temporalApiRef`, default `TemporalClient`                                                 |
+| `api:temporal/workflow-extensions`             | The collection point of the blueprints; internal (`temporal-react/alpha`), can be disabled |
+| `temporal-workflow-action:temporal/controls`   | Signal, Update, Cancel, Terminate, Rerun                                                   |
+| `temporal-workflow-list-action:temporal/start` | Start workflow                                                                             |
+| `temporal-schedule-action:temporal/controls`   | Pause, Resume, Run now                                                                     |
 
 The modules add `entity-content:temporal/definition` (Zigflow) and
 `scaffolder-form-field:scaffolder/temporal-workflow-picker` (Scaffolder).
@@ -1272,7 +1273,7 @@ Questions that come up, and what to use instead:
 | A resource reference of a workflow, to authorize from another plugin  | The plugin applies the conditions of `temporal-workflow` itself         | The HTTP API as the user ([example](#call-the-http-api-from-another-backend))                           |
 | `DefaultTemporalAccessService`                                        | The checks are one contract through the interface                       | `temporalAccessServiceRef`, or your own factory for it                                                  |
 | The routers, `WorkflowQueries`, `WorkflowCommands`, the repositories  | Internal layers, wired by `plugin.ts`                                   | The HTTP API, the extension points                                                                      |
-| `temporalWorkflowExtensionsApiRef`, `TemporalWorkflowExtensionsApi`   | The collection of blueprints is an implementation detail                | The blueprints; disable `api:temporal/workflow-extensions` to remove every extension                    |
+| `temporalWorkflowExtensionsApiRef`, `TemporalWorkflowExtensionsApi`   | Internal API in `temporal-react/alpha` for the frontend plugin itself   | The blueprints; disable `api:temporal/workflow-extensions` to remove every extension                    |
 | The plugin's extensions by name (`temporalPage`, …)                   | Exported extensions would freeze their params                           | `getExtension(id)` and `withOverrides()` ([IDs](#extension-ids))                                        |
 | The Zigflow types (`WorkflowDefinitionResponse`, …) and name patterns | Internal helpers in `temporal-common/alpha` for packages of this plugin | The Definition tab; `isValidNamespaceName` and the other public checks of `temporal-common`             |
 | `./ui` components in your own plugin                                  | Made for the Zigflow module, `@alpha`                                   | `@backstage/ui`                                                                                         |
