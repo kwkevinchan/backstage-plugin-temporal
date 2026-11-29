@@ -28,8 +28,8 @@ import {
   TextField,
 } from '@backstage/ui';
 import { RiPlayLine } from '@remixicon/react';
-import { temporalApiRef } from '../extensions';
-import type { TemporalWorkflowListActionProps } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalWorkflowListActionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   controlError,
   JsonArgsField,

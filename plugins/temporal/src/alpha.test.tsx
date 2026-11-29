@@ -28,15 +28,15 @@ import {
 } from '@backstage/frontend-test-utils';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
-  temporalApiRef,
   TemporalWorkflowExtensionsApi,
   temporalWorkflowExtensionsApiRef,
-} from './extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import {
   TemporalWorkflowActionBlueprint,
   TemporalWorkflowSectionBlueprint,
-} from './extensions/blueprints';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import temporalPlugin from './alpha';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {

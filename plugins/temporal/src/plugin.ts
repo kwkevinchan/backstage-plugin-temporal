@@ -22,7 +22,7 @@ import {
   discoveryApiRef,
   fetchApiRef,
 } from '@backstage/core-plugin-api';
-import { temporalApiRef } from './extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalClient } from './api';
 import { entityContentRouteRef, rootRouteRef } from './routes';
 import type {

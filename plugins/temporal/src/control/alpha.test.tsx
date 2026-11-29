@@ -26,18 +26,18 @@ import {
 } from '@backstage/frontend-test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
-  temporalApiRef,
   TemporalWorkflowExtensionsApi,
   temporalWorkflowExtensionsApiRef,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { entity, mockTemporalApi } from '../testData';
 import type { Entity } from '@backstage/catalog-model';
 import {
   TemporalWorkflowActionBlueprint,
   temporalWorkflowActionDataRef,
   temporalWorkflowListActionDataRef,
-} from '../extensions/blueprints';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import {
   TemporalControlActionBlueprint,
   temporalStartWorkflowListAction,

@@ -29,7 +29,7 @@ import type {
   TemporalScheduleActionDef,
   TemporalWorkflowListActionDef,
   TemporalWorkflowSectionDef,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { Flex, Grid } from '@backstage/ui';
 import { SchedulesCard } from './SchedulesCard';
 import { TemporalRelatedWorkflowsCard } from './TemporalRelatedWorkflowsCard';

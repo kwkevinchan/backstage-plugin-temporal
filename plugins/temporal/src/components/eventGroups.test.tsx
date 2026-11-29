@@ -30,7 +30,7 @@ import {
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import temporalPlugin from '../alpha';
 import { EntityTemporalContentPage } from './EntityTemporalContent';
 import { WorkflowGraph } from './graph/WorkflowGraph';

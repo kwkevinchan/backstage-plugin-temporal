@@ -23,13 +23,13 @@
     backend actions. Signals, updates and queries described in
     `spec.messages` with an `inputSchema` get a form. The buttons show
     nothing when `temporal.control.enabled` is false.
-  - Extension points for other plugins and app modules: `temporalApiRef`,
-    `TemporalWorkflowActionBlueprint`, `TemporalWorkflowListActionBlueprint`,
-    `TemporalScheduleActionBlueprint`, `TemporalWorkflowSectionBlueprint` and
-    `TemporalControlActionBlueprint` (`./alpha`), and the `workflowActions`,
+  - Extension points for other plugins and app modules:
+    `TemporalControlActionBlueprint` (`./alpha`), the `workflowActions`,
     `workflowListActions`, `scheduleActions` and `workflowSections` props and
-    `createTemporalControlActionDef()` for the legacy system. Shared
-    permissions, API types and annotation constants are in
+    `createTemporalControlActionDef()` for the legacy system. `temporalApiRef`,
+    the extension types, and the four workflow/schedule blueprints are in
+    `@kwkevinchan/backstage-plugin-temporal-react`; shared permissions, API
+    types and annotation constants are in
     `@kwkevinchan/backstage-plugin-temporal-common`; `./ui` (alpha) has the
     building blocks of the pages for the companion packages of this plugin.
   - Experimental, no compatibility promise: the model calls and tool calls of

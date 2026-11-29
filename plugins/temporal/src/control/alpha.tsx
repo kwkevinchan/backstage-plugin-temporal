@@ -20,7 +20,7 @@
 // blueprint.
 
 import { createExtensionBlueprint } from '@backstage/frontend-plugin-api';
-import type { TemporalWorkflowExtensionProps } from '../extensions';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   lazyComponent,
   TEMPORAL_WORKFLOW_EXTENSIONS_API_ID,
@@ -28,7 +28,7 @@ import {
   TemporalWorkflowActionBlueprint,
   TemporalScheduleActionBlueprint,
   TemporalWorkflowListActionBlueprint,
-} from '../extensions/blueprints';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import {
   isTemporalWorkflowEntity,
   WorkflowDetail,

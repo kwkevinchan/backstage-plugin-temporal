@@ -28,7 +28,7 @@ import {
   temporalApiRef,
   TemporalWorkflowActionDef,
   TemporalWorkflowExtensionProps,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { EntityTemporalContentPage } from './EntityTemporalContent';
 import { AUTO_REFRESH_MS } from './useWorkflowData';
 import {

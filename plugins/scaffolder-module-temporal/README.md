@@ -5,7 +5,8 @@ Scaffolder form field of the unofficial [Backstage Temporal plugin](https://gith
 actions of
 [`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](https://github.com/kwkevinchan/backstage-plugin-temporal/tree/main/plugins/scaffolder-backend-module-temporal).
 The workflows are listed with the permissions of the user filling in the
-form. Needs the Temporal frontend plugin (its `temporalApiRef`).
+form. Needs the Temporal frontend plugin to provide `temporalApiRef` (from
+`@kwkevinchan/backstage-plugin-temporal-react`).
 
 ```sh
 yarn --cwd packages/app add @kwkevinchan/backstage-plugin-scaffolder-module-temporal

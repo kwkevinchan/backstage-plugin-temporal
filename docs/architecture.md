@@ -16,10 +16,10 @@ contribute. For installation and configuration see the
 
 ## Packages
 
-![The packages: in the Backstage app, temporal with its two modules; in the Backstage backend, temporal-backend with its three modules. Each module depends on the core of its side only; the frontend talks to the backend over HTTP and carries its own copy of the shared definitions.](images/package-map.svg)
+![The ten packages: in the Backstage app, temporal-react (web library), temporal and its two modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its three modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-zigflow depends on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.svg)
 
 All names carry the prefix `@kwkevinchan/backstage-plugin-`. Teal is the
-core, purple the optional modules. The [README](../README.md#packages) has
+core and library packages, purple the optional modules. The [README](../README.md#packages) has
 the table with the role of each package and
 [which ones to install](../README.md#packages).
 
@@ -32,6 +32,11 @@ the table with the role of each package and
   the control extension point, the permission resource ref, and visibility
   query helpers (`./alpha`). Backend modules depend on `temporal-node` and
   `temporal-common`, not on `temporal-backend`.
+- **Web library** (`temporal-react`): `temporalApiRef`, `TemporalApi`, and
+  the legacy extension definition and prop types (`.`), plus the four
+  workflow/schedule extension blueprints (`./alpha`). Frontend plugins and
+  modules import `temporal-react` directly without triggering
+  `@backstage/no-mixed-plugin-imports`.
 - **Core, backend** (`temporal-backend`): serves `/api/temporal`, reads and
   operates workflows, checks access, adds the `TemporalWorkflow` kind to the
   catalog, and exports permission rules and conditions (`./alpha`). One
@@ -156,10 +161,10 @@ You can extend the plugin without changing it. The usage and examples are in
 
 | You want to                                         | Use                                                                                                                                                                           | Where                                   |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Add a button to the details page                    | `TemporalWorkflowActionBlueprint` (new frontend system) or `workflowActions` (legacy)                                                                                         | `temporal/alpha`, `temporal`            |
-| Add a tab to the details page                       | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal/alpha`, `temporal`            |
-| Add a control above the workflow lists              | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal/alpha`, `temporal`            |
-| Call the plugin from another plugin                 | `temporalApiRef`                                                                                                                                                              | `temporal`                              |
+| Add a button to the details page                    | `TemporalWorkflowActionBlueprint` (new frontend system) or `workflowActions` (legacy)                                                                                         | `temporal-react/alpha`, `temporal`      |
+| Add a tab to the details page                       | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal-react/alpha`, `temporal`      |
+| Add a control above the workflow lists              | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal-react/alpha`, `temporal`      |
+| Call the plugin from another plugin                 | `temporalApiRef`                                                                                                                                                              | `temporal-react`                        |
 | Call Temporal from other backend code               | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-node`                         |
 | Add a backend action that changes a workflow        | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-node/alpha`                   |
 | Show a backend action as a button                   | `TemporalControlActionBlueprint` or `createTemporalControlActionDef()`                                                                                                        | `temporal` (`/alpha`)                   |

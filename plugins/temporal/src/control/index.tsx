@@ -23,7 +23,7 @@ import type {
   TemporalWorkflowActionDef,
   TemporalScheduleActionDef,
   TemporalWorkflowListActionDef,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   isTemporalWorkflowEntity,
   WorkflowDetail,

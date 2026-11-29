@@ -34,10 +34,10 @@ import {
   EntityTemporalContent,
   EntityTemporalRelatedWorkflowsCard,
   EntityTemporalWorkflowSummaryCard,
-  temporalApiRef,
   TemporalPage,
   temporalPlugin,
 } from '@kwkevinchan/backstage-plugin-temporal';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   DefinitionList,
   ErrorAlert,

@@ -37,7 +37,10 @@ import type {
   WorkflowGraphNode,
   WorkflowGraphResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef, TemporalWorkflowSectionDef } from '../extensions';
+import {
+  temporalApiRef,
+  TemporalWorkflowSectionDef,
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { agentGraph } from '../testGraphs/agentGraph';
 import { loopGraph } from '../testGraphs/loopGraph';
 import {

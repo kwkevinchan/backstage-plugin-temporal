@@ -19,7 +19,7 @@ import { useApiHolder } from '@backstage/core-plugin-api';
 import {
   temporalWorkflowExtensionsApiRef,
   TemporalWorkflowExtensionsApi,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 
 /** Selectors of the lists of the shared workflow extensions API. */
 export const sharedExtensions = {

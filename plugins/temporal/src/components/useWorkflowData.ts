@@ -22,7 +22,7 @@ import type {
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { GRAPH_PENDING_ACTIVITY_FIELDS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 /**
  * Milliseconds between automatic reloads of a running workflow.

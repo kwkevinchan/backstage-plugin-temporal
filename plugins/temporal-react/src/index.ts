@@ -14,5 +14,22 @@
  * limitations under the License.
  */
 
-export * from './api';
-export * from './extensions';
+/**
+ * Web library `@kwkevinchan/backstage-plugin-temporal-react` for frontend
+ * plugins and app modules: `temporalApiRef`, `TemporalApi`, and the prop and
+ * definition types for workflow actions, workflow list actions, schedule
+ * actions, and workflow sections.
+ *
+ * @packageDocumentation
+ */
+
+export { temporalApiRef, type TemporalApi } from './api';
+export type {
+  TemporalWorkflowExtensionProps,
+  TemporalWorkflowActionDef,
+  TemporalWorkflowListActionProps,
+  TemporalWorkflowListActionDef,
+  TemporalScheduleActionProps,
+  TemporalScheduleActionDef,
+  TemporalWorkflowSectionDef,
+} from './extensions';

@@ -53,7 +53,7 @@ import {
   WorkflowLlmCallResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import type { TemporalApi } from '../extensions';
+import type { TemporalApi } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 function queryString(params: Record<string, string | number | undefined>) {
   const search = new URLSearchParams();

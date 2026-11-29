@@ -39,7 +39,7 @@ import {
   temporalApiRef,
   TemporalWorkflowActionDef,
   TemporalWorkflowExtensionProps,
-} from '../../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ErrorAlert } from '../feedback';
 import { deadlineText, formatDuration, formatTime } from '../format';
 import { QueryButton } from '../messages/QueryButton';

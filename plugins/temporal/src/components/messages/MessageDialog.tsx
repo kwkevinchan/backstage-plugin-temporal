@@ -37,7 +37,7 @@ import {
 import {
   temporalApiRef,
   type TemporalWorkflowExtensionProps,
-} from '../../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { JsonView } from '../PayloadView';
 import { tp } from '../styles';
 import { SchemaArgsField } from './SchemaArgsField';

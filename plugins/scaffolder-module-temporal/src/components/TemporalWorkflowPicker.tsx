@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
 import type { FieldExtensionComponentProps } from '@backstage/plugin-scaffolder-react';
 import { Select, Text } from '@backstage/ui';
-import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type {
   WorkflowStatus,
   WorkflowSummary,

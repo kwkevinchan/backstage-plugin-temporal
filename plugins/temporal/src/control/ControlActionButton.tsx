@@ -28,8 +28,8 @@ import {
   Flex,
   Text,
 } from '@backstage/ui';
-import { temporalApiRef } from '../extensions';
-import type { TemporalWorkflowExtensionProps } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   ControlError,
   controlError,

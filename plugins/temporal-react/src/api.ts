@@ -287,6 +287,8 @@ export const temporalApiRef = createApiRef<TemporalApi>({
  * `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
  * `TemporalWorkflowSectionBlueprint` and `TemporalControlActionBlueprint` (a
  * workflow action for a custom backend action).
+ *
+ * @alpha
  */
 export const temporalWorkflowExtensionsApiRef =
   createApiRef<TemporalWorkflowExtensionsApi>({

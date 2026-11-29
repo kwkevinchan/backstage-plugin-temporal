@@ -138,6 +138,8 @@ export interface TemporalWorkflowSectionDef {
  * Workflow actions, list actions and sections contributed by other plugins
  * in the new frontend system. The entity tab and the Temporal page both
  * read it, so blueprint extensions show on every page.
+ *
+ * @alpha
  */
 export interface TemporalWorkflowExtensionsApi {
   getActions(): TemporalWorkflowActionDef[];

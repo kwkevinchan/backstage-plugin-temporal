@@ -23,7 +23,7 @@ import { Button, Flex, Link, Text } from '@backstage/ui';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import type { WorkflowSummary } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ErrorAlert } from './feedback';
 import { savedListSearch } from './listState';
 import { PanelCard } from './PanelCard';

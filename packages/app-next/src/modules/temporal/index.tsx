@@ -15,10 +15,8 @@
  */
 
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import {
-  TemporalControlActionBlueprint,
-  TemporalWorkflowActionBlueprint,
-} from '@kwkevinchan/backstage-plugin-temporal/alpha';
+import { TemporalControlActionBlueprint } from '@kwkevinchan/backstage-plugin-temporal/alpha';
+import { TemporalWorkflowActionBlueprint } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 
 /** Example workflow action, added through the blueprint of the Temporal plugin. */
 const copyWorkflowIdAction = TemporalWorkflowActionBlueprint.make({

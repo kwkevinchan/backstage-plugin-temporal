@@ -20,7 +20,7 @@ import type {
   WorkflowHistoryEvent,
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   Button,
   Cell,

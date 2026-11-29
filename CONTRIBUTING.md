@@ -24,14 +24,15 @@ discuss larger changes before sending a pull request.
 ## Releasing
 
 Releases are cut by the maintainer from `main`, with
-[changesets](https://github.com/changesets/changesets). The nine published
+[changesets](https://github.com/changesets/changesets). The ten published
 packages have one version: `.changeset/config.json` puts
 `@kwkevinchan/backstage-plugin-temporal-common`, `-temporal-node`,
-`-temporal-backend`, `-temporal`, `-temporal-backend-module-zigflow`,
-`-temporal-module-zigflow`, `-temporal-backend-module-actions`,
-`-scaffolder-backend-module-temporal` and `-scaffolder-module-temporal`
-(all under `@kwkevinchan/backstage-plugin-`) in one `fixed` group, so a
-changeset for one of them raises all nine to the same version.
+`-temporal-react`, `-temporal-backend`, `-temporal`,
+`-temporal-backend-module-zigflow`, `-temporal-module-zigflow`,
+`-temporal-backend-module-actions`, `-scaffolder-backend-module-temporal` and
+`-scaffolder-module-temporal` (all under `@kwkevinchan/backstage-plugin-`) in
+one `fixed` group, so a changeset for one of them raises all ten to the same
+version.
 
 The first release is `0.1.0`. The packages already have that version and
 its changelog, and there are no changesets to apply: start at step 2.
@@ -63,43 +64,47 @@ are private.
 ## Package layers
 
 `temporal-common` holds the shared definitions; `temporal-node` holds the
-backend service refs, HTTP client and extension points; the backend and
-frontend packages are the plugin; backend modules build on `temporal-common`
-and `temporal-node`, and frontend modules on `temporal-common` and `temporal`:
+backend service refs, HTTP client and extension points; `temporal-react` holds
+the frontend API ref, extension types and blueprints; the backend and frontend
+packages are the plugin; backend modules build on `temporal-common` and
+`temporal-node`, and frontend modules on `temporal-common` and `temporal-react`
+(with `temporal/ui` for companion UI building blocks):
 
-| Package                              | Depends on (of this repository)    |
-| ------------------------------------ | ---------------------------------- |
-| `temporal-common`                    | nothing                            |
-| `temporal-node`                      | `temporal-common`                  |
-| `temporal-backend`                   | `temporal-common`, `temporal-node` |
-| `temporal`                           | `temporal-common`                  |
-| `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-node` |
-| `temporal-backend-module-actions`    | `temporal-common`, `temporal-node` |
-| `scaffolder-backend-module-temporal` | `temporal-common`, `temporal-node` |
-| `temporal-module-zigflow`            | `temporal-common`, `temporal`      |
-| `scaffolder-module-temporal`         | `temporal-common`, `temporal`      |
+| Package                              | Depends on (of this repository)                 |
+| ------------------------------------ | ----------------------------------------------- |
+| `temporal-common`                    | nothing                                         |
+| `temporal-node`                      | `temporal-common`                               |
+| `temporal-react`                     | `temporal-common`                               |
+| `temporal-backend`                   | `temporal-common`, `temporal-node`              |
+| `temporal`                           | `temporal-common`, `temporal-react`             |
+| `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-node`              |
+| `temporal-backend-module-actions`    | `temporal-common`, `temporal-node`              |
+| `scaffolder-backend-module-temporal` | `temporal-common`, `temporal-node`              |
+| `temporal-module-zigflow`            | `temporal-common`, `temporal-react`, `temporal` |
+| `scaffolder-module-temporal`         | `temporal-common`, `temporal-react`             |
 
 `yarn constraints` (`yarn.config.cjs`) checks these directions: `common-library`
 never depends on Node-only, browser-only or other workspace packages;
-`temporal-node` depends only on `temporal-common`; `temporal-backend` depends
-only on `temporal-common` and `temporal-node`; backend modules depend only on
-`temporal-common` and `temporal-node` at runtime (not `temporal-backend`);
-frontend packages never depend on backend packages or Node-only packages;
-and no published package depends on a private one.
+`temporal-node` and `temporal-react` depend only on `temporal-common`;
+`temporal-backend` depends only on `temporal-common` and `temporal-node`;
+`temporal` depends only on `temporal-common` and `temporal-react`; backend
+modules depend only on `temporal-common` and `temporal-node` at runtime (not
+`temporal-backend`); frontend packages never depend on backend packages or
+Node-only packages; and no published package depends on a private one.
 
 `yarn lint:deps` ([dependency-cruiser](https://github.com/sverweij/dependency-cruiser),
 `.dependency-cruiser.cjs`) checks the layers inside the packages: `temporal-common`
 imports nothing else of this repository; other packages import `temporal-common`,
-`temporal-node` and core packages only through their entry points; in the backend,
-`services/` imports neither `repositories/` (only the types of the repositories
-it is given) nor Express, and `repositories/` and `lib/` nothing above them; in
-the frontend, the files without React (the timeline model, the layout, the arrow
-routes and the event groups of the graph) reach no component and no React
-package, and only component files (`.tsx`) import a package of `@xyflow`; in the
-Zigflow frontend module, the components of the Definition tab import `api.ts` for
-types only (they are given their `DefinitionSource`), except
-`DefinitionContentPage.tsx`, which creates the client. Each rule says why
-in its `comment`.
+`temporal-node`, `temporal-react` and core packages only through their entry
+points; in the backend, `services/` imports neither `repositories/` (only the
+types of the repositories it is given) nor Express, and `repositories/` and
+`lib/` nothing above them; in the frontend, the files without React (the
+timeline model, the layout, the arrow routes and the event groups of the graph)
+reach no component and no React package, and only component files (`.tsx`)
+import a package of `@xyflow`; in the Zigflow frontend module, the components
+of the Definition tab import `api.ts` for types only (they are given their
+`DefinitionSource`), except `DefinitionContentPage.tsx`, which creates the
+client. Each rule says why in its `comment`.
 
 ## Shared definitions
 

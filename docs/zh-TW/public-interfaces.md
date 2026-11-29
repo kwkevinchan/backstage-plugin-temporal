@@ -37,11 +37,11 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 接口在哪裡
 
-![外掛的接口在哪裡。Backstage app 裡，你的 app 和外掛使用 temporal 的 npm 入口（1）和擴充：blueprint、props、temporalApiRef（2）。瀏覽器、其他後端外掛、Scaffolder 模組和 actions 模組呼叫 /api/temporal 底下的 HTTP API（3）。Backstage 後端裡，你的模組使用擴充點和 service ref（4），你的權限政策使用權限和條件（5），catalog 多了 TemporalWorkflow kind，外掛讀取這個 kind 和實體上的標註（6），app-config 放 temporal 設定鍵（7）。後端用 @temporalio/client 連到 Temporal，並寫入 search attribute、identity 和稽核事件（8）。Worker 執行你的流程程式。](images/interfaces-overview.svg)
+![外掛的接口在哪裡。Backstage app 裡，你的 app 和外掛使用 temporal 和 temporal-react 的 npm 入口（1）與前端擴充：temporal-react 的 blueprint、props、temporalApiRef（2）。瀏覽器、其他後端外掛、Scaffolder 模組和 actions 模組呼叫 /api/temporal 底下的 HTTP API（3）。Backstage 後端裡，你的模組使用 temporal-node 的擴充點和 service ref（4），你的權限政策使用 temporal-common 的權限和 temporal-backend/alpha 的條件（5），catalog 多了 TemporalWorkflow kind，外掛讀取這個 kind 和實體上的標註（6），app-config 放 temporal 設定鍵（7）。後端用 @temporalio/client 連到 Temporal，並寫入 search attribute、identity 和稽核事件（8）。Worker 執行你的流程程式。](images/interfaces-overview.svg)
 
 每個數字是一類接口，下面各節照這個順序。青綠色是前端用的，橘色是後端程式用的，紫色是跨過程序邊界的（HTTP、Temporal）。
 
-1. **npm 入口**：九個套件的入口（[npm 入口](#npm-入口)）。
+1. **npm 入口**：十個套件的入口（[npm 入口](#npm-入口)）。
 2. **前端擴充**：blueprint、舊系統的 props 和 `temporalApiRef`（[前端擴充](#前端擴充)）。
 3. **HTTP API**：`/api/temporal` 底下（[HTTP API](#http-api)）。
 4. **後端擴充**：service ref 和擴充點（[後端擴充](#後端擴充)）。
@@ -52,30 +52,32 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## npm 入口
 
-![七個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-backend：. 3 個 public（report.api.md），./alpha 17 個 alpha（report-alpha.api.md），./node 12 個 public（report-node.api.md），./common 110 個，其中 97 個 public、13 個是實驗性的 alpha（report-common.api.md）。temporal：. 22 個 public，./alpha 6 個 alpha，./common 同樣 110 個，./ui 26 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.svg)
+![十個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 97 個 public（report.api.md），./alpha 39 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 13 個 alpha（report-alpha.api.md）。temporal-react：. 9 個 public（report.api.md），./alpha 12 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 4 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 26 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.svg)
 
 套件名稱都以 `@kwkevinchan/backstage-plugin-` 開頭。每個入口完整、自動產生的清單是它的 API report（最後一欄）；下面的表格說明每個名稱的用途。
 
-| 套件                                 | 入口      | 名稱數 | 標記      | 給誰用                                          | API report                                                                            |
-| ------------------------------------ | --------- | -----: | --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `temporal-common`                    | `.`       |     97 | `@public` | 共用型別、路徑、權限、標註與實體工具            | [`report.api.md`](../../plugins/temporal-common/report.api.md)                        |
-|                                      | `./alpha` |     39 | `@alpha`  | 實驗性型別（LLM、Event Groups）與內部共用工具   | [`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)            |
-| `temporal-node`                      | `.`       |     12 | `@public` | 需要 Temporal 或外掛 HTTP client 的其他後端程式 | [`report.api.md`](../../plugins/temporal-node/report.api.md)                          |
-|                                      | `./alpha` |     13 | `@alpha`  | 後端模組：存取 ref、控制擴充點、查詢工具        | [`report-alpha.api.md`](../../plugins/temporal-node/report-alpha.api.md)              |
-| `temporal-backend`                   | `.`       |      3 | `@public` | 安裝後端                                        | [`report.api.md`](../../plugins/temporal-backend/report.api.md)                       |
-|                                      | `./alpha` |      4 | `@alpha`  | 存取服務預設 factory、權限規則和條件            | [`report-alpha.api.md`](../../plugins/temporal-backend/report-alpha.api.md)           |
-| `temporal`                           | `.`       |     22 | `@public` | 舊前端系統，以及寫擴充用的型別                  | [`report.api.md`](../../plugins/temporal/report.api.md)                               |
-|                                      | `./alpha` |      6 | `@alpha`  | 新前端系統：外掛和 blueprint                    | [`report-alpha.api.md`](../../plugins/temporal/report-alpha.api.md)                   |
-|                                      | `./ui`    |     26 | `@alpha`  | 只給本版本庫的同捆套件                          | [`report-ui.api.md`](../../plugins/temporal/report-ui.api.md)                         |
-| `temporal-backend-module-zigflow`    | `.`       |      1 | `@public` | 安裝模組                                        | [`report.api.md`](../../plugins/temporal-backend-module-zigflow/report.api.md)        |
-| `temporal-module-zigflow`            | `.`       |      1 | `@public` | 舊前端系統                                      | [`report.api.md`](../../plugins/temporal-module-zigflow/report.api.md)                |
-|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                      | [`report-alpha.api.md`](../../plugins/temporal-module-zigflow/report-alpha.api.md)    |
-| `temporal-backend-module-actions`    | `.`       |      1 | `@public` | 安裝模組                                        | [`report.api.md`](../../plugins/temporal-backend-module-actions/report.api.md)        |
-| `scaffolder-backend-module-temporal` | `.`       |      1 | `@public` | 安裝模組                                        | [`report.api.md`](../../plugins/scaffolder-backend-module-temporal/report.api.md)     |
-| `scaffolder-module-temporal`         | `.`       |      2 | `@public` | 舊前端系統                                      | [`report.api.md`](../../plugins/scaffolder-module-temporal/report.api.md)             |
-|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                      | [`report-alpha.api.md`](../../plugins/scaffolder-module-temporal/report-alpha.api.md) |
+| 套件                                 | 入口      | 名稱數 | 標記      | 給誰用                                                | API report                                                                            |
+| ------------------------------------ | --------- | -----: | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `temporal-common`                    | `.`       |     97 | `@public` | 共用型別、路徑、權限、標註與實體工具                  | [`report.api.md`](../../plugins/temporal-common/report.api.md)                        |
+|                                      | `./alpha` |     39 | `@alpha`  | 實驗性型別（LLM、Event Groups）與內部共用工具         | [`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)            |
+| `temporal-node`                      | `.`       |     12 | `@public` | 需要 Temporal 或外掛 HTTP client 的其他後端程式       | [`report.api.md`](../../plugins/temporal-node/report.api.md)                          |
+|                                      | `./alpha` |     13 | `@alpha`  | 後端模組：存取 ref、控制擴充點、查詢工具              | [`report-alpha.api.md`](../../plugins/temporal-node/report-alpha.api.md)              |
+| `temporal-react`                     | `.`       |      9 | `@public` | 其他前端程式：`temporalApiRef`、`TemporalApi`、舊型別 | [`report.api.md`](../../plugins/temporal-react/report.api.md)                         |
+|                                      | `./alpha` |     12 | `@alpha`  | 前端模組：4 個流程與排程 blueprint 及內部 ref         | [`report-alpha.api.md`](../../plugins/temporal-react/report-alpha.api.md)             |
+| `temporal-backend`                   | `.`       |      3 | `@public` | 安裝後端                                              | [`report.api.md`](../../plugins/temporal-backend/report.api.md)                       |
+|                                      | `./alpha` |      4 | `@alpha`  | 存取服務預設 factory、權限規則和條件                  | [`report-alpha.api.md`](../../plugins/temporal-backend/report-alpha.api.md)           |
+| `temporal`                           | `.`       |     13 | `@public` | 舊前端系統：外掛、頁面、卡片、`TemporalClient`        | [`report.api.md`](../../plugins/temporal/report.api.md)                               |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統：外掛和 `TemporalControlActionBlueprint`   | [`report-alpha.api.md`](../../plugins/temporal/report-alpha.api.md)                   |
+|                                      | `./ui`    |     26 | `@alpha`  | 只給本版本庫的同捆套件                                | [`report-ui.api.md`](../../plugins/temporal/report-ui.api.md)                         |
+| `temporal-backend-module-zigflow`    | `.`       |      1 | `@public` | 安裝模組                                              | [`report.api.md`](../../plugins/temporal-backend-module-zigflow/report.api.md)        |
+| `temporal-module-zigflow`            | `.`       |      1 | `@public` | 舊前端系統                                            | [`report.api.md`](../../plugins/temporal-module-zigflow/report.api.md)                |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                            | [`report-alpha.api.md`](../../plugins/temporal-module-zigflow/report-alpha.api.md)    |
+| `temporal-backend-module-actions`    | `.`       |      1 | `@public` | 安裝模組                                              | [`report.api.md`](../../plugins/temporal-backend-module-actions/report.api.md)        |
+| `scaffolder-backend-module-temporal` | `.`       |      1 | `@public` | 安裝模組                                              | [`report.api.md`](../../plugins/scaffolder-backend-module-temporal/report.api.md)     |
+| `scaffolder-module-temporal`         | `.`       |      2 | `@public` | 舊前端系統                                            | [`report.api.md`](../../plugins/scaffolder-module-temporal/report.api.md)             |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                            | [`report-alpha.api.md`](../../plugins/scaffolder-module-temporal/report-alpha.api.md) |
 
-前後端程式都從 `@kwkevinchan/backstage-plugin-temporal-common` 匯入共用定義（實驗性型別與本外掛各套件內部共用的輔助函式在 `@kwkevinchan/backstage-plugin-temporal-common/alpha`，內部工具僅供本外掛自己的套件使用）。後端模組從 `@kwkevinchan/backstage-plugin-temporal-node`（`.` 與 `./alpha`）匯入 service ref、擴充點與 HTTP client，不依賴 `temporal-backend`。`temporal-backend/alpha` 不會載入外掛本體。
+前後端程式都從 `@kwkevinchan/backstage-plugin-temporal-common` 匯入共用定義（實驗性型別與本外掛各套件內部共用的輔助函式在 `@kwkevinchan/backstage-plugin-temporal-common/alpha`，內部工具僅供本外掛自己的套件使用）。後端模組從 `@kwkevinchan/backstage-plugin-temporal-node`（`.` 與 `./alpha`）匯入 service ref、擴充點與 HTTP client，不依賴 `temporal-backend`。前端模組與其他外掛從 `@kwkevinchan/backstage-plugin-temporal-react`（`.` 與 `./alpha`）匯入 `temporalApiRef`、舊前端擴充型別與四個流程與排程 blueprint，不依賴 `temporal`。`temporal-backend/alpha` 不會載入外掛本體。
 
 ### `temporal-backend`
 
@@ -126,21 +128,29 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 `DecodedPayload` 維持現在的三種形狀（`{ encoding, value }`、`{ encoding, size, undecodable: true, metadata? }`、`{ encoding, external }`），之後的版本只會加選填欄位。
 
+### `temporal-react`
+
+| 名稱                                                                                                                                                                                                                                                                 | 入口      | 是什麼                                                  | 什麼時候用                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------- | ------------------------------------------------ |
+| `temporalApiRef`、`TemporalApi`                                                                                                                                                                                                                                      | `.`       | 後端的 client：ref 和 interface                         | 其他外掛呼叫後端，或換掉它                       |
+| `TemporalWorkflowActionDef`、`TemporalWorkflowSectionDef`、`TemporalWorkflowListActionDef`、`TemporalScheduleActionDef`                                                                                                                                              | `.`       | 舊系統 props 收的型別                                   | 舊系統的 props                                   |
+| `TemporalWorkflowExtensionProps`、`TemporalWorkflowListActionProps`、`TemporalScheduleActionProps`                                                                                                                                                                   | `.`       | 你的元件收到的 props，兩套系統相同                      | 寫按鈕、分頁或控制項                             |
+| `TemporalWorkflowActionBlueprint`、`TemporalWorkflowSectionBlueprint`、`TemporalWorkflowListActionBlueprint`、`TemporalScheduleActionBlueprint`                                                                                                                      | `./alpha` | 四個流程與排程 blueprint（[見下](#blueprint-和-props)） | 新系統加按鈕、分頁或控制項                       |
+| `temporalWorkflowActionDataRef`、`temporalWorkflowSectionDataRef`、`temporalWorkflowListActionDataRef`、`temporalScheduleActionDataRef`、`TEMPORAL_WORKFLOW_EXTENSIONS_API_ID`、`temporalWorkflowExtensionsApiRef`、`TemporalWorkflowExtensionsApi`、`lazyComponent` | `./alpha` | 內部 data ref、擴充 API ref 與載入輔助函式              | 供 `@kwkevinchan/backstage-plugin-temporal` 使用 |
+
 ### `temporal`
 
-| 名稱                                                                                                                                                                              | 入口      | 是什麼                                                       | 什麼時候用                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------ | ---------------------------------- |
-| `default`                                                                                                                                                                         | `./alpha` | 新前端系統的外掛，有 9 個擴充（[ID](#extension-id)）         | 裝在新系統的 app                   |
-| `TemporalWorkflowActionBlueprint`、`TemporalWorkflowSectionBlueprint`、`TemporalWorkflowListActionBlueprint`、`TemporalScheduleActionBlueprint`、`TemporalControlActionBlueprint` | `./alpha` | 五個 blueprint（[見下](#blueprint-和-props)）                | 加按鈕、分頁或控制項               |
-| `temporalPlugin`                                                                                                                                                                  | `.`       | 舊系統的外掛                                                 | 舊 app 的 `createApp({ plugins })` |
-| `EntityTemporalContent`、`EntityTemporalContentProps`                                                                                                                             | `.`       | 實體分頁和它的 props                                         | 舊系統的 `EntityPage.tsx`          |
-| `TemporalPage`、`TemporalPageProps`                                                                                                                                               | `.`       | Temporal 頁和它的 props                                      | 舊系統的 `App.tsx`                 |
-| `EntityTemporalWorkflowSummaryCard`、`EntityTemporalRelatedWorkflowsCard`                                                                                                         | `.`       | `TemporalWorkflow` 實體和依賴它的實體的總覽卡片              | 舊系統的實體頁                     |
-| `isTemporalAvailable`、`isTemporalWorkflowEntity`、`getDependsOnTemporalWorkflowRefs`                                                                                             | `.`       | 給 `EntitySwitch` 和 `if` 用的條件（`temporal-common` 也有） | 舊系統的實體頁                     |
-| `TemporalWorkflowActionDef`、`TemporalWorkflowSectionDef`、`TemporalWorkflowListActionDef`、`TemporalScheduleActionDef`                                                           | `.`       | 舊系統 props 收的型別                                        | 舊系統的 props                     |
-| `TemporalWorkflowExtensionProps`、`TemporalWorkflowListActionProps`、`TemporalScheduleActionProps`                                                                                | `.`       | 你的元件收到的 props，兩套系統相同                           | 寫按鈕、分頁或控制項               |
-| `createTemporalControlActionDef`、`TemporalControlActionButtonOptions`                                                                                                            | `.`       | 舊系統的 action，按鈕會執行後端的自訂操作                    | 舊系統的 `workflowActions`         |
-| `temporalApiRef`、`TemporalApi`、`TemporalClient`                                                                                                                                 | `.`       | 後端的 client：ref、interface 和預設實作                     | 其他外掛呼叫後端，或換掉 client    |
+| 名稱                                                                                  | 入口      | 是什麼                                                       | 什麼時候用                         |
+| ------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------ | ---------------------------------- |
+| `default`                                                                             | `./alpha` | 新前端系統的外掛，有 9 個擴充（[ID](#extension-id)）         | 裝在新系統的 app                   |
+| `TemporalControlActionBlueprint`                                                      | `./alpha` | 執行後端自訂操作的按鈕 blueprint                             | 新系統加控制按鈕                   |
+| `temporalPlugin`                                                                      | `.`       | 舊系統的外掛                                                 | 舊 app 的 `createApp({ plugins })` |
+| `EntityTemporalContent`、`EntityTemporalContentProps`                                 | `.`       | 實體分頁和它的 props                                         | 舊系統的 `EntityPage.tsx`          |
+| `TemporalPage`、`TemporalPageProps`                                                   | `.`       | Temporal 頁和它的 props                                      | 舊系統的 `App.tsx`                 |
+| `EntityTemporalWorkflowSummaryCard`、`EntityTemporalRelatedWorkflowsCard`             | `.`       | `TemporalWorkflow` 實體和依賴它的實體的總覽卡片              | 舊系統的實體頁                     |
+| `isTemporalAvailable`、`isTemporalWorkflowEntity`、`getDependsOnTemporalWorkflowRefs` | `.`       | 給 `EntitySwitch` 和 `if` 用的條件（`temporal-common` 也有） | 舊系統的實體頁                     |
+| `createTemporalControlActionDef`、`TemporalControlActionButtonOptions`                | `.`       | 舊系統的 action，按鈕會執行後端的自訂操作                    | 舊系統的 `workflowActions`         |
+| `TemporalClient`                                                                      | `.`       | `TemporalApi` 的預設實作                                     | 繼承或替換預設 client              |
 
 `./ui`（步驟圖畫布、狀態工具、面板、class 名稱、`entityContentRouteRef`）是給同版本一起發佈的 `temporal-module-zigflow` 用的。裡面的名稱都是 `@alpha`：會讓它們不相容的改動，只出在 `^` 範圍不會接受的版本（外掛還在 `0.x` 時就是 minor 版本），所以模組對這個套件的 `^` 依賴是安全的。其他套件不應該使用。
 
@@ -212,7 +222,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 前端擴充
 
-![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁。左邊是新前端系統：五個 blueprint 接到 api:temporal/workflow-extensions（不匯出）的 actions、sections、listActions、scheduleActions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.svg)
+![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁。左邊是新前端系統：@kwkevinchan/backstage-plugin-temporal-react/alpha 的四個 blueprint 和 @kwkevinchan/backstage-plugin-temporal/alpha 的 TemporalControlActionBlueprint 接到 api:temporal/workflow-extensions（內部用，在 temporal-react/alpha）的 actions、sections、listActions、scheduleActions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.svg)
 
 ### Blueprint 和 props
 
@@ -256,23 +266,23 @@ list action 收到 `{ entity?, workflowHref(ref) }`；schedule action 收到 `{ 
 
 `temporalApiRef`（`plugin.temporal.api`）和它的 interface `TemporalApi` 是 [HTTP API](#http-api) 的 client：讀取（`listEntityWorkflows`、`listWorkflows`、`listWorkflowRuns`、`getWorkflow`、`getWorkflowGraph`…）和操作（`startWorkflow`、`signalWorkflow`、`runWorkflowAction`…）。針對一次執行的方法都收 `WorkflowRunRef`（帶 run ID）和流程所屬的 `entityRef`，後端在它上面檢查權限；`listWorkflowRuns` 列出一個 workflow ID 的所有 run。你的擴充和其他外掛用 `useApi` 呼叫它；外掛提供 `TemporalClient` 作為預設（新系統是擴充 `api:temporal`，舊系統是 `temporalPlugin`）。新方法會跟著它呼叫的後端路由在 minor 版本加入，這不算 breaking change。要換掉 client，請繼承 `TemporalClient`，只覆寫你要改的方法，新方法才會照常運作。
 
-它和擴充的收集是兩回事：`api:temporal/workflow-extensions` 只替頁面收集 blueprint 的輸出，而且不匯出。換掉 `api:temporal` 會改變每個頁面和擴充跟後端溝通的方式（[範例](#覆寫一個擴充)）。
+它和擴充的收集是兩回事：`api:temporal/workflow-extensions` 只替頁面收集 blueprint 的輸出（內部用，API ref 放在 `temporal-react/alpha` 供前端本體使用）。換掉 `api:temporal` 會改變每個頁面和擴充跟後端溝通的方式（[範例](#覆寫一個擴充)）。
 
 ### Extension ID
 
 新系統的外掛有這些擴充。用 `temporalPlugin.getExtension(id).override(...)` 加 `temporalPlugin.withOverrides(...)` 改它，或在 `app.extensions` 停用它：
 
-| ID                                             | 是什麼                                   |
-| ---------------------------------------------- | ---------------------------------------- |
-| `page:temporal`                                | `/temporal` 上的 Temporal 頁             |
-| `entity-content:temporal`                      | 實體的 Temporal 分頁                     |
-| `entity-card:temporal/workflow-summary`        | `TemporalWorkflow` 實體的摘要卡片        |
-| `entity-card:temporal/related-workflows`       | 依賴流程實體的實體上的流程實體卡片       |
-| `api:temporal`                                 | `temporalApiRef`，預設 `TemporalClient`  |
-| `api:temporal/workflow-extensions`             | blueprint 的收集點；可以停用，不能替換   |
-| `temporal-workflow-action:temporal/controls`   | Signal、Update、Cancel、Terminate、Rerun |
-| `temporal-workflow-list-action:temporal/start` | Start workflow                           |
-| `temporal-schedule-action:temporal/controls`   | Pause、Resume、Run now                   |
+| ID                                             | 是什麼                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `page:temporal`                                | `/temporal` 上的 Temporal 頁                                   |
+| `entity-content:temporal`                      | 實體的 Temporal 分頁                                           |
+| `entity-card:temporal/workflow-summary`        | `TemporalWorkflow` 實體的摘要卡片                              |
+| `entity-card:temporal/related-workflows`       | 依賴流程實體的實體上的流程實體卡片                             |
+| `api:temporal`                                 | `temporalApiRef`，預設 `TemporalClient`                        |
+| `api:temporal/workflow-extensions`             | blueprint 的收集點；內部用（`temporal-react/alpha`），可以停用 |
+| `temporal-workflow-action:temporal/controls`   | Signal、Update、Cancel、Terminate、Rerun                       |
+| `temporal-workflow-list-action:temporal/start` | Start workflow                                                 |
+| `temporal-schedule-action:temporal/controls`   | Pause、Resume、Run now                                         |
 
 模組另外加上 `entity-content:temporal/definition`（Zigflow）和 `scaffolder-form-field:scaffolder/temporal-workflow-picker`（Scaffolder）。你用 blueprint 做的擴充，ID 的形式是 `<kind>:<plugin ID>/<name>`，例如 `temporal` 外掛的模組裡，`TemporalControlActionBlueprint.make({ name: 'escalate' })` 產生的按鈕是 `temporal-control-action:temporal/escalate`。
 
@@ -617,8 +627,8 @@ export const temporalExtensionsModule = createFrontendModule({
 ```tsx
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { Text } from '@backstage/ui';
-import { TemporalWorkflowSectionBlueprint } from '@kwkevinchan/backstage-plugin-temporal/alpha';
-import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal';
+import { TemporalWorkflowSectionBlueprint } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 export function OwnerSection(props: TemporalWorkflowExtensionProps) {
   const owner = props.entity?.spec?.owner;
@@ -788,7 +798,7 @@ export async function listRunningWorkflows(
 | 流程的 resource reference，讓其他外掛做授權                         | 外掛自己套用 `temporal-workflow` 的條件              | 以使用者身分呼叫 HTTP API（[範例](#從其他後端呼叫-http-api)）               |
 | `DefaultTemporalAccessService`                                      | 檢查只透過 interface 這一個約定提供                  | `temporalAccessServiceRef`，或為它提供自己的 factory                        |
 | 各個 router、`WorkflowQueries`、`WorkflowCommands`、repository      | 內部分層，由 `plugin.ts` 接起來                      | HTTP API、擴充點                                                            |
-| `temporalWorkflowExtensionsApiRef`、`TemporalWorkflowExtensionsApi` | 收集 blueprint 是實作細節                            | blueprint；要拿掉所有擴充就停用 `api:temporal/workflow-extensions`          |
+| `temporalWorkflowExtensionsApiRef`、`TemporalWorkflowExtensionsApi` | 在 `temporal-react/alpha`，只供前端外掛本體使用      | blueprint；要拿掉所有擴充就停用 `api:temporal/workflow-extensions`          |
 | 外掛的擴充本身（`temporalPage`…）                                   | 匯出擴充會把它們的參數固定下來                       | `getExtension(id)` 和 `withOverrides()`（[ID](#extension-id)）              |
 | Zigflow 的型別（`WorkflowDefinitionResponse`…）和名稱的 pattern     | 在 `temporal-common/alpha`，只供本外掛自己的套件使用 | Definition 分頁；`temporal-common` 的 `isValidNamespaceName` 等公開檢查     |
 | 在你的外掛用 `./ui` 的元件                                          | 是為 Zigflow 模組做的，`@alpha`                      | `@backstage/ui`                                                             |

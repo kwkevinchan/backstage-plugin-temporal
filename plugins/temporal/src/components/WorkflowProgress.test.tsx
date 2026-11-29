@@ -21,7 +21,7 @@ import type {
   WorkflowProgressResponse,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { mockTemporalApi } from '../testData';
 import {
   progressText,

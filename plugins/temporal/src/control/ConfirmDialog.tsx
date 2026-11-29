@@ -25,7 +25,7 @@ import {
   Text,
   TextField,
 } from '@backstage/ui';
-import type { TemporalWorkflowExtensionProps } from '../extensions';
+import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   ControlError,
   controlError,

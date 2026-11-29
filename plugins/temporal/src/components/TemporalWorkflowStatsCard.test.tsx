@@ -19,7 +19,7 @@ import userEvent from '@testing-library/user-event';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { WorkflowTypeOverview } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { mockTemporalApi, workflowEntity } from '../testData';
 import { TemporalWorkflowStatsCard } from './TemporalWorkflowStatsCard';
 

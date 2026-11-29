@@ -31,7 +31,10 @@ import {
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import type { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { MAX_SCHEDULES } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { temporalApiRef, TemporalScheduleActionDef } from '../extensions';
+import {
+  temporalApiRef,
+  TemporalScheduleActionDef,
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ErrorAlert } from './feedback';
 import { formatTime } from './format';
 import { PanelCard } from './PanelCard';

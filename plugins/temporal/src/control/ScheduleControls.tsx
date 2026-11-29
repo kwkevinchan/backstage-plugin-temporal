@@ -16,8 +16,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { temporalApiRef } from '../extensions';
-import type { TemporalScheduleActionProps } from '../extensions';
+import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalScheduleActionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { PermissionButton } from '../components/messages/shared';
 import {
   temporalWorkflowStartPermission,

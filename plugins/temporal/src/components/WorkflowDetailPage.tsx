@@ -22,7 +22,7 @@ import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common'
 import {
   TemporalWorkflowActionDef,
   TemporalWorkflowSectionDef,
-} from '../extensions';
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   Button,
   Card,
