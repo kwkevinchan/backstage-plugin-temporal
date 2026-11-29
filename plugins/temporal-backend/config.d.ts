@@ -80,9 +80,9 @@ export interface Config {
     };
     /**
      * The operations that change workflows: start, signal, update, cancel,
-     * terminate, rerun, custom actions, and pause, resume and run now on
-     * schedules. Each one is checked with its permission and recorded with
-     * the auditor.
+     * terminate, rerun, pause and unpause, custom actions, and pause,
+     * resume and run now on schedules. Each one is checked with its
+     * permission and recorded with the auditor.
      */
     control?: {
       /**
@@ -105,6 +105,16 @@ export interface Config {
        * @visibility frontend
        */
       allowedUpdates?: string[];
+      /**
+       * Serve `POST .../pause` and `POST .../unpause`, and show their
+       * buttons. Defaults to false. Also needs
+       * `temporal.control.enabled` not false, Temporal Server 1.30 or
+       * newer, and the server dynamic config
+       * `frontend.WorkflowPauseEnabled`. Recognizing a paused workflow
+       * and treating it as still open does not depend on this setting.
+       * @visibility frontend
+       */
+      pauseEnabled?: boolean;
     };
     /**
      * Temporal External Storage: payloads that workers store outside the

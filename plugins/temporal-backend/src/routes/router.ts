@@ -15,7 +15,7 @@
  */
 
 import { AuditorService, HttpAuthService } from '@backstage/backend-plugin-api';
-import { InputError, NotAllowedError } from '@backstage/errors';
+import { ConflictError, InputError, NotAllowedError } from '@backstage/errors';
 import {
   SCHEDULES_PATH,
   temporalWorkflowQueryPermission,
@@ -272,6 +272,11 @@ export function createRouter(options: RouterOptions): express.Router {
         );
         const { name, args } = parseMessageBody(req);
         setMeta(workflowMeta(loaded.workflow, entityRef, { name }));
+        if (loaded.workflow.status === 'Paused') {
+          throw new ConflictError(
+            `Workflow ${loaded.workflow.workflowId} is paused and does not accept queries`,
+          );
+        }
         return queries.query(loaded.workflow, name, args);
       },
     );

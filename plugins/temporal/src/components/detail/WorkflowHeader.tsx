@@ -129,7 +129,7 @@ function RunNotices(props: {
   const { workflow, nextRunId, entityRef, workflowHref } = props;
   const api = useApi(temporalApiRef);
   const { namespace, workflowId, runId } = workflow;
-  const closed = workflow.status !== 'Running';
+  const closed = workflow.status !== 'Running' && workflow.status !== 'Paused';
   const { value: latestRunId } = useAsync(async () => {
     if (!closed || nextRunId) return undefined;
     try {
@@ -191,6 +191,7 @@ function runChainLabel(chain: WorkflowRunChain): string {
 
 function currentLabel(workflow: WorkflowDetail) {
   if (workflow.status === 'Running') return 'Now';
+  if (workflow.status === 'Paused') return 'Paused';
   if (CLOSED_WITH_FAILURE.includes(workflow.status)) {
     return 'Stopped at';
   }
@@ -229,7 +230,7 @@ export function WorkflowHeader(props: {
     autoRefresh,
   } = props;
   const webUiUrl = httpUrl(workflow.webUiUrl);
-  const running = workflow.status === 'Running';
+  const running = workflow.status === 'Running' || workflow.status === 'Paused';
   return (
     <Card>
       <CardBody className={tp('tp-header')}>

@@ -143,7 +143,10 @@ describe('legacy plugin extensions and ./ui sub-path', () => {
 
   it('exports working UI helpers and components from ./ui', () => {
     expect(isActiveStatus('Running')).toBe(true);
+    expect(isActiveStatus('Paused')).toBe(false);
     expect(isActiveStatus('Completed')).toBe(false);
+    expect(statusLabel('Paused')).toBe('Paused');
+    expect(statusTone('Paused')).toBe('warning');
     expect(statusLabel('Running')).toBe('Running');
     expect(statusTone('Failed')).toBe('danger');
     expect(workflowLink({ namespace: 'default', workflowId: 'wf/1' })).toBe(

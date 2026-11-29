@@ -189,7 +189,10 @@ interface EventGroupRun {
   truncated?: boolean;
 }
 
-/** Run statuses that are final: a step left open will not end any more. */
+/**
+ * Run statuses that are final: a step left open will not end any more.
+ * `Paused` is absent on purpose: a paused run is still open.
+ */
 const ENDED_RUNS = new Set<WorkflowStatus>([
   ...CLOSED_WITH_FAILURE,
   'Completed',

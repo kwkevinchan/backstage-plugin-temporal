@@ -854,6 +854,10 @@ temporal:
     enabled: true
     allowedSignals: [addNote, close]
     allowedUpdates: [setPriority]
+    # Pause and Unpause. Default: false. Needs Temporal Server 1.30+ with
+    # frontend.WorkflowPauseEnabled. A paused run is still shown when this
+    # is false.
+    pauseEnabled: false
   # Optional: a link to a payload in Temporal External Storage, see Large payloads.
   externalStorage:
     objectUrl: https://console.example.com/s3/{bucket}?prefix={key}
@@ -890,6 +894,7 @@ temporal:
 | `searchAttributes.entityRef`           |                      | Keyword search attribute with the entity reference of a workflow.                                                                                                                                                                                                                                                                                                                 |
 | `searchAttributes.initiator`           |                      | Keyword search attribute set to the user who started or reran a workflow from Backstage.                                                                                                                                                                                                                                                                                          |
 | `control.enabled`                      | `true`               | Serve the routes that change workflows and show their buttons. When false, those routes do not exist (404) and custom actions are ignored; see [Workflow controls](#workflow-controls).                                                                                                                                                                                           |
+| `control.pauseEnabled`                 | `false`              | Serve `POST .../pause` and `POST .../unpause` and show Pause and Unpause. Needs `control.enabled` not false, Temporal Server 1.30 or newer, and the server dynamic config `frontend.WorkflowPauseEnabled`. Recognizing a paused workflow and treating it as still open does not depend on this key.                                                                               |
 | `control.allowedSignals`               | (all)                | Signal names that may be sent.                                                                                                                                                                                                                                                                                                                                                    |
 | `control.allowedUpdates`               | (all)                | Update names that may be sent.                                                                                                                                                                                                                                                                                                                                                    |
 | `externalStorage.objectUrl`            |                      | Template of the link to a stored payload; `{bucket}` and `{key}` are replaced with the URL-encoded values. Only `https:` templates with a fixed trusted domain (at least two fixed domain labels after `{bucket}`/`{key}`) are used; templates using `{bucket}` as the host warn once in the console and produce no link. See [Large payloads](#large-payloads-external-storage). |
@@ -1135,7 +1140,8 @@ rejected so they cannot change the visibility query.
 | `temporal.workflow.list`      | `temporal-workflow` | Temporal page and its schedules; everything of `temporal.workflow.read` for a workflow opened without an entity                          |
 | `temporal.workflow.query`     | `catalog-entity`    | Run a query chosen by the user (the Query dialog)                                                                                        |
 | `temporal.workflow.start`     | `catalog-entity`    | Start a workflow of the entity or from the Temporal page; pause, resume and run its schedules                                            |
-| `temporal.workflow.signal`    | `catalog-entity`    | Send a signal                                                                                                                            |
+| `temporal.workflow.signal`    | `catalog-entity`    | Send a signal to a running or paused workflow                                                                                            |
+| `temporal.workflow.pause`     | `catalog-entity`    | Pause a running workflow or unpause a paused one. The routes exist only when `temporal.control.pauseEnabled` is true                     |
 | `temporal.workflow.update`    | `catalog-entity`    | Send an update (also used by the example custom action)                                                                                  |
 | `temporal.workflow.cancel`    | `catalog-entity`    | Ask a running workflow to cancel                                                                                                         |
 | `temporal.workflow.terminate` | `catalog-entity`    | Terminate a running workflow, with a reason                                                                                              |
@@ -1242,10 +1248,10 @@ returns a visibility query (the part after `WHERE`).
 > Restrict the operations with a policy (below) or turn them off.
 
 The operations that change workflows (start, signal, update, cancel,
-terminate, rerun, custom actions, and pause, resume and run now on
-schedules) come with the two core packages: the routes with the backend
-plugin, the buttons with the frontend plugin. Turn them all off with one
-key, read by both:
+terminate, rerun, pause and unpause, custom actions, and pause, resume
+and run now on schedules) come with the two core packages: the routes
+with the backend plugin, the buttons with the frontend plugin. Turn them
+all off with one key, read by both:
 
 ```yaml
 temporal:
@@ -1261,11 +1267,26 @@ Definition tab are not affected. The Scaffolder steps `temporal:workflow:start`,
 `temporal:workflow:wait` keeps working. Query needs `temporal.workflow.query`
 and is never turned off by this key.
 
+Pause and unpause are separate and off by default. Set
+`temporal.control.pauseEnabled: true` on the backend and the frontend,
+and enable `frontend.WorkflowPauseEnabled` on Temporal Server 1.30 or
+newer. The same permission, `temporal.workflow.pause`, allows both. A
+paused workflow is still open: it is not finished, it cannot be rerun,
+and its history can still change. Terminate ends it at once. A signal is
+queued until it is unpaused. A cancellation request is recorded and takes
+effect after unpause. Query and update are rejected while it is paused.
+Listing or recognizing `Paused` does not need `pauseEnabled`. Servers
+older than 1.30 reject a visibility filter of `ExecutionStatus = 'Paused'`.
+
 The details page has an action bar with the operations that fit the run:
 
-- running: **Signal…**, **Update…**, **Cancel** and **Terminate**;
-- closed: **Rerun**;
-- always: **Query…** (also when `temporal.control.enabled` is false).
+- running: **Signal…**, **Update…**, **Cancel** and **Terminate**, and **Pause** when `pauseEnabled` is true;
+- paused: **Signal…**, **Cancel**, **Terminate**, and **Unpause** when `pauseEnabled` is true; **Update…** stays visible and disabled;
+- closed: **Rerun** (not offered while the run is paused);
+- always: **Query…** (also when `temporal.control.enabled` is false). A query of a paused run answers 409.
+
+Pause and Unpause ask for confirmation and take an optional reason, kept
+in the history with the caller's identity.
 
 Cancel and Terminate ask for confirmation; Terminate needs a reason, which is
 kept in the history. Rerun starts a new workflow with the input, workflow
@@ -1372,7 +1393,8 @@ and rerun answer 409 when the workflow ID is taken; schedule operations answer
 409 when Temporal refuses the operation in the state of the schedule. Each
 operation is recorded with the auditor service (`workflow-start`,
 `workflow-signal`, `workflow-update`, `workflow-query`, `workflow-cancel`,
-`workflow-terminate`, `workflow-rerun`, `workflow-action`), with the user, the
+`workflow-terminate`, `workflow-pause`, `workflow-unpause`,
+`workflow-rerun`, `workflow-action`), with the user, the
 workflow (and `firstRunId` / `scope: 'chain'` for chain operations) and the
 operation. The Temporal history shows the user as the identity
 (`backstage:user:default/jane`).
@@ -1383,6 +1405,9 @@ temporal:
     # Empty or absent allows every name.
     allowedSignals: [addNote, close]
     allowedUpdates: [setPriority]
+    # Off by default. Needs Temporal Server 1.30+ and
+    # frontend.WorkflowPauseEnabled.
+    pauseEnabled: true
 ```
 
 A policy that lets only the owners of an entity terminate or cancel its

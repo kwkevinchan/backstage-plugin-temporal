@@ -612,6 +612,8 @@ export function mockTemporalApi(): jest.Mocked<TemporalApi> {
     updateWorkflow: jest.fn().mockResolvedValue({ result: 'ok' }),
     cancelWorkflow: jest.fn().mockResolvedValue(undefined),
     terminateWorkflow: jest.fn().mockResolvedValue(undefined),
+    pauseWorkflow: jest.fn().mockResolvedValue(undefined),
+    unpauseWorkflow: jest.fn().mockResolvedValue(undefined),
     rerunWorkflow: jest.fn().mockResolvedValue({
       namespace: 'default',
       workflowId: 'order-1-rerun-abc',

@@ -144,6 +144,90 @@ describe('WorkflowControls', () => {
     }
     expect(screen.getByRole('button', { name: 'Terminate' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Rerun' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+  });
+
+  it('shows Pause for a running workflow when pause is enabled', async () => {
+    const reload = jest.fn();
+    const { api } = render(
+      <WorkflowControls
+        workflow={running}
+        entity={entity}
+        reload={reload}
+        workflowHref={href}
+      />,
+      { control: { pauseEnabled: true } },
+    );
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Unpause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rerun' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByText('Pause this workflow?'),
+    ).toBeInTheDocument();
+    await userEvent.type(
+      within(dialog).getByRole('textbox', { name: /Reason/ }),
+      'deploy window',
+    );
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Pause' }),
+    );
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(api.pauseWorkflow).toHaveBeenCalledWith(
+      ref,
+      { reason: 'deploy window' },
+      { entityRef },
+    );
+  });
+
+  it('shows the operations of a paused workflow and disables Update', async () => {
+    const paused: WorkflowDetail = { ...running, status: 'Paused' };
+    const { api } = render(
+      <WorkflowControls
+        workflow={paused}
+        entity={entity}
+        reload={jest.fn()}
+        workflowHref={href}
+      />,
+      { control: { pauseEnabled: true } },
+    );
+    for (const name of ['Unpause', 'Signal…', 'Cancel', 'Terminate']) {
+      expect(await screen.findByRole('button', { name })).toBeEnabled();
+    }
+    expect(screen.getByRole('button', { name: 'Update…' })).toBeDisabled();
+    expect(
+      screen.getByTitle('A paused workflow does not accept updates'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rerun' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Unpause' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Unpause',
+      }),
+    );
+    await waitFor(() =>
+      expect(api.unpauseWorkflow).toHaveBeenCalledWith(ref, {}, { entityRef }),
+    );
+  });
+
+  it('disables Pause without temporal.workflow.pause', async () => {
+    render(
+      <WorkflowControls
+        workflow={running}
+        entity={entity}
+        reload={jest.fn()}
+        workflowHref={href}
+      />,
+      {
+        control: { pauseEnabled: true },
+        deny: ['temporal.workflow.pause'],
+      },
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled(),
+    );
   });
 
   it('shows rerun for a closed workflow', async () => {

@@ -16,6 +16,7 @@
 
 import type { PendingActivity } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { GRAPH_PENDING_ACTIVITY_FIELDS } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { toStatus } from './convert';
 import { buildWorkflowGraph, BuildGraphOptions } from './graph';
 import { waitingHint } from './graphProgress';
 
@@ -103,6 +104,43 @@ const edgePairs = (graph: ReturnType<typeof buildWorkflowGraph>) =>
   graph.edges.map(e => `${e.source}>${e.target}`);
 
 describe('buildWorkflowGraph', () => {
+  it('maps a paused execution to Paused', () => {
+    expect(toStatus('WORKFLOW_EXECUTION_STATUS_PAUSED')).toBe('Paused');
+  });
+
+  it('shows pause and unpause with identity and reason', () => {
+    const h = history();
+    h.start();
+    h.add('WorkflowExecutionPaused', {
+      identity: 'backstage:user:default/alice',
+      reason: 'deploy window',
+    });
+    h.add('WorkflowExecutionUnpaused', {
+      identity: 'backstage:user:default/alice',
+      reason: 'window closed',
+    });
+    const graph = buildWorkflowGraph(h.events, options({ status: 'Paused' }));
+    const paused = graph.nodes.find(n => n.name === 'Paused');
+    const unpaused = graph.nodes.find(n => n.name === 'Unpaused');
+    expect(paused).toMatchObject({
+      kind: 'event',
+      internal: false,
+      details: {
+        identity: 'backstage:user:default/alice',
+        reason: 'deploy window',
+      },
+    });
+    expect(unpaused).toMatchObject({
+      kind: 'event',
+      details: {
+        identity: 'backstage:user:default/alice',
+        reason: 'window closed',
+      },
+    });
+    expect(graph.nodes.some(n => n.kind === 'workflowClosed')).toBe(false);
+    expect(graph.current).toBe('Paused');
+  });
+
   it('reads the summary the workflow gave a step', () => {
     const h = history();
     h.start();

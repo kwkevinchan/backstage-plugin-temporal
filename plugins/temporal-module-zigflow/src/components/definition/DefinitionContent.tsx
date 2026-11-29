@@ -313,7 +313,8 @@ function DefinitionView(props: {
       { entityRef },
     );
   }, [api, entityRef, namespace, ready, workflowId, runId]);
-  const running = run.value?.status === 'Running';
+  const running =
+    run.value?.status === 'Running' || run.value?.status === 'Paused';
   const { retry } = run;
   // Reloads a running run like the run page does: every AUTO_REFRESH_MS,
   // not in a background tab (it reloads once when the tab is shown again),

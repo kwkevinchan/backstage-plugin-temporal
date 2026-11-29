@@ -32,6 +32,7 @@ import {
   isValidTaskQueueName,
   isValidWorkflowTypeName,
   temporalWorkflowCancelPermission,
+  temporalWorkflowPausePermission,
   temporalWorkflowRerunPermission,
   temporalWorkflowSignalPermission,
   temporalWorkflowStartPermission,
@@ -94,6 +95,11 @@ interface ControlRouterOptions {
   commands: WorkflowCommands;
   schedules: ScheduleOwnership;
   actions: TemporalControlAction[];
+  /**
+   * Register `POST .../pause` and `POST .../unpause`. Read-only recognition
+   * of a paused run does not use this flag.
+   */
+  pauseEnabled?: boolean;
 }
 
 /** Longest terminate reason. */
@@ -190,37 +196,56 @@ function chainRef(workflow: WorkflowDetail): WorkflowChainRef {
 }
 
 /**
- * Throws a ConflictError for a run that is not running. For a run that
+ * Throws a ConflictError for a run that cannot take a signal. A paused run
+ * can: the signal is queued and handled after unpause. For a run that
  * continued as new, the error has the run it continued as in
  * `continuedAsNewRunId` (sent in the error body).
  */
-function assertRunning(workflow: WorkflowDetail) {
-  if (workflow.status !== 'Running') {
-    const error = new ConflictError(
-      `Workflow ${workflow.workflowId} is not running (${workflow.status})`,
-    );
-    throw workflow.continuedAsNewRunId
-      ? Object.assign(error, {
-          continuedAsNewRunId: workflow.continuedAsNewRunId,
-        })
-      : error;
-  }
+function assertCanReceiveSignal(workflow: WorkflowDetail) {
+  if (workflow.status === 'Running' || workflow.status === 'Paused') return;
+  const error = new ConflictError(
+    `Workflow ${workflow.workflowId} is not running (${workflow.status})`,
+  );
+  throw workflow.continuedAsNewRunId
+    ? Object.assign(error, {
+        continuedAsNewRunId: workflow.continuedAsNewRunId,
+      })
+    : error;
 }
 
-/** Throws a ConflictError for a run that is still running. */
+/**
+ * Throws a ConflictError for a run that has not ended. A paused run is
+ * still open, so it cannot be rerun.
+ */
 function assertClosed(workflow: WorkflowDetail) {
   if (workflow.status === 'Running') {
     throw new ConflictError(
       `Workflow ${workflow.workflowId} is still running; only a closed run can be rerun`,
     );
   }
+  if (workflow.status === 'Paused') {
+    throw new ConflictError(
+      `Workflow ${workflow.workflowId} is paused and has not ended; only a closed run can be rerun`,
+    );
+  }
+}
+
+/** A paused run rejects updates until it is unpaused. */
+function assertAcceptsUpdate(workflow: WorkflowDetail) {
+  if (workflow.status === 'Paused') {
+    throw new ConflictError(
+      `Workflow ${workflow.workflowId} is paused and does not accept updates`,
+    );
+  }
 }
 
 /**
  * Routes that change workflows (start, signal, update, cancel, terminate,
- * rerun, custom actions), served under `/api/temporal` next to the plugin's
- * read routes. Every operation is checked with the access service of the
- * plugin and the permission framework, and recorded with the auditor.
+ * rerun, pause, unpause, custom actions), served under `/api/temporal`
+ * next to the plugin's read routes. Pause and unpause are registered only
+ * when `pauseEnabled` is true. Every operation is checked with the access
+ * service of the plugin and the permission framework, and recorded with
+ * the auditor.
  */
 export function createControlRouter(
   options: ControlRouterOptions,
@@ -275,7 +300,7 @@ export function createControlRouter(
         const { name, args } = parseMessageBody(req);
         setMeta(workflowMeta(loaded.workflow, entityRef, { name }));
         commands.checkSignal(name);
-        assertRunning(loaded.workflow);
+        assertCanReceiveSignal(loaded.workflow);
         await commands.signal(
           runRef(loaded.workflow),
           name,
@@ -310,6 +335,7 @@ export function createControlRouter(
           }),
         );
         commands.checkUpdate(name);
+        assertAcceptsUpdate(loaded.workflow);
         return commands.update(
           chain,
           name,
@@ -415,6 +441,96 @@ export function createControlRouter(
     );
     res.status(201).json(started);
   });
+
+  if (options.pauseEnabled) {
+    const pauseReason = (value: unknown): string | undefined =>
+      optionalText(
+        value,
+        'reason',
+        MAX_REASON_LENGTH,
+        `reason must be a string of at most ${MAX_REASON_LENGTH} characters`,
+      );
+
+    router.post(workflowRunSubpath('pause'), async (req, res) => {
+      const initialReason = optionalBodyString(
+        req,
+        'reason',
+        MAX_REASON_LENGTH,
+      );
+      await audited(
+        auditor,
+        req,
+        'workflow-pause',
+        requestWorkflowMeta(
+          req,
+          initialReason ? { reason: initialReason } : {},
+        ),
+        'medium',
+        async setMeta => {
+          const loaded = await loadWorkflow(req);
+          const entityRef = await authorizeControl(
+            temporalWorkflowPausePermission,
+            loaded,
+          );
+          const reason = pauseReason(requestBody(req).reason);
+          setMeta(
+            workflowMeta(loaded.workflow, entityRef, reason ? { reason } : {}),
+          );
+          if (loaded.workflow.status !== 'Running') {
+            throw new ConflictError(
+              `Workflow ${loaded.workflow.workflowId} is not running (${loaded.workflow.status})`,
+            );
+          }
+          await commands.pause(
+            runRef(loaded.workflow),
+            identityOf(loaded.credentials),
+            reason,
+          );
+        },
+      );
+      res.status(202).json({});
+    });
+
+    router.post(workflowRunSubpath('unpause'), async (req, res) => {
+      const initialReason = optionalBodyString(
+        req,
+        'reason',
+        MAX_REASON_LENGTH,
+      );
+      await audited(
+        auditor,
+        req,
+        'workflow-unpause',
+        requestWorkflowMeta(
+          req,
+          initialReason ? { reason: initialReason } : {},
+        ),
+        'medium',
+        async setMeta => {
+          const loaded = await loadWorkflow(req);
+          const entityRef = await authorizeControl(
+            temporalWorkflowPausePermission,
+            loaded,
+          );
+          const reason = pauseReason(requestBody(req).reason);
+          setMeta(
+            workflowMeta(loaded.workflow, entityRef, reason ? { reason } : {}),
+          );
+          if (loaded.workflow.status !== 'Paused') {
+            throw new ConflictError(
+              `Workflow ${loaded.workflow.workflowId} is not paused (${loaded.workflow.status})`,
+            );
+          }
+          await commands.unpause(
+            runRef(loaded.workflow),
+            identityOf(loaded.credentials),
+            reason,
+          );
+        },
+      );
+      res.status(202).json({});
+    });
+  }
 
   router.post(workflowRunSubpath('actions/:actionId'), async (req, res) => {
     const actionId = req.params.actionId;

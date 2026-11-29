@@ -29,7 +29,9 @@ export type WorkflowControlOperation =
   | 'update'
   | 'cancel'
   | 'terminate'
-  | 'rerun';
+  | 'rerun'
+  | 'pause'
+  | 'unpause';
 
 /**
  * Body of `POST .../signal`, `.../update` and `.../query`. `args` are the

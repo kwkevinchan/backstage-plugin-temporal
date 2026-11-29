@@ -23,6 +23,7 @@ import {
   RiLoopRightLine,
   RiTimeLine,
   RiArrowRightCircleLine,
+  RiPauseCircleFill,
   RiQuestionLine,
 } from '@remixicon/react';
 import { RUN_HELP } from './RunHelp';
@@ -58,6 +59,8 @@ function StatusIcon(props: { status: AnyStatus; size?: number }) {
       return <RiHourglassLine size={size} aria-hidden />;
     case 'ContinuedAsNew':
       return <RiArrowRightCircleLine size={size} aria-hidden />;
+    case 'Paused':
+      return <RiPauseCircleFill size={size} aria-hidden />;
     default:
       return <RiQuestionLine size={size} aria-hidden />;
   }

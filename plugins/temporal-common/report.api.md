@@ -322,6 +322,9 @@ export type TemporalWorkflowMessagesSpec = {
 };
 
 // @public
+export const temporalWorkflowPausePermission: ResourcePermission<'catalog-entity'>;
+
+// @public
 export const temporalWorkflowQueryPermission: ResourcePermission<'catalog-entity'>;
 
 // @public
@@ -354,7 +357,9 @@ export type WorkflowControlOperation =
   | 'update'
   | 'cancel'
   | 'terminate'
-  | 'rerun';
+  | 'rerun'
+  | 'pause'
+  | 'unpause';
 
 // @public
 export interface WorkflowDeadline {
@@ -665,6 +670,7 @@ export type WorkflowStartResponse = WorkflowRunRef;
 // @public
 export type WorkflowStatus =
   | 'Running'
+  | 'Paused'
   | 'Completed'
   | 'Failed'
   | 'Canceled'

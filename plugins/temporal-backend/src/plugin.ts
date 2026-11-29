@@ -141,6 +141,9 @@ export const temporalPlugin = createBackendPlugin({
               commands,
               schedules: new ScheduleOwnership(access, sources, commands),
               actions,
+              pauseEnabled:
+                config.getOptionalBoolean('temporal.control.pauseEnabled') ===
+                true,
             }),
           );
         } else {

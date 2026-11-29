@@ -104,6 +104,7 @@ describe('temporal common', () => {
       ['temporal.workflow.query', 'catalog-entity'],
       ['temporal.workflow.start', 'catalog-entity'],
       ['temporal.workflow.signal', 'catalog-entity'],
+      ['temporal.workflow.pause', 'catalog-entity'],
       ['temporal.workflow.update', 'catalog-entity'],
       ['temporal.workflow.cancel', 'catalog-entity'],
       ['temporal.workflow.terminate', 'catalog-entity'],

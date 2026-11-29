@@ -198,7 +198,8 @@ export function useWorkflowData(
     };
   }, [load]);
 
-  const running = state.workflow?.status === 'Running';
+  const running =
+    state.workflow?.status === 'Running' || state.workflow?.status === 'Paused';
   const visible = usePageVisible();
   const wasHidden = useRef(false);
   useEffect(() => {

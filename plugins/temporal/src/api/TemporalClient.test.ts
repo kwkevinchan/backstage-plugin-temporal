@@ -396,6 +396,32 @@ describe('TemporalClient requests and responses', () => {
       },
     );
 
+    await client.pauseWorkflow(
+      ref,
+      { reason: 'deploy window' },
+      { entityRef: 'component:default/orders' },
+    );
+    expect(fetch).toHaveBeenLastCalledWith(
+      `${base}/namespaces/default/workflows/wf-1/runs/run-1/pause?entityRef=component%3Adefault%2Forders`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'deploy window' }),
+      },
+    );
+
+    await client.unpauseWorkflow(ref, undefined, {
+      entityRef: 'component:default/orders',
+    });
+    expect(fetch).toHaveBeenLastCalledWith(
+      `${base}/namespaces/default/workflows/wf-1/runs/run-1/unpause?entityRef=component%3Adefault%2Forders`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      },
+    );
+
     await client.rerunWorkflow(
       ref,
       { workflowId: 'wf-2' },
