@@ -14,20 +14,29 @@
  * limitations under the License.
  */
 
+import { useEffect, useState } from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { convertLegacyRouteRef } from '@backstage/core-compat-api';
 import {
   ApiBlueprint,
+  AppRootElementBlueprint,
+  appTreeApiRef,
   coreExtensionData,
+  useApi,
 } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
   mockApis,
   renderInTestApp,
+  renderTestApp,
 } from '@backstage/frontend-test-utils';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
-import { EntityProvider } from '@backstage/plugin-catalog-react';
+import {
+  EntityProvider,
+  entityRouteRef,
+} from '@backstage/plugin-catalog-react';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   TemporalWorkflowExtensionsApi,
@@ -46,10 +55,56 @@ import {
   workflowEntity,
 } from './testData';
 
+function PluginInfoProbe({ nodeId }: { nodeId: string }) {
+  const appTreeApi = useApi(appTreeApiRef);
+  const [packageName, setPackageName] = useState<string>();
+  useEffect(() => {
+    const plugin = appTreeApi.getTree().tree.nodes.get(nodeId)?.spec.plugin;
+    void plugin?.info().then(info => setPackageName(info.packageName));
+  }, [appTreeApi, nodeId]);
+  return packageName ? (
+    <span data-testid="plugin-pkg">{packageName}</span>
+  ) : null;
+}
+
 describe('temporal (new frontend system)', () => {
-  it('exports a frontend plugin', () => {
+  it('exports a frontend plugin with title and icon', () => {
     expect(temporalPlugin.id).toBe('temporal');
+    expect(temporalPlugin.title).toBe('Temporal');
+    expect(temporalPlugin.icon).toBeTruthy();
   });
+
+  it('renders the Temporal page and resolves package info inside a test app', async () => {
+    renderTestApp({
+      features: [temporalPlugin],
+      extensions: [
+        AppRootElementBlueprint.make({
+          name: 'info-probe',
+          params: { element: <PluginInfoProbe nodeId="page:temporal" /> },
+        }),
+      ],
+      apis: [
+        [temporalApiRef, mockTemporalApi()],
+        [permissionApiRef, mockApis.permission()],
+      ],
+      mountedRoutes: {
+        '/catalog/:namespace/:kind/:name':
+          convertLegacyRouteRef(entityRouteRef),
+      },
+      initialRouteEntries: ['/temporal?tab=executions'],
+    });
+    expect(
+      await screen.findByRole(
+        'grid',
+        { name: 'Workflow executions' },
+        { timeout: 10_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('order-1')).toBeInTheDocument();
+    expect(await screen.findByTestId('plugin-pkg')).toHaveTextContent(
+      '@kwkevinchan/backstage-plugin-temporal',
+    );
+  }, 15_000);
 
   it('adds the Temporal page with a title and icon for the sidebar', () => {
     const tester = createExtensionTester(

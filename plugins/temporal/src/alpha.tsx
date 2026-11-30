@@ -196,6 +196,11 @@ const temporalRelatedWorkflowsCard = EntityCardBlueprint.make({
  */
 export default createFrontendPlugin({
   pluginId: 'temporal',
+  title: 'Temporal',
+  icon: <RiFlowChart size="1em" />,
+  info: {
+    packageJson: () => import('../package.json'),
+  },
   extensions: [
     temporalApi,
     temporalWorkflowExtensionsApi,
