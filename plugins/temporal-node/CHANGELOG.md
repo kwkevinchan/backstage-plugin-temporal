@@ -10,5 +10,6 @@
     `readTemporalServiceOptions`, `TemporalPluginClient`,
     `buildWorkflowUrl`, `continuedAsNewRunIdOf`, and
     `resolveWorkflowNamespace`.
-  - `./alpha`: `temporalAccessServiceRef`, `temporalControlExtensionPoint`,
+  - `./alpha`: `temporalAccessServiceRef`, `temporalHistoryStepsServiceRef`,
+    `temporalControlExtensionPoint`, `temporalGraphExtensionPoint`,
     `temporalWorkflowPermissionResourceRef`, `inCondition`, and `quote`.

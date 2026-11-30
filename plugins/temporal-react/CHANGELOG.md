@@ -10,6 +10,6 @@
     workflow sections.
   - `./alpha`: `TemporalWorkflowActionBlueprint`,
     `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
-    `TemporalWorkflowSectionBlueprint`, `TEMPORAL_WORKFLOW_EXTENSIONS_API_ID`,
-    `lazyComponent`, and the extension data refs and workflow extensions API
-    ref used by the frontend plugin.
+    `TemporalWorkflowSectionBlueprint`, `TemporalStepExtensionBlueprint`,
+    `TEMPORAL_WORKFLOW_EXTENSIONS_API_ID`, `lazyComponent`, and the extension
+    data refs and workflow extensions API ref used by the frontend plugin.
