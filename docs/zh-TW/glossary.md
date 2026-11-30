@@ -17,7 +17,7 @@
 - 各表「文件裡的寫法」欄有中文時，內文寫中文。該欄寫「保留英文」時，內文寫英文。
 - 大小寫與原詞一致：Temporal 概念與畫面文字照官方寫法（例如 `Workflow ID`、`Task Queue`、`Search Attribute`），程式識別字寫在反引號內。
 - 單獨寫「流程」時，一律指一筆執行（Workflow Execution）。指流程定義的名字時，寫「流程類型」；指執行裡的一段時，寫 `Run`。
-- 一個詞在一份文件裡只用一種寫法，一個意思只對應一個詞。
+- 一個詞在一份文件裡只用一種寫法，一個意思只對應一個詞。程式與 API 的 interface 一律寫「介面」，不寫「接口」。
 - 新增名詞時，先加入這份表，再在其他文件使用。
 
 ## 容易混淆的詞
@@ -26,12 +26,12 @@
 
 ### query
 
-| 意思                                                         | 對誰發              | 寫法             | 程式裡的例子                                                                                          |
-| ------------------------------------------------------------ | ------------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
-| Temporal 的 Query：呼叫流程程式裡定義的函式並讀取回傳值      | 經伺服器轉給 Worker | Query            | 路由 `POST .../query`、權限 `temporal.workflow.query`、`WorkflowQueries#query`                        |
-| 用條件搜尋流程，語法類似 SQL 的 `WHERE`                      | 伺服器的搜尋索引    | visibility 查詢  | `services/visibilityQuery.ts#buildEntityVisibilityQuery`、`access/rules.ts#criteriaToVisibilityQuery` |
-| 負責讀取的 service 類別（相對於寫入用的 `WorkflowCommands`） | 不對外              | 讀取用的 service | `WorkflowQueries`、`WorkflowListQueries`、`AiWorkflowQueries`、`CatalogWorkflowQueries`               |
-| 查詢 Backstage catalog 的實體                                | catalog 後端        | catalog 查詢     | `catalog.getEntityByRef`、`catalog.getEntities`                                                       |
+| 意思                                                         | 對誰發              | 寫法             | 程式裡的例子                                                                                                                                                                           |
+| ------------------------------------------------------------ | ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Temporal 的 Query：呼叫流程程式裡定義的函式並讀取回傳值      | 經伺服器轉給 Worker | Query            | 路由 `POST .../query`、權限 `temporal.workflow.query`、`plugins/temporal-backend/src/services/WorkflowQueries.ts#query`                                                                |
+| 用條件搜尋流程，語法類似 SQL 的 `WHERE`                      | 伺服器的搜尋索引    | visibility 查詢  | `plugins/temporal-backend/src/services/visibilityQuery.ts#buildEntityVisibilityQuery`、`plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts#criteriaToVisibilityQuery` |
+| 負責讀取的 service 類別（相對於寫入用的 `WorkflowCommands`） | 不對外              | 讀取用的 service | `WorkflowQueries`、`WorkflowListQueries`、`AiWorkflowQueries`、`CatalogWorkflowQueries`                                                                                                |
+| 查詢 Backstage catalog 的實體                                | catalog 後端        | catalog 查詢     | `catalog.getEntityByRef`、`catalog.getEntities`                                                                                                                                        |
 
 ### namespace
 
@@ -426,7 +426,7 @@ setHandler(defineUpdate('changeAddress'), (addr: string) => {
 - Query 與 Update 會被拒絕；Terminate 仍會立刻結束流程。
 - Pause 與 Unpause 會寫入事件紀錄（`WorkflowExecutionPaused`、`WorkflowExecutionUnpaused`），包含操作者身分、原因與 request ID。
 
-**在外掛裡。** 設定 `temporal.control.pauseEnabled: true` 且呼叫者具備 `temporal.workflow.pause` 權限時，執行中的流程顯示 **Pause** 按鈕，暫停中的流程顯示 **Unpause** 按鈕。伺服器未開啟功能時，後端回傳 HTTP 501。
+**在外掛裡。** `temporal.control.pauseEnabled` 預設為 `false`。設為 `true` 且呼叫者具備 `temporal.workflow.pause` 權限時，執行中的流程顯示 **Pause** 按鈕，暫停中的流程顯示 **Unpause** 按鈕。伺服器未開啟功能時，後端回傳 HTTP 501。辨識 `Paused` 為未結束狀態不依賴這個設定鍵。
 
 #### Cancel、Terminate
 
@@ -553,17 +553,17 @@ WorkflowType = 'orderWorkflow' AND ExecutionStatus = 'Running'
 
 **是什麼。** Temporal 伺服器回報錯誤時使用的標準 gRPC 狀態碼。外掛的錯誤轉換（`plugins/temporal-backend/src/repositories/errors.ts`）對應如下：
 
-| 代碼                                   | 意思                                                        | 外掛轉成的 HTTP 狀態碼                                                      |
-| -------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `NOT_FOUND`                            | 流程、Schedule 或 Namespace 不存在                          | `404`；針對執行鏈的 cancel／terminate／update 若鏈已結束或換鏈則轉 `409`    |
-| `INVALID_ARGUMENT`                     | 請求參數、語法或 query handler 名稱不合法                   | `400`                                                                       |
-| `ALREADY_EXISTS`                       | 同一個 Workflow ID 已有未結束的流程                         | `409`                                                                       |
-| `FAILED_PRECONDITION`                  | 流程狀態不允許該操作（例如已結束或已暫停）                  | `409`；Query 回報無 poller 時轉 `503`；Pause 回報伺服器未開啟功能時轉 `501` |
-| `UNIMPLEMENTED`                        | 伺服器不支援該 RPC 或未開啟 `frontend.WorkflowPauseEnabled` | `501`（Pause／Unpause）                                                     |
-| `PERMISSION_DENIED`、`UNAUTHENTICATED` | 外掛後端連線至 Temporal 的憑證沒有權限                      | `503`                                                                       |
-| `DEADLINE_EXCEEDED`                    | 超過期限仍未回應                                            | `503`                                                                       |
-| `RESOURCE_EXHAUSTED`                   | 外掛的 Temporal 連線被限流                                  | `503`                                                                       |
-| `UNAVAILABLE`                          | 無法連線到 Temporal 伺服器                                  | `503`                                                                       |
+| 代碼                                   | 意思                                                        | 外掛轉成的 HTTP 狀態碼                                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_FOUND`                            | 流程、Schedule 或 Namespace 不存在                          | `404`；針對執行鏈的 cancel／terminate／update 若鏈已結束或換鏈則轉 `409`                                                            |
+| `INVALID_ARGUMENT`                     | 請求參數、語法或 query handler 名稱不合法                   | `400`                                                                                                                               |
+| `ALREADY_EXISTS`                       | 同一個 Workflow ID 已有未結束的流程                         | `409`                                                                                                                               |
+| `FAILED_PRECONDITION`                  | 流程狀態不允許該操作（例如已結束或已暫停）                  | 預設 `409`。僅 Query（`mapQueryError`）遇無 poller 轉 `503`；僅 Pause／Unpause（`mapPauseError`）遇功能未開轉 `501`，其餘維持 `409` |
+| `UNIMPLEMENTED`                        | 伺服器不支援該 RPC 或未開啟 `frontend.WorkflowPauseEnabled` | 僅 Pause／Unpause（`mapPauseError`）特例轉 `501`                                                                                    |
+| `PERMISSION_DENIED`、`UNAUTHENTICATED` | 外掛後端連線至 Temporal 的憑證沒有權限                      | `503`                                                                                                                               |
+| `DEADLINE_EXCEEDED`                    | 超過期限仍未回應                                            | `503`                                                                                                                               |
+| `RESOURCE_EXHAUSTED`                   | 外掛的 Temporal 連線被限流                                  | `503`                                                                                                                               |
+| `UNAVAILABLE`                          | 無法連線到 Temporal 伺服器                                  | `503`                                                                                                                               |
 
 ## Backstage 的名詞
 
@@ -646,7 +646,8 @@ WorkflowType = 'orderWorkflow' AND ExecutionStatus = 'Running'
 | entity context         | entity context   | 授權服務讀取實體後回傳的結構，包含主實體、Namespace 與相關實體                                                                                                               | `plugins/temporal-node/src/alpha.ts#TemporalEntityContext`                                                                                         |
 | loaded workflow        | loaded workflow  | 授權服務與路由讀取單筆流程後的結構，包含流程詳情、entity context、比對到的實體與呼叫者身分                                                                                   | `plugins/temporal-node/src/alpha.ts#TemporalAccessibleWorkflow`、`plugins/temporal-backend/src/routes/shared.ts#LoadedWorkflow`                    |
 | LLM adapter            | 保留英文         | 後端內建解析器，將特定 AI SDK 的事件紀錄轉成模型呼叫與工具呼叫步驟（非公開擴充點）                                                                                           | `plugins/temporal-backend/src/services/llm/`                                                                                                       |
-| audit event            | 稽核事件         | 每個打到外掛路由的操作與 Query 都會在權限檢查前建立稽核事件，格式無效或過長的網址參數記為 `<invalid>`；模組層前置拒絕不計入                                                  | `plugins/temporal-backend/src/routes/shared.ts#audited`、`#requestWorkflowMeta`                                                                    |
+| `DecodedPayload`       | 保留英文         | 後端回傳 Payload 的統一外殼，區分已解碼 JSON（`value`）、無法解碼（`undecodable: true`）或 External Storage 參照（`external`）                                               | `plugins/temporal-common/src/types.ts#DecodedPayload`                                                                                              |
+| audit event            | 稽核事件         | 打到外掛路由的操作與 Query 會在權限檢查前建立稽核事件。無效或過長網址參數記為 `<invalid>`；模組層前置拒絕不計入                                                              | `plugins/temporal-backend/src/routes/shared.ts#audited`、`plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`                       |
 | service principal      | service 主體     | 以服務身分驗證的呼叫者（例如 `backend.auth.externalAccess` 靜態 token），不套用使用者權限政策。actions 模組預設擋下其寫入，須設 `temporal.actions.allowServiceWrites` 才開放 | `plugins/temporal-backend-module-actions/src/actions.ts`                                                                                           |
 | layout baseline        | 版面基準         | 流程圖排版的 golden file，測試用來比對座標，包含無框步驟圖與 Zigflow 定義圖兩份                                                                                              | `plugins/temporal/src/components/graph/layoutBaseline.ts`、`plugins/temporal-module-zigflow/src/components/definition/definitionLayoutBaseline.ts` |
 | detail state           | 詳細頁網址狀態   | 寫在詳細頁網址查詢參數的檢視狀態：`?tab=…&step=…`                                                                                                                            | `plugins/temporal/src/components/detailState.ts`                                                                                                   |

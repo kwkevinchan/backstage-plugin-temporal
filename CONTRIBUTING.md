@@ -243,9 +243,9 @@ When making an intentional change to graph layout:
 
 ## Writing docs
 
-Documentation uses a shared glossary (`docs/zh-TW/glossary.md`, with the
-English glossary in `docs/glossary.md`). English is the primary version;
-Traditional Chinese translations live under `docs/zh-TW/`.
+The shared glossary currently lives in `docs/zh-TW/glossary.md`. English is
+the primary language for documentation; Traditional Chinese translations live
+under `docs/zh-TW/`.
 
 ### Style rules
 
@@ -277,9 +277,9 @@ Both languages share these rules:
 
 ### Code tour pages
 
-Code tour pages live in `docs/code-tour/` (Traditional Chinese in
-`docs/zh-TW/code-tour/`). Each page answers one question about the codebase
-and locates code by `path#symbol` (for example,
+Code tour pages will live under `docs/code-tour/` (Traditional Chinese under
+`docs/zh-TW/code-tour/`) once added. Each page answers one question about the
+codebase and locates code by `path#symbol` (for example,
 `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`). Treat
 line numbers as references for the cited commit only.
 
