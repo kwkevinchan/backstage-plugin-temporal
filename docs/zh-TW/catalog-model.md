@@ -56,7 +56,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 ## 權限查哪個實體
 
-比對的結果決定讀取和操作權限查哪個實體。完整規則在[公開接口](public-interfaces.md#流程在哪個實體上檢查權限)的「流程在哪個實體上檢查權限」一節。簡單說，頁面透過一個實體打開流程時：
+比對的結果決定讀取和操作權限查哪個實體。完整規則在[公開介面](public-interfaces.md#流程在哪個實體上檢查權限)的「流程在哪個實體上檢查權限」一節。簡單說，頁面透過一個實體打開流程時：
 
 - 實體自己的標註、spec 或 Search Attribute 比中（流程本身或它的祖先），只查這個實體。
 - 透過打開的實體所依賴的 `TemporalWorkflow` 實體比中，**兩個**實體都查：打開的實體，和比中的 `TemporalWorkflow` 實體。所以別的團隊的 component 透過 `dependsOn` 顯示這些執行時，Workflow Type 實體上的政策照樣生效。

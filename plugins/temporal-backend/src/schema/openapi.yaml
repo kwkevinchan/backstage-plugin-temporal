@@ -253,7 +253,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     NotFound:
-      description: Not found (`NotFoundError`).
+      description: Not found (`NotFoundError`). When a route is disabled (`temporal.control.enabled` is false or `temporal.control.pauseEnabled` is false) or unmatched, the 404 response may have no JSON body.
       content:
         application/json:
           schema:
@@ -522,7 +522,7 @@ components:
     RelatedWorkflows:
       type: object
       description: |-
-        How many TemporalWorkflow entities an entity depends on, and how many of them were queried for the merged list and statistics. At most 20 are queried. Present on entity lists and statistics when the entity depends on at least one; absent on namespace lists.
+        How many TemporalWorkflow entities an entity depends on, and how many of them were queried for the merged list. At most 20 are queried. Present on entity lists when the entity depends on at least one; absent on namespace lists.
       required:
         - total
         - queried
@@ -862,13 +862,15 @@ components:
       additionalProperties: false
     WorkflowRunChain:
       type: object
+      description: |-
+        Position and links of a run in a workflow execution chain (runs sharing the same workflow ID through Continue-As-New, workflow retry, cron schedule, or reset).
       properties:
         previousRunId:
           type: string
-          description: The run this one continued from.
+          description: The run this one continued from (populated by Temporal for Continue-As-New, workflow retries, and cron runs).
         nextRunId:
           type: string
-          description: The run this one continued as.
+          description: The run this one continued as (set when status is ContinuedAsNew).
         index:
           type: integer
           description: Position of the run among the runs of the workflow ID, from 1.
@@ -1765,7 +1767,7 @@ paths:
       operationId: getWorkflowRunResult
       summary: Get the result or failure of a workflow run (one run)
       description: |-
-        Reads only the close event of the run, in one Temporal call, independent of history length. A running run returns 200 with only `status` (not 404).
+        Reads only the close event of the run (`HISTORY_EVENT_FILTER_CLOSE`), in one Temporal call, independent of history length. For an open run (`Running` or `Paused`), the backend still calls Temporal for the close event without short-circuiting; it returns 200 with only `status` (not 404) when Temporal returns no close event, or may wait up to the read deadline if the server waits for completion.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given.
       tags:
@@ -1780,7 +1782,7 @@ paths:
         - $ref: '#/components/parameters/entityRef'
       responses:
         '200':
-          description: The run's status, and its result or failure when it has closed. A running run returns 200 with only `status`.
+          description: The run's status, and its result or failure when it has closed. An open run (`Running` or `Paused`) returns 200 with only `status` when no close event is returned.
           content:
             application/json:
               schema:
@@ -2425,6 +2427,7 @@ paths:
         - Operations
       x-temporal-permissions:
         - temporal.workflow.start
+        - temporal.workflow.list
       x-temporal-control: true
       parameters:
         - $ref: '#/components/parameters/namespace'

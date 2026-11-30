@@ -38,11 +38,11 @@ links to it instead of repeating it. For the layers behind the interfaces see
 Every exported name carries a release tag in its doc comment, and the
 [API reports](#keeping-this-guide-true) show it on each line:
 
-| Tag          | Meaning                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@public`    | Part of the supported API. Until `1.0.0` a minor version may still change it, and the changelog says so ([README](../README.md)).                                                                                                                                                                                                         |
-| `@alpha`     | Usable, with no compatibility promise between versions. The `./alpha` entry points hold only these (including `temporal-common/alpha`, which holds the experimental LLM and Event Groups types plus internal helpers shared by packages of this plugin); so does `./ui` (it breaks only in a minor version, see [`temporal`](#temporal)). |
-| Experimental | The model call types and Event Groups. They can change in a minor version; see [Experimental](#experimental-model-calls-and-event-groups). Do not build on them.                                                                                                                                                                          |
+| Tag          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@public`    | Part of the supported API. Until `1.0.0` a minor version may still change it, and the changelog says so ([README](../README.md)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `@alpha`     | Usable, with no compatibility promise between versions. The `./alpha` entry points hold only these (including `temporal-common/alpha`, which holds the experimental LLM and Event Groups types plus internal helpers shared by packages of this plugin); so does `./ui`. Because sibling packages of this plugin depend on `temporal-common/alpha`, `temporal-node/alpha`, `temporal-react/alpha`, and `temporal/ui` with `^` ranges (for example `^0.1.0`), breaking changes to those entry points land only in a version a `^` range does not accept (a minor version while the plugin is `0.x`; see [`temporal`](#temporal)). |
+| Experimental | The model call types and Event Groups. They can change in a minor version; see [Experimental](#experimental-model-calls-and-event-groups). Do not build on them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 The HTTP API, the permissions, the configuration keys, the annotations, the
 kind and the search attributes have no tag of their own: they follow the
@@ -807,7 +807,7 @@ Other systems can read these, so they are interfaces too:
   `scope: 'chain'` (`scope: 'run'` without `firstRunId` when the Temporal server
   does not report the chain ID). Their severity is
   `medium`, except `workflow-terminate`, which is `high` because a
-  terminate cannot be undone. An event is created before the permission and the request are checked, so a refused or invalid attempt is recorded too, as a failure with the target of the request (namespace, workflow, run, `entityRef`). URL values that fail format validation or exceed the length limit are recorded as the placeholder `'<invalid>'` instead of the raw value.
+  terminate cannot be undone. An event is created before the permission and the request are checked, so a refused or invalid attempt that reaches a Temporal plugin route is recorded too, as a failure with the target of the request (namespace, workflow, run, `entityRef`). Rejections before reaching those routes — such as module-layer `allowServiceWrites: false` checks in the Actions or Scaffolder modules, token delegation failures, or unmounted control/pause routes — are not recorded under plugin `temporal`. URL values that fail format validation or exceed the length limit are recorded as the placeholder `'<invalid>'` instead of the raw value.
 
   Backstage's default mapping sends `low` to `debug`, and `medium`, `high`
   and `critical` to `info`. The backend logs `info` and above by default, so
@@ -826,16 +826,22 @@ Other systems can read these, so they are interfaces too:
           level: debug
   ```
 
-- **Logs** (logger service, plugin `temporal`). Messages are fixed
-  strings; what varies is in fields, so a log can be filtered by field
-  (`logger.child({ ... }).warn('Fixed message')`), also for a workflow ID,
-  which is free text. The fields are:
-  `namespace`, `workflowId`, `runId`, `firstRunId`, `workflowType`, `taskQueue`,
-  `entityRef`, `scheduleId` (the names the audit events use), and
+- **Logs** (logger service, plugin `temporal`). Backend logs from
+  `temporal-backend`, `temporal-node`, and `temporal-backend-module-zigflow`
+  use fixed message strings with variable data in structured fields
+  (`logger.child({ ... }).warn('Fixed message')`), so logs can be filtered by
+  field even for free-text workflow IDs. (Scaffolder task logs written to
+  `ctx.logger` by `scaffolder-backend-module-temporal` use interpolated task
+  progress strings instead.) The structured fields emitted by the backend
+  packages are:
+  `namespace`, `workflowId`, `runId`, `firstRunId`, `entityRef`,
   `temporalCall` (the category of a call to Temporal, such as
   `describeWorkflowExecution` or `schedule.list`), `grpcCode`, `grpcStatus`,
   `durationMs`, `timeoutMs`, `permission`, `updateId`, `messageName`
-  (the name of a signal, update or query) and `errorName`. They avoid the
+  (the name of a signal, update or query), `errorName`, `errorMessage`,
+  `actionId`, `total`, `queried`, `entities`, `queueTimeouts`, `maxEdges`,
+  `field`, `method`, `path`, `address`, `tls`, `authType`, `host`, and
+  `targetType`. They avoid the
   names Backstage's logger already uses (`plugin`, `service`, `type`,
   `status`, `level`, `message`, `stack`).
 
