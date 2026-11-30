@@ -9,6 +9,8 @@
       "@kwkevinchan/backstage-plugin-temporal-react",
       "@kwkevinchan/backstage-plugin-temporal-backend",
       "@kwkevinchan/backstage-plugin-temporal",
+      "@kwkevinchan/backstage-plugin-temporal-backend-module-llm",
+      "@kwkevinchan/backstage-plugin-temporal-module-llm",
       "@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow",
       "@kwkevinchan/backstage-plugin-temporal-module-zigflow",
       "@kwkevinchan/backstage-plugin-temporal-backend-module-actions",

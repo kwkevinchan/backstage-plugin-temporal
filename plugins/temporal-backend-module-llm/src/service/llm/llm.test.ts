@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     https://www.apache.org/licenses/LICENSE-2.0
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,9 +14,22 @@
  * limitations under the License.
  */
 
-import { buildWorkflowGraph } from '../graph';
+import { performance } from 'node:perf_hooks';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { readNodeLlmExtension } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+/* eslint-disable @backstage/no-relative-monorepo-imports */
+import {
+  agentInferredToolsHistory,
+  agentToolCallIdHistory,
+} from '../../../../temporal-backend/src/__testUtils__/syntheticHistory';
+import { buildWorkflowGraph } from '../../../../temporal-backend/src/services/graph';
+/* eslint-enable @backstage/no-relative-monorepo-imports */
+import { createLlmGraphEnricher } from '../llmGraphEnricher';
 import { canonicalJson, MAX_CANONICAL_JSON_DEPTH } from './json';
 import { summarizeModelCall } from './llm';
+
+const llmOf = (node: WorkflowGraphNode) => readNodeLlmExtension(node)?.call;
+const toolOf = (node: WorkflowGraphNode) => readNodeLlmExtension(node)?.tool;
 
 const b64 = (s: string) => Buffer.from(s).toString('base64');
 const payload = (value: unknown) => ({
@@ -116,6 +129,7 @@ const options = {
   workflowId: 'agent-1',
   status: 'Completed' as const,
   truncated: false,
+  enrichers: [createLlmGraphEnricher()],
 };
 
 describe('LLM steps in the graph', () => {
@@ -134,8 +148,8 @@ describe('LLM steps in the graph', () => {
     const graph = buildWorkflowGraph(h.events, options);
     const node = (id: number) =>
       graph.nodes.find(n => n.id === `activity-${id}`)!;
-    expect(node(prepare).llm).toBeUndefined();
-    expect(node(call).llm).toMatchObject({
+    expect(llmOf(node(prepare))).toBeUndefined();
+    expect(llmOf(node(call))).toMatchObject({
       framework: 'vercel-ai-sdk',
       record: 'available',
       model: 'fake-reasoner-1-2026-11',
@@ -147,7 +161,7 @@ describe('LLM steps in the graph', () => {
         cacheReadInputTokens: 8,
       },
     });
-    expect(node(call).llm!.toolCalls).toEqual([
+    expect(llmOf(node(call))!.toolCalls).toEqual([
       {
         id: 'call_1',
         name: 'search',
@@ -156,7 +170,7 @@ describe('LLM steps in the graph', () => {
         inferred: true,
       },
     ]);
-    expect(node(tool).tool).toMatchObject({
+    expect(toolOf(node(tool))).toMatchObject({
       llmNodeId: `activity-${call}`,
       name: 'search',
       inferred: true,
@@ -173,8 +187,8 @@ describe('LLM steps in the graph', () => {
     });
     const graph = buildWorkflowGraph(h.events, options);
     for (const n of graph.nodes) {
-      expect(n.llm).toBeUndefined();
-      expect(n.tool).toBeUndefined();
+      expect(llmOf(n)).toBeUndefined();
+      expect(toolOf(n)).toBeUndefined();
     }
     expect(graph.nodes.find(n => n.kind === 'marker')!.name).toBe(
       'Local activity',
@@ -229,7 +243,7 @@ describe('tool calls whose arguments are in External Storage', () => {
       call,
       first,
       other,
-      tool: graph.nodes.find(n => n.id === `activity-${call}`)!.llm!
+      tool: llmOf(graph.nodes.find(n => n.id === `activity-${call}`)!)!
         .toolCalls![0],
     };
   };
@@ -269,7 +283,7 @@ describe('the state of a model call without a record', () => {
       status: 'Running',
     });
     const llm = (id: number) =>
-      graph.nodes.find(n => n.id === `activity-${id}`)!.llm;
+      llmOf(graph.nodes.find(n => n.id === `activity-${id}`)!);
     expect(llm(open)).toEqual({
       framework: 'vercel-ai-sdk',
       record: 'pending',
@@ -313,10 +327,12 @@ describe('tool calls without a model call', () => {
       result: 'ok',
     });
     const graph = buildWorkflowGraph(h.events, options);
-    expect(graph.nodes.find(n => n.id === `activity-${tool}`)!.tool).toEqual({
-      name: 'read',
-      toolCallId: 'orphan',
-    });
+    expect(toolOf(graph.nodes.find(n => n.id === `activity-${tool}`)!)).toEqual(
+      {
+        name: 'read',
+        toolCallId: 'orphan',
+      },
+    );
   });
 });
 
@@ -395,24 +411,64 @@ describe('graph building limits (deep payloads and many tool requests)', () => {
 
   it('infers the tool calls of a model call with exactly 500 unlinked requests', () => {
     const [tool] = toolNodesAfterModelCalls(1, 500);
-    expect(tool.tool).toMatchObject({ name: 'lookup', inferred: true });
+    expect(toolOf(tool)).toMatchObject({ name: 'lookup', inferred: true });
   });
 
   it('infers the tool calls of a run with exactly 2000 unlinked requests', () => {
     const nodes = toolNodesAfterModelCalls(4, 500);
-    expect(nodes.every(n => n.tool?.inferred)).toBe(true);
+    expect(nodes.every(n => toolOf(n)?.inferred)).toBe(true);
   });
 
   it('skips inference for the whole run when it has more than 2000 unlinked requests', () => {
     // Each model call is within the limit of 500; together they are not.
     const nodes = toolNodesAfterModelCalls(5, 401);
     expect(nodes).toHaveLength(5);
-    expect(nodes.every(n => n.tool === undefined)).toBe(true);
+    expect(nodes.every(n => toolOf(n) === undefined)).toBe(true);
   });
 
   it('skips inference and keeps steps plain when unlinked tool requests exceed 500', () => {
     const [tool] = toolNodesAfterModelCalls(1, 501);
     expect(tool).toBeDefined();
-    expect(tool.tool).toBeUndefined();
+    expect(toolOf(tool)).toBeUndefined();
+  });
+
+  it('links large ~5,000-event toolCallId and inferred OpenAI agent histories within budget', () => {
+    const CI_BUDGET_MS = 1500;
+
+    const idEvents = agentToolCallIdHistory();
+    const t0 = performance.now();
+    const idGraph = buildWorkflowGraph(idEvents, {
+      namespace: 'default',
+      workflowId: 'perf-tool-id',
+      status: 'Completed',
+      truncated: false,
+      enrichers: [createLlmGraphEnricher()],
+    });
+    expect(performance.now() - t0).toBeLessThan(CI_BUDGET_MS);
+    expect(idGraph.nodes.filter(n => llmOf(n))).toHaveLength(235);
+    expect(
+      idGraph.nodes.filter(n => {
+        const tool = toolOf(n);
+        return tool?.llmNodeId && !tool.inferred;
+      }),
+    ).toHaveLength(940);
+
+    const inferredEvents = agentInferredToolsHistory();
+    const t1 = performance.now();
+    const inferredGraph = buildWorkflowGraph(inferredEvents, {
+      namespace: 'default',
+      workflowId: 'perf-inferred',
+      status: 'Completed',
+      truncated: false,
+      enrichers: [createLlmGraphEnricher()],
+    });
+    expect(performance.now() - t1).toBeLessThan(CI_BUDGET_MS);
+    expect(inferredGraph.nodes.filter(n => llmOf(n))).toHaveLength(235);
+    expect(
+      inferredGraph.nodes.filter(n => {
+        const tool = toolOf(n);
+        return tool?.llmNodeId && tool.inferred;
+      }),
+    ).toHaveLength(940);
   });
 });

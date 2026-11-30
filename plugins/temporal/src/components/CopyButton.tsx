@@ -18,7 +18,11 @@ import { useState } from 'react';
 import { ButtonIcon } from '@backstage/ui';
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/react';
 
-/** Copies text to the clipboard and shows a check mark for a moment when it worked. */
+/**
+ * Copies text to the clipboard and shows a check mark for a moment when it worked.
+ *
+ * @alpha
+ */
 export function CopyButton(props: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   return (

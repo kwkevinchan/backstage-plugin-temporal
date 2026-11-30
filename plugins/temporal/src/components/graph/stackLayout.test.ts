@@ -39,10 +39,10 @@ import {
   EDGE_LANE_GAP,
   FRAME_GAP,
   layoutGraph,
-  stepSize,
   StepGraphLayout,
   visibleSteps,
 } from './layout';
+import { stepSize } from './__testUtils__/nodeSize';
 import {
   OFFSET,
   STACK_GAP,

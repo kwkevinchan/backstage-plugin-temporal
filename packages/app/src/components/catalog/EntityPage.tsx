@@ -43,8 +43,11 @@ import {
   createTemporalControlActionDef,
 } from '@kwkevinchan/backstage-plugin-temporal';
 import { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { temporalLlmStepExtension } from '@kwkevinchan/backstage-plugin-temporal-module-llm';
 import { EntityTemporalDefinitionContent } from '@kwkevinchan/backstage-plugin-temporal-module-zigflow';
 import { CopyWorkflowIdAction } from '../temporal/CopyWorkflowIdAction';
+
+export const temporalStepExtensions = [temporalLlmStepExtension];
 
 // Signal, Update, Cancel, Terminate, Rerun, Start workflow and the schedule
 // buttons come with the plugin; these are added after them.
@@ -111,7 +114,10 @@ const temporalRoute = (
     title="Temporal"
     if={isTemporalAvailable}
   >
-    <EntityTemporalContent workflowActions={temporalWorkflowActions} />
+    <EntityTemporalContent
+      workflowActions={temporalWorkflowActions}
+      stepExtensions={temporalStepExtensions}
+    />
   </EntityLayout.Route>
 );
 

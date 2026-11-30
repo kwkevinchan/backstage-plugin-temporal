@@ -12,7 +12,10 @@ import { ExtensionBoundary } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import type { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @alpha
 export function lazyComponent<P extends object>(
@@ -23,6 +26,20 @@ export function lazyComponent<P extends object>(
 // @alpha
 export const TEMPORAL_WORKFLOW_EXTENSIONS_API_ID =
   'api:temporal/workflow-extensions';
+
+// @alpha
+export interface TemporalEventGroupColumn {
+  // (undocumented)
+  cellText(group: WorkflowEventGroup): string;
+  // (undocumented)
+  cellTitle?(group: WorkflowEventGroup): string | undefined;
+  // (undocumented)
+  hasValue(groups: WorkflowEventGroup[]): boolean;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  title: string;
+}
 
 // @alpha
 export const TemporalScheduleActionBlueprint: ExtensionBlueprint<{
@@ -54,6 +71,110 @@ export const temporalScheduleActionDataRef: ConfigurableExtensionDataRef<
   'temporal.schedule-action',
   {}
 >;
+
+// @public
+export interface TemporalStepDrawerProps {
+  // (undocumented)
+  entityRef?: string;
+  // (undocumented)
+  nodes: WorkflowGraphNode[];
+  // (undocumented)
+  onSelectStep(id: string): void;
+  // (undocumented)
+  step: WorkflowGraphNode;
+  // (undocumented)
+  workflowRef: WorkflowRunRef;
+}
+
+// @alpha
+export const TemporalStepExtensionBlueprint: ExtensionBlueprint<{
+  kind: 'temporal-step-extension';
+  params: {
+    extension: TemporalStepExtensionDef;
+  };
+  output: ExtensionDataRef<
+    TemporalStepExtensionDef,
+    'temporal.step-extension',
+    {}
+  >;
+  inputs: {};
+  config: {};
+  configInput: {};
+  dataRefs: {
+    stepExtension: ConfigurableExtensionDataRef<
+      TemporalStepExtensionDef,
+      'temporal.step-extension',
+      {}
+    >;
+  };
+}>;
+
+// @alpha
+export const temporalStepExtensionDataRef: ConfigurableExtensionDataRef<
+  TemporalStepExtensionDef,
+  'temporal.step-extension',
+  {}
+>;
+
+// @public
+export interface TemporalStepExtensionDef {
+  drawerDataAttributes?(
+    step: WorkflowGraphNode,
+  ): Record<string, string | boolean | undefined>;
+  // @alpha
+  eventGroupColumns?: TemporalEventGroupColumn[];
+  // @alpha
+  eventGroupSummary?(group: WorkflowEventGroup): string | undefined;
+  extraEdges?(nodes: WorkflowGraphNode[]): TemporalStepExtraEdge[];
+  hidesDefaultPayloads?(step: WorkflowGraphNode): boolean;
+  // (undocumented)
+  id: string;
+  kindLabel?(step: WorkflowGraphNode): string | undefined;
+  matches(step: WorkflowGraphNode): boolean;
+  nodeSize?(step: WorkflowGraphNode):
+    | {
+        width: number;
+        height: number;
+      }
+    | undefined;
+  renderDrawerSection?: ComponentType<TemporalStepDrawerProps>;
+  renderNode?: ComponentType<TemporalStepNodeProps>;
+  renderTimelineIcon?: ComponentType<{
+    step: WorkflowGraphNode;
+  }>;
+  stepTitle?(step: WorkflowGraphNode): string | undefined;
+  timelineBarAttributes?(
+    step: WorkflowGraphNode,
+  ): Record<string, string | boolean | undefined>;
+}
+
+// @public
+export interface TemporalStepExtraEdge {
+  // (undocumented)
+  className?: string;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  source: string;
+  // (undocumented)
+  target: string;
+}
+
+// @public
+export interface TemporalStepNodeProps {
+  // (undocumented)
+  active: boolean;
+  // (undocumented)
+  badge?: string;
+  // (undocumented)
+  now: number;
+  // (undocumented)
+  onSelect(id: string): void;
+  // (undocumented)
+  selected: boolean;
+  // (undocumented)
+  step: WorkflowGraphNode;
+}
 
 // @alpha
 export const TemporalWorkflowActionBlueprint: ExtensionBlueprint<{
@@ -100,6 +221,8 @@ export interface TemporalWorkflowExtensionsApi {
   //
   // (undocumented)
   getSections(): TemporalWorkflowSectionDef[];
+  // (undocumented)
+  getStepExtensions?(): TemporalStepExtensionDef[];
 }
 
 // @alpha
@@ -170,9 +293,9 @@ export const temporalWorkflowSectionDataRef: ConfigurableExtensionDataRef<
 
 // Warnings were encountered during analysis:
 //
-// src/blueprints.d.ts:67:9 - (ae-forgotten-export) The symbol "TemporalWorkflowExtensionProps" needs to be exported by the entry point alpha.d.ts
-// src/blueprints.d.ts:70:5 - (ae-forgotten-export) The symbol "TemporalWorkflowActionDef" needs to be exported by the entry point alpha.d.ts
-// src/blueprints.d.ts:99:9 - (ae-forgotten-export) The symbol "TemporalWorkflowListActionProps" needs to be exported by the entry point alpha.d.ts
-// src/blueprints.d.ts:122:9 - (ae-forgotten-export) The symbol "TemporalScheduleActionProps" needs to be exported by the entry point alpha.d.ts
-// src/blueprints.d.ts:125:5 - (ae-forgotten-export) The symbol "TemporalScheduleActionDef" needs to be exported by the entry point alpha.d.ts
+// src/blueprints.d.ts:73:9 - (ae-forgotten-export) The symbol "TemporalWorkflowExtensionProps" needs to be exported by the entry point alpha.d.ts
+// src/blueprints.d.ts:76:5 - (ae-forgotten-export) The symbol "TemporalWorkflowActionDef" needs to be exported by the entry point alpha.d.ts
+// src/blueprints.d.ts:105:9 - (ae-forgotten-export) The symbol "TemporalWorkflowListActionProps" needs to be exported by the entry point alpha.d.ts
+// src/blueprints.d.ts:128:9 - (ae-forgotten-export) The symbol "TemporalScheduleActionProps" needs to be exported by the entry point alpha.d.ts
+// src/blueprints.d.ts:131:5 - (ae-forgotten-export) The symbol "TemporalScheduleActionDef" needs to be exported by the entry point alpha.d.ts
 ```

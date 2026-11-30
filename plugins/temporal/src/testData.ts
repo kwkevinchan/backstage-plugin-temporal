@@ -391,22 +391,30 @@ export const llmGraphResponse: WorkflowGraphResponse = {
       stepId: 'model-1',
       startTime: '2026-11-03T10:00:01.000Z',
       endTime: '2026-11-03T10:00:03.000Z',
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        provider: 'openai',
-        model: 'fake-reasoner-1',
-        usage: { inputTokens: 1240, outputTokens: 96, reasoningTokens: 40 },
-        durationMs: 1500,
-        reasoning: true,
-        toolCalls: [
-          {
-            id: 'call_1a',
-            name: 'search',
-            nodeId: 'activity-8',
-            status: 'Completed',
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            provider: 'openai',
+            model: 'fake-reasoner-1',
+            usage: {
+              inputTokens: 1240,
+              outputTokens: 96,
+              reasoningTokens: 40,
+            },
+            durationMs: 1500,
+            reasoning: true,
+            toolCalls: [
+              {
+                id: 'call_1a',
+                name: 'search',
+                nodeId: 'activity-8',
+                status: 'Completed',
+              },
+            ],
           },
-        ],
+        },
       },
       events: [],
     },
@@ -420,10 +428,14 @@ export const llmGraphResponse: WorkflowGraphResponse = {
       endTime: '2026-11-03T10:00:04.300Z',
       attempt: 2,
       result: { encoding: 'json/plain', value: { hits: 2 } },
-      tool: {
-        toolCallId: 'call_1a',
-        llmNodeId: 'activity-5',
-        name: 'search',
+      extensions: {
+        llm: {
+          tool: {
+            toolCallId: 'call_1a',
+            llmNodeId: 'activity-5',
+            name: 'search',
+          },
+        },
       },
       events: [],
     },
@@ -436,14 +448,18 @@ export const llmGraphResponse: WorkflowGraphResponse = {
       stepId: 'model-2',
       startTime: '2026-11-03T10:00:05.000Z',
       endTime: '2026-11-03T10:00:06.000Z',
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        model: 'fake-reasoner-1',
-        usage: { inputTokens: 1500, outputTokens: 300 },
-        durationMs: 900,
-        reasoning: false,
-        toolCalls: [],
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            model: 'fake-reasoner-1',
+            usage: { inputTokens: 1500, outputTokens: 300 },
+            durationMs: 900,
+            reasoning: false,
+            toolCalls: [],
+          },
+        },
       },
       events: [],
     },
@@ -601,7 +617,6 @@ export function mockTemporalApi(): jest.Mocked<TemporalApi> {
     getWorkflowHistory: jest.fn().mockResolvedValue(historyResponse),
     getWorkflowGraph: jest.fn().mockResolvedValue(graphResponse),
     getWorkflowProgress: jest.fn().mockResolvedValue(progressResponse),
-    getLlmCall: jest.fn().mockResolvedValue(llmCallResponse),
     queryWorkflow: jest.fn().mockResolvedValue({ result: { notes: [] } }),
     getWorkflowMessageDefinitions: jest.fn().mockResolvedValue({
       signals: [{ name: 'approve' }],

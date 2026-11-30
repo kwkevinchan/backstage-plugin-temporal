@@ -21,15 +21,21 @@ import type {
   WorkflowGraphResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { Flex, Switch, Text } from '@backstage/ui';
 import { ErrorAlert } from '../feedback';
 import { isMarkerStep, isOpenStep } from '../steps';
 import {
+  StepExtensionsProvider,
+  useStepExtensions,
+} from '../StepExtensionsContext';
+import {
   graphHeight,
   layoutSteps,
   MIN_GRAPH_HEIGHT,
+  NODE_HEIGHT,
+  NODE_WIDTH,
   StepGraphLayout,
-  stepSize,
   visibleSteps,
 } from './layout';
 import { layoutNotices, refusedNotice } from './groupNotice';
@@ -114,6 +120,8 @@ export interface WorkflowGraphProps {
    * browser paints, instead of after the resize delay.
    */
   panelOpen?: boolean;
+  /** Optional step rendering extensions (overrides context when provided). */
+  stepExtensions?: TemporalStepExtensionDef[];
 }
 
 type Structure = ReturnType<typeof useStructure>;
@@ -138,27 +146,45 @@ function useStructure(
   showMarkers: boolean,
   layoutWidth: number | undefined,
   groupViews: GroupViews,
+  stepExtensions: TemporalStepExtensionDef[],
 ) {
   return useMemo(() => {
     const visible = visibleSteps(graph.nodes, graph.edges, { showMarkers });
-    // Tool calls hang off the model call that asked for them, also when
-    // the time order would draw the arrow from another step.
-    const toolEdges = new Set<string>();
+    // Extensions can add extra edges between visible steps (for example,
+    // linking model calls to their tool calls).
+    const customEdgeClasses = new Map<string, string[]>();
     const shown = new Set(visible.nodes.map(n => n.id));
     const visibleEdges: WorkflowGraphEdge[] = [...visible.edges];
-    for (const node of visible.nodes) {
-      if (!node.tool?.llmNodeId) continue;
-      const source = node.tool.llmNodeId;
-      if (!shown.has(source)) continue;
-      const id = `${source}->${node.id}`;
-      toolEdges.add(id);
-      if (!visibleEdges.some(e => e.id === id)) {
-        visibleEdges.push({ id, source, target: node.id });
+    for (const ext of stepExtensions) {
+      for (const extra of ext.extraEdges?.(visible.nodes) ?? []) {
+        if (!shown.has(extra.source) || !shown.has(extra.target)) continue;
+        const classes = customEdgeClasses.get(extra.id) ?? [];
+        if (extra.className) classes.push(extra.className);
+        customEdgeClasses.set(extra.id, classes);
+        if (!visibleEdges.some(e => e.id === extra.id)) {
+          visibleEdges.push({
+            id: extra.id,
+            source: extra.source,
+            target: extra.target,
+          });
+        }
       }
     }
-    const sized = visible.nodes.some(n => n.llm || n.tool);
+    const customSizes = new Map<string, { width: number; height: number }>();
+    for (const node of visible.nodes) {
+      for (const ext of stepExtensions) {
+        const custom = ext.nodeSize?.(node);
+        if (custom) {
+          customSizes.set(node.id, custom);
+          break;
+        }
+      }
+    }
+    const sized = customSizes.size > 0;
     const sizeOf = (n: (typeof visible.nodes)[number]) =>
-      sized ? stepSize(n) : undefined;
+      sized
+        ? customSizes.get(n.id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT }
+        : undefined;
     const nextRun = graph.runChain?.index
       ? graph.runChain.index + 1
       : undefined;
@@ -216,7 +242,7 @@ function useStructure(
       edges,
       layout,
       layoutError,
-      toolEdges,
+      customEdgeClasses,
       nextRun,
       groups,
       hues: groupHues(graph.eventGroups),
@@ -224,7 +250,7 @@ function useStructure(
         ? 'layout-error'
         : `${visible.nodes.length}:${edges.length}:${layout.width}x${layout.height}${groupKey}`,
     };
-  }, [graph, showMarkers, layoutWidth, groupViews]);
+  }, [graph, showMarkers, layoutWidth, groupViews, stepExtensions]);
 }
 
 function StepCanvas(
@@ -365,13 +391,14 @@ function StepCanvas(
       target: string;
     }): Edge => {
       // Kind color of the step the arrow leads to. Running steps and
-      // tool calls keep their own look: those CSS classes beat the kind
-      // color.
+      // extension-supplied edges keep their own look: those CSS classes
+      // beat the kind color.
       const tint = endpointKindTint(
         e.target,
         structure.nodes,
         structure.groups?.plan.boxes,
       );
+      const extraClasses = structure.customEdgeClasses.get(e.id);
       return {
         id: e.id,
         source: e.source,
@@ -384,10 +411,8 @@ function StepCanvas(
           [
             tint ? tp(`tp-edge-kind-${tint}`) : '',
             open.has(e.target) ? tp('tp-edge-active') : '',
-            // A plain class too, for tests and custom styles.
-            structure.toolEdges.has(e.id)
-              ? `${tp('tp-edge-tool')} temporal-llm-tool-edge`
-              : '',
+            extraClasses ? tp('tp-edge-custom') : '',
+            ...(extraClasses ?? []),
           ]
             .filter(Boolean)
             .join(' ') || undefined,
@@ -466,6 +491,7 @@ function GraphToolbar(props: {
  */
 export function WorkflowGraph(props: WorkflowGraphProps) {
   const showMarkers = props.showMarkers ?? false;
+  const stepExtensions = useStepExtensions(props.stepExtensions);
   const [areaRef, layoutWidth] = useSettledWidth(props.panelOpen);
   const [ownGroupViews, setOwnGroupViews] = useState<GroupViews>({});
   const groupViews = props.groupViews ?? ownGroupViews;
@@ -475,6 +501,7 @@ export function WorkflowGraph(props: WorkflowGraphProps) {
     showMarkers,
     layoutWidth,
     groupViews,
+    stepExtensions,
   );
   // The group to bring into view: the one expanded or collapsed last, or
   // picked in the Event Groups tab. Only a group picked in the tab is
@@ -567,61 +594,63 @@ export function WorkflowGraph(props: WorkflowGraphProps) {
     ? MIN_GRAPH_HEIGHT
     : graphHeight(structure.layout, layoutWidth ?? structure.layout.width);
   return (
-    <ReactFlowProvider>
-      <div className={tp('tp-graph-column')}>
-        <GraphToolbar
-          hasMarkers={hasMarkers}
-          showMarkers={showMarkers}
-          onShowMarkersChange={props.onShowMarkersChange}
-        />
-        {notices.map(text => (
-          <Text
-            key={text}
-            as="p"
-            variant="body-small"
-            color="secondary"
-            role="status"
-            className={tp('tp-group-notice')}
-            data-testid="group-notice"
+    <StepExtensionsProvider value={stepExtensions}>
+      <ReactFlowProvider>
+        <div className={tp('tp-graph-column')}>
+          <GraphToolbar
+            hasMarkers={hasMarkers}
+            showMarkers={showMarkers}
+            onShowMarkersChange={props.onShowMarkersChange}
+          />
+          {notices.map(text => (
+            <Text
+              key={text}
+              as="p"
+              variant="body-small"
+              color="secondary"
+              role="status"
+              className={tp('tp-group-notice')}
+              data-testid="group-notice"
+            >
+              {text}
+            </Text>
+          ))}
+          <div
+            ref={areaRef}
+            onPointerDown={clearMarks}
+            onWheel={clearMarks}
+            // Where the view is moved to, for tests.
+            data-focus={focusId}
+            className={tp('tp-graph')}
+            // Full screen: the graph takes the height of the window instead.
+            style={fullscreen?.fullscreen ? undefined : { minHeight }}
+            role="region"
+            aria-label="Workflow graph"
+            data-testid="workflow-graph"
           >
-            {text}
-          </Text>
-        ))}
-        <div
-          ref={areaRef}
-          onPointerDown={clearMarks}
-          onWheel={clearMarks}
-          // Where the view is moved to, for tests.
-          data-focus={focusId}
-          className={tp('tp-graph')}
-          // Full screen: the graph takes the height of the window instead.
-          style={fullscreen?.fullscreen ? undefined : { minHeight }}
-          role="region"
-          aria-label="Workflow graph"
-          data-testid="workflow-graph"
-        >
-          {structure.layoutError ? (
-            <div style={{ padding: 12 }}>
-              <ErrorAlert
-                title="The graph could not be laid out"
-                error={structure.layoutError}
-              />
-            </div>
-          ) : (
-            <div className={tp('tp-graph-canvas')}>
-              <StepCanvas
-                {...props}
-                structure={structure}
-                layoutWidth={layoutWidth}
-                onToggleGroup={toggleGroup}
-                focusId={focusId}
-                markId={laidOut(markGroup)}
-                selectedBoxId={selectedBoxId}
-              />
-            </div>
-          )}
+            {structure.layoutError ? (
+              <div style={{ padding: 12 }}>
+                <ErrorAlert
+                  title="The graph could not be laid out"
+                  error={structure.layoutError}
+                />
+              </div>
+            ) : (
+              <div className={tp('tp-graph-canvas')}>
+                <StepCanvas
+                  {...props}
+                  structure={structure}
+                  layoutWidth={layoutWidth}
+                  onToggleGroup={toggleGroup}
+                  focusId={focusId}
+                  markId={laidOut(markGroup)}
+                  selectedBoxId={selectedBoxId}
+                />
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </ReactFlowProvider>
+      </ReactFlowProvider>
+    </StepExtensionsProvider>
   );
 }

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { addLlmUsage } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type {
   WorkflowGraphNode,
   WorkflowNodeStatus,
@@ -23,7 +22,6 @@ import type {
 import type {
   WorkflowEventGroup,
   WorkflowEventGroupKind,
-  WorkflowLlmUsage,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { decodePayload, dropUndefined, summaryText } from './convert';
 import {
@@ -319,13 +317,6 @@ export class EventGroupCollector {
         // Steps left open when the run ended end with the run.
         if (status !== 'Running') endTime = run.end?.endTime;
       } else endTime = ends.sort()[ends.length - 1];
-      let usage: WorkflowLlmUsage | undefined;
-      let llmCalls = 0;
-      for (const step of steps) {
-        if (!step.llm) continue;
-        usage = addLlmUsage(usage, step.llm.usage);
-        llmCalls += 1;
-      }
       const { name, source } = this.nameOf(draft, byFirstEvent, updates);
       const group: WorkflowEventGroup = dropUndefined({
         key: draft.key,
@@ -340,8 +331,6 @@ export class EventGroupCollector {
         status,
         startTime: starts.sort()[0],
         endTime,
-        usage,
-        llmCalls: llmCalls > 0 ? llmCalls : undefined,
       });
       groups.push(group);
       byKey.set(group.key, group);

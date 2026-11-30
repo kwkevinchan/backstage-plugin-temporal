@@ -5524,6 +5524,32 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@kwkevinchan/backstage-plugin-temporal-backend-module-llm@workspace:^, @kwkevinchan/backstage-plugin-temporal-backend-module-llm@workspace:plugins/temporal-backend-module-llm":
+  version: 0.0.0-use.local
+  resolution: "@kwkevinchan/backstage-plugin-temporal-backend-module-llm@workspace:plugins/temporal-backend-module-llm"
+  dependencies:
+    "@backstage/backend-defaults": "backstage:^"
+    "@backstage/backend-openapi-utils": "backstage:^"
+    "@backstage/backend-plugin-api": "backstage:^"
+    "@backstage/backend-test-utils": "backstage:^"
+    "@backstage/catalog-model": "backstage:^"
+    "@backstage/cli": "backstage:^"
+    "@backstage/errors": "backstage:^"
+    "@backstage/plugin-catalog-node": "backstage:^"
+    "@backstage/plugin-permission-common": "backstage:^"
+    "@backstage/types": "backstage:^"
+    "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-node": "workspace:^"
+    "@types/express": "npm:^4.17.6"
+    "@types/supertest": "npm:^2.0.12"
+    express: "npm:^4.22.0"
+    express-promise-router: "npm:^4.1.0"
+    supertest: "npm:^6.2.4"
+    yaml: "npm:^2.8.3"
+  languageName: unknown
+  linkType: soft
+
 "@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow@workspace:^, @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow@workspace:plugins/temporal-backend-module-zigflow":
   version: 0.0.0-use.local
   resolution: "@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow@workspace:plugins/temporal-backend-module-zigflow"
@@ -5597,6 +5623,34 @@ __metadata:
     "@backstage/cli": "backstage:^"
     "@backstage/plugin-permission-common": "backstage:^"
     "@backstage/types": "backstage:^"
+  languageName: unknown
+  linkType: soft
+
+"@kwkevinchan/backstage-plugin-temporal-module-llm@workspace:^, @kwkevinchan/backstage-plugin-temporal-module-llm@workspace:plugins/temporal-module-llm":
+  version: 0.0.0-use.local
+  resolution: "@kwkevinchan/backstage-plugin-temporal-module-llm@workspace:plugins/temporal-module-llm"
+  dependencies:
+    "@backstage/cli": "backstage:^"
+    "@backstage/core-plugin-api": "backstage:^"
+    "@backstage/errors": "backstage:^"
+    "@backstage/frontend-plugin-api": "backstage:^"
+    "@backstage/frontend-test-utils": "backstage:^"
+    "@backstage/test-utils": "backstage:^"
+    "@backstage/types": "backstage:^"
+    "@backstage/ui": "backstage:^"
+    "@kwkevinchan/backstage-plugin-temporal": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-react": "workspace:^"
+    "@remixicon/react": "npm:>=4.6.0 <4.9.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^14.0.0"
+    react: "npm:^18.0.0"
+    react-dom: "npm:^18.0.0"
+    react-router-dom: "npm:^6.0.0"
+  peerDependencies:
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.0.0
   languageName: unknown
   linkType: soft
 
@@ -10797,6 +10851,7 @@ __metadata:
     "@backstage/plugin-user-settings": "backstage:^"
     "@backstage/ui": "backstage:^"
     "@kwkevinchan/backstage-plugin-temporal": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-module-llm": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-module-zigflow": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-react": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
@@ -10835,6 +10890,7 @@ __metadata:
     "@backstage/theme": "backstage:^"
     "@backstage/ui": "backstage:^"
     "@kwkevinchan/backstage-plugin-temporal": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-module-llm": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-module-zigflow": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-react": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
@@ -11389,6 +11445,7 @@ __metadata:
     "@backstage/plugin-permission-node": "backstage:^"
     "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-backend-module-actions": "workspace:^"
+    "@kwkevinchan/backstage-plugin-temporal-backend-module-llm": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^"
     "@kwkevinchan/backstage-plugin-temporal-node": "workspace:^"

@@ -24,14 +24,6 @@ jest.mock('./convert', () => {
     toDisplayJson: jest.fn(actual.toDisplayJson),
   };
 });
-jest.mock('./llm/llm', () => {
-  const actual = jest.requireActual('./llm/llm');
-  return {
-    __esModule: true,
-    ...actual,
-    readLlmSteps: jest.fn(actual.readLlmSteps),
-  };
-});
 
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -47,14 +39,10 @@ import {
 import { decodePayloads, summaryOf, toDisplayJson } from './convert';
 import { buildWorkflowGraph } from './graph';
 import { buildWorkflowProgress, ProgressOptions } from './graphProgress';
-import { readLlmSteps } from './llm/llm';
 
-const detailReads = [
-  decodePayloads,
-  summaryOf,
-  toDisplayJson,
-  readLlmSteps,
-].map(fn => fn as unknown as jest.Mock);
+const detailReads = [decodePayloads, summaryOf, toDisplayJson].map(
+  fn => fn as unknown as jest.Mock,
+);
 
 /** The progress of a run as its graph tells it. */
 function progressOfGraph(

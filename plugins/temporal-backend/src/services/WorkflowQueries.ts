@@ -29,7 +29,10 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { JsonValue } from '@backstage/types';
 import { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
-import type { TemporalEntityContext } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import type {
+  TemporalEntityContext,
+  TemporalGraphEnricher,
+} from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
 import { decodeJsonPayloads, encodeJsonPayloads } from '../lib/payloads';
@@ -87,6 +90,7 @@ export class WorkflowQueries {
     private readonly sources: EntityWorkflowSources,
     private readonly temporalReads: TemporalReadRepository,
     private readonly historyReader: WorkflowHistoryReader,
+    private readonly graphEnrichers: TemporalGraphEnricher[] = [],
   ) {}
 
   /**
@@ -242,6 +246,7 @@ export class WorkflowQueries {
       failure: workflow.failure,
       closeEvent,
       continuedAsNewRunId: workflow.continuedAsNewRunId,
+      enrichers: this.graphEnrichers,
       onEdgesCapped: () =>
         this.logger
           .child({

@@ -14,22 +14,26 @@
  * limitations under the License.
  */
 
-import { ReactNode, useEffect, useState } from 'react';
-import { useApi } from '@backstage/core-plugin-api';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
+import {
+  discoveryApiRef,
+  fetchApiRef,
+  useApi,
+} from '@backstage/core-plugin-api';
 import type { JsonValue } from '@backstage/types';
 import type {
   WorkflowGraphNode,
   WorkflowNodeStatus,
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type {
-  WorkflowLlmCallResponse,
-  WorkflowLlmMessage,
-  WorkflowLlmPart,
-  WorkflowLlmRecord,
-  WorkflowLlmToolCallRef,
+import {
+  readNodeLlmExtension,
+  type WorkflowLlmCallResponse,
+  type WorkflowLlmMessage,
+  type WorkflowLlmPart,
+  type WorkflowLlmRecord,
+  type WorkflowLlmToolCallRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { Button, Flex, Switch, Text } from '@backstage/ui';
 import {
   RiArrowRightLine,
@@ -38,13 +42,19 @@ import {
   RiToolsLine,
   RiUser3Line,
 } from '@remixicon/react';
-import { ErrorAlert, Loading } from '../feedback';
-import { FailureView } from '../FailureView';
-import { CopyButton } from '../CopyButton';
-import { ExternalPayloadView } from '../ExternalPayloadView';
-import { JsonView, PayloadView } from '../PayloadView';
-import { WorkflowStatusLabel } from '../WorkflowStatusLabel';
-import { tp } from '../styles';
+import {
+  CopyButton,
+  ErrorAlert,
+  ExternalPayloadView,
+  FailureView,
+  JsonView,
+  Loading,
+  PayloadView,
+  tp,
+  WorkflowStatusLabel,
+} from '@kwkevinchan/backstage-plugin-temporal/ui';
+import { LlmCallClient, type LlmCallSource } from '../api';
+import styles from './llm.module.css';
 import {
   formatCallDuration,
   formatTokens,
@@ -105,7 +115,7 @@ function Section(props: {
 }) {
   return (
     <section className={tp('tp-section')} data-testid={props.testId}>
-      <div className={tp('tp-llm-section-head')}>
+      <div className={styles['tp-llm-section-head']}>
         <Text as="h4" variant="title-x-small">
           {props.title}
         </Text>
@@ -141,14 +151,14 @@ function LongText(props: { text: string }) {
   }
   return (
     <div>
-      <p className={tp('tp-llm-text')} data-clamped={long && !open}>
+      <p className={styles['tp-llm-text']} data-clamped={long && !open}>
         {shown}
       </p>
       {long && (
         <Button
           size="small"
           variant="tertiary"
-          className={tp('tp-llm-more')}
+          className={styles['tp-llm-more']}
           onPress={() => setOpen(!open)}
         >
           {open ? 'Show less' : more}
@@ -175,7 +185,7 @@ function Part(props: { part: WorkflowLlmPart }) {
       return <LongText text={asText(part.content ?? '')} />;
     case 'reasoning':
       return (
-        <details className={tp('tp-llm-thinking')}>
+        <details className={styles['tp-llm-thinking']}>
           <summary>Reasoning</summary>
           <LongText text={asText(part.content ?? '')} />
         </details>
@@ -185,7 +195,9 @@ function Part(props: { part: WorkflowLlmPart }) {
         <div>
           <Text as="p" variant="body-small" color="secondary">
             Tool call{' '}
-            <span className={tp('tp-llm-tool-name')}>{String(part.name)}</span>
+            <span className={styles['tp-llm-tool-name']}>
+              {String(part.name)}
+            </span>
             {part.id ? ` (${String(part.id)})` : ''}
           </Text>
           <JsonView value={(part.arguments ?? null) as JsonValue} />
@@ -252,15 +264,15 @@ function RoleIcon(props: { role: string }) {
 /** Messages as a chat: one card per message, its role on top. */
 function Messages(props: { messages: WorkflowLlmMessage[] }) {
   return (
-    <div className={tp('tp-llm-messages')}>
+    <div className={styles['tp-llm-messages']}>
       {props.messages.slice(0, MAX_ITEMS).map((m, i) => (
         <div
           key={i}
-          className={tp('tp-llm-message')}
+          className={styles['tp-llm-message']}
           data-role={m.role}
           data-testid="llm-message"
         >
-          <div className={tp('tp-llm-role')}>
+          <div className={styles['tp-llm-role']}>
             <RoleIcon role={m.role} />
             {m.role}
             {m.name ? ` · ${m.name}` : ''}
@@ -305,7 +317,7 @@ function toolCards(
   step: WorkflowGraphNode,
   nodes: WorkflowGraphNode[],
 ): ToolCard[] {
-  const refs = step.llm?.toolCalls ?? [];
+  const refs = readNodeLlmExtension(step)?.call?.toolCalls ?? [];
   const cards: ToolCard[] = [];
   const used = new Set<WorkflowLlmToolCallRef>();
   const refFor = (id: string | undefined, name: string) => {
@@ -361,26 +373,26 @@ function ToolCards(props: { cards: ToolCard[]; onSelect?(id: string): void }) {
     );
   }
   return (
-    <div className={tp('tp-llm-tools')}>
+    <div className={styles['tp-llm-tools']}>
       {props.cards.slice(0, MAX_ITEMS).map((card, i) => {
         const status = cardStatus(card);
         return (
           <div
             key={`${card.id ?? card.name}-${i}`}
-            className={tp('tp-llm-tool')}
+            className={styles['tp-llm-tool']}
             data-testid="llm-tool-card"
           >
-            <div className={tp('tp-llm-tool-head')}>
+            <div className={styles['tp-llm-tool-head']}>
               <RiToolsLine
                 size={14}
                 aria-hidden
-                className={tp('tp-llm-icon')}
+                className={styles['tp-llm-icon']}
               />
-              <span className={tp('tp-llm-tool-name')}>{card.name}</span>
+              <span className={styles['tp-llm-tool-name']}>{card.name}</span>
               {status && <WorkflowStatusLabel status={status} />}
               {card.node && card.ref?.inferred && (
                 <span
-                  className={tp('tp-llm-tag')}
+                  className={styles['tp-llm-tag']}
                   title="Matched by the tool name, the arguments and the order of the steps: the step recorded no tool call ID"
                   data-testid="llm-tool-inferred"
                 >
@@ -388,7 +400,7 @@ function ToolCards(props: { cards: ToolCard[]; onSelect?(id: string): void }) {
                 </span>
               )}
               {card.node && card.node.attempt && card.node.attempt > 1 && (
-                <span className={tp('tp-llm-tag')}>
+                <span className={styles['tp-llm-tag']}>
                   Attempt {card.node.attempt}
                 </span>
               )}
@@ -443,7 +455,7 @@ function UsageTiles(props: {
   step: WorkflowGraphNode;
   record?: WorkflowLlmRecord;
 }) {
-  const summary = props.step.llm!;
+  const summary = readNodeLlmExtension(props.step)!.call!;
   const usage = props.record?.usage ?? summary.usage ?? {};
   const duration = props.record?.durationMs ?? summary.durationMs;
   const items: [string, string][] = [
@@ -457,11 +469,11 @@ function UsageTiles(props: {
   const shown = items.filter(([, v]) => v !== '');
   return (
     <>
-      <div className={tp('tp-llm-usage')} data-testid="llm-usage-tiles">
+      <div className={styles['tp-llm-usage']} data-testid="llm-usage-tiles">
         {shown.map(([label, value]) => (
           <div key={label}>
-            <span className={tp('tp-llm-usage-label')}>{label}</span>
-            <span className={tp('tp-llm-usage-value')}>{value}</span>
+            <span className={styles['tp-llm-usage-label']}>{label}</span>
+            <span className={styles['tp-llm-usage-value']}>{value}</span>
           </div>
         ))}
       </div>
@@ -491,7 +503,7 @@ function RequestDetails(props: { record: WorkflowLlmRecord }) {
         <Text as="p" variant="body-small" color="secondary">
           Response ID{' '}
           <span
-            className={tp('tp-llm-tool-name')}
+            className={styles['tp-llm-tool-name']}
             data-testid="llm-response-id"
           >
             {responseId}
@@ -524,8 +536,14 @@ function useLlmCall(
   step: WorkflowGraphNode,
   entityRef: string | undefined,
   enabled: boolean,
+  source?: LlmCallSource,
 ) {
-  const api = useApi(temporalApiRef);
+  const discoveryApi = useApi(discoveryApiRef);
+  const fetchApi = useApi(fetchApiRef);
+  const api = useMemo(
+    () => source ?? new LlmCallClient({ discoveryApi, fetchApi }),
+    [source, discoveryApi, fetchApi],
+  );
   const [state, setState] = useState<{
     data?: WorkflowLlmCallResponse;
     error?: Error;
@@ -572,14 +590,16 @@ export function LlmPanel(props: {
   workflowRef?: WorkflowRunRef;
   entityRef?: string;
   onSelectStep?(id: string): void;
+  source?: LlmCallSource;
 }) {
   const { step } = props;
-  const summary = step.llm!;
+  const summary = readNodeLlmExtension(step)!.call!;
   const { data, error, loading } = useLlmCall(
     props.workflowRef,
     step,
     props.entityRef,
     summary.record !== 'pending',
+    props.source,
   );
   const [raw, setRaw] = useState(false);
   const record = data?.record;
@@ -612,8 +632,10 @@ export function LlmPanel(props: {
   return (
     <div data-testid="llm-panel">
       <Flex align="center" gap="2" style={{ flexWrap: 'wrap' }}>
-        <span className={tp('tp-llm-tag')}>LLM call {llmCallName(step)}</span>
-        <span className={tp('tp-llm-tag')} data-testid="llm-framework">
+        <span className={styles['tp-llm-tag']}>
+          LLM call {llmCallName(step)}
+        </span>
+        <span className={styles['tp-llm-tag']} data-testid="llm-framework">
           {summary.framework}
         </span>
         <Text variant="body-small" color="secondary">
@@ -683,7 +705,7 @@ export function LlmPanel(props: {
             >
               {reasoning.length > 0 ? (
                 <details
-                  className={tp('tp-llm-thinking')}
+                  className={styles['tp-llm-thinking']}
                   data-testid="llm-thinking-details"
                 >
                   <summary>

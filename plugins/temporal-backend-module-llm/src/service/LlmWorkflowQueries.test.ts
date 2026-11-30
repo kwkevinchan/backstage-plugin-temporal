@@ -14,24 +14,19 @@
  * limitations under the License.
  */
 
-jest.mock('./graph', () => {
-  const actual = jest.requireActual('./graph');
-  return {
-    __esModule: true,
-    ...actual,
-    buildWorkflowGraphWithLlm: jest.fn(actual.buildWorkflowGraphWithLlm),
-  };
-});
-
 import { NotFoundError } from '@backstage/errors';
-import { memoryS3, storeExternally } from '../__testUtils__/externalStorage';
-import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { AiWorkflowQueries } from './AiWorkflowQueries';
-import { buildWorkflowGraphWithLlm } from './graph';
+import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { TemporalHistoryStepsService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+/* eslint-disable @backstage/no-relative-monorepo-imports */
 import {
-  MAX_STEP_EVENTS,
-  WorkflowHistoryReader,
-} from './WorkflowHistoryReader';
+  memoryS3,
+  storeExternally,
+} from '../../../temporal-backend/src/__testUtils__/externalStorage';
+import { decodePayloads } from '../../../temporal-backend/src/services/convert';
+import { readSteps } from '../../../temporal-backend/src/services/graphSteps';
+import { MAX_STEP_EVENTS } from '../../../temporal-backend/src/services/WorkflowHistoryReader';
+/* eslint-enable @backstage/no-relative-monorepo-imports */
+import { LlmWorkflowQueries } from './LlmWorkflowQueries';
 
 const workflow: WorkflowDetail = {
   namespace: 'default',
@@ -43,19 +38,38 @@ const workflow: WorkflowDetail = {
   pendingActivities: [],
 };
 
-function makeReader(
-  readEvents: WorkflowHistoryReader['readEvents'],
-): WorkflowHistoryReader {
-  return { readEvents } as unknown as WorkflowHistoryReader;
+function makeHistorySteps(
+  readEvents: () => Promise<{ events: unknown[]; truncated: boolean }>,
+): { historySteps: TemporalHistoryStepsService; spy: jest.Mock } {
+  const spy = jest.fn(async (wf: WorkflowDetail) => {
+    const { events, truncated } = await readEvents();
+    const { stepEntries, nodes } = readSteps(
+      events as any[],
+      {
+        namespace: wf.namespace,
+        workflowId: wf.workflowId,
+        pendingActivities: wf.pendingActivities,
+      },
+      { details: true },
+    );
+    return {
+      steps: stepEntries,
+      nodes,
+      events,
+      truncated,
+      maxEvents: MAX_STEP_EVENTS,
+      decodePayloads,
+    };
+  });
+  return {
+    historySteps: { readWorkflowSteps: spy },
+    spy,
+  };
 }
 
-describe('AiWorkflowQueries', () => {
-  beforeEach(() => {
-    (buildWorkflowGraphWithLlm as jest.Mock).mockClear();
-  });
-
-  it('forwards truncated to buildWorkflowGraphWithLlm and explains truncated history when eventId is beyond the read limit', async () => {
-    const readEvents = jest.fn(async () => ({
+describe('LlmWorkflowQueries', () => {
+  it('explains truncated history when eventId is beyond the read limit', async () => {
+    const { historySteps, spy } = makeHistorySteps(async () => ({
       events: [
         { eventId: '1', workflowExecutionStartedEventAttributes: {} },
         {
@@ -65,10 +79,10 @@ describe('AiWorkflowQueries', () => {
       ],
       truncated: true,
     }));
-    const ai = new AiWorkflowQueries(makeReader(readEvents));
+    const llm = new LlmWorkflowQueries(historySteps);
 
     await expect(
-      ai.llmCall(workflow, String(MAX_STEP_EVENTS + 1)),
+      llm.llmCall(workflow, String(MAX_STEP_EVENTS + 1)),
     ).rejects.toThrow(
       new NotFoundError(
         `Model call ${
@@ -76,18 +90,11 @@ describe('AiWorkflowQueries', () => {
         } was not found within the first ${MAX_STEP_EVENTS} history events of this run; the history was truncated`,
       ),
     );
-    expect(readEvents).toHaveBeenCalledWith(
-      { namespace: 'default', workflowId: 'wf-1', runId: 'run-1' },
-      MAX_STEP_EVENTS,
-    );
-    expect(buildWorkflowGraphWithLlm).toHaveBeenCalledWith(
-      expect.any(Array),
-      expect.objectContaining({ truncated: true }),
-    );
+    expect(spy).toHaveBeenCalledWith(workflow);
   });
 
   it('reports missing model call within truncated range without blaming truncation', async () => {
-    const readEvents = jest.fn(async () => ({
+    const { historySteps } = makeHistorySteps(async () => ({
       events: [
         { eventId: '1', workflowExecutionStartedEventAttributes: {} },
         {
@@ -97,25 +104,21 @@ describe('AiWorkflowQueries', () => {
       ],
       truncated: true,
     }));
-    const ai = new AiWorkflowQueries(makeReader(readEvents));
+    const llm = new LlmWorkflowQueries(historySteps);
 
-    await expect(ai.llmCall(workflow, '42')).rejects.toThrow(
+    await expect(llm.llmCall(workflow, '42')).rejects.toThrow(
       new NotFoundError('No model call 42 in this run'),
-    );
-    expect(buildWorkflowGraphWithLlm).toHaveBeenCalledWith(
-      expect.any(Array),
-      expect.objectContaining({ truncated: true }),
     );
   });
 
   it('reports truncation when truncated history returns empty events', async () => {
-    const readEvents = jest.fn(async () => ({
+    const { historySteps } = makeHistorySteps(async () => ({
       events: [],
       truncated: true,
     }));
-    const ai = new AiWorkflowQueries(makeReader(readEvents));
+    const llm = new LlmWorkflowQueries(historySteps);
 
-    await expect(ai.llmCall(workflow, '1')).rejects.toThrow(
+    await expect(llm.llmCall(workflow, '1')).rejects.toThrow(
       new NotFoundError(
         `Model call 1 was not found within the first ${MAX_STEP_EVENTS} history events of this run; the history was truncated`,
       ),
@@ -134,7 +137,7 @@ describe('AiWorkflowQueries', () => {
       message,
       applicationFailureInfo: { details: { payloads: [payload] } },
     });
-    const readEvents = jest.fn(async () => ({
+    const { historySteps } = makeHistorySteps(async () => ({
       events: [
         { eventId: '1', workflowExecutionStartedEventAttributes: {} },
         {
@@ -170,27 +173,23 @@ describe('AiWorkflowQueries', () => {
       ],
       truncated: false,
     }));
-    const ai = new AiWorkflowQueries(makeReader(readEvents));
+    const llm = new LlmWorkflowQueries(historySteps);
 
-    const response = await ai.llmCall({ ...workflow, status: 'Failed' }, '2');
+    const response = await llm.llmCall({ ...workflow, status: 'Failed' }, '2');
 
     expect(response.record).toBeUndefined();
     expect(response.external).toMatchObject({ key: latest.key });
   });
 
   it('reports ordinary NotFoundError when history is not truncated', async () => {
-    const readEvents = jest.fn(async () => ({
+    const { historySteps } = makeHistorySteps(async () => ({
       events: [{ eventId: '1', workflowExecutionStartedEventAttributes: {} }],
       truncated: false,
     }));
-    const ai = new AiWorkflowQueries(makeReader(readEvents));
+    const llm = new LlmWorkflowQueries(historySteps);
 
-    await expect(ai.llmCall(workflow, '9999')).rejects.toThrow(
+    await expect(llm.llmCall(workflow, '9999')).rejects.toThrow(
       new NotFoundError('No model call 9999 in this run'),
-    );
-    expect(buildWorkflowGraphWithLlm).toHaveBeenCalledWith(
-      expect.any(Array),
-      expect.objectContaining({ truncated: false }),
     );
   });
 });

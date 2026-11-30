@@ -86,20 +86,34 @@ describe('arrowheads on the edges', () => {
     for (const { marker } of edges) expect(marker).toBe(ARROW);
   });
 
-  it('ends the dashed edges to tool calls in the arrowhead', async () => {
+  it('ends extension-supplied edges in the arrowhead', async () => {
+    const customExt = {
+      id: 'test-links',
+      matches: () => false,
+      extraEdges: (nodes: WorkflowGraphResponse['nodes']) =>
+        nodes
+          .filter(n => n.id === 'activity-17')
+          .map(n => ({
+            id: `activity-11->${n.id}`,
+            source: 'activity-11',
+            target: n.id,
+            className: 'custom-extra-edge',
+          })),
+    };
     await renderInTestApp(
       <WorkflowGraph
         graph={agentGraph}
         onSelect={() => {}}
         groupViews={{ 'label:loop:agent:1': true }}
+        stepExtensions={[customExt]}
       />,
     );
-    const tools = [...document.querySelectorAll('.temporal-llm-tool-edge')];
-    expect(tools.length).toBeGreaterThan(0);
-    for (const tool of tools) {
-      expect(tool.getAttribute('class')).toMatch(/tp-edge-tool/);
+    const custom = [...document.querySelectorAll('.custom-extra-edge')];
+    expect(custom.length).toBeGreaterThan(0);
+    for (const edge of custom) {
+      expect(edge.getAttribute('class')).toMatch(/tp-edge-custom/);
       expect(
-        tool
+        edge
           .querySelector('path.react-flow__edge-path')
           ?.getAttribute('marker-end'),
       ).toBe(ARROW);

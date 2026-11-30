@@ -18,17 +18,24 @@ import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import request from 'supertest';
-import { memoryS3, storeExternally } from './__testUtils__/externalStorage';
-import { readHistoryFixture } from './__testUtils__/fixtures';
-import { temporalAccessServiceFactory } from './access/temporalAccessServiceFactory';
-import { temporalPlugin } from './plugin';
+/* eslint-disable @backstage/no-relative-monorepo-imports */
+import {
+  memoryS3,
+  storeExternally,
+} from '../../temporal-backend/src/__testUtils__/externalStorage';
+import { readHistoryFixture } from '../../temporal-backend/src/__testUtils__/fixtures';
+import { withOpenApiValidation } from '../../temporal-backend/src/__testUtils__/openapi';
+import { temporalAccessServiceFactory } from '../../temporal-backend/src/access/temporalAccessServiceFactory';
+import { temporalPlugin } from '../../temporal-backend/src/plugin';
+import { temporalHistoryStepsServiceFactory } from '../../temporal-backend/src/temporalHistoryStepsServiceFactory';
 import {
   createFakeWorkflowService,
   executionInfo,
   fakeTemporalServiceFactory,
   ordersEntity,
-} from './testUtils';
-import { withOpenApiValidation } from './__testUtils__/openapi';
+} from '../../temporal-backend/src/testUtils';
+/* eslint-enable @backstage/no-relative-monorepo-imports */
+import { temporalModuleLlm } from './module';
 
 const b64 = (s: string | Buffer) => Buffer.from(s).toString('base64');
 const ref = 'component:default/orders';
@@ -195,6 +202,8 @@ async function start(options: {
     features: [
       temporalPlugin,
       temporalAccessServiceFactory,
+      temporalHistoryStepsServiceFactory,
+      temporalModuleLlm,
       catalogServiceMock.factory({ entities: [ordersEntity] }),
       fakeTemporalServiceFactory(workflowService),
       permissions.factory,
@@ -222,7 +231,7 @@ describe('LLM routes', () => {
     const small = graph.body.nodes.find(
       (n: { stepId?: string }) => n.stepId === 'model-small',
     );
-    expect(small.llm).toMatchObject({
+    expect(small.extensions.llm.call).toMatchObject({
       framework: 'vercel-ai-sdk',
       model: 'gpt-small',
     });
@@ -336,15 +345,35 @@ describe('LLM routes', () => {
     const res = await request(server).get(path('/graph'));
     expect(res.status).toBe(200);
     const byId = (id: string) => res.body.nodes.find((n: any) => n.id === id);
-    expect(byId('activity-4').llm).toMatchObject({
+    expect(byId('activity-4').extensions.llm.call).toMatchObject({
       record: 'available',
       model: 'gpt-small',
       usage: { inputTokens: 10 },
     });
     // Stored in External Storage: there is nothing to read.
-    expect(byId('activity-2').llm.record).toBe('unreadable');
-    expect(byId('activity-8').llm.record).toBe('unreadable');
-    expect(byId('activity-6').llm).toBeUndefined();
+    expect(byId('activity-2').extensions.llm.call.record).toBe('unreadable');
+    expect(byId('activity-8').extensions.llm.call.record).toBe('unreadable');
+    expect(byId('activity-6').extensions).toBeUndefined();
+  });
+
+  it('aggregates event-group LLM tokens in the graph route', async () => {
+    const { server } = await start({
+      events: () => integrationEvents('vercel-ai-sdk-agent'),
+    });
+    const res = await request(server).get(path('/graph'));
+    expect(res.status).toBe(200);
+    const round = res.body.eventGroups.find(
+      (g: any) => g.key === 'label:loop:agent:1',
+    );
+    expect(round).toMatchObject({
+      name: 'agent · round 1',
+      extensions: {
+        llm: {
+          llmCalls: 3,
+          usage: { inputTokens: 643, outputTokens: 90 },
+        },
+      },
+    });
   });
 
   it('shows a model call whose input is in External Storage without its model name', async () => {
@@ -366,15 +395,15 @@ describe('LLM routes', () => {
     expect(graph.status).toBe(200);
     const node = (id: string) => graph.body.nodes.find((n: any) => n.id === id);
     // The model name is only in the input.
-    expect(node('activity-17').llm).toMatchObject({
+    expect(node('activity-17').extensions.llm.call).toMatchObject({
       framework: 'openai-agents',
       record: 'available',
       usage: { inputTokens: 261, outputTokens: 40 },
     });
-    expect(node('activity-17').llm.model).toBeUndefined();
-    expect(node('activity-5').llm.model).toBe('fake-model');
+    expect(node('activity-17').extensions.llm.call.model).toBeUndefined();
+    expect(node('activity-5').extensions.llm.call.model).toBe('fake-model');
     // The tool is still linked: up to the next model call.
-    expect(node('activity-11').tool).toMatchObject({
+    expect(node('activity-11').extensions.llm.tool).toMatchObject({
       llmNodeId: 'activity-5',
       inferred: true,
     });

@@ -34,9 +34,10 @@ import {
   groupDuration,
   groupKindLabel,
   groupSteps,
-  groupTokens,
   UNREADABLE_LABEL_TEXT,
 } from './groupText';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
+import { useStepExtensions } from './StepExtensionsContext';
 import { WorkflowStatusLabel } from './WorkflowStatusLabel';
 import { tp } from './styles';
 
@@ -56,14 +57,23 @@ export function EventGroupsTab(props: {
   /** How the graph draws each group; left out before it is drawn. */
   display?: GroupDisplay;
   onShowGroup(key: string): void;
+  stepExtensions?: TemporalStepExtensionDef[];
 }) {
   const { graph, display, onShowGroup } = props;
+  const stepExtensions = useStepExtensions(props.stepExtensions);
   const rows = useMemo(
     () => groupTree(graph.eventGroups ?? []),
     [graph.eventGroups],
   );
   const hues = useMemo(() => groupHues(graph.eventGroups), [graph.eventGroups]);
-  const withTokens = rows.some(r => r.group.usage);
+  const groups = useMemo(() => rows.map(r => r.group), [rows]);
+  const extraColumns = useMemo(
+    () =>
+      stepExtensions
+        .flatMap(ext => ext.eventGroupColumns ?? [])
+        .filter(col => col.hasValue(groups)),
+    [stepExtensions, groups],
+  );
   return (
     <Flex direction="column" gap="3" data-testid="workflow-event-groups">
       <Text variant="body-small" color="secondary">
@@ -82,7 +92,9 @@ export function EventGroupsTab(props: {
           <Column>Groups</Column>
           <Column>Started</Column>
           <Column>Duration</Column>
-          {withTokens ? <Column>Tokens</Column> : null}
+          {extraColumns.map(col => (
+            <Column key={col.id}>{col.title}</Column>
+          ))}
         </TableHeader>
         <TableBody>
           {rows.map(({ group, level }) => (
@@ -146,22 +158,13 @@ export function EventGroupsTab(props: {
               <Cell>
                 <Text variant="body-small">{groupDuration(group)}</Text>
               </Cell>
-              {withTokens ? (
-                <Cell>
-                  <Text
-                    variant="body-small"
-                    title={
-                      group.llmCalls
-                        ? `${group.llmCalls} model call${
-                            group.llmCalls === 1 ? '' : 's'
-                          }`
-                        : undefined
-                    }
-                  >
-                    {groupTokens(group)}
+              {extraColumns.map(col => (
+                <Cell key={col.id}>
+                  <Text variant="body-small" title={col.cellTitle?.(group)}>
+                    {col.cellText(group)}
                   </Text>
                 </Cell>
-              ) : null}
+              ))}
             </Row>
           ))}
         </TableBody>

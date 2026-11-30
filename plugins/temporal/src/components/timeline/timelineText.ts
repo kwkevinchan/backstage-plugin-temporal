@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { kindLabel } from '../steps';
 import { statusLabel } from '../status';
 import { formatOffset, Span, TimelineRow } from './timeline';
@@ -27,16 +28,25 @@ export function retryText(retries: number): string {
 }
 
 /** Name of a row: the step, or `Run` for the row of the whole run. */
-export function rowName(row: TimelineRow): string {
+export function rowName(
+  row: TimelineRow,
+  extensions: TemporalStepExtensionDef[] = [],
+): string {
   if (row.node.kind === 'workflowStarted') return 'Run';
-  if (row.node.tool?.name) return row.node.tool.name;
+  const extTitle = extensions
+    .map(ext => ext.stepTitle?.(row.node))
+    .find(Boolean);
+  if (extTitle) return extTitle;
   return row.node.name || kindLabel(row.node.kind);
 }
 
 /** Text of a row for screen readers and the bar's label. */
-export function rowLabel(row: TimelineRow): string {
+export function rowLabel(
+  row: TimelineRow,
+  extensions: TemporalStepExtensionDef[] = [],
+): string {
   const { node } = row;
-  const parts = [rowName(row), statusLabel(node.status)];
+  const parts = [rowName(row, extensions), statusLabel(node.status)];
   if (row.queued) parts.push(`queued ${duration(row.queued)}`);
   if (row.run && row.shape === 'bar') {
     parts.push(

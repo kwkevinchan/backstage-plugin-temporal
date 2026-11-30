@@ -15,8 +15,100 @@
  */
 
 /*
- * The panel of a model call.
+ * Styling for LLM model-call nodes, tool-call nodes, tool arrows, timeline
+ * bars and the LlmPanel drawer section.
  */
+
+:root {
+  --tp-llm: color-mix(in srgb, var(--bui-fg-info) 55%, var(--bui-fg-danger));
+}
+
+/* Graph node overrides for model calls and tool calls. */
+.tp-llm-node[data-llm] {
+  border-left-color: var(--tp-llm);
+  background: color-mix(
+    in srgb,
+    var(--tp-llm) var(--tp-tint, 7%),
+    var(--bui-bg-neutral-2)
+  );
+}
+.tp-llm-node[data-llm]:hover {
+  background: color-mix(
+    in srgb,
+    var(--tp-llm) var(--tp-tint-hover, 13%),
+    var(--bui-bg-neutral-2)
+  );
+}
+.tp-llm-node[data-llm='tool'] {
+  gap: 0;
+  padding: 4px 10px;
+  border-left-width: 3px;
+  border-radius: var(--bui-radius-3, 8px);
+}
+.tp-llm-tool-title {
+  font-size: 13px;
+}
+/* At least 12px at the smallest zoom the graph opens with. */
+.tp-llm-badge {
+  font-size: 13px;
+}
+.tp-llm-icon {
+  flex: none;
+  color: var(--tp-llm);
+}
+.tp-llm-model {
+  color: var(--bui-fg-primary);
+}
+.tp-tool-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tp-inferred {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bui-fg-secondary);
+}
+.tp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Dashed tool-call arrows between model calls and their tools. */
+:global(.react-flow__edge.temporal-llm-tool-edge) path {
+  stroke: var(--tp-llm);
+  stroke-dasharray: 5 3;
+}
+
+/* Wider drawer when inspecting an LLM model call. */
+:global([data-testid='step-drawer'][data-llm='true']) {
+  flex-basis: 520px;
+  max-width: 55%;
+  max-height: 860px;
+}
+
+/* Timeline: model and tool calls are outlined in the accent color. */
+:global([data-testid^='timeline-bar-'][data-llm]) {
+  outline: 2px solid var(--tp-llm);
+  outline-offset: 1px;
+}
+:global([data-testid^='timeline-bar-'][data-llm='tool']) {
+  outline-style: dashed;
+  outline-width: 1.5px;
+}
+/* The accent outline is the same weight as :focus-visible and follows it,
+   so the keyboard ring has to be named again to stay on top. */
+:global([data-testid^='timeline-bar-'][data-llm]):focus-visible {
+  outline: 2px solid var(--bui-ring);
+  outline-offset: 2px;
+}
 
 /* LLM panel: chat-style messages, collapsible long parts. */
 .tp-llm-section-head {
@@ -152,9 +244,4 @@
   font-size: 12px;
   line-height: 18px;
   white-space: nowrap;
-}
-.tp-drawer[data-llm='true'] {
-  flex-basis: 520px;
-  max-width: 55%;
-  max-height: 860px;
 }

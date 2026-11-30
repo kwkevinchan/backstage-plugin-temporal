@@ -15,11 +15,22 @@
  */
 
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type {
-  WorkflowLlmSummary,
-  WorkflowLlmUsage,
+import {
+  readNodeLlmExtension,
+  type WorkflowLlmSummary,
+  type WorkflowLlmUsage,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { formatMilliseconds } from '../format';
+
+function formatMilliseconds(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  const s = ms / 1000;
+  if (s < 60) return `${Number(s.toFixed(1))}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60)
+    return `${m}m${Math.round(s % 60) ? ` ${Math.round(s % 60)}s` : ''}`;
+  const h = Math.floor(m / 60);
+  return `${h}h${m % 60 ? ` ${m % 60}m` : ''}`;
+}
 
 /** Token count in short form: `812`, `1.2k`, `15k`, `1.3M`. */
 export function formatTokens(n: number | undefined): string {
@@ -80,7 +91,7 @@ export function modelText(summary: WorkflowLlmSummary): string {
 
 /** The name of a tool step: the tool name, else the activity type. */
 export function toolName(node: WorkflowGraphNode): string {
-  return node.tool?.name ?? node.name;
+  return readNodeLlmExtension(node)?.tool?.name ?? node.name;
 }
 
 /**
@@ -88,7 +99,7 @@ export function toolName(node: WorkflowGraphNode): string {
  * activity type.
  */
 export function llmCallName(node: WorkflowGraphNode): string {
-  return node.summary ?? node.llm?.model ?? node.name;
+  return node.summary ?? readNodeLlmExtension(node)?.call?.model ?? node.name;
 }
 
 /** The title of a model call box: the name of the call. */

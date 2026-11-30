@@ -14,10 +14,24 @@
  * limitations under the License.
  */
 
-import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { WorkflowLlmRecord } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { readHistoryFixture } from '../../__testUtils__/fixtures';
-import { buildWorkflowGraph, buildWorkflowGraphWithLlm } from '../graph';
+import type {
+  WorkflowGraphNode,
+  WorkflowGraphResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import {
+  readEventGroupLlmExtension,
+  readNodeLlmExtension,
+  type WorkflowEventGroup,
+  type WorkflowLlmRecord,
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+/* eslint-disable @backstage/no-relative-monorepo-imports */
+import { readHistoryFixture } from '../../../../temporal-backend/src/__testUtils__/fixtures';
+import { decodePayloads } from '../../../../temporal-backend/src/services/convert';
+import { buildWorkflowGraph } from '../../../../temporal-backend/src/services/graph';
+import { readSteps } from '../../../../temporal-backend/src/services/graphSteps';
+/* eslint-enable @backstage/no-relative-monorepo-imports */
+import { createLlmGraphEnricher } from '../llmGraphEnricher';
+import { readLlmSteps } from './llm';
 
 /** A history of `test-fixtures/llm-integrations`. */
 function fixture(name: string): any[] {
@@ -29,21 +43,27 @@ const options = {
   workflowId: 'wf',
   status: 'Completed' as const,
   truncated: false,
+  enrichers: [createLlmGraphEnricher()],
 };
+
+const llmOf = (node: WorkflowGraphNode) => readNodeLlmExtension(node)?.call;
+const toolOf = (node: WorkflowGraphNode) => readNodeLlmExtension(node)?.tool;
 
 function read(name: string) {
   const events = fixture(name);
-  const { graph, llm } = buildWorkflowGraphWithLlm(events, options);
+  const graph = buildWorkflowGraph(events, options);
+  const { stepEntries } = readSteps(events, options, { details: true });
+  const llm = readLlmSteps(stepEntries, decodePayloads);
   const node = (id: number) =>
     graph.nodes.find(n => n.id === `activity-${id}`)!;
-  const calls = graph.nodes.filter(n => n.llm);
+  const calls = graph.nodes.filter(n => llmOf(n));
   const record = (id: number): WorkflowLlmRecord =>
     llm.calls.get(`activity-${id}`)!.call.record!;
   return { events, graph, node, calls, record };
 }
 
 const tokens = (calls: WorkflowGraphNode[]) =>
-  calls.map(c => [c.llm!.usage?.inputTokens, c.llm!.usage?.outputTokens]);
+  calls.map(c => [llmOf(c)!.usage?.inputTokens, llmOf(c)!.usage?.outputTokens]);
 
 describe('Vercel AI SDK adapter', () => {
   it('reads the model calls of an agent', () => {
@@ -61,15 +81,15 @@ describe('Vercel AI SDK adapter', () => {
     ]);
     // The length of each call is read from the times of its activity.
     for (const c of calls) {
-      expect(c.llm!.durationMs).toBeGreaterThan(0);
+      expect(llmOf(c)!.durationMs).toBeGreaterThan(0);
     }
-    expect(calls.map(c => c.llm!.usage?.reasoningTokens)).toEqual([
+    expect(calls.map(c => llmOf(c)!.usage?.reasoningTokens)).toEqual([
       12, 0, 0, 12, 0, 0,
     ]);
-    expect(calls.map(c => c.llm!.usage?.cacheReadInputTokens)).toEqual([
+    expect(calls.map(c => llmOf(c)!.usage?.cacheReadInputTokens)).toEqual([
       20, 20, 20, 20, 20, 20,
     ]);
-    expect(node(11).llm).toMatchObject({
+    expect(llmOf(node(11))).toMatchObject({
       framework: 'vercel-ai-sdk',
       record: 'available',
       model: 'fake-model-2026-11',
@@ -77,15 +97,15 @@ describe('Vercel AI SDK adapter', () => {
       finishReasons: ['tool-calls'],
     });
     // No provider in the history.
-    expect(node(11).llm!.provider).toBeUndefined();
-    expect(node(35).llm).toMatchObject({
+    expect(llmOf(node(11))!.provider).toBeUndefined();
+    expect(llmOf(node(35))).toMatchObject({
       reasoning: false,
       finishReasons: ['stop'],
       toolCalls: [],
     });
     // The MCP tools list is a plain step.
-    expect(node(5).llm).toBeUndefined();
-    expect(node(5).tool).toBeUndefined();
+    expect(llmOf(node(5))).toBeUndefined();
+    expect(toolOf(node(5))).toBeUndefined();
 
     const second = record(23);
     expect(second.requestModel).toBe('fake-model');
@@ -140,7 +160,7 @@ describe('Vercel AI SDK adapter', () => {
   it('links an MCP tool by its tool call ID and a workflow tool by inference', () => {
     const { node } = read('vercel-ai-sdk-agent');
     // `search_docs` runs the `searchDocs` activity: no tool call ID.
-    expect(node(11).llm!.toolCalls).toEqual([
+    expect(llmOf(node(11))!.toolCalls).toEqual([
       {
         id: 'call_r1_search',
         name: 'search_docs',
@@ -149,14 +169,14 @@ describe('Vercel AI SDK adapter', () => {
         inferred: true,
       },
     ]);
-    expect(node(17).tool).toEqual({
+    expect(toolOf(node(17))).toEqual({
       toolCallId: 'call_r1_search',
       llmNodeId: 'activity-11',
       name: 'search_docs',
       inferred: true,
     });
     // The MCP tool records the ID; it failed once and was retried.
-    expect(node(23).llm!.toolCalls).toEqual([
+    expect(llmOf(node(23))!.toolCalls).toEqual([
       {
         id: 'call_r1_read',
         name: 'read_file',
@@ -164,18 +184,18 @@ describe('Vercel AI SDK adapter', () => {
         status: 'Completed',
       },
     ]);
-    expect(node(29).tool).toEqual({
+    expect(toolOf(node(29))).toEqual({
       toolCallId: 'call_r1_read',
       llmNodeId: 'activity-23',
       name: 'read_file',
     });
     expect(node(29).attempt).toBe(2);
     // The second round links to its own calls.
-    expect(node(53).tool).toMatchObject({
+    expect(toolOf(node(53))).toMatchObject({
       llmNodeId: 'activity-47',
       inferred: true,
     });
-    expect(node(65).tool).toMatchObject({ llmNodeId: 'activity-59' });
+    expect(toolOf(node(65))).toMatchObject({ llmNodeId: 'activity-59' });
   });
 
   it('pairs parallel tool calls with the same arguments in order', () => {
@@ -185,9 +205,13 @@ describe('Vercel AI SDK adapter', () => {
       [202, 52],
       [303, 13],
     ]);
-    expect(calls[0].llm!.usage?.reasoningTokens).toBe(9);
+    expect(llmOf(calls[0])!.usage?.reasoningTokens).toBe(9);
     const links = (id: number) =>
-      node(id).llm!.toolCalls.map(c => [c.id, c.nodeId, c.inferred ?? false]);
+      llmOf(node(id))!.toolCalls.map(c => [
+        c.id,
+        c.nodeId,
+        c.inferred ?? false,
+      ]);
     // The same arguments twice: the steps are paired in the order they
     // were scheduled, and the links say they are inferred. The MCP tools
     // record their IDs.
@@ -204,7 +228,7 @@ describe('Vercel AI SDK adapter', () => {
       ['call_diff_read_b', 'activity-40', false],
       ['call_diff_read_a', 'activity-41', false],
     ]);
-    expect(node(38).tool).toMatchObject({
+    expect(toolOf(node(38))).toMatchObject({
       toolCallId: 'call_diff_search_b',
       inferred: true,
     });
@@ -217,17 +241,17 @@ describe('Vercel AI SDK adapter', () => {
       id: 'activity-5',
       name: 'invokeModelStreaming',
       summary: 'streamed call',
-      llm: {
-        framework: 'vercel-ai-sdk',
-        usage: {
-          inputTokens: 77,
-          outputTokens: 22,
-          reasoningTokens: 5,
-          cacheReadInputTokens: 20,
-        },
-        finishReasons: ['stop'],
-        reasoning: true,
+    });
+    expect(llmOf(calls[0])).toMatchObject({
+      framework: 'vercel-ai-sdk',
+      usage: {
+        inputTokens: 77,
+        outputTokens: 22,
+        reasoningTokens: 5,
+        cacheReadInputTokens: 20,
       },
+      finishReasons: ['stop'],
+      reasoning: true,
     });
     expect(record(5).outputMessages[0].parts.map(p => p.type)).toEqual([
       'reasoning',
@@ -253,8 +277,8 @@ describe('Vercel AI SDK adapter', () => {
     const invokes = graph.nodes.filter(n => n.name === 'invokeModel');
     expect(invokes).toHaveLength(3);
     for (const n of graph.nodes) {
-      expect(n.llm).toBeUndefined();
-      expect(n.tool).toBeUndefined();
+      expect(llmOf(n)).toBeUndefined();
+      expect(toolOf(n)).toBeUndefined();
     }
   });
 });
@@ -271,14 +295,14 @@ describe('OpenAI Agents adapter', () => {
       [112, 25],
       [262, 40],
     ]);
-    expect(node(5).llm).toMatchObject({
+    expect(llmOf(node(5))).toMatchObject({
       framework: 'openai-agents',
       model: 'fake-model',
       finishReasons: ['tool-calls'],
       reasoning: false,
     });
-    expect(node(17).llm!.finishReasons).toEqual(['stop']);
-    expect(node(5).llm!.toolCalls).toEqual([
+    expect(llmOf(node(17))!.finishReasons).toEqual(['stop']);
+    expect(llmOf(node(5))!.toolCalls).toEqual([
       {
         id: 'call_oa_r1_search',
         name: 'searchDocs',
@@ -287,7 +311,7 @@ describe('OpenAI Agents adapter', () => {
         inferred: true,
       },
     ]);
-    expect(node(29).tool).toEqual({
+    expect(toolOf(node(29))).toEqual({
       toolCallId: 'call_oa_r2_search',
       llmNodeId: 'activity-23',
       name: 'searchDocs',
@@ -326,7 +350,7 @@ describe('OpenAI Agents adapter', () => {
       [303, 23],
     ]);
     const links = (id: number) =>
-      node(id).llm!.toolCalls.map(c => [c.id, c.nodeId, c.inferred]);
+      llmOf(node(id))!.toolCalls.map(c => [c.id, c.nodeId, c.inferred]);
     expect(links(5)).toEqual([
       ['call_same_1', 'activity-11', true],
       ['call_same_2', 'activity-12', true],
@@ -340,7 +364,7 @@ describe('OpenAI Agents adapter', () => {
   it('reads reasoning and the token details of a response (lists)', () => {
     const { calls, record } = read('openai-agents-reasoning');
     expect(calls).toHaveLength(1);
-    expect(calls[0].llm).toMatchObject({
+    expect(llmOf(calls[0])).toMatchObject({
       usage: {
         inputTokens: 150,
         outputTokens: 60,
@@ -362,16 +386,16 @@ describe('OpenAI Agents adapter', () => {
     expect(calls[0]).toMatchObject({
       name: 'invokeModelStreamActivity',
       summary: 'streamed call',
-      llm: {
-        framework: 'openai-agents',
-        usage: {
-          inputTokens: 70,
-          outputTokens: 6,
-          reasoningTokens: 0,
-          cacheReadInputTokens: 10,
-        },
-        finishReasons: ['stop'],
+    });
+    expect(llmOf(calls[0])).toMatchObject({
+      framework: 'openai-agents',
+      usage: {
+        inputTokens: 70,
+        outputTokens: 6,
+        reasoningTokens: 0,
+        cacheReadInputTokens: 10,
       },
+      finishReasons: ['stop'],
     });
     expect(record(5).responseId).toBe('resp_stream_1');
     expect(record(5).outputMessages[0].parts).toEqual([
@@ -393,6 +417,58 @@ describe('OpenAI Agents adapter', () => {
       'model call for DocsAgent (object)',
       'model call for DocsAgent (object)',
     ]);
+  });
+});
+
+describe('event-group LLM token totals', () => {
+  it('adds up the tokens of the model calls of each group', () => {
+    const sum = (
+      g: WorkflowEventGroup,
+      graph: WorkflowGraphResponse,
+      key: 'inputTokens' | 'outputTokens',
+    ) =>
+      g.nodeIds
+        .map(
+          id => llmOf(graph.nodes.find(n => n.id === id)!)?.usage?.[key] ?? 0,
+        )
+        .reduce((a, b) => a + b, 0);
+    for (const [name, rounds] of [
+      [
+        'vercel-ai-sdk-agent',
+        [
+          { inputTokens: 643, outputTokens: 90 },
+          { inputTokens: 646, outputTokens: 90 },
+        ],
+      ],
+      [
+        'openai-agents-agent',
+        [
+          { inputTokens: 372, outputTokens: 65 },
+          { inputTokens: 374, outputTokens: 65 },
+        ],
+      ],
+    ] as const) {
+      const { graph } = read(name);
+      const group = (id: string) => graph.eventGroups!.find(g => g.id === id)!;
+      const loop = group('loop:agent');
+      expect(loop.children).toEqual([
+        'label:loop:agent:1',
+        'label:loop:agent:2',
+      ]);
+      rounds.forEach((usage, i) => {
+        const round = group(`loop:agent:${i + 1}`);
+        const roundLlm = readEventGroupLlmExtension(round);
+        expect(roundLlm?.usage).toMatchObject(usage);
+        expect(roundLlm?.usage?.inputTokens).toBe(
+          sum(round, graph, 'inputTokens'),
+        );
+      });
+      const loopLlm = readEventGroupLlmExtension(loop);
+      expect(loopLlm?.usage?.inputTokens).toBe(
+        rounds[0].inputTokens + rounds[1].inputTokens,
+      );
+      expect(loopLlm?.llmCalls).toBe(graph.nodes.filter(n => llmOf(n)).length);
+    }
   });
 });
 
@@ -450,7 +526,7 @@ const vercelCall = {
 };
 
 function vercelRecord(content: unknown[]) {
-  const { llm } = buildWorkflowGraphWithLlm(
+  const { stepEntries } = readSteps(
     history([
       {
         type: 'invokeModel',
@@ -462,7 +538,9 @@ function vercelRecord(content: unknown[]) {
       },
     ]),
     options,
+    { details: true },
   );
+  const llm = readLlmSteps(stepEntries, decodePayloads);
   return [...llm.calls.values()][0].call.record!;
 }
 
@@ -574,8 +652,8 @@ describe('LLM adapters', () => {
       options,
     );
     for (const node of graph.nodes) {
-      expect(node.llm).toBeUndefined();
-      expect(node.tool).toBeUndefined();
+      expect(llmOf(node)).toBeUndefined();
+      expect(toolOf(node)).toBeUndefined();
     }
   });
 });

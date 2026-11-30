@@ -15,24 +15,25 @@
  */
 
 import { NotFoundError } from '@backstage/errors';
-import {
-  WorkflowDetail,
+import type {
   ExternalPayload,
+  WorkflowDetail,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { decodePayloads } from './convert';
-import { buildWorkflowGraphWithLlm } from './graph';
-import { FAILURE_DETAIL_LEVELS } from './llm/llm';
 import {
-  MAX_STEP_EVENTS,
-  WorkflowHistoryReader,
-} from './WorkflowHistoryReader';
+  readNodeLlmExtension,
+  type WorkflowLlmCallResponse,
+} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { TemporalHistoryStepsService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import { FAILURE_DETAIL_LEVELS, readLlmSteps } from './llm/llm';
 
 /**
  * The payload in External Storage that holds a result or failure, if any,
  * and why a model call would have no record from it.
  */
-function readState(roots: unknown[]): {
+function readState(
+  roots: unknown[],
+  decodePayloads: (payloads: unknown) => unknown,
+): {
   external?: ExternalPayload;
   reason: string;
 } {
@@ -102,55 +103,33 @@ function isAfterReadEvents(
 }
 
 /**
- * The use cases of the model-call views: the records of a run's model
- * calls. Callers check permissions first (see `access/`).
+ * Reads the full record of one model call of a workflow run. Callers check
+ * permissions first via `temporalAccessServiceRef`.
  */
-export class AiWorkflowQueries {
-  constructor(private readonly historyReader: WorkflowHistoryReader) {}
+export class LlmWorkflowQueries {
+  constructor(private readonly historySteps: TemporalHistoryStepsService) {}
 
-  /**
-   * The full record of one model call of a run, by the event ID of its
-   * `ActivityTaskScheduled` event. Payloads of the step stored in
-   * External Storage are not read: the record is unavailable and the
-   * response says where the payload is.
-   */
   async llmCall(
     workflow: WorkflowDetail,
     scheduledEventId: string,
   ): Promise<WorkflowLlmCallResponse> {
-    const ref = {
-      namespace: workflow.namespace,
-      workflowId: workflow.workflowId,
-      runId: workflow.runId,
-    };
-    // Reads up to MAX_STEP_EVENTS and rebuilds the step graph per request
-    // rather than caching or indexing incrementally.
-    const { events, truncated } = await this.historyReader.readEvents(
-      ref,
-      MAX_STEP_EVENTS,
-    );
-    const { graph, llm, llmEntries } = buildWorkflowGraphWithLlm(events, {
-      namespace: workflow.namespace,
-      workflowId: workflow.workflowId,
-      status: workflow.status,
-      truncated,
-      pendingActivities: workflow.pendingActivities,
-    });
+    const { steps, nodes, events, truncated, maxEvents, decodePayloads } =
+      await this.historySteps.readWorkflowSteps(workflow);
+    const llm = readLlmSteps(steps, decodePayloads);
     const nodeId = `activity-${scheduledEventId}`;
-    const node = graph.nodes.find(n => n.id === nodeId);
+    const node = nodes.find(n => n.id === nodeId);
+    const summary = node ? readNodeLlmExtension(node)?.call : undefined;
     const read = llm.calls.get(nodeId);
-    if (!node?.llm || !read) {
+    if (!node || !summary || !read) {
       if (truncated && !node && isAfterReadEvents(events, scheduledEventId)) {
         throw new NotFoundError(
-          `Model call ${scheduledEventId} was not found within the first ${MAX_STEP_EVENTS} history events of this run; the history was truncated`,
+          `Model call ${scheduledEventId} was not found within the first ${maxEvents} history events of this run; the history was truncated`,
         );
       }
       throw new NotFoundError(`No model call ${scheduledEventId} in this run`);
     }
     const { call } = read;
-    // The payloads the adapters read: the result, or the failures of the
-    // attempts, newest first.
-    const entry = llmEntries.find(e => e.node.id === nodeId);
+    const entry = steps.find(e => e.node.id === nodeId);
     const result = entry?.result;
     const failures = entry?.failures ?? [];
     const response: WorkflowLlmCallResponse = {
@@ -167,12 +146,15 @@ export class AiWorkflowQueries {
     }
     if (!result && failures.length === 0) {
       response.unavailable =
-        node.llm.record === 'pending'
+        summary.record === 'pending'
           ? 'The model call has not ended yet.'
           : 'The model call has no result.';
       return response;
     }
-    const { external, reason } = readState(result ? [result] : failures);
+    const { external, reason } = readState(
+      result ? [result] : failures,
+      decodePayloads,
+    );
     if (external) response.external = external;
     response.unavailable = reason;
     return response;

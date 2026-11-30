@@ -48,11 +48,7 @@ import {
   TemporalScheduleNoteRequest,
   TemporalScheduleOperation,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import {
-  buildLlmCallPath,
-  hasErrorBody,
-  WorkflowLlmCallResponse,
-} from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalApi } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 function queryString(params: Record<string, string | number | undefined>) {
@@ -257,18 +253,6 @@ export class TemporalClient implements TemporalApi {
   ): Promise<WorkflowGraphResponse> {
     return this.get(
       `${buildWorkflowRunPath(ref)}/graph${queryString({
-        entityRef: options?.entityRef,
-      })}`,
-    );
-  }
-
-  getLlmCall(
-    ref: WorkflowRunRef,
-    nodeId: string,
-    options?: { entityRef?: string },
-  ): Promise<WorkflowLlmCallResponse> {
-    return this.get(
-      `${buildWorkflowRunPath(ref)}${buildLlmCallPath(nodeId)}${queryString({
         entityRef: options?.entityRef,
       })}`,
     );

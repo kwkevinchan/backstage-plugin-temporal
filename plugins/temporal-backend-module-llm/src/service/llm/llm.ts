@@ -14,19 +14,22 @@
  * limitations under the License.
  */
 
-import type { JsonValue } from '@backstage/types';
+import type { JsonObject, JsonValue } from '@backstage/types';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type {
-  WorkflowLlmRecord,
-  WorkflowLlmSummary,
-  WorkflowLlmToolCallRef,
+import {
+  LLM_EXTENSION_KEY,
+  OPEN_STATUSES,
+  readNodeLlmExtension,
+  type WorkflowLlmRecord,
+  type WorkflowLlmSummary,
+  type WorkflowLlmToolCallRef,
+  type WorkflowLlmToolLink,
+  type WorkflowNodeLlmExtension,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { OPEN_STATUSES } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { decodePayloads } from '../convert';
+import type { TemporalGraphEnricherStep } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { canonicalJson, isObject, Json, str } from './json';
 import {
   LlmModelRead,
-  LlmStep,
   LlmStepPayloads,
   readModelCall,
   readToolCall,
@@ -34,8 +37,9 @@ import {
 
 /*
  * Model calls and tool calls of a run. The LLM adapters (`LlmAdapters`)
- * read each step; this file turns what they read into the summaries of the
- * graph and links tool calls to the model calls that asked for them:
+ * read each step; this file turns what they read into the summaries stored
+ * under `node.extensions.llm` and links tool calls to the model calls that
+ * asked for them:
  *
  * 1. A step that records a tool call ID (an adapter says so) is linked to
  *    the latest model call before it whose output asked for that ID.
@@ -47,23 +51,16 @@ import {
  *    arguments are matched in the order they were scheduled.
  */
 
-/** A step of a run with what the LLM reading needs. */
-interface LlmLinkNode extends WorkflowGraphNode {
-  /** Event ID of the first and of the closing event. */
-  first: number;
-  last?: number;
-}
-
-/** A step to read with the adapters, and its payloads (protobuf JSON). */
-export interface LlmStepEntry {
-  node: LlmLinkNode;
-  step: LlmStep;
-  /** `{ payloads }` of the input. */
-  input?: Json;
-  /** `{ payloads }` of the result, when the step completed with one. */
-  result?: Json;
-  /** Failures of failed attempts, newest first. */
-  failures: Json[];
+function setNodeLlmExtension(
+  node: WorkflowGraphNode,
+  patch: Partial<WorkflowNodeLlmExtension>,
+) {
+  const existing = readNodeLlmExtension(node) ?? {};
+  const merged: WorkflowNodeLlmExtension = { ...existing, ...patch };
+  node.extensions = {
+    ...node.extensions,
+    [LLM_EXTENSION_KEY]: merged as unknown as JsonObject,
+  };
 }
 
 /** The values of decoded payloads, or undefined when one is not readable. */
@@ -84,7 +81,10 @@ function values(decoded: unknown): JsonValue[] | undefined {
 export const FAILURE_DETAIL_LEVELS = 5;
 
 /** The failure details of a failure and its causes. */
-function failureDetails(failure: Json) {
+function failureDetails(
+  failure: Json,
+  decodePayloads: (payloads: unknown) => unknown,
+) {
   const out: JsonValue[] = [];
   for (
     let f = failure, depth = 0;
@@ -122,7 +122,10 @@ function lazy<T extends object, K extends keyof T>(
  * The decoded payloads of a step for the adapters. Each payload is decoded
  * when it is first read: most steps are read by no adapter.
  */
-function stepPayloads(entry: LlmStepEntry): {
+function stepPayloads(
+  entry: TemporalGraphEnricherStep,
+  decodePayloads: (payloads: unknown) => unknown,
+): {
   payloads: LlmStepPayloads;
   /** The decoded result, also when it is not readable. */
   decodedResult: () => unknown;
@@ -150,7 +153,7 @@ function stepPayloads(entry: LlmStepEntry): {
     });
   } else if (entry.failures.length > 0) {
     lazy(payloads, 'failureDetails', () =>
-      entry.failures.flatMap(f => failureDetails(f)),
+      entry.failures.flatMap(f => failureDetails(f, decodePayloads)),
     );
   }
   return { payloads, decodedResult };
@@ -261,13 +264,14 @@ function nameKey(name: string | undefined): string {
 }
 
 interface ModelStep {
-  entry: LlmStepEntry;
+  entry: TemporalGraphEnricherStep;
+  summary: WorkflowLlmSummary;
   requests: ToolRequest[];
   answered: Set<string>;
 }
 
 interface ToolStep {
-  entry: LlmStepEntry;
+  entry: TemporalGraphEnricherStep;
   /** Read for the arguments only when the step is a candidate. */
   payloads: LlmStepPayloads;
   toolName?: string;
@@ -281,41 +285,46 @@ export interface LlmSteps {
 }
 
 /**
- * Reads the steps of a run with the adapters: sets `llm` on the model
- * calls and `tool` on the tool calls, and links them.
+ * Reads the steps of a run with the adapters: writes `call` and `tool`
+ * data under `node.extensions.llm`, and links tool calls to model calls.
  */
-export function readLlmSteps(entries: LlmStepEntry[]): LlmSteps {
+export function readLlmSteps(
+  entries: TemporalGraphEnricherStep[],
+  decodePayloads: (payloads: unknown) => unknown,
+): LlmSteps {
   const calls = new Map<string, LlmModelRead>();
   const models: ModelStep[] = [];
   const tools: ToolStep[] = [];
   const plain: ToolStep[] = [];
   for (const entry of [...entries].sort(
-    (a, b) => a.node.first - b.node.first,
+    (a, b) => a.firstEventId - b.firstEventId,
   )) {
-    const { payloads, decodedResult } = stepPayloads(entry);
-    const read = readModelCall(entry.step, payloads);
+    const { payloads, decodedResult } = stepPayloads(entry, decodePayloads);
+    const read = readModelCall(entry.activity, payloads);
     if (read) {
       const { summary, requests } = summarizeModelCall(
         entry.node,
         read,
         decodedResult(),
       );
-      entry.node.llm = summary;
+      setNodeLlmExtension(entry.node, { call: summary });
       calls.set(entry.node.id, read);
       const answered = read.call.record
         ? answeredToolCalls(read.call.record)
         : new Set<string>();
-      models.push({ entry, requests, answered });
+      models.push({ entry, summary, requests, answered });
       continue;
     }
-    const tool = readToolCall(entry.step, payloads);
+    const tool = readToolCall(entry.activity, payloads);
     const step: ToolStep = { entry, payloads, ...tool };
     (tool ? tools : plain).push(step);
   }
   linkByToolCallId(models, tools);
   linkByInference(
     models,
-    tools.filter(t => !t.toolCallId && !t.entry.node.tool),
+    tools.filter(
+      t => !t.toolCallId && !readNodeLlmExtension(t.entry.node)?.tool,
+    ),
     plain,
   );
   return { calls };
@@ -328,13 +337,14 @@ function link(
   inferred: boolean,
 ) {
   const node = tool.entry.node;
-  node.tool = {};
+  const toolLink: WorkflowLlmToolLink = {};
   const toolCallId = tool.toolCallId ?? ref?.id;
-  if (toolCallId !== undefined) node.tool.toolCallId = toolCallId;
-  if (owner) node.tool.llmNodeId = owner.entry.node.id;
+  if (toolCallId !== undefined) toolLink.toolCallId = toolCallId;
+  if (owner) toolLink.llmNodeId = owner.entry.node.id;
   const name = tool.toolName ?? ref?.name;
-  if (name !== undefined && (owner || tool.toolName)) node.tool.name = name;
-  if (inferred) node.tool.inferred = true;
+  if (name !== undefined && (owner || tool.toolName)) toolLink.name = name;
+  if (inferred) toolLink.inferred = true;
+  setNodeLlmExtension(node, { tool: toolLink });
   if (!ref) return;
   ref.nodeId = node.id;
   ref.status = node.status;
@@ -347,7 +357,7 @@ function pushBucket<K, V>(map: Map<K, V[]>, key: K, value: V) {
   else map.set(key, [value]);
 }
 
-function lastIndexBefore<T extends { entry: { node: { first: number } } }>(
+function lastIndexBefore<T extends { entry: { firstEventId: number } }>(
   items: T[],
   beforeFirst: number,
 ): number {
@@ -355,13 +365,13 @@ function lastIndexBefore<T extends { entry: { node: { first: number } } }>(
   let hi = items.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (items[mid].entry.node.first < beforeFirst) lo = mid + 1;
+    if (items[mid].entry.firstEventId < beforeFirst) lo = mid + 1;
     else hi = mid;
   }
   return lo - 1;
 }
 
-function firstIndexAfter<T extends { entry: { node: { first: number } } }>(
+function firstIndexAfter<T extends { entry: { firstEventId: number } }>(
   items: T[],
   afterFirst: number,
   minIndex = 0,
@@ -370,7 +380,7 @@ function firstIndexAfter<T extends { entry: { node: { first: number } } }>(
   let hi = items.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (items[mid].entry.node.first <= afterFirst) lo = mid + 1;
+    if (items[mid].entry.firstEventId <= afterFirst) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -395,7 +405,7 @@ function linkByToolCallId(models: ModelStep[], tools: ToolStep[]) {
   const byToolCallId = new Map<string, ModelStep[]>();
   for (const model of models) {
     const seenIds = new Set<string>();
-    for (const callRef of model.entry.node.llm!.toolCalls) {
+    for (const callRef of model.summary.toolCalls) {
       if (callRef.id !== undefined && !seenIds.has(callRef.id)) {
         seenIds.add(callRef.id);
         pushBucket(byToolCallId, callRef.id, model);
@@ -404,10 +414,10 @@ function linkByToolCallId(models: ModelStep[], tools: ToolStep[]) {
   }
 
   for (const tool of tools) {
-    const toolFirst = tool.entry.node.first;
+    const toolFirst = tool.entry.firstEventId;
     const id = tool.toolCallId;
     const refOf = (m: ModelStep | undefined) =>
-      m?.entry.node.llm!.toolCalls.find(c => c.id === id && !c.nodeId);
+      m?.summary.toolCalls.find(c => c.id === id && !c.nodeId);
 
     let owner: ModelStep | undefined;
     if (id !== undefined) {
@@ -429,7 +439,7 @@ function linkByToolCallId(models: ModelStep[], tools: ToolStep[]) {
 function indexByNameKey(steps: ToolStep[]): Map<string, ToolStep[]> {
   const byKey = new Map<string, ToolStep[]>();
   for (const step of steps) {
-    const { summary, activityType } = step.entry.step;
+    const { summary, activityType } = step.entry.activity;
     const keys = new Set<string>();
     for (const raw of [step.toolName, activityType, summary]) {
       if (raw !== undefined) keys.add(nameKey(raw));
@@ -485,7 +495,7 @@ function linkByInference(
   };
 
   models.forEach((model, i) => {
-    const start = model.entry.node.last;
+    const start = model.entry.lastEventId;
     if (start === undefined) return;
     const nextStartedIdx = firstIndexAfter(models, start, i + 1);
     const defaultNext =
@@ -501,7 +511,7 @@ function linkByInference(
         if (answeredIdx !== undefined) next = models[answeredIdx];
       }
       next = next ?? defaultNext;
-      const end = next?.entry.node.first ?? Infinity;
+      const end = next?.entry.firstEventId ?? Infinity;
       const key = nameKey(ref.name);
 
       const matching: ToolStep[] = [];
@@ -510,7 +520,7 @@ function linkByInference(
         if (!bucket) continue;
         for (
           let k = firstIndexAfter(bucket, start);
-          k < bucket.length && bucket[k].entry.node.first < end;
+          k < bucket.length && bucket[k].entry.firstEventId < end;
           k++
         ) {
           const candidate = bucket[k];

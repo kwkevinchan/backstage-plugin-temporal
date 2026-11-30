@@ -421,6 +421,8 @@ export interface WorkflowGraphNode {
   // (undocumented)
   endTime?: string;
   events: WorkflowNodeEvent[];
+  // @alpha
+  extensions?: Record<string, JsonObject>;
   // (undocumented)
   failure?: WorkflowFailure;
   // @alpha
@@ -436,10 +438,6 @@ export interface WorkflowGraphNode {
   internal?: boolean;
   // (undocumented)
   kind: WorkflowNodeKind;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowLlmSummary" needs to be exported by the entry point index.d.ts
-  //
-  // @alpha
-  llm?: WorkflowLlmSummary;
   // (undocumented)
   maximumAttempts?: number;
   name: string;
@@ -450,10 +448,6 @@ export interface WorkflowGraphNode {
   status: WorkflowNodeStatus;
   stepId?: string;
   summary?: string;
-  // Warning: (ae-forgotten-export) The symbol "WorkflowLlmToolLink" needs to be exported by the entry point index.d.ts
-  //
-  // @alpha
-  tool?: WorkflowLlmToolLink;
   waitingFor?: string;
   workflow?: {
     namespace: string;
