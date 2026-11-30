@@ -178,591 +178,507 @@ or restarts.
 
 #### Temporal Service
 
-**What it is.** The Temporal Server ([docs](https://docs.temporal.io/temporal-service)).
-It records every workflow event and places pending tasks onto queues. It never
-runs user application code.
-
-**Why it is separate.** Your application code, libraries, and credentials stay
-inside your own Worker processes.
-
-**Analogy.** A durable state store combined with a task queue.
-
-**In this plugin.** The backend talks only to the Temporal Service, whether
-self-hosted or Temporal Cloud.
+- **What it is.** The Temporal Server ([docs](https://docs.temporal.io/temporal-service)).
+  It records every workflow event and places pending tasks onto queues. It never
+  runs user application code.
+- **Why it is separate.** Your application code, libraries, and credentials stay
+  inside your own Worker processes.
+- **Analogy.** A durable state store combined with a task queue.
+- **In this plugin.** The backend talks only to the Temporal Service, whether
+  self-hosted or Temporal Cloud.
 
 #### Frontend
 
-**What it is.** The single external gRPC entry point of the Temporal Service
-([docs](https://docs.temporal.io/temporal-service)). Clients, Workers, CLI
-tools, and Web UI all connect only to Frontend.
-
-**In this plugin.** Set `temporal.connection.address` to the Frontend host and
-port. Frontend enforces rate limits and returns `RESOURCE_EXHAUSTED` when
-throttled.
+- **What it is.** The single external gRPC entry point of the Temporal Service
+  ([docs](https://docs.temporal.io/temporal-service)). Clients, Workers, CLI
+  tools, and Web UI all connect only to Frontend.
+- **In this plugin.** Set `temporal.connection.address` to the Frontend host and
+  port. Frontend enforces rate limits and returns `RESOURCE_EXHAUSTED` when
+  throttled.
 
 #### Client
 
-**What it is.** Any program that calls the Temporal Service to start, signal,
-query, or list workflows
-([docs](https://docs.temporal.io/encyclopedia/architecture/how-temporal-works)).
-A Client does not execute workflow code.
-
-**In this plugin.** The backend plugin is a Client built on
-`@temporalio/client`. Published packages never depend on Temporal Worker
-packages.
+- **What it is.** Any program that calls the Temporal Service to start, signal,
+  query, or list workflows
+  ([docs](https://docs.temporal.io/encyclopedia/architecture/how-temporal-works)).
+  A Client does not execute workflow code.
+- **In this plugin.** The backend plugin is a Client built on
+  `@temporalio/client`. Published packages never depend on Temporal Worker
+  packages.
 
 #### Worker
 
-**What it is.** A process operated by the workflow team that executes workflow
-and Activity code ([docs](https://docs.temporal.io/workers)). It registers its
-workflow types and Activities, then long-polls a Task Queue for tasks.
-
-**Properties.**
-
-- Workers open outbound connections only. Neither the server nor this plugin
-  calls a Worker directly.
-- Multiple Workers can poll the same Task Queue to share load and survive
-  failures.
-- If all Workers stop, workflows stay queued and resume when a Worker returns.
-
-**Analogy.** A queue consumer such as Sidekiq or Celery.
-
-**In this plugin.** The plugin does not list Workers or monitor Worker health.
-An unassigned Activity shows `Waiting for a worker`. Only Query and Update
-require an online Worker. `packages/example-worker` is the repository's sample
-Worker.
+- **What it is.** A process operated by the workflow team that executes workflow
+  and Activity code ([docs](https://docs.temporal.io/workers)). It registers its
+  workflow types and Activities, then long-polls a Task Queue for tasks.
+- **Properties.**
+  - Workers open outbound connections only. Neither the server nor this plugin
+    calls a Worker directly.
+  - Multiple Workers can poll the same Task Queue to share load and survive
+    failures.
+  - If all Workers stop, workflows stay queued and resume when a Worker returns.
+- **Analogy.** A queue consumer such as Sidekiq or Celery.
+- **In this plugin.** The plugin does not list Workers or monitor Worker health.
+  An unassigned Activity shows `Waiting for a worker`. Only Query and Update
+  require an online Worker. `packages/example-worker` is the repository's sample
+  Worker.
 
 #### Task Queue
 
-**What it is.** A named queue on the Temporal Service that routes tasks to
-Workers ([docs](https://docs.temporal.io/task-queue)).
-
-**Properties.**
-
-- Task Queues are created automatically on first use.
-- Starting a workflow requires a Task Queue, which chooses the Worker pool.
-- One Task Queue name backs two internal queues: Workflow Tasks and Activity
-  Tasks.
-
-**Analogy.** A named message queue or topic.
-
-**In this plugin.** Entity annotation `temporal.io/task-queue` or
-`spec.taskQueue` matches workflows to an entity and defaults new starts.
+- **What it is.** A named queue on the Temporal Service that routes tasks to
+  Workers ([docs](https://docs.temporal.io/task-queue)).
+- **Properties.**
+  - Task Queues are created automatically on first use.
+  - Starting a workflow requires a Task Queue, which chooses the Worker pool.
+  - One Task Queue name backs two internal queues: Workflow Tasks and Activity
+    Tasks.
+- **Analogy.** A named message queue or topic.
+- **In this plugin.** Entity annotation `temporal.io/task-queue` or
+  `spec.taskQueue` matches workflows to an entity and defaults new starts.
 
 #### Namespace
 
-**What it is.** An isolation boundary on the Temporal Service
-([docs](https://docs.temporal.io/namespaces)). Each Namespace has separate
-workflows, retention periods, and access controls.
-
-**Retention.** After a workflow closes, the server deletes its history once the
-Namespace retention period expires (for example, 7 days). Missing old workflows
-usually mean retention expired.
-
-**Analogy.** A database schema or multi-tenant partition.
-
-**In this plugin.** The backend serves only Namespaces listed in
-`temporal.connection.namespaces` and rejects all others. The plugin never
-creates or modifies Namespaces. It is unrelated to Backstage entity namespaces
-(see [namespace](#namespace)).
+- **What it is.** An isolation boundary on the Temporal Service
+  ([docs](https://docs.temporal.io/namespaces)). Each Namespace has separate
+  workflows, retention periods, and access controls.
+- **Retention.** After a workflow closes, the server deletes its history once the
+  Namespace retention period expires (for example, 7 days). Missing old workflows
+  usually mean retention expired.
+- **Analogy.** A database schema or multi-tenant partition.
+- **In this plugin.** The backend serves only Namespaces listed in
+  `temporal.connection.namespaces` and rejects all others. The plugin never
+  creates or modifies Namespaces. It is unrelated to Backstage entity namespaces
+  (see [namespace](#namespace)).
 
 ### Workflows and runs
 
 #### Workflow Definition
 
-**What it is.** The code that describes workflow steps
-([docs](https://docs.temporal.io/workflow-definition)). In TypeScript, it is an
-`async` function:
+- **What it is.** The code that describes workflow steps
+  ([docs](https://docs.temporal.io/workflow-definition)). In TypeScript, it is an
+  `async` function:
 
-```ts
-export async function orderWorkflow(order: Order) {
-  await approve(order); // Activity
-  await sleep('5 minutes'); // Timer
-  await charge(order); // Activity
-}
-```
+  ```ts
+  export async function orderWorkflow(order: Order) {
+    await approve(order); // Activity
+    await sleep('5 minutes'); // Timer
+    await charge(order); // Activity
+  }
+  ```
 
-**Constraint.** Workflow code must be deterministic (see
-[Replay, determinism](#replay-determinism)). Put external calls inside
-Activities.
-
-**In this plugin.** The core plugin does not read workflow source code. The
-optional Zigflow module displays YAML workflow definitions on the
-**Definition** tab.
+- **Constraint.** Workflow code must be deterministic (see
+  [Replay, determinism](#replay-determinism)). Put external calls inside
+  Activities.
+- **In this plugin.** The core plugin does not read workflow source code. The
+  optional Zigflow module displays YAML workflow definitions on the
+  **Definition** tab.
 
 #### Workflow Type
 
-**What it is.** The name of a Workflow Definition, usually the function name
-such as `orderWorkflow` ([docs](https://docs.temporal.io/workflow-definition)).
-
-**Analogy.** A class name.
-
-**In this plugin.** Mapped to `spec.workflowType` on a `TemporalWorkflow`
-entity or to `temporal.io/workflow-type`. One `TemporalWorkflow` entity
-represents one Workflow Type.
+- **What it is.** The name of a Workflow Definition, usually the function name
+  such as `orderWorkflow` ([docs](https://docs.temporal.io/workflow-definition)).
+- **Analogy.** A class name.
+- **In this plugin.** Mapped to `spec.workflowType` on a `TemporalWorkflow`
+  entity or to `temporal.io/workflow-type`. One `TemporalWorkflow` entity
+  represents one Workflow Type.
 
 #### Workflow Execution
 
-**What it is.** One started execution of a Workflow Type
-([docs](https://docs.temporal.io/workflow-execution)), such as processing order 123.
-
-**Analogy.** An object instance of a class.
-
-**Statuses.** Statuses fall into open and closed groups:
-
-- Open: `Running`, `Paused` (requires Temporal Server 1.30 or newer)
-- Closed: `Completed`, `Failed`, `Canceled`, `Terminated`, `TimedOut`,
-  `ContinuedAsNew`
-- Runtime fallback: `Unknown` (list endpoints reject `?status=Unknown`)
-
-**In this plugin.** One row in a workflow list and its detail page. Throughout
-the docs, "workflow" alone means a Workflow Execution.
+- **What it is.** One started execution of a Workflow Type
+  ([docs](https://docs.temporal.io/workflow-execution)), such as processing order 123.
+- **Analogy.** An object instance of a class.
+- **Statuses.** Statuses fall into open and closed groups:
+  - Open: `Running`, `Paused` (requires Temporal Server 1.30 or newer)
+  - Closed: `Completed`, `Failed`, `Canceled`, `Terminated`, `TimedOut`,
+    `ContinuedAsNew`
+  - Runtime fallback: `Unknown` (list endpoints reject `?status=Unknown`)
+- **In this plugin.** One row in a workflow list and its detail page. Throughout
+  the docs, "workflow" alone means a Workflow Execution.
 
 #### Workflow ID
 
-**What it is.** A caller-chosen business identifier such as `order-123`
-([docs](https://docs.temporal.io/workflow-execution)). If omitted, the SDK
-generates one.
-
-**Why it matters.** At most one open execution in a Namespace may hold a given
-Workflow ID at any time. Using a business key prevents duplicate processing.
-After the execution closes, `workflowIdReusePolicy` controls reuse.
-
-**In this plugin.** Shown in the **Workflow ID** column and embedded in detail
-page URLs.
+- **What it is.** A caller-chosen business identifier such as `order-123`
+  ([docs](https://docs.temporal.io/workflow-execution)). If omitted, the SDK
+  generates one.
+- **Why it matters.** At most one open execution in a Namespace may hold a given
+  Workflow ID at any time. Using a business key prevents duplicate processing.
+  After the execution closes, `workflowIdReusePolicy` controls reuse.
+- **In this plugin.** Shown in the **Workflow ID** column and embedded in detail
+  page URLs.
 
 #### Run, Run ID
 
-**What it is.** One segment of a Workflow Execution, with its own Event History
-and server-generated UUID ([docs](https://docs.temporal.io/workflow-execution)).
-
-**When a new Run starts.** Continue-As-New, Reset, Cron schedules, and workflow
-retries keep the same Workflow ID and assign a new Run ID.
-
-**Relationship.** Workflow ID identifies the business process; Run ID
-identifies one segment of it. Queries without a Run ID target the latest Run.
-
-**In this plugin.** Shown in the detail header as **Run ID** and `Run 2 of 3`.
-The backend pins the Run ID after loading a workflow so reads stay consistent.
+- **What it is.** One segment of a Workflow Execution, with its own Event History
+  and server-generated UUID ([docs](https://docs.temporal.io/workflow-execution)).
+- **When a new Run starts.** Continue-As-New, Reset, Cron schedules, and workflow
+  retries keep the same Workflow ID and assign a new Run ID.
+- **Relationship.** Workflow ID identifies the business process; Run ID
+  identifies one segment of it. Queries without a Run ID target the latest Run.
+- **In this plugin.** Shown in the detail header as **Run ID** and `Run 2 of 3`.
+  The backend pins the Run ID after loading a workflow so reads stay consistent.
 
 ### Steps inside a workflow
 
 #### Activity
 
-**What it is.** One step that performs external I/O, such as calling an API,
-writing a database, or calling an LLM
-([docs](https://docs.temporal.io/activity-execution)). Activities have no
-determinism restriction.
-
-**Why separate.** Workflow code must replay safely. Placing side effects in
-Activities lets Temporal record each outcome and reuse it during replay.
-
-**Properties.** Activities support retries, timeouts, and heartbeats for
-long-running work.
-
-**Analogy.** A gateway call in clean architecture.
-
-**In this plugin.** Most boxes in the step graph represent Activities. Select a
-step to inspect inputs, outputs, attempts, and errors.
+- **What it is.** One step that performs external I/O, such as calling an API,
+  writing a database, or calling an LLM
+  ([docs](https://docs.temporal.io/activity-execution)). Activities have no
+  determinism restriction.
+- **Why separate.** Workflow code must replay safely. Placing side effects in
+  Activities lets Temporal record each outcome and reuse it during replay.
+- **Properties.** Activities support retries, timeouts, and heartbeats for
+  long-running work.
+- **Analogy.** A gateway call in clean architecture.
+- **In this plugin.** Most boxes in the step graph represent Activities. Select a
+  step to inspect inputs, outputs, attempts, and errors.
 
 #### Pending Activity
 
-**What it is.** A scheduled Activity that has not finished yet
-([docs](https://docs.temporal.io/activity-execution)). It may wait for a
-Worker, run now, or wait between retries.
-
-**In this plugin.** Returned by `describe`. The plugin uses it to show current
-progress, `Waiting for a worker`, retry backoff, and the **Pending activities**
-table on the **Details** tab.
+- **What it is.** A scheduled Activity that has not finished yet
+  ([docs](https://docs.temporal.io/activity-execution)). It may wait for a
+  Worker, run now, or wait between retries.
+- **In this plugin.** Returned by `describe`. The plugin uses it to show current
+  progress, `Waiting for a worker`, retry backoff, and the **Pending activities**
+  table on the **Details** tab.
 
 #### Timer
 
-**What it is.** A server-managed wait such as `sleep('24 hours')` or a Signal
-timeout ([docs](https://docs.temporal.io/workflow-execution/timers-delays)).
-
-**Properties.** The server tracks the timer with no Worker memory held during
-the wait.
-
-**In this plugin.** Shown as a `Timer 24h` box with its scheduled firing time.
+- **What it is.** A server-managed wait such as `sleep('24 hours')` or a Signal
+  timeout ([docs](https://docs.temporal.io/workflow-execution/timers-delays)).
+- **Properties.** The server tracks the timer with no Worker memory held during
+  the wait.
+- **In this plugin.** Shown as a `Timer 24h` box with its scheduled firing time.
 
 #### Retry Policy
 
-**What it is.** Failure retry rules covering initial interval, backoff
-coefficient, maximum interval, maximum attempts, and non-retryable errors
-([docs](https://docs.temporal.io/encyclopedia/retry-policies)).
-
-**Caution.** Activities retry forever by default (starting at 1 second,
-doubling up to 100 seconds). Workflows do not retry by default.
-
-**In this plugin.** The plugin shows outcomes rather than policy definitions:
-`×3` badges on steps and attempt spans on the timeline. Temporal keeps only the
-latest attempt and previous failure.
+- **What it is.** Failure retry rules covering initial interval, backoff
+  coefficient, maximum interval, maximum attempts, and non-retryable errors
+  ([docs](https://docs.temporal.io/encyclopedia/retry-policies)).
+- **Caution.** Activities retry forever by default (starting at 1 second,
+  doubling up to 100 seconds). Workflows do not retry by default.
+- **In this plugin.** The plugin shows outcomes rather than policy definitions:
+  `×3` badges on steps and attempt spans on the timeline. Temporal keeps only the
+  latest attempt and previous failure.
 
 #### Child Workflow
 
-**What it is.** An independent workflow started by another workflow in the same
-Namespace ([docs](https://docs.temporal.io/child-workflows)). It has its own
-Workflow ID, Run, and Event History.
-
-**Why use it.** Split large workloads across separate histories, or delegate a
-sub-process to another Task Queue.
-
-**In this plugin.** Rendered as a child workflow step linking to the child's
-detail page.
+- **What it is.** An independent workflow started by another workflow in the same
+  Namespace ([docs](https://docs.temporal.io/child-workflows)). It has its own
+  Workflow ID, Run, and Event History.
+- **Why use it.** Split large workloads across separate histories, or delegate a
+  sub-process to another Task Queue.
+- **In this plugin.** Rendered as a child workflow step linking to the child's
+  detail page.
 
 ### History and replay
 
 #### Event, Event History
 
-**What it is.** Every state transition in a Run is a numbered Event
-([docs](https://docs.temporal.io/encyclopedia/event-history)). The full
-sequence of Events for one Run is its Event History.
-
-**Properties.**
-
-- Append-only until Namespace retention deletes the entire history.
-- Single source of truth for workflow state.
-- Capped per Run (51,200 events or 50 MB; see official docs). Use
-  Continue-As-New for long-lived loops.
-
-**Analogy.** An event-sourcing stream or write-ahead log.
-
-**In this plugin.** The **Events** tab lists raw Events. The step graph,
-timeline, and **Steps** table derive from Event History.
+- **What it is.** Every state transition in a Run is a numbered Event
+  ([docs](https://docs.temporal.io/encyclopedia/event-history)). The full
+  sequence of Events for one Run is its Event History.
+- **Properties.**
+  - Append-only until Namespace retention deletes the entire history.
+  - Single source of truth for workflow state.
+  - Capped per Run (51,200 events or 50 MB; see official docs). Use
+    Continue-As-New for long-lived loops.
+- **Analogy.** An event-sourcing stream or write-ahead log.
+- **In this plugin.** The **Events** tab lists raw Events. The step graph,
+  timeline, and **Steps** table derive from Event History.
 
 #### Workflow Task
 
-**What it is.** A task instructing a Worker to run workflow logic until the
-next suspension point ([docs](https://docs.temporal.io/tasks)). The server
-enqueues one when a workflow starts, an Activity finishes, or a Signal arrives.
-
-**Difference from Activity.** Workflow Tasks run fast deterministic decision
-code; Activities run external work.
-
-**In this plugin.** `WorkflowTaskScheduled`, `WorkflowTaskStarted`, and
-`WorkflowTaskCompleted` events are hidden by default. Enable **Show workflow
-tasks** to display them.
+- **What it is.** A task instructing a Worker to run workflow logic until the
+  next suspension point ([docs](https://docs.temporal.io/tasks)). The server
+  enqueues one when a workflow starts, an Activity finishes, or a Signal arrives.
+- **Difference from Activity.** Workflow Tasks run fast deterministic decision
+  code; Activities run external work.
+- **In this plugin.** `WorkflowTaskScheduled`, `WorkflowTaskStarted`, and
+  `WorkflowTaskCompleted` events are hidden by default. Enable **Show workflow
+  tasks** to display them.
 
 #### Replay, determinism
 
-**What it is.** When a Worker restarts or moves a workflow, a new Worker
-re-executes workflow code using recorded Event History results instead of
-repeating external calls
-([docs](https://docs.temporal.io/encyclopedia/event-history)).
-
-**Determinism.** Workflow code must produce the same commands on every replay.
-Avoid direct network calls, file I/O, or environment reads inside workflow
-code. The TypeScript SDK replaces `Date.now()` and `Math.random()` with
-deterministic versions.
-
-**Code updates.** Incompatible workflow code changes cause non-determinism
-errors on open Runs. Handle them with Temporal versioning.
-
-**In this plugin.** Querying a closed workflow is slower because a Worker must
-replay its entire Event History first.
+- **What it is.** When a Worker restarts or moves a workflow, a new Worker
+  re-executes workflow code using recorded Event History results instead of
+  repeating external calls
+  ([docs](https://docs.temporal.io/encyclopedia/event-history)).
+- **Determinism.** Workflow code must produce the same commands on every replay.
+  Avoid direct network calls, file I/O, or environment reads inside workflow
+  code. The TypeScript SDK replaces `Date.now()` and `Math.random()` with
+  deterministic versions.
+- **Code updates.** Incompatible workflow code changes cause non-determinism
+  errors on open Runs. Handle them with Temporal versioning.
+- **In this plugin.** Querying a closed workflow is slower because a Worker must
+  replay its entire Event History first.
 
 ### Communicating with workflows
 
 #### message, handler
 
-**What it is.** Signals, Queries, and Updates are the three workflow message
-types ([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)).
-Workflow code handles them with functions registered via `setHandler`:
+- **What it is.** Signals, Queries, and Updates are the three workflow message
+  types ([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)).
+  Workflow code handles them with functions registered via `setHandler`:
 
-```ts
-setHandler(defineSignal('approve'), () => {
-  approved = true;
-});
-setHandler(defineQuery('getStatus'), () => status);
-setHandler(defineUpdate('changeAddress'), (addr: string) => {
-  address = addr;
-  return 'ok';
-});
-```
+  ```ts
+  setHandler(defineSignal('approve'), () => {
+    approved = true;
+  });
+  setHandler(defineQuery('getStatus'), () => status);
+  setHandler(defineUpdate('changeAddress'), (addr: string) => {
+    address = addr;
+    return 'ok';
+  });
+  ```
 
-**Comparison.**
+- **Comparison.**
 
-| Property               | Signal                                      | Query              | Update                         |
-| ---------------------- | ------------------------------------------- | ------------------ | ------------------------------ |
-| Purpose                | Notify the workflow                         | Read current state | Mutate state and return result |
-| Mutates state          | Yes                                         | No                 | Yes                            |
-| Returns a value        | No                                          | Yes                | Yes                            |
-| Recorded in history    | Yes                                         | No                 | Yes                            |
-| Requires online Worker | No; server queues it until a Worker returns | Yes                | Yes                            |
-| CQRS analogy           | Asynchronous command                        | Query              | Synchronous command            |
+  | Property               | Signal                                      | Query              | Update                         |
+  | ---------------------- | ------------------------------------------- | ------------------ | ------------------------------ |
+  | Purpose                | Notify the workflow                         | Read current state | Mutate state and return result |
+  | Mutates state          | Yes                                         | No                 | Yes                            |
+  | Returns a value        | No                                          | Yes                | Yes                            |
+  | Recorded in history    | Yes                                         | No                 | Yes                            |
+  | Requires online Worker | No; server queues it until a Worker returns | Yes                | Yes                            |
+  | CQRS analogy           | Asynchronous command                        | Query              | Synchronous command            |
 
-**In this plugin.** Exposed via **Signal…**, **Query…**, and **Update…**
-buttons. Name suggestions come from `GET .../message-definitions`, merging
-workflow metadata with entity `spec.messages`.
+- **In this plugin.** Exposed via **Signal…**, **Query…**, and **Update…**
+  buttons. Name suggestions come from `GET .../message-definitions`, merging
+  workflow metadata with entity `spec.messages`.
 
 #### Signal
 
-**What it is.** An asynchronous message delivered to a workflow without waiting
-for a result
-([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)). The
-server records it in Event History and returns immediately.
-
-**Typical use.** Sending an `approve` Signal to unblock a human-approval step.
-
-**Analogy.** Fire-and-forget queue message.
-
-**In this plugin.** **Signal…** button. Signals sent to a `Paused` workflow are
-accepted and queued until Unpause. Restrict names with
-`temporal.control.allowedSignals`.
+- **What it is.** An asynchronous message delivered to a workflow without waiting
+  for a result
+  ([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)). The
+  server records it in Event History and returns immediately.
+- **Typical use.** Sending an `approve` Signal to unblock a human-approval step.
+- **Analogy.** Fire-and-forget queue message.
+- **In this plugin.** **Signal…** button. Signals sent to a `Paused` workflow are
+  accepted and queued until Unpause. Restrict names with
+  `temporal.control.allowedSignals`.
 
 #### Query
 
-**What it is.** A synchronous, read-only request answered by a Worker's query
-handler
-([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)).
-
-**Why needed.** Event History records events, not derived in-memory variables.
-Query asks a Worker to read current workflow state directly.
-
-**Properties.** With no Worker polling the Task Queue, the server rejects or
-times out the Query (mapped to HTTP 503). Closed workflows remain queryable if
-a Worker still polls their Task Queue. Paused workflows reject Queries (mapped
-to HTTP 409).
-
-**Analogy.** A read-only GET call or object getter.
-
-**In this plugin.** **Query…** button, gated by `temporal.workflow.query` and
-audited on every call. Query remains available when `temporal.control.enabled`
-is `false`. Distinct from a visibility query (see [query](#query)).
+- **What it is.** A synchronous, read-only request answered by a Worker's query
+  handler
+  ([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)).
+- **Why needed.** Event History records events, not derived in-memory variables.
+  Query asks a Worker to read current workflow state directly.
+- **Properties.** With no Worker polling the Task Queue, the server rejects or
+  times out the Query (mapped to HTTP 503). Closed workflows remain queryable if
+  a Worker still polls their Task Queue. Paused workflows reject Queries (mapped
+  to HTTP 409).
+- **Analogy.** A read-only GET call or object getter.
+- **In this plugin.** **Query…** button, gated by `temporal.workflow.query` and
+  audited on every call. Query remains available when `temporal.control.enabled`
+  is `false`. Distinct from a visibility query (see [query](#query)).
 
 #### Update
 
-**What it is.** A synchronous message that mutates workflow state and returns a
-value or error
-([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)). A
-validator can reject invalid requests before anything enters Event History.
-
-**Typical use.** Changing a shipping address and confirming validation right
-away.
-
-**Analogy.** A synchronous POST call.
-
-**In this plugin.** **Update…** button, showing the return value or validator
-rejection. Rejected Updates do not appear in history or the graph. The UI
-disables **Update…** while a workflow is `Paused`, and the backend returns 409.
-Restrict names with `temporal.control.allowedUpdates`.
+- **What it is.** A synchronous message that mutates workflow state and returns a
+  value or error
+  ([docs](https://docs.temporal.io/encyclopedia/workflow-message-passing)). A
+  validator can reject invalid requests before anything enters Event History.
+- **Typical use.** Changing a shipping address and confirming validation right
+  away.
+- **Analogy.** A synchronous POST call.
+- **In this plugin.** **Update…** button, showing the return value or validator
+  rejection. Rejected Updates do not appear in history or the graph. The UI
+  disables **Update…** while a workflow is `Paused`, and the backend returns 409.
+  Restrict names with `temporal.control.allowedUpdates`.
 
 #### Pause, Unpause
 
-**What it is.** Stops and resumes workflow progress without closing the
-execution or losing state
-([docs](https://docs.temporal.io/encyclopedia/workflow/workflow-pause)). Pause
-is a pre-release feature on Temporal Server 1.30 or newer and requires
-`frontend.WorkflowPauseEnabled` on the server.
-
-**Behavior while Paused.**
-
-- The server dispatches no new Workflow Tasks, Activity Tasks, or Activity
-  retries. In-flight Activity attempts are not interrupted.
-- Signals are queued, Timers keep ticking, and Cancel requests are recorded.
-  Workflow code processes them after Unpause.
-- Queries and Updates are rejected. Terminate still closes the execution right
-  away.
-- Pause and Unpause write `WorkflowExecutionPaused` and
-  `WorkflowExecutionUnpaused` events with identity, reason, and request ID.
-
-**In this plugin.** `temporal.control.pauseEnabled` defaults to `false`. When
-set to `true` and the caller has `temporal.workflow.pause`, running workflows
-show **Pause** and paused workflows show **Unpause**. If the server feature is
-off, the backend returns HTTP 501. Recognizing `Paused` as an open status does
-not depend on `pauseEnabled`.
+- **What it is.** Stops and resumes workflow progress without closing the
+  execution or losing state
+  ([docs](https://docs.temporal.io/encyclopedia/workflow/workflow-pause)). Pause
+  is a pre-release feature on Temporal Server 1.30 or newer and requires
+  `frontend.WorkflowPauseEnabled` on the server.
+- **Behavior while Paused.**
+  - The server dispatches no new Workflow Tasks, Activity Tasks, or Activity
+    retries. In-flight Activity attempts are not interrupted.
+  - Signals are queued, Timers keep ticking, and Cancel requests are recorded.
+    Workflow code processes them after Unpause.
+  - Queries and Updates are rejected. Terminate still closes the execution right
+    away.
+  - Pause and Unpause write `WorkflowExecutionPaused` and
+    `WorkflowExecutionUnpaused` events with identity, reason, and request ID.
+- **In this plugin.** `temporal.control.pauseEnabled` defaults to `false`. When
+  set to `true` and the caller has `temporal.workflow.pause`, running workflows
+  show **Pause** and paused workflows show **Unpause**. If the server feature is
+  off, the backend returns HTTP 501. Recognizing `Paused` as an open status does
+  not depend on `pauseEnabled`.
 
 #### Cancel, Terminate
 
-**Cancel** requests cooperative shutdown
-([docs](https://docs.temporal.io/encyclopedia/workflow/cancellation-and-termination)).
-Workflow code can run cleanup logic and close as `Canceled`, or ignore the
-request.
-
-**Terminate** ends the execution immediately as `Terminated`. Workflow code
-runs no cleanup, and the reason is recorded in Event History.
-
-**When to choose each.** Prefer Cancel for normal stops. Use Terminate only
-when a workflow is stuck or unresponsive.
-
-**In this plugin.** **Cancel** and **Terminate** buttons both require
-confirmation. The plugin also provides **Rerun** (see
-[Plugin terms](#plugin-terms)).
+- **Cancel** requests cooperative shutdown
+  ([docs](https://docs.temporal.io/encyclopedia/workflow/cancellation-and-termination)).
+  Workflow code can run cleanup logic and close as `Canceled`, or ignore the
+  request.
+- **Terminate** ends the execution immediately as `Terminated`. Workflow code
+  runs no cleanup, and the reason is recorded in Event History.
+- **When to choose each.** Prefer Cancel for normal stops. Use Terminate only
+  when a workflow is stuck or unresponsive.
+- **In this plugin.** **Cancel** and **Terminate** buttons both require
+  confirmation. The plugin also provides **Rerun** (see
+  [Plugin terms](#plugin-terms)).
 
 #### Reset
 
-**What it is.** Terminates the current Run and starts a new Run copying Event
-History up to a chosen event
-([docs](https://docs.temporal.io/glossary)). Useful after fixing a bug in
-workflow code.
-
-**In this plugin.** Not exposed by the plugin. Use Temporal Web UI or CLI.
+- **What it is.** Terminates the current Run and starts a new Run copying Event
+  History up to a chosen event
+  ([docs](https://docs.temporal.io/glossary)). Useful after fixing a bug in
+  workflow code.
+- **In this plugin.** Not exposed by the plugin. Use Temporal Web UI or CLI.
 
 ### Long-running workflows
 
 #### Continue-As-New
 
-**What it is.** Closes the current Run and atomically starts a new Run with the
-same Workflow ID, carried state, and an empty Event History
-([docs](https://docs.temporal.io/workflow-execution/continue-as-new)).
-
-**Why needed.** Prevents long-running loops or batch workflows from hitting the
-per-Run Event History limit.
-
-**Analogy.** Log rotation or tail recursion.
-
-**In this plugin.** Earlier Runs show status `ContinuedAsNew`. The detail
-header shows `Run 2 of 3` with links to previous and next Runs. Lists hide
-intermediate Runs until **Show all runs** is enabled.
+- **What it is.** Closes the current Run and atomically starts a new Run with the
+  same Workflow ID, carried state, and an empty Event History
+  ([docs](https://docs.temporal.io/workflow-execution/continue-as-new)).
+- **Why needed.** Prevents long-running loops or batch workflows from hitting the
+  per-Run Event History limit.
+- **Analogy.** Log rotation or tail recursion.
+- **In this plugin.** Earlier Runs show status `ContinuedAsNew`. The detail
+  header shows `Run 2 of 3` with links to previous and next Runs. Lists hide
+  intermediate Runs until **Show all runs** is enabled.
 
 ### Scheduling
 
 #### Schedule, overlap policy
 
-**What it is.** A server-managed schedule that starts workflows on a cron or
-interval ([docs](https://docs.temporal.io/schedule)). Each Schedule has a
-Schedule ID and supports Pause, Resume, and immediate Trigger.
+- **What it is.** A server-managed schedule that starts workflows on a cron or
+  interval ([docs](https://docs.temporal.io/schedule)). Each Schedule has a
+  Schedule ID and supports Pause, Resume, and immediate Trigger.
+- **Overlap policy** decides what happens when the previous execution is still
+  open (`Running` or `Paused`):
 
-**Overlap policy** decides what happens when the previous execution is still
-open (`Running` or `Paused`):
+  - `Skip` (default): skip the new run
+  - `BufferOne`: buffer one run until the previous execution closes
+  - `BufferAll`: buffer all triggered runs
+  - `CancelOther`: cancel the open execution and wait for it to close
+  - `TerminateOther`: terminate the open execution and start immediately
+  - `AllowAll`: allow concurrent executions
 
-- `Skip` (default): skip the new run
-- `BufferOne`: buffer one run until the previous execution closes
-- `BufferAll`: buffer all triggered runs
-- `CancelOther`: cancel the open execution and wait for it to close
-- `TerminateOther`: terminate the open execution and start immediately
-- `AllowAll`: allow concurrent executions
-
-**Analogy.** A managed cron job with explicit overlap and backfill semantics.
-
-**In this plugin.** Listed on the Temporal page and entity Temporal tab with
-**Pause**, **Resume**, and **Run now** actions. Creating or editing Schedules
-is outside the plugin.
+- **Analogy.** A managed cron job with explicit overlap and backfill semantics.
+- **In this plugin.** Listed on the Temporal page and entity Temporal tab with
+  **Pause**, **Resume**, and **Run now** actions. Creating or editing Schedules
+  is outside the plugin.
 
 ### Searching workflows
 
 #### Visibility, List Filter
 
-**What it is.** Temporal's search and count subsystem backed by SQL,
-Elasticsearch, or OpenSearch ([docs](https://docs.temporal.io/visibility)).
-Queries use a SQL-like `WHERE` syntax called a List Filter:
+- **What it is.** Temporal's search and count subsystem backed by SQL,
+  Elasticsearch, or OpenSearch ([docs](https://docs.temporal.io/visibility)).
+  Queries use a SQL-like `WHERE` syntax called a List Filter:
 
-```text
-WorkflowType = 'orderWorkflow' AND ExecutionStatus = 'Running'
-```
+  ```text
+  WorkflowType = 'orderWorkflow' AND ExecutionStatus = 'Running'
+  ```
 
-**Properties.**
-
-- Eventually consistent: newly started workflows can lag by a few seconds.
-- Filters indexed fields and Search Attributes only, never Event History.
-- Scoped to one Namespace per query.
-
-**Analogy.** Running `SELECT` against a read-only reporting index.
-
-**In this plugin.** Powers every workflow list, count, and statistics query.
-Written as "visibility query" to distinguish it from Temporal Query (see
-[query](#query)).
+- **Properties.**
+  - Eventually consistent: newly started workflows can lag by a few seconds.
+  - Filters indexed fields and Search Attributes only, never Event History.
+  - Scoped to one Namespace per query.
+- **Analogy.** Running `SELECT` against a read-only reporting index.
+- **In this plugin.** Powers every workflow list, count, and statistics query.
+  Written as "visibility query" to distinguish it from Temporal Query (see
+  [query](#query)).
 
 #### Search Attribute
 
-**What it is.** An indexed metadata field searchable in Visibility
-([docs](https://docs.temporal.io/search-attribute)). Built-in fields include
-`WorkflowType`, `ExecutionStatus`, and `StartTime`. Custom fields must be
-registered with a type (`Keyword`, `KeywordList`, `Text`, `Int`, `Double`,
-`Bool`, `Datetime`) and set on start or via `upsertSearchAttributes`.
-
-**Analogy.** An indexed table column.
-
-**In this plugin.** Two optional `Keyword` attributes store the owning entity
-and initiator (`temporal.searchAttributes`). Attributes ending in `Pending`
-render as `Waiting for …`. The **Details** tab lists all attributes.
+- **What it is.** An indexed metadata field searchable in Visibility
+  ([docs](https://docs.temporal.io/search-attribute)). Built-in fields include
+  `WorkflowType`, `ExecutionStatus`, and `StartTime`. Custom fields must be
+  registered with a type (`Keyword`, `KeywordList`, `Text`, `Int`, `Double`,
+  `Bool`, `Datetime`) and set on start or via `upsertSearchAttributes`.
+- **Analogy.** An indexed table column.
+- **In this plugin.** Two optional `Keyword` attributes store the owning entity
+  and initiator (`temporal.searchAttributes`). Attributes ending in `Pending`
+  render as `Waiting for …`. The **Details** tab lists all attributes.
 
 #### Memo
 
-**What it is.** Unindexed metadata attached to a workflow
-([docs](https://docs.temporal.io/glossary)). It cannot be searched in
-Visibility.
-
-**Analogy.** An unindexed JSON column.
-
-**In this plugin.** Shown on the **Details** tab.
+- **What it is.** Unindexed metadata attached to a workflow
+  ([docs](https://docs.temporal.io/glossary)). It cannot be searched in
+  Visibility.
+- **Analogy.** An unindexed JSON column.
+- **In this plugin.** Shown on the **Details** tab.
 
 #### describe
 
-**What it is.** The strongly consistent `DescribeWorkflowExecution` API for one
-execution ([docs](https://docs.temporal.io/visibility)). It returns type,
-status, timestamps, Task Queue, Search Attributes, Memo, and Pending Activities
-directly from the server without a Worker.
-
-**Difference from Visibility.** `describe` reads one execution immediately with
-Pending Activities; Visibility searches many executions with eventual
-consistency.
-
-**In this plugin.** Always the first backend call when opening a workflow.
+- **What it is.** The strongly consistent `DescribeWorkflowExecution` API for one
+  execution ([docs](https://docs.temporal.io/visibility)). It returns type,
+  status, timestamps, Task Queue, Search Attributes, Memo, and Pending Activities
+  directly from the server without a Worker.
+- **Difference from Visibility.** `describe` reads one execution immediately with
+  Pending Activities; Visibility searches many executions with eventual
+  consistency.
+- **In this plugin.** Always the first backend call when opening a workflow.
 
 ### Payloads and storage
 
 #### Payload, Data Converter
 
-**What it is.** Every workflow input, output, Activity argument, and Signal
-argument is stored as a Payload: metadata (such as `encoding: json/plain`) plus
-bytes ([docs](https://docs.temporal.io/dataconversion)). A Data Converter
-converts between objects and Payloads, defaulting to JSON.
-
-**Why it matters.** The server stores raw bytes. The plugin decodes JSON
-Payloads using the same rules to display step inputs and outputs.
-
-**In this plugin.** Decodable Payloads render as JSON in the step drawer.
+- **What it is.** Every workflow input, output, Activity argument, and Signal
+  argument is stored as a Payload: metadata (such as `encoding: json/plain`) plus
+  bytes ([docs](https://docs.temporal.io/dataconversion)). A Data Converter
+  converts between objects and Payloads, defaulting to JSON.
+- **Why it matters.** The server stores raw bytes. The plugin decodes JSON
+  Payloads using the same rules to display step inputs and outputs.
+- **In this plugin.** Decodable Payloads render as JSON in the step drawer.
 
 #### Codec
 
-**What it is.** An optional layer after the Data Converter that encrypts or
-compresses Payloads
-([docs](https://docs.temporal.io/production-deployment/data-encryption)).
-Encrypted Payloads require a team-hosted
-[Codec Server](https://docs.temporal.io/codec-server) to read.
-
-**In this plugin.** The plugin never decrypts Payloads. Undecodable Payloads
-display only their encoding and byte size.
+- **What it is.** An optional layer after the Data Converter that encrypts or
+  compresses Payloads
+  ([docs](https://docs.temporal.io/production-deployment/data-encryption)).
+  Encrypted Payloads require a team-hosted
+  [Codec Server](https://docs.temporal.io/codec-server) to read.
+- **In this plugin.** The plugin never decrypts Payloads. Undecodable Payloads
+  display only their encoding and byte size.
 
 #### External Storage
 
-**What it is.** An SDK feature that stores Payloads above a size threshold in
-object storage such as S3 ([docs](https://docs.temporal.io/external-storage)).
-Event History keeps only a reference with bucket, key, SHA-256, and size.
-
-**In this plugin.** The plugin never reads object storage. It parses the
-reference and shows location metadata, a copy button, and an optional link from
-`temporal.externalStorage.objectUrl`.
+- **What it is.** An SDK feature that stores Payloads above a size threshold in
+  object storage such as S3 ([docs](https://docs.temporal.io/external-storage)).
+  Event History keeps only a reference with bucket, key, SHA-256, and size.
+- **In this plugin.** The plugin never reads object storage. It parses the
+  reference and shows location metadata, a copy button, and an optional link from
+  `temporal.externalStorage.objectUrl`.
 
 ### Other Temporal terms
 
 #### Event Group
 
-**What it is.** An experimental Temporal feature allowing a workflow to group
-steps into collapsible sections, including nested groups
-([docs](https://docs.temporal.io/glossary)).
-
-**In this plugin.** Rendered as collapsible frames in the step graph and listed
-on the **Event Groups** tab.
+- **What it is.** An experimental Temporal feature allowing a workflow to group
+  steps into collapsible sections, including nested groups
+  ([docs](https://docs.temporal.io/glossary)).
+- **In this plugin.** Rendered as collapsible frames in the step graph and listed
+  on the **Event Groups** tab.
 
 #### gRPC status codes
 
-**What it is.** Standard gRPC error codes returned by the Temporal Service.
-`plugins/temporal-backend/src/repositories/errors.ts` maps them to HTTP
-statuses:
+- **What it is.** Standard gRPC error codes returned by the Temporal Service.
+  `plugins/temporal-backend/src/repositories/errors.ts` maps them to HTTP
+  statuses:
 
-| Code                                   | Meaning                                                         | Mapped HTTP status                                                                                                                     |
-| -------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOT_FOUND`                            | Workflow, Schedule, or Namespace does not exist                 | `404`; chain cancel/terminate/update returns `409` if the chain closed or changed                                                      |
-| `INVALID_ARGUMENT`                     | Invalid parameters, filter syntax, or unknown query name        | `400`                                                                                                                                  |
-| `ALREADY_EXISTS`                       | Another open execution holds the same Workflow ID               | `409`                                                                                                                                  |
-| `FAILED_PRECONDITION`                  | Workflow state rejects the call (for example, closed or paused) | `409` by default. `mapQueryError` maps no-poller to `503`. `mapPauseError` maps disabled pause to `501` and keeps other cases as `409` |
-| `UNIMPLEMENTED`                        | Server lacks the RPC or `frontend.WorkflowPauseEnabled` is off  | `501` for Pause and Unpause only (`mapPauseError`)                                                                                     |
-| `PERMISSION_DENIED`, `UNAUTHENTICATED` | Backend Temporal credentials lack access                        | `503`                                                                                                                                  |
-| `DEADLINE_EXCEEDED`                    | Call timed out before receiving an answer                       | `503`                                                                                                                                  |
-| `RESOURCE_EXHAUSTED`                   | Backend connection was rate-limited by Temporal                 | `503`                                                                                                                                  |
-| `UNAVAILABLE`                          | Temporal Server is unreachable                                  | `503`                                                                                                                                  |
+  | Code                                   | Meaning                                                         | Mapped HTTP status                                                                                                                     |
+  | -------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+  | `NOT_FOUND`                            | Workflow, Schedule, or Namespace does not exist                 | `404`; chain cancel/terminate/update returns `409` if the chain closed or changed                                                      |
+  | `INVALID_ARGUMENT`                     | Invalid parameters, filter syntax, or unknown query name        | `400`                                                                                                                                  |
+  | `ALREADY_EXISTS`                       | Another open execution holds the same Workflow ID               | `409`                                                                                                                                  |
+  | `FAILED_PRECONDITION`                  | Workflow state rejects the call (for example, closed or paused) | `409` by default. `mapQueryError` maps no-poller to `503`. `mapPauseError` maps disabled pause to `501` and keeps other cases as `409` |
+  | `UNIMPLEMENTED`                        | Server lacks the RPC or `frontend.WorkflowPauseEnabled` is off  | `501` for Pause and Unpause only (`mapPauseError`)                                                                                     |
+  | `PERMISSION_DENIED`, `UNAUTHENTICATED` | Backend Temporal credentials lack access                        | `503`                                                                                                                                  |
+  | `DEADLINE_EXCEEDED`                    | Call timed out before receiving an answer                       | `503`                                                                                                                                  |
+  | `RESOURCE_EXHAUSTED`                   | Backend connection was rate-limited by Temporal                 | `503`                                                                                                                                  |
+  | `UNAVAILABLE`                          | Temporal Server is unreachable                                  | `503`                                                                                                                                  |
 
 ## Backstage terms
 
