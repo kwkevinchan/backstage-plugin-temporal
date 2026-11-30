@@ -42,7 +42,7 @@
    - **在哪裡**：`plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources`
 5. **向 Temporal 讀取流程詳情。**
    - **做什麼**：呼叫 `TemporalReadRepository.describeExecution` 並轉成 `WorkflowDetail`。若為失敗或 `ContinuedAsNew` 狀態，同時讀最後一筆結束事件並透過 `keepCloseEvent` 快取。
-   - **為什麼**：每次請求只 `describe` 一次，並讓流程圖與 `/result` 重用結束事件。
+   - **為什麼**：每次請求只 `describe` 一次。截斷的失敗流程查詢 `/graph` 時，`WorkflowHistoryReader.readStepEvents` 會重用快取的結束事件。
    - **在哪裡**：`plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries`、`plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
 6. **透過共用呼叫器執行 gRPC、期限、指標與錯誤轉換。**
    - **做什麼**：`callTemporal` 向 `DefaultTemporalService` 取得共用連線，套用 `TEMPORAL_DEADLINES.read`（10 秒），記錄 `temporal.call.duration` 與 log，並將 gRPC 錯誤轉成固定訊息 HTTP 錯誤。

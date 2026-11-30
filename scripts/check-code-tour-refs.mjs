@@ -79,34 +79,228 @@ function collectFiles(rootDir) {
   return { mdFiles, svgFiles };
 }
 
+function isRegexStart(out) {
+  const trimmed = out.trimEnd();
+  if (trimmed.length === 0) return true;
+  const last = trimmed[trimmed.length - 1];
+  if ('([{:;,=!?&|^~+-*%<>'.includes(last)) return true;
+  const kwMatch = trimmed.match(
+    /(?:^|[^A-Za-z0-9_$])([A-Za-z_$][A-Za-z0-9_$]*)$/,
+  );
+  if (!kwMatch) return false;
+  return new Set([
+    'return',
+    'case',
+    'in',
+    'of',
+    'throw',
+    'typeof',
+    'void',
+    'delete',
+    'yield',
+    'await',
+    'else',
+    'do',
+    'new',
+  ]).has(kwMatch[1]);
+}
+
+function stripJsCommentsAndStrings(source) {
+  let out = '';
+  let i = 0;
+  const len = source.length;
+  const templateBraceDepths = [];
+
+  while (i < len) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    // Line comment
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < len && source[i] !== '\n') i++;
+      continue;
+    }
+
+    // Block comment (preserve newlines)
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < len && !(source[i] === '*' && source[i + 1] === '/')) {
+        if (source[i] === '\n') out += '\n';
+        i++;
+      }
+      i += 2;
+      out += ' ';
+      continue;
+    }
+
+    // Regex literal (skip contents so quotes/backticks inside `/.../` don't open strings)
+    if (ch === '/' && isRegexStart(out)) {
+      let j = i + 1;
+      let inClass = false;
+      let closed = false;
+      while (j < len && source[j] !== '\n') {
+        if (source[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (source[j] === '[') {
+          inClass = true;
+        } else if (source[j] === ']') {
+          inClass = false;
+        } else if (source[j] === '/' && !inClass) {
+          j++;
+          while (j < len && /[a-z]/i.test(source[j])) j++;
+          closed = true;
+          break;
+        }
+        j++;
+      }
+      if (closed) {
+        out += ' ';
+        i = j;
+        continue;
+      }
+    }
+
+    // Single or double quoted string literal
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      out += ' ';
+      i++;
+      while (i < len && source[i] !== quote) {
+        if (source[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (source[i] === '\n') out += '\n';
+        i++;
+      }
+      i++;
+      continue;
+    }
+
+    // Template literal start
+    if (ch === '`') {
+      out += ' ';
+      i++;
+      while (i < len && source[i] !== '`') {
+        if (source[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (source[i] === '$' && source[i + 1] === '{') {
+          out += ' ';
+          i += 2;
+          templateBraceDepths.push(1);
+          break;
+        }
+        if (source[i] === '\n') out += '\n';
+        i++;
+      }
+      if (i < len && source[i] === '`') i++;
+      continue;
+    }
+
+    // Track braces inside template literal `${...}` expressions
+    if (templateBraceDepths.length > 0) {
+      if (ch === '{') {
+        templateBraceDepths[templateBraceDepths.length - 1]++;
+      } else if (ch === '}') {
+        templateBraceDepths[templateBraceDepths.length - 1]--;
+        if (templateBraceDepths[templateBraceDepths.length - 1] === 0) {
+          templateBraceDepths.pop();
+          out += ' ';
+          i++;
+          // Resume scanning template literal text until next `${` or closing `` ` ``
+          while (i < len && source[i] !== '`') {
+            if (source[i] === '\\') {
+              i += 2;
+              continue;
+            }
+            if (source[i] === '$' && source[i + 1] === '{') {
+              out += ' ';
+              i += 2;
+              templateBraceDepths.push(1);
+              break;
+            }
+            if (source[i] === '\n') out += '\n';
+            i++;
+          }
+          if (i < len && source[i] === '`') i++;
+          continue;
+        }
+      }
+    }
+
+    out += ch;
+    i++;
+  }
+
+  return out;
+}
+
+function hasMethodDeclaration(code, escapedSymbol) {
+  const re = new RegExp(
+    `(?:^|[\\n;{,])\\s*(?:(?:public|private|protected|static|readonly|override|abstract|async|get|set)\\s+)*${escapedSymbol}(?:<[^>\\n]*>)?\\s*\\(`,
+    'g',
+  );
+  let match;
+  while ((match = re.exec(code)) !== null) {
+    // Scan balanced parentheses to find the closing `)`
+    let depth = 1;
+    let i = match.index + match[0].length;
+    while (i < code.length && depth > 0) {
+      if (code[i] === '(') depth++;
+      else if (code[i] === ')') depth--;
+      i++;
+    }
+    if (depth !== 0) continue;
+    // Skip whitespace after `)` and verify it's a declaration (`{` or `: ReturnType`), not a call site
+    while (i < code.length && /\s/.test(code[i])) i++;
+    if (code[i] === '{' || code[i] === ':') {
+      return true;
+    }
+  }
+  return false;
+}
+
 function symbolExistsInSource(source, filePath, symbol) {
   const escaped = escapeRegex(symbol);
   if (filePath.endsWith('.css')) {
-    return new RegExp(`(?:\\.|--)${escaped}(?![A-Za-z0-9_-])`).test(source);
+    const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
+    return new RegExp(`(?:\\.|--)${escaped}(?![A-Za-z0-9_-])`).test(css);
   }
   if (filePath.endsWith('.yaml') || filePath.endsWith('.yml')) {
+    const yaml = source.replace(/(^|\s)#.*$/gm, '$1');
     return new RegExp(
       `(?:^|\\s)${escaped}\\s*:|operationId:\\s*${escaped}\\b`,
       'm',
-    ).test(source);
+    ).test(yaml);
   }
   if (filePath.endsWith('.json')) {
     return new RegExp(`"${escaped}"\\s*:`).test(source);
   }
+  const code = stripJsCommentsAndStrings(source);
   if (symbol === 'default') {
-    return /\bexport\s+default\b/.test(source);
+    return /\bexport\s+default\b/.test(code);
   }
   // TypeScript / JavaScript / CommonJS / ESM declarations, exports, methods, properties
   const declPatterns = [
     new RegExp(
-      `\\b(?:export\\s+(?:default\\s+)?(?:declare\\s+)?(?:async\\s+)?)?(?:function|class|interface|type|enum|const|let|var)\\s+${escaped}\\b`,
+      `\\b(?:export\\s+(?:default\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(?:async\\s+)?)?(?:function\\*?|class|interface|type|enum|const|let|var)\\s+${escaped}\\b`,
     ),
-    new RegExp(`(?:^|[\\s{,])(?:async\\s+)?${escaped}\\s*\\(`, 'm'),
-    new RegExp(`(?:^|[\\s{,])(?:readonly\\s+)?${escaped}\\s*[?:=]`, 'm'),
+    new RegExp(
+      `(?:^|[\\n;{,])\\s*(?:(?:public|private|protected|static|readonly|override)\\s+)*${escaped}\\s*(?:\\??:(?!=)|=(?!=))`,
+    ),
     new RegExp(`\\bexport\\s*\\{[^}]*\\b${escaped}\\b[^}]*\\}`),
+    new RegExp(`\\bexport\\s*\\*\\s+as\\s+${escaped}\\b`),
     new RegExp(`\\bmodule\\.exports\\b[\\s\\S]*\\b${escaped}\\b`),
   ];
-  return declPatterns.some(re => re.test(source));
+  return (
+    declPatterns.some(re => re.test(code)) ||
+    hasMethodDeclaration(code, escaped)
+  );
 }
 
 function validatePathSymbol(rootDir, sourceFile, rawRef, errors, stats) {
@@ -160,10 +354,12 @@ function headingSlugs(markdownText) {
     if (!match) continue;
     const raw = match[1]
       .trim()
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/<[^>]+>/g, '')
       .toLowerCase()
-      .replace(/[`*_~]/g, '')
-      .replace(/[^\p{L}\p{N}\s-]/gu, '')
-      .replace(/\s+/g, '-');
+      .replace(/[`*~]/g, '')
+      .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '')
+      .replace(/ /g, '-');
     const count = counts.get(raw) || 0;
     counts.set(raw, count + 1);
     slugs.add(count === 0 ? raw : `${raw}-${count}`);

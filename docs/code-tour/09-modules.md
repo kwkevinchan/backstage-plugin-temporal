@@ -12,9 +12,9 @@ How do the Zigflow, Scaffolder, and Actions modules connect to the core plugin?
 
 ## Summary
 
-The five optional modules attach to the core plugin strictly through public
-library boundaries: `temporal-common`, `temporal-node`, `temporal-react`, and
-`temporal/ui`. Scaffolder and registry actions never call Temporal directly;
+The five optional modules attach to the core plugin through public
+library boundaries: `temporal-common`, `temporal-node`, `temporal-react`,
+`temporal/ui`, and `temporalPlugin` from `temporal` for Zigflow's legacy tab. Scaffolder and registry actions never call Temporal directly;
 both call `/api/temporal/...` via `TemporalPluginClient` with `onBehalfOf`
 tokens so core permissions and audits apply. Both write-capable backend modules
 block non-user service principals by default (`allowServiceWrites: false`). The

@@ -811,10 +811,10 @@ statuses:
 | `…Pending` attribute      | Search Attribute ending in `Pending`, rendered as `Waiting for …`                                                                                               |
 | Rerun                     | Plugin-implemented operation that starts a new Workflow ID with the same input                                                                                  |
 | `workflowIdReusePolicy`   | Optional start setting: `ALLOW_DUPLICATE`, `ALLOW_DUPLICATE_FAILED_ONLY`, or `REJECT_DUPLICATE`                                                                 |
-| step                      | Single node in the workflow graph representing an Activity, Timer, Child Workflow, Signal, Pause/Unpause, or wait state                                         |
+| step                      | Single node in the workflow graph representing an Activity, Timer, Child Workflow, Signal, Update, Pause/Unpause, or wait state                                 |
 | graph                     | Step nodes and directed edges computed from one Run's Event History                                                                                             |
 | progress                  | Summary shown in lists: completed step count and current step label                                                                                             |
-| stats                     | Sampled success count, failure count, and average duration for an entity's recent runs                                                                          |
+| stats                     | Visibility counts (running, succeeded, failed over `windowDays`) and average duration sampled from up to 50 recent closed runs                                  |
 | run chain, run position   | Sequence of Runs sharing one Workflow ID and a Run's index in it (`Run 2 of 3`)                                                                                 |
 | `spec.messages`           | Entity-level descriptions, JSON Schemas, and examples for Signals, Updates, and Queries                                                                         |
 | storage reference         | External Storage pointer (bucket, key, SHA-256, size) stored inside Event History                                                                               |

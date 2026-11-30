@@ -614,10 +614,10 @@ WorkflowType = 'orderWorkflow' AND ExecutionStatus = 'Running'
 | `…Pending` 屬性          | 保留英文              | 名稱以 `Pending` 結尾的 Search Attribute，外掛會自動轉成 `Waiting for …` 提示文字                                                                         |
 | Rerun                    | 保留英文              | 使用相同輸入與新的 Workflow ID 再啟動一次。這是外掛自建操作，不是 Temporal 內建 API                                                                       |
 | `workflowIdReusePolicy`  | 保留英文              | 啟動時可選的重複使用策略：`ALLOW_DUPLICATE`、`ALLOW_DUPLICATE_FAILED_ONLY`、`REJECT_DUPLICATE`                                                            |
-| step                     | 步驟                  | 流程圖上的一個節點，對應 Activity、Timer、子流程、Signal、Pause／Unpause 或等待狀態                                                                       |
+| step                     | 步驟                  | 流程圖上的一個節點，對應 Activity、Timer、子流程、Signal、Update、Pause／Unpause 或等待狀態                                                               |
 | graph                    | 流程圖                | 單一 Run 的步驟節點與箭頭，由事件紀錄計算產生                                                                                                             |
 | progress                 | 進度                  | 清單上顯示的摘要資訊：已完成步數與目前所在步驟                                                                                                            |
-| stats                    | 統計                  | 實體最近一批執行的成功數、失敗數與平均耗時（屬抽樣統計）                                                                                                  |
+| stats                    | 統計                  | `windowDays` 內的 Visibility 計數（執行中、成功、失敗）與最近最多 50 筆已結束執行的抽樣平均耗時                                                           |
 | run chain、run position  | 執行鏈、run position  | 共用 Workflow ID 的一組 Run，以及目前 Run 在鏈中的位置（例如 `Run 2 of 3`）                                                                               |
 | `spec.messages`          | 訊息說明              | `TemporalWorkflow` 實體上對 Signal、Update、Query 的說明、JSON Schema 與範例                                                                              |
 | storage reference        | External Storage 參照 | External Storage 留在事件紀錄裡的外部位置資訊（bucket、key、SHA-256、大小）                                                                               |

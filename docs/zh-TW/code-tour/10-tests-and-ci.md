@@ -12,7 +12,7 @@
 
 ## 結論
 
-每個 PR 先經本機 git hook，再觸發四個平行的 GitHub Actions job：**Boundaries and secrets**、**Verify (Backstage 1.56)**、**Smoke (app)** 與 **Smoke (app-next)**。邊界 job 掃描全部追蹤檔案、diff、提交訊息與 noreply 信箱，再執行 gitleaks。**Verify** 檢查 10 套件約束、版本鎖定、schema、格式、導讀引用、測試圖、OpenAPI、型別、API report、ESLint、13 條分層規則、Jest 與建置。後端路由測試還會即時比對 `openapi.yaml`，並雙向對帳無效請求處理。最後兩個 Smoke job 啟動真實 Temporal、RustFS 與 Zigflow 容器，跑 10 支 Playwright 驗收與 `no-read` 權限測試。
+每個 PR 先經本機 git hook，再觸發四個平行的 GitHub Actions job：**Boundaries and secrets**、**Verify (Backstage 1.56)**、**Smoke (app)** 與 **Smoke (app-next)**。邊界 job 掃描全部追蹤檔案、diff、提交訊息與 noreply 信箱，再執行 gitleaks。**Verify** 檢查 10 套件約束、版本鎖定、schema、格式、導讀引用、測試圖、OpenAPI、型別、API report、ESLint、13 條分層規則、Jest 與建置。後端路由測試還會即時比對 `openapi.yaml`，並雙向對帳無效請求處理。最後兩個 Smoke job 啟動真實 Temporal、RustFS 與 Zigflow 容器，跑 9 支主 Playwright 驗收，並在 `app` 加跑 `no-read` 權限測試（合計 10 支）。
 
 ## 敘述
 
@@ -49,7 +49,7 @@
    - **為什麼**：確認所有發佈套件編譯無誤，且未遺漏未提交的自動產生檔案。
    - **在哪裡**：`.github/workflows/ci.yml#verify`
 7. **執行 Job 3 與 Job 4：`Smoke (app)` 與 `Smoke (app-next)`。**
-   - **做什麼**：啟動經 SHA-256 驗證的 Temporal CLI `1.10.1` 開發伺服器（含 3 個 Search Attribute）、RustFS S3、Zigflow `0.18.0-core` 與 `example-worker`。在舊前端與新前端各跑 10 支 Playwright 驗收，`app` 另以 `TEMPORAL_E2E_POLICY=no-read` 跑 `e2e-tests/no-read-policy.test.ts`。
+   - **做什麼**：啟動經 SHA-256 驗證的 Temporal CLI `1.10.1` 開發伺服器（含 3 個 Search Attribute）、RustFS S3、Zigflow `0.18.0-core` 與 `example-worker`。在舊前端與新前端各跑 9 支主 Playwright 驗收，`app` 另以 `TEMPORAL_E2E_POLICY=no-read` 跑第 10 支 `e2e-tests/no-read-policy.test.ts`。
    - **為什麼**：以真實服務驗證端對端流程、External Storage、Zigflow 與嚴格拒絕政策。
    - **在哪裡**：`.github/workflows/ci.yml#e2e`、`playwright.config.ts#default`
 

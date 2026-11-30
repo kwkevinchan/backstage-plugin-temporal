@@ -1767,7 +1767,7 @@ paths:
       operationId: getWorkflowRunResult
       summary: Get the result or failure of a workflow run (one run)
       description: |-
-        Reads only the close event of the run (`HISTORY_EVENT_FILTER_CLOSE`), in one Temporal call, independent of history length. For an open run (`Running` or `Paused`), the backend still calls Temporal for the close event without short-circuiting; it returns 200 with only `status` (not 404) when Temporal returns no close event, or may wait up to the read deadline if the server waits for completion.
+        Reads only the close event of the run (`HISTORY_EVENT_FILTER_CLOSE`), in one Temporal call, independent of history length. For an open run (`Running` or `Paused`), the backend still calls Temporal for the close event without short-circuiting; it returns 200 with only `status` (not 404) when Temporal returns no close event.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given.
       tags:

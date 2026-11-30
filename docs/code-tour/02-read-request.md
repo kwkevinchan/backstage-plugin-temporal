@@ -57,7 +57,7 @@ returned workflow belongs to the entity, the backend attaches any matching
    - **Where**: `plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources`
 5. **Describe the workflow execution.**
    - **What**: Calls `TemporalReadRepository.describeExecution` and converts protobuf JSON to `WorkflowDetail`. For failed or continued runs, fetches and caches the close event via `keepCloseEvent`.
-   - **Why**: Describes each run once per request and avoids a second close-event read on graph or result endpoints.
+   - **Why**: Describes each run once per request. `WorkflowHistoryReader.readStepEvents` reuses the cached close event for `/graph` on truncated failed runs.
    - **Where**: `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries` and `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
 6. **Execute the gRPC call with deadline, metrics, and error mapping.**
    - **What**: `callTemporal` acquires the lazy gRPC connection from `DefaultTemporalService`, applies `TEMPORAL_DEADLINES.read` (10 seconds), records `temporal.call.duration`, logs outcome, and maps gRPC errors to fixed HTTP errors.

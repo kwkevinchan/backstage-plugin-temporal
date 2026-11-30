@@ -66,7 +66,7 @@ error handler.
    - **Where**: `plugins/temporal-backend/src/plugin.ts#temporalPlugin`, `plugins/temporal-backend/src/routes/router.ts#createRouter`, and `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
 7. **Guard plugin routes with a fallback error handler.**
    - **What**: The plugin mounts `unexpectedErrorHandler` as the final middleware on its own router.
-   - **Why**: Unhandled errors become fixed-text HTTP 500 responses without affecting sibling modules.
+   - **Why**: Unhandled 5xx errors return fixed text (preserving status or defaulting to HTTP 500) without affecting sibling modules.
    - **Where**: `plugins/temporal-backend/src/routes/unexpectedErrors.ts#unexpectedErrorHandler`
 
 ### Entry points of the 10 packages

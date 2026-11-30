@@ -70,5 +70,5 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,"Noto Sans T
 <rect x="112" y="820" width="980" height="86" rx="8" class="bx-n"/>
 <text x="130" y="846" class="tb">Guard plugin routes with 5xx handler</text>
 <text x="130" y="869" class="tm">plugins/temporal-backend/src/routes/unexpectedErrors.ts#unexpectedErrorHandler</text>
-<text x="130" y="891" class="ts">Replaces unhandled errors with fixed-text HTTP 500 without affecting sibling modules</text>
+<text x="130" y="891" class="ts">Masks unhandled 5xx errors (preserving status or falling back to 500) without affecting sibling modules</text>
 </svg>

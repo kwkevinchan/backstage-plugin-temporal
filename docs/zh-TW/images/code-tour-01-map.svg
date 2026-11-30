@@ -70,5 +70,5 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,"Noto Sans T
 <rect x="112" y="820" width="980" height="86" rx="8" class="bx-n"/>
 <text x="130" y="846" class="tb">掛上非預期 5xx 錯誤處理器</text>
 <text x="130" y="869" class="tm">plugins/temporal-backend/src/routes/unexpectedErrors.ts#unexpectedErrorHandler</text>
-<text x="130" y="891" class="ts">未捕捉錯誤一律轉固定訊息 HTTP 500，不影響其他模組路由</text>
+<text x="130" y="891" class="ts">遮罩未捕捉 5xx 錯誤（保留狀態碼或預設 500），不影響其他模組路由</text>
 </svg>

@@ -50,7 +50,7 @@
    - **在哪裡**：`plugins/temporal-backend/src/plugin.ts#temporalPlugin`、`plugins/temporal-backend/src/routes/router.ts#createRouter`、`plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
 7. **在路由尾端掛上非預期錯誤處理器。**
    - **做什麼**：外掛在自己的 Express router 最後掛上 `unexpectedErrorHandler`。
-   - **為什麼**：未捕捉的錯誤一律轉成固定訊息 500，不影響同外掛下其他模組的路由。
+   - **為什麼**：未捕捉 5xx 錯誤轉固定訊息（保留狀態碼或預設 500），不影響其他模組路由。
    - **在哪裡**：`plugins/temporal-backend/src/routes/unexpectedErrors.ts#unexpectedErrorHandler`
 
 ### 10 個套件的進入點

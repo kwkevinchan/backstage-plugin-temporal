@@ -84,3 +84,60 @@ test('fails on broken relative links and anchors', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('ignores symbols appearing only in comments, strings, or call sites', () => {
+  const dir = makeFixture({
+    'plugins/demo/src/a.ts': [
+      '// export function commentedOut() {}',
+      '/* const blockCommented = 1; */',
+      'const msg = "function inString() {}";',
+      'const clean = (s: string) => s.replace(/[`\'"*]/g, "");',
+      'export class Service {',
+      '  run() {',
+      '    onlyCalledHere();',
+      '  }',
+      '  async realMethod(',
+      '    id: string,',
+      '  ): Promise<void> {}',
+      '}',
+    ].join('\n'),
+    'docs/code-tour/01-demo.md': [
+      '# Demo',
+      '- `plugins/demo/src/a.ts#realMethod`',
+      '- `plugins/demo/src/a.ts#commentedOut`',
+      '- `plugins/demo/src/a.ts#blockCommented`',
+      '- `plugins/demo/src/a.ts#inString`',
+      '- `plugins/demo/src/a.ts#onlyCalledHere`',
+    ].join('\n'),
+  });
+  try {
+    const result = checkDocsRefs(dir);
+    assert.equal(result.ok, false);
+    assert.equal(result.errors.length, 4, result.errors.join('\n'));
+    assert.match(result.errors[0], /commentedOut/);
+    assert.match(result.errors[1], /blockCommented/);
+    assert.match(result.errors[2], /inString/);
+    assert.match(result.errors[3], /onlyCalledHere/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('matches GitHub heading slugs with hyphens, underscores, and inline links', () => {
+  const dir = makeFixture({
+    'docs/code-tour/01-demo.md': [
+      '# Foo - Bar',
+      '## snake_case heading',
+      '## See [Link](https://example.com) here',
+      '',
+      'Links: [a](#foo---bar) [b](#snake_case-heading) [c](#see-link-here)',
+    ].join('\n'),
+  });
+  try {
+    const result = checkDocsRefs(dir);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+    assert.equal(result.stats.linksChecked, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

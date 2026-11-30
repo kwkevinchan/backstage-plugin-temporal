@@ -47,7 +47,7 @@ missing run.
    - **Why**: Keeps disabled capabilities completely unreachable and prevents service tokens from bypassing user permission policies by default.
    - **Where**: `plugins/temporal-backend/src/plugin.ts#temporalPlugin`, `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`, and `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **Reject malformed path segments and query parameters.**
-   - **What**: `encodePathSegment` and `isValidPathId` reject empty strings, `.`, `..`, and IDs over 1,000 characters. Zigflow's `resolveDefinitionTarget` also rejects control characters, encoded `?`/`#`, backslashes, URL credentials, non-YAML extensions, and cross-repo relative escapes.
+   - **What**: `encodePathSegment` and `isValidPathId` reject empty strings, `.`, and `..`; `isValidPathId` also rejects IDs over 1,000 characters. Zigflow's `resolveDefinitionTarget` rejects control characters, encoded `?`/`#`, backslashes, URL credentials, non-YAML extensions, and cross-repo relative escapes.
    - **Why**: Blocks path traversal and URL confusion before any internal lookup or upstream request.
    - **Where**: `plugins/temporal-common/src/pathSegment.ts#encodePathSegment`, `plugins/temporal-backend/src/routes/params.ts#isValidPathId`, and `plugins/temporal-backend-module-zigflow/src/service/definitionTarget.ts#resolveDefinitionTarget`
 3. **Evaluate permissions before catalog or namespace probing.**

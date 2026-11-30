@@ -21,7 +21,7 @@ OpenAPI, TypeScript, API reports, ESLint, layer rules, Jest tests, and builds.
 Backend route tests also validate every response against `openapi.yaml` and
 reconcile invalid request handling between spec and Express routers. Finally,
 both Smoke jobs start real Temporal, RustFS, and Zigflow containers and execute
-10 Playwright specs plus a `no-read` permission policy pass.
+9 main Playwright specs, plus `no-read-policy.test.ts` on `app` (10 specs total).
 
 ## Narrative
 
@@ -65,7 +65,7 @@ test the Legacy and New Frontend System apps.
    - **Why**: Confirms every publishable package builds cleanly without leaving uncommitted generated files.
    - **Where**: `.github/workflows/ci.yml#verify`
 7. **Run Jobs 3 and 4: `Smoke (app)` and `Smoke (app-next)`.**
-   - **What**: Starts SHA-256-verified Temporal CLI `1.10.1` (3 search attributes), a RustFS S3 container, Zigflow `0.18.0-core`, and `example-worker`. Runs 10 Playwright e2e specs on both Legacy and New Frontend System apps. On `app`, runs a second pass under `TEMPORAL_E2E_POLICY=no-read` (`e2e-tests/no-read-policy.test.ts`).
+   - **What**: Starts SHA-256-verified Temporal CLI `1.10.1` (3 search attributes), a RustFS S3 container, Zigflow `0.18.0-core`, and `example-worker`. Runs 9 main Playwright specs on both Legacy and New Frontend System apps. On `app`, runs the 10th spec (`e2e-tests/no-read-policy.test.ts`) under `TEMPORAL_E2E_POLICY=no-read`.
    - **Why**: Proves real end-to-end integration against Temporal, External Storage, Zigflow, and strict deny policies.
    - **Where**: `.github/workflows/ci.yml#e2e` and `playwright.config.ts#default`
 

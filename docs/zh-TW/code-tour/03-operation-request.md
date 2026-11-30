@@ -40,10 +40,10 @@
    - **做什麼**：有 `firstRunId` 時組出含 `firstExecutionRunId` 的 `WorkflowChainRef`（否則退回單一 `runId`），再用 `workflowMeta` 補上 `workflowType`、`scope` 與 `firstRunId`。
    - **為什麼**：即使流程已 Continue-As-New，Cancel、Terminate 與 Update 仍會打中同一條執行鏈的現行 Run，不會誤打新鏈。
    - **在哪裡**：`plugins/temporal-backend/src/routes/shared.ts#workflowMeta`、`plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#WorkflowChainRef`
-5. **執行狀態檢查與 `WorkflowCommands` 分派。**
-   - **做什麼**：先檢查流程狀態（Signal 允許 `Running` 與 `Paused`；Update 拒絕 `Paused`；Rerun 限已結束；Pause 限 `Running`；Unpause 限 `Paused`）。再檢查名稱白名單（`checkSignal`、`checkUpdate`），並以 `backstage:<主體>` 身分呼叫 `WorkflowCommands.cancel`。
-   - **為什麼**：把業務規則、Update 輪詢上限與排程歸屬檢查（`ScheduleOwnership.operable`）留在 service 層。
-   - **在哪裡**：`plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`、`plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
+5. **執行路由狀態檢查與 `WorkflowCommands` 分派。**
+   - **做什麼**：`routes/controlRoutes.ts` 先檢查狀態（`assertCanReceiveSignal`、`assertAcceptsUpdate`、`assertClosed` 及 Pause／Unpause 守衛）。`WorkflowCommands` 再查白名單（`checkSignal`、`checkUpdate`），並以 `backstage:<主體>` 呼叫 `WorkflowCommands.cancel`。
+   - **為什麼**：在分派前擋下不合法狀態，並把白名單、Update 輪詢上限與排程歸屬檢查（`ScheduleOwnership.operable`）留在 service 層。
+   - **在哪裡**：`plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`、`plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`、`plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
 6. **發出 Temporal 寫入 RPC 並轉換錯誤。**
    - **做什麼**：`TemporalWriteRepository.cancel` 透過 `callTemporal` 在 `TEMPORAL_DEADLINES.operation`（10 秒）內送出取消請求。執行鏈操作用 `mapChainCommandError` 將 `NOT_FOUND` 轉為 409；Pause／Unpause 用 `mapPauseError` 將 `UNIMPLEMENTED` 或未開功能轉為 501。
    - **為什麼**：把執行鏈已結束或換鏈（409）、伺服器不支援暫停（501）與流程不存在（404）明確分開。

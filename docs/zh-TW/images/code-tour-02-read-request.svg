@@ -54,7 +54,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,"Noto Sans T
 <rect x="112" y="576" width="980" height="86" rx="8" class="bx-r"/>
 <text x="130" y="602" class="tb">讀取詳情並快取結束事件</text>
 <text x="130" y="625" class="tm">plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries</text>
-<text x="130" y="647" class="ts">呼叫 TemporalReadRepository#describeExecution，失敗或續跑時快取結束事件</text>
+<text x="130" y="647" class="ts">呼叫 TemporalReadRepository.describeExecution，失敗或續跑時快取結束事件</text>
 <line x1="148" y1="662" x2="148" y2="696" class="ar" marker-end="url(#arrow)"/>
 <text x="162" y="684" class="al">5 → 6: 執行 gRPC</text>
 <circle cx="64" cy="741" r="16" class="bg-r"/>

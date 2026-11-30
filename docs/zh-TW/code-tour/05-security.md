@@ -29,7 +29,7 @@
    - **為什麼**：關閉的功能完全不可達，並預設防止 service token 繞過使用者權限政策。
    - **在哪裡**：`plugins/temporal-backend/src/plugin.ts#temporalPlugin`、`plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`、`plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **拒絕不合法路徑段與網址參數。**
-   - **做什麼**：`encodePathSegment` 與 `isValidPathId` 拒絕空字串、`.`、`..` 與超過 1,000 字元的 ID。Zigflow 的 `resolveDefinitionTarget` 另外拒絕控制字元、編碼後的 `?`／`#`、反斜線、網址帳密、非 YAML 副檔名與跨 repo 相對路徑跳脫。
+   - **做什麼**：`encodePathSegment` 與 `isValidPathId` 拒絕空字串、`.` 與 `..`；`isValidPathId` 另擋超過 1,000 字元的 ID。Zigflow 的 `resolveDefinitionTarget` 另拒絕控制字元、編碼後的 `?`／`#`、反斜線、網址帳密、非 YAML 副檔名與跨 repo 路徑跳脫。
    - **為什麼**：在進入內部查詢或外部讀取前封鎖路徑穿越與網址混淆。
    - **在哪裡**：`plugins/temporal-common/src/pathSegment.ts#encodePathSegment`、`plugins/temporal-backend/src/routes/params.ts#isValidPathId`、`plugins/temporal-backend-module-zigflow/src/service/definitionTarget.ts#resolveDefinitionTarget`
 3. **先查權限，再查 catalog 與 Namespace。**
