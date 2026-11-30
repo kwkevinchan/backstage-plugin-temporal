@@ -243,9 +243,9 @@ When making an intentional change to graph layout:
 
 ## Writing docs
 
-The shared glossary currently lives in `docs/zh-TW/glossary.md`. English is
-the primary language for documentation; Traditional Chinese translations live
-under `docs/zh-TW/`.
+Documentation uses the shared [Glossary](docs/glossary.md)
+([繁體中文](docs/zh-TW/glossary.md)). English is the primary version;
+Traditional Chinese translations live under `docs/zh-TW/`.
 
 ### Style rules
 
@@ -277,9 +277,10 @@ Both languages share these rules:
 
 ### Code tour pages
 
-Code tour pages will live under `docs/code-tour/` (Traditional Chinese under
-`docs/zh-TW/code-tour/`) once added. Each page answers one question about the
-codebase and locates code by `path#symbol` (for example,
+The [Code tour](docs/code-tour/README.md)
+([繁體中文](docs/zh-TW/code-tour/README.md)) covers the codebase in 10 focused
+perspectives. Each page answers one question and locates code by `path#symbol`
+(for example,
 `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`). Treat
 line numbers as references for the cited commit only.
 
@@ -308,7 +309,9 @@ To create or update a code tour page:
 3. Write or update the page using the seven-section template and the style
    rules above.
 4. Update the matching SVG diagram when the control flow or symbols change.
-5. Run the local repository checks before opening a pull request.
+5. Run `yarn check:docs` (and `yarn check:docs:selftest`) along with the other
+   local checks before opening a pull request. CI runs the same reference check
+   on every pull request.
 
 ## Git hooks and boundary checks
 

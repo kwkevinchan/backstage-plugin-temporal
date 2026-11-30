@@ -102,6 +102,11 @@ jobs:
       - name: Prettier
         run: yarn prettier:check
 
+      # Every path#symbol reference and relative link in the glossary, code
+      # tour pages and diagrams must resolve against the repository.
+      - name: Code tour and glossary refs
+        run: yarn check:docs:selftest && yarn check:docs
+
       # The graph responses of the frontend tests, written from the recorded
       # histories by the backend's graph builder, are up to date.
       - name: Test graphs
