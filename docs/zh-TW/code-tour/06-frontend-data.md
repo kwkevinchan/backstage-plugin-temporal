@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![前端抓取資料、網址狀態與 503 錯誤顯示流程](../images/code-tour-06-frontend-data.svg)
+![前端抓取資料、網址狀態與 503 錯誤顯示流程](../images/code-tour-06-frontend-data.excalidraw.svg)
 
 ## 逐步解釋
 

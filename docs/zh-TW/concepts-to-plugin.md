@@ -13,7 +13,7 @@
 
 詳細頁從 catalog 實體進去：打開實體的 **Temporal** 分頁，裡面列著 **Workflow executions**，點一個 Workflow ID 就到了。
 
-![一個失敗執行的詳細頁截圖，標了六個編號：1 Workflow ID 與 Run ID、2 摘要列、3 操作按鈕、4 Steps 流程圖、5 步驟面板、6 流程圖下方的分頁。](images/screen-map.svg)
+![一個失敗執行的詳細頁截圖，標了六個編號：1 Workflow ID 與 Run ID、2 摘要列、3 操作按鈕、4 Steps 流程圖、5 步驟面板、6 流程圖下方的分頁。](images/screen-map.excalidraw.svg)
 
 編號依序標出：Workflow ID（你的業務編號）和 Run ID（每次 Continue-As-New 都換新的）；有狀態和停在哪一步的摘要列；操作；步驟流程圖；有 attempt、error、input、output 的步驟面板；以及圖下方的分頁：**Steps**（步驟表）、**Timeline**、**Events**、**Details**。截圖是一個已結束的執行，所以只有 **Query…** 和 **Rerun**；執行中的流程還有 **Signal…**、**Update…**、**Cancel**、**Terminate**。
 

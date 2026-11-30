@@ -16,7 +16,7 @@ contribute. For installation and configuration see the
 
 ## Packages
 
-![The ten packages: in the Backstage app, temporal-react (web library), temporal and its two modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its three modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-zigflow depends on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.svg)
+![The ten packages: in the Backstage app, temporal-react (web library), temporal and its two modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its three modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-zigflow depends on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.excalidraw.svg)
 
 All names carry the prefix `@kwkevinchan/backstage-plugin-`. Teal is the
 core and library packages, purple the optional modules. The [README](../README.md#packages) has

@@ -36,7 +36,7 @@ error handler.
 
 ## Diagram
 
-![Package layers and backend startup flow](../images/code-tour-01-map.svg)
+![Package layers and backend startup flow](../images/code-tour-01-map.excalidraw.svg)
 
 ## Step-by-step
 

@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![純 TypeScript 排版管線與 React Flow 渲染流程](../images/code-tour-07-graph-layout.svg)
+![純 TypeScript 排版管線與 React Flow 渲染流程](../images/code-tour-07-graph-layout.excalidraw.svg)
 
 ## 逐步解釋
 

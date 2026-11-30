@@ -24,7 +24,7 @@ catalog 放長期存在的東西：component、system、Workflow Type。執行�
 
 catalog 放的是 Workflow Type。執行和 run 留在 Temporal。
 
-![catalog 裡的實體數量固定：一個帶 Temporal 標註的 component，和 TemporalWorkflow 實體（一個 Workflow Type 一個）。Temporal 存放流程的執行和它們的 run，數量一直增加。後端在每次請求時把執行對到實體，結果不存。](images/catalog-model.svg)
+![catalog 裡的實體數量固定：一個帶 Temporal 標註的 component，和 TemporalWorkflow 實體（一個 Workflow Type 一個）。Temporal 存放流程的執行和它們的 run，數量一直增加。後端在每次請求時把執行對到實體，結果不存。](images/catalog-model.excalidraw.svg)
 
 | 在 catalog 裡                                            | 不在 catalog 裡                   |
 | -------------------------------------------------------- | --------------------------------- |

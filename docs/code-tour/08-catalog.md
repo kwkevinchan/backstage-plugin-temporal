@@ -39,7 +39,7 @@ permissions on both entities.
 
 ## Diagram
 
-![Matching Temporal workflows to Backstage catalog entities](../images/code-tour-08-catalog.svg)
+![Matching Temporal workflows to Backstage catalog entities](../images/code-tour-08-catalog.excalidraw.svg)
 
 ## Step-by-step
 

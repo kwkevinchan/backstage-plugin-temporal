@@ -80,7 +80,7 @@ SQLite, which is what the development setup of this repository uses. See
 [self-hosted guide](https://docs.temporal.io/self-hosted-guide) for production
 deployments.
 
-![Inside the Temporal Service: Clients, Workers and the Backstage backend connect only to the Frontend, which passes workflow requests to History and polls to Matching. History puts tasks on Matching; History and Matching write to Persistence; History also feeds Visibility, which the plugin's workflow lists query. An internal Worker runs Temporal's own system workflows.](images/temporal-service-inside.svg)
+![Inside the Temporal Service: Clients, Workers and the Backstage backend connect only to the Frontend, which passes workflow requests to History and polls to Matching. History puts tasks on Matching; History and Matching write to Persistence; History also feeds Visibility, which the plugin's workflow lists query. An internal Worker runs Temporal's own system workflows.](images/temporal-service-inside.excalidraw.svg)
 
 Read it from the left. Everything that connects (Clients, the CLI, your
 Workers when they poll, the plugin's backend) talks to the Frontend only. The
@@ -114,7 +114,7 @@ tasks wait and the workflow does not fail; it just does not advance. The
 plugin shows this as "Waiting for a worker" on an activity that is scheduled
 but not started.
 
-![How a Task Queue works: History puts Workflow Tasks and Activity Tasks (1 and 3) on two queues of the same name in Matching. Workers A and B long-poll them: a waiting Worker gets a task directly (2 and 4); with no Worker waiting, the task is stored in the database as backlog. After Worker A has run a workflow, its later Workflow Tasks go to a sticky queue for Worker A (5). Workers report back through the Frontend to History.](images/task-queue.svg)
+![How a Task Queue works: History puts Workflow Tasks and Activity Tasks (1 and 3) on two queues of the same name in Matching. Workers A and B long-poll them: a waiting Worker gets a task directly (2 and 4); with no Worker waiting, the task is stored in the database as backlog. After Worker A has run a workflow, its later Workflow Tasks go to a sticky queue for Worker A (5). Workers report back through the Frontend to History.](images/task-queue.excalidraw.svg)
 
 The numbers follow `order-1001` from the example below:
 
@@ -146,7 +146,7 @@ and the plugin's screens all use them. Bold text is the label on the plugin's
 screen. [From Temporal concepts to the plugin](concepts-to-plugin.md) lists
 all of them.
 
-![Core concepts: the Workflow Definition is registered as a Workflow Type; each start is a Workflow Execution made of Runs; each Run has an Event History; a Client commands the execution and a Worker polls the Task Queue.](images/concepts.svg)
+![Core concepts: the Workflow Definition is registered as a Workflow Type; each start is a Workflow Execution made of Runs; each Run has an Event History; a Client commands the execution and a Worker polls the Task Queue.](images/concepts.excalidraw.svg)
 
 Read it from left to right. Code (a Workflow Definition) is registered under a
 name (a Workflow Type). Each start is an execution (a Workflow Execution). The
@@ -209,7 +209,7 @@ A retried activity shows as one box. In the timeline its light bar covers the ti
 in the queue, the failed attempts and the retry backoff, and its solid bar the
 attempt that ran last.
 
-![The timeline of one Activity, sendEmail: it waits in the Task Queue, attempt 1 fails, the Server waits 1 second, attempt 2 fails, the Server waits 2 seconds, attempt 3 succeeds; then the Server keeps a 5 minute Timer while the Worker does nothing.](images/activity-retries.svg)
+![The timeline of one Activity, sendEmail: it waits in the Task Queue, attempt 1 fails, the Server waits 1 second, attempt 2 fails, the Server waits 2 seconds, attempt 3 succeeds; then the Server keeps a 5 minute Timer while the Worker does nothing.](images/activity-retries.excalidraw.svg)
 
 Read the rows as who holds the task. In the top row it waits in the Task Queue;
 in the middle row a Worker runs one attempt. When an attempt fails, the
@@ -231,7 +231,7 @@ which is why the plugin can show `×3` and "2 retries" but not each attempt.
 
 ### Talking to a running workflow
 
-![Talking to a running workflow: a Client or the plugin sends a Signal, Update, Query, Cancel or Terminate to the running order-1001 Run 1; all but the Query are recorded in the Event History. Run 1 can continue as new into Run 2 and start a Child Workflow. Search Attributes and Memo are attached to the execution. Inputs, outputs and message arguments pass through the Data Converter, an optional Codec and External Storage before they reach the Event History.](images/talking-to-a-workflow.svg)
+![Talking to a running workflow: a Client or the plugin sends a Signal, Update, Query, Cancel or Terminate to the running order-1001 Run 1; all but the Query are recorded in the Event History. Run 1 can continue as new into Run 2 and start a Child Workflow. Search Attributes and Memo are attached to the execution. Inputs, outputs and message arguments pass through the Data Converter, an optional Codec and External Storage before they reach the Event History.](images/talking-to-a-workflow.excalidraw.svg)
 
 The left half of the figure is this section: teal arrows are recorded in the
 history, the dashed Query is not (and an Update that a validator rejects is
@@ -402,7 +402,7 @@ the Web UI), then the Worker and the Client.
 When `order-1001` above has run, its history looks roughly like the left side
 of the next figure. The plugin groups the events of each step into one box.
 
-![The event history of order-1001 on the left, with the workflow-task events greyed out, and the plugin's step graph on the right with Start, a canceled Timer, Signal, Timer, sendEmail and End boxes; dashed arrows link events to boxes.](images/events-to-steps.svg)
+![The event history of order-1001 on the left, with the workflow-task events greyed out, and the plugin's step graph on the right with Start, a canceled Timer, Signal, Timer, sendEmail and End boxes; dashed arrows link events to boxes.](images/events-to-steps.excalidraw.svg)
 
 Events are numbered in order and only appended. Workflow tasks (grey) are the
 Worker's internal steps of running workflow code; the plugin hides them by

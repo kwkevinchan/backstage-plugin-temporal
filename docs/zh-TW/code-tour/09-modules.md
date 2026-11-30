@@ -20,7 +20,7 @@ Zigflow、Scaffolder、Actions 模組怎麼接到核心？
 
 ## 流程圖
 
-![Scaffolder、Actions 與 Zigflow 模組對接核心外掛的流程](../images/code-tour-09-modules.svg)
+![Scaffolder、Actions 與 Zigflow 模組對接核心外掛的流程](../images/code-tour-09-modules.excalidraw.svg)
 
 ## 逐步解釋
 

@@ -37,7 +37,7 @@ closes.
 
 ## Diagram
 
-![Frontend data fetching, URL state, and 503 error display flow](../images/code-tour-06-frontend-data.svg)
+![Frontend data fetching, URL state, and 503 error display flow](../images/code-tour-06-frontend-data.excalidraw.svg)
 
 ## Step-by-step
 

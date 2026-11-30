@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![讀取請求從路由走到 Temporal 的流程](../images/code-tour-02-read-request.svg)
+![讀取請求從路由走到 Temporal 的流程](../images/code-tour-02-read-request.excalidraw.svg)
 
 ## 逐步解釋
 

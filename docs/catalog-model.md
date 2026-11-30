@@ -32,7 +32,7 @@ Three Temporal terms matter here (see the [primer](temporal-primer.md)):
 
 The catalog holds Workflow Types. Executions and runs stay in Temporal.
 
-![The catalog holds a fixed number of entities: a component with Temporal annotations and TemporalWorkflow entities, one per Workflow Type. Temporal holds the workflow executions and their runs, and their number keeps growing. On each request the backend matches executions to entities; nothing is stored.](images/catalog-model.svg)
+![The catalog holds a fixed number of entities: a component with Temporal annotations and TemporalWorkflow entities, one per Workflow Type. Temporal holds the workflow executions and their runs, and their number keeps growing. On each request the backend matches executions to entities; nothing is stored.](images/catalog-model.excalidraw.svg)
 
 | In the catalog                                                            | Not in the catalog                  |
 | ------------------------------------------------------------------------- | ----------------------------------- |

@@ -37,7 +37,7 @@ overlays the active run's steps onto the definition diagram.
 
 ## Diagram
 
-![How Scaffolder, Actions, and Zigflow modules connect to the core plugin](../images/code-tour-09-modules.svg)
+![How Scaffolder, Actions, and Zigflow modules connect to the core plugin](../images/code-tour-09-modules.excalidraw.svg)
 
 ## Step-by-step
 

@@ -38,7 +38,7 @@ missing run.
 
 ## Diagram
 
-![Ordered security gates where a request can be stopped](../images/code-tour-05-security.svg)
+![Ordered security gates where a request can be stopped](../images/code-tour-05-security.excalidraw.svg)
 
 ## Step-by-step
 

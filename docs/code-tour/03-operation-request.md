@@ -36,7 +36,7 @@ Finally, the audit event closes as succeeded and the route returns HTTP 202.
 
 ## Diagram
 
-![Operation request flow with permission, chain resolution, and audit](../images/code-tour-03-operation-request.svg)
+![Operation request flow with permission, chain resolution, and audit](../images/code-tour-03-operation-request.excalidraw.svg)
 
 ## Step-by-step
 

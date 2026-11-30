@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![Temporal 流程與 Backstage catalog 實體的對應流程](../images/code-tour-08-catalog.svg)
+![Temporal 流程與 Backstage catalog 實體的對應流程](../images/code-tour-08-catalog.excalidraw.svg)
 
 ## 逐步解釋
 

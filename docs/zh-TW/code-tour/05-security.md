@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![請求在各層安全邊界被擋下的順序](../images/code-tour-05-security.svg)
+![請求在各層安全邊界被擋下的順序](../images/code-tour-05-security.excalidraw.svg)
 
 ## 逐步解釋
 

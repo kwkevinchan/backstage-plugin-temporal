@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![操作請求的權限檢查、執行鏈定位與稽核流程](../images/code-tour-03-operation-request.svg)
+![操作請求的權限檢查、執行鏈定位與稽核流程](../images/code-tour-03-operation-request.excalidraw.svg)
 
 ## 逐步解釋
 

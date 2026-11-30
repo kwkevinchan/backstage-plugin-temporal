@@ -37,7 +37,7 @@ container so modal dialogs always float above the canvas.
 
 ## Diagram
 
-![Pure TypeScript layout pipeline and React Flow canvas rendering](../images/code-tour-07-graph-layout.svg)
+![Pure TypeScript layout pipeline and React Flow canvas rendering](../images/code-tour-07-graph-layout.excalidraw.svg)
 
 ## Step-by-step
 

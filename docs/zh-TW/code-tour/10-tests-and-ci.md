@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![本機 git hook 與四個平行 GitHub Actions CI job 流程](../images/code-tour-10-tests-and-ci.svg)
+![本機 git hook 與四個平行 GitHub Actions CI job 流程](../images/code-tour-10-tests-and-ci.excalidraw.svg)
 
 ## 逐步解釋
 

@@ -35,7 +35,7 @@ returned workflow belongs to the entity, the backend attaches any matching
 
 ## Diagram
 
-![Read request flow from router to Temporal](../images/code-tour-02-read-request.svg)
+![Read request flow from router to Temporal](../images/code-tour-02-read-request.excalidraw.svg)
 
 ## Step-by-step
 

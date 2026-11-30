@@ -17,7 +17,7 @@ permission framework decides what the user may see.
 
 ## Figure 1: one request through the layers
 
-![Two requests, a read and an operation, go down from the browser through routes, access checks and services to the shared connection and Temporal. The read goes through TemporalReadRepository and the operation through TemporalWriteRepository. Both pass the same access check; the operation also passes an operation permission and is audited.](images/request-path.svg)
+![Two requests, a read and an operation, go down from the browser through routes, access checks and services to the shared connection and Temporal. The read goes through TemporalReadRepository and the operation through TemporalWriteRepository. Both pass the same access check; the operation also passes an operation permission and is audited.](images/request-path.excalidraw.svg)
 
 Teal is the read path. Orange is the operation path (the routes that change
 workflows, unless `temporal.control.enabled` is false). Both go through the
@@ -107,7 +107,7 @@ This scenario follows a Scaffolder template that starts a workflow, waits until
 the workflow asks for a decision, and then an update that gives the decision.
 The workflow code is yours; the figure uses no workflow of this repository.
 
-![Time runs downward in four phases. The user runs a template, whose step starts a workflow through the plugin as that user. A second step waits until the workflow sets a search attribute. An update is sent through the plugin and delivered to the workflow, which then completes. Every plugin call passes the permission checks.](images/request-sequence.svg)
+![Time runs downward in four phases. The user runs a template, whose step starts a workflow through the plugin as that user. A second step waits until the workflow sets a search attribute. An update is sent through the plugin and delivered to the workflow, which then completes. Every plugin call passes the permission checks.](images/request-sequence.excalidraw.svg)
 
 Orange arrows are operations (the routes that change workflows), teal arrows are reads,
 purple is your code (the Worker and what it sends), black is Backstage and

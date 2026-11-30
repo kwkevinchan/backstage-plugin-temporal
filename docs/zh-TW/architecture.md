@@ -11,7 +11,7 @@
 
 ## 套件
 
-![十個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的兩個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的三個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-zigflow 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.svg)
+![十個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的兩個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的三個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-zigflow 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.excalidraw.svg)
 
 所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心與函式庫套件，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
 

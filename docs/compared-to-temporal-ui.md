@@ -15,7 +15,7 @@ screens, which differ between Temporal UI versions.
 
 ## The workflow list
 
-![Two wireframes side by side. Left, the Temporal Web UI Workflows page: a namespace selector, a filter bar over all workflows, a table of status, ID, type and times, batch operations and further pages. Right, the plugin's Temporal tab of an entity: only the entity's workflows with a progress column, plus schedule operations; Start workflow is on TemporalWorkflow entities and the Temporal page.](images/compare-list.svg)
+![Two wireframes side by side. Left, the Temporal Web UI Workflows page: a namespace selector, a filter bar over all workflows, a table of status, ID, type and times, batch operations and further pages. Right, the plugin's Temporal tab of an entity: only the entity's workflows with a progress column, plus schedule operations; Start workflow is on TemporalWorkflow entities and the Temporal page.](images/compare-list.excalidraw.svg)
 
 Left: the Temporal Web UI lists every workflow of a namespace, with a query bar
 and, around it, the cluster's other areas. Right: the plugin lists the workflows
@@ -25,7 +25,7 @@ The **Temporal** page lists a whole namespace when you may list every workflow.
 
 ## One workflow
 
-![Two wireframes of a single workflow. Left, the Temporal Web UI: header with actions, summary with input and result, the event history, and further tabs for workers, pending activities and queries. Right, the plugin: header with the run position and actions, a step graph with a step panel, and tabs for the timeline, events and details.](images/compare-detail.svg)
+![Two wireframes of a single workflow. Left, the Temporal Web UI: header with actions, summary with input and result, the event history, and further tabs for workers, pending activities and queries. Right, the plugin: header with the run position and actions, a step graph with a step panel, and tabs for the timeline, events and details.](images/compare-detail.excalidraw.svg)
 
 Left: the Temporal Web UI shows the event history, event by event. Right: the
 plugin draws the steps as a graph and opens a panel with input, output, error and

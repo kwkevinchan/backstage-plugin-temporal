@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![套件分層與後端啟動流程](../images/code-tour-01-map.svg)
+![套件分層與後端啟動流程](../images/code-tour-01-map.excalidraw.svg)
 
 ## 逐步解釋
 

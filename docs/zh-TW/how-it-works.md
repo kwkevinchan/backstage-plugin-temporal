@@ -8,7 +8,7 @@
 
 ## 圖一：一個請求經過各層
 
-![看和做兩種請求由上往下經過瀏覽器、Routes、Access 授權和 Services，到共用連線和 Temporal。讀取經過 TemporalReadRepository，操作經過 TemporalWriteRepository。兩者共用同一個授權檢查；操作多一道操作權限和稽核紀錄。](images/request-path.svg)
+![看和做兩種請求由上往下經過瀏覽器、Routes、Access 授權和 Services，到共用連線和 Temporal。讀取經過 TemporalReadRepository，操作經過 TemporalWriteRepository。兩者共用同一個授權檢查；操作多一道操作權限和稽核紀錄。](images/request-path.excalidraw.svg)
 
 青綠色是讀取路徑，橘色是操作路徑（改動流程的路由；`temporal.control.enabled` 設為 false 時沒有這條路）。兩條路經過同一個授權檢查。之後，讀取交給查詢 service 和 `TemporalReadRepository`；操作要再過第二道操作權限，整段包在稽核紀錄裡，由 `WorkflowCommands` 交給 `TemporalWriteRepository`（排程的操作交給 `TemporalScheduleRepository`）。對 Temporal 的每個呼叫都由 repository 發出，用的是同一條共用連線。各層的說明見[架構](architecture.md#各層)。
 
@@ -42,7 +42,7 @@ Temporal 頁的 **Workflows** 分頁從 catalog 讀出列，再把一頁的實�
 
 這個情境是：Scaffolder 範本啟動一個流程，等流程需要人決定的那一刻，再送出一個給決定的 Update。流程的程式碼是你自己的；這張圖沒有用到本版本庫的任何流程。
 
-![時間由上往下的四個階段：使用者執行範本，範本步驟用該使用者的身分透過外掛啟動流程；另一個步驟等到流程設定搜尋屬性；Update 經外掛送進流程，流程接著結束。每一次外掛呼叫都先檢查權限。](images/request-sequence.svg)
+![時間由上往下的四個階段：使用者執行範本，範本步驟用該使用者的身分透過外掛啟動流程；另一個步驟等到流程設定搜尋屬性；Update 經外掛送進流程，流程接著結束。每一次外掛呼叫都先檢查權限。](images/request-sequence.excalidraw.svg)
 
 橘色箭頭是操作（改動流程的路由），青綠色是讀取，紫色是你自己的程式（Worker 和它送出的東西），黑色是 Backstage 和 Temporal 自己的動作，虛線是回應。時間由上往下。
 

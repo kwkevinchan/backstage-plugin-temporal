@@ -36,7 +36,7 @@ test the Legacy and New Frontend System apps.
 
 ## Diagram
 
-![Local git hooks and the four parallel GitHub Actions CI jobs](../images/code-tour-10-tests-and-ci.svg)
+![Local git hooks and the four parallel GitHub Actions CI jobs](../images/code-tour-10-tests-and-ci.excalidraw.svg)
 
 ## Step-by-step
 

@@ -20,7 +20,7 @@
 
 ## 流程圖
 
-![從事件紀錄建構流程圖與進度摘要的管線](../images/code-tour-04-history-to-graph.svg)
+![從事件紀錄建構流程圖與進度摘要的管線](../images/code-tour-04-history-to-graph.excalidraw.svg)
 
 ## 逐步解釋
 

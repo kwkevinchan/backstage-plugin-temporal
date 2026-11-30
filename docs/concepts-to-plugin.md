@@ -18,7 +18,7 @@ permissions and extension APIs are only named here; the
 You reach the details page from a catalog entity: open its **Temporal** tab,
 which lists **Workflow executions**, then select a Workflow ID.
 
-![A screenshot of the details page of a failed run with six numbered callouts: 1 Workflow ID and Run ID, 2 the summary row, 3 the action buttons, 4 the Steps graph, 5 the step panel, 6 the tabs below the graph.](images/screen-map.svg)
+![A screenshot of the details page of a failed run with six numbered callouts: 1 Workflow ID and Run ID, 2 the summary row, 3 the action buttons, 4 the Steps graph, 5 the step panel, 6 the tabs below the graph.](images/screen-map.excalidraw.svg)
 
 The numbers mark, in order: the Workflow ID (your business key) and the Run ID
 (new for every Continue-As-New); the summary row with the status and the step

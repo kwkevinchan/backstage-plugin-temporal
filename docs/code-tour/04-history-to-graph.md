@@ -34,7 +34,7 @@ child token usage, and interval ordering connects sequential and parallel steps.
 
 ## Diagram
 
-![Event History to step graph and progress pipeline](../images/code-tour-04-history-to-graph.svg)
+![Event History to step graph and progress pipeline](../images/code-tour-04-history-to-graph.excalidraw.svg)
 
 ## Step-by-step
 
