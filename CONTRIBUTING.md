@@ -241,6 +241,75 @@ When making an intentional change to graph layout:
 4. When you remove a feature, search for its name, and change the comments,
    the READMEs and the descriptions in the OpenAPI spec that mention it.
 
+## Writing docs
+
+Documentation uses a shared glossary (`docs/zh-TW/glossary.md`, with the
+English glossary in `docs/glossary.md`). English is the primary version;
+Traditional Chinese translations live under `docs/zh-TW/`.
+
+### Style rules
+
+Write English documentation by ASD-STE100 principles:
+
+- Procedural sentences: at most 20 words.
+- Descriptive sentences: at most 25 words.
+- Use active voice.
+- Do not use `etc.`. List every item, or link to the complete list.
+
+Write Traditional Chinese documentation by the same principles:
+
+- Procedural sentences: at most 30 units.
+- Descriptive sentences: at most 40 units.
+- Counting rule: each Chinese character counts as 1 unit; each English word,
+  number or code identifier counts as 1 unit; punctuation does not count.
+- Do not end lists with open-ended markers (`等` or `之類`).
+
+Both languages share these rules:
+
+- Use one word for one meaning. Follow the glossary for every term.
+- Write one fact or one action per sentence.
+- Keep one topic per paragraph, with at most 6 sentences.
+- Use a list for three or more parallel items.
+- Put the condition before the action.
+- Use a numbered list for steps, with one action per step.
+- Keep UI labels, config keys, paths, commands and identifiers verbatim in
+  backticks or bold text.
+
+### Code tour pages
+
+Code tour pages live in `docs/code-tour/` (Traditional Chinese in
+`docs/zh-TW/code-tour/`). Each page answers one question about the codebase
+and locates code by `path#symbol` (for example,
+`plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`). Treat
+line numbers as references for the cited commit only.
+
+Start each code tour page with three metadata items: covered paths, reference
+commit SHA and reading depth (`line-by-line` for authorization, credentials,
+allowlists and public interfaces; `structure` for domain logic; `behavior` for
+layout geometry). Follow this seven-section template:
+
+1. **Question**: one sentence stating the question this page answers.
+2. **Summary**: 3 to 5 sentences giving the direct answer first.
+3. **Narrative**: one concrete scenario traced from start to finish.
+4. **Diagram**: one SVG in `docs/images/` (Traditional Chinese in
+   `docs/zh-TW/images/`). Do not use Mermaid. Label each box with
+   `path#symbol` and number each arrow.
+5. **Step-by-step**: follow the diagram numbers. For each step, state what it
+   does, why it exists and where it lives.
+6. **Rules**: table of invariants for this perspective and the test that guards
+   each one. Write "No test" when no test covers a rule.
+7. **Related**: links to the glossary and related code tour pages.
+
+To create or update a code tour page:
+
+1. Read every file under the page's covered paths on `main`.
+2. Verify that every `path#symbol` reference exists and matches the current
+   behavior and tests.
+3. Write or update the page using the seven-section template and the style
+   rules above.
+4. Update the matching SVG diagram when the control flow or symbols change.
+5. Run the local repository checks before opening a pull request.
+
 ## Git hooks and boundary checks
 
 The `pre-commit` hook runs `scripts/check-boundaries.mjs` on the staged changes,
