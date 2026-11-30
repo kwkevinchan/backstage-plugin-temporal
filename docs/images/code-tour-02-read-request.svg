@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 1060" width="1140" height="1060" role="img" aria-label="Eight-step read request flow from Express router through auth, permission-first entity load, namespace check, describe, callTemporal, ownership check, and catalog link decoration.">
+<style>
+:root{--bg:#f6f8fa;--surface:#ffffff;--band:#e9edf1;--ink:#1f2933;--muted:#52606d;--line:#9aa5b1;--read:#0b6e7f;--read-soft:#dcf1f4;--act:#b0440d;--act-soft:#fbe9dd;--own:#6a3fb8;--own-soft:#ece6f9}
+@media (prefers-color-scheme:dark){:root{--bg:#10151a;--surface:#1d2630;--band:#18202a;--ink:#e6ecf1;--muted:#a3b0bd;--line:#566574;--read:#5cc6d4;--read-soft:#12343b;--act:#f2965d;--act-soft:#3f2616;--own:#b9a0f6;--own-soft:#2b2146}}
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.bg{fill:var(--bg)}.bx-n{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}.bx-r{fill:var(--read-soft);stroke:var(--read);stroke-width:1.6}.bx-a{fill:var(--act-soft);stroke:var(--act);stroke-width:1.6}.bx-o{fill:var(--own-soft);stroke:var(--own);stroke-width:1.6}
+.ar{stroke:var(--read);stroke-width:2.2;fill:none}.aa{stroke:var(--act);stroke-width:2.2;fill:none}.ao{stroke:var(--own);stroke-width:2.2;fill:none}
+.mf-r{fill:var(--read)}.mf-a{fill:var(--act)}.mf-o{fill:var(--own)}
+.bg-r{fill:var(--read)}.bg-a{fill:var(--act)}.bg-o{fill:var(--own)}
+.h-r{fill:var(--read);font-size:18px;font-weight:700}.h-a{fill:var(--act);font-size:18px;font-weight:700}.h-o{fill:var(--own);font-size:18px;font-weight:700}
+.sub{fill:var(--muted);font-size:13px}.tb{fill:var(--ink);font-size:14.5px;font-weight:700}
+.tm{fill:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}
+.ts{fill:var(--muted);font-size:12.5px}.num{fill:#ffffff;font-size:13px;font-weight:700;text-anchor:middle}
+.al{fill:var(--muted);font-size:11.5px;font-weight:600}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="mf-r"/></marker></defs>
+<rect class="bg" x="0" y="0" width="1140" height="1060" rx="12"/>
+<text x="48" y="38" class="h-r">2. Read request: Router to Temporal Server</text>
+<text x="48" y="62" class="sub">GET /api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId?entityRef=...</text>
+<circle cx="64" cy="131" r="16" class="bg-r"/>
+<text x="64" y="136" class="num">1</text>
+<rect x="112" y="88" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="114" class="tb">Match HTTP route</text>
+<text x="130" y="137" class="tm">plugins/temporal-backend/src/routes/router.ts#createRouter</text>
+<text x="130" y="159" class="ts">Dispatches GET workflowRunPath to loadRequestWorkflow</text>
+<line x1="148" y1="174" x2="148" y2="208" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="196" class="al">1 → 2: parse request</text>
+<circle cx="64" cy="253" r="16" class="bg-r"/>
+<text x="64" y="258" class="num">2</text>
+<rect x="112" y="210" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="236" class="tb">Authenticate and validate path IDs</text>
+<text x="130" y="259" class="tm">plugins/temporal-backend/src/routes/params.ts#workflowRunRefFromParams</text>
+<text x="130" y="281" class="ts">Extracts credentials, rejects empty/./../over-1000 IDs, normalizes entityRef</text>
+<line x1="148" y1="296" x2="148" y2="330" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="318" class="al">2 → 3: authorize first</text>
+<circle cx="64" cy="375" r="16" class="bg-r"/>
+<text x="64" y="380" class="num">3</text>
+<rect x="112" y="332" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="358" class="tb">Authorize read and load entity context</text>
+<text x="130" y="381" class="tm">plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts#DefaultTemporalAccessService</text>
+<text x="130" y="403" class="ts">Checks temporal.workflow.read before catalog lookup; loads up to 20 related entities</text>
+<line x1="148" y1="418" x2="148" y2="452" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="440" class="al">3 → 4: check namespace</text>
+<circle cx="64" cy="497" r="16" class="bg-r"/>
+<text x="64" y="502" class="num">4</text>
+<rect x="112" y="454" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="480" class="tb">Enforce namespace allowlist</text>
+<text x="130" y="503" class="tm">plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources</text>
+<text x="130" y="525" class="ts">Verifies namespace is listed in temporal.connection.namespaces</text>
+<line x1="148" y1="540" x2="148" y2="574" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="562" class="al">4 → 5: describe once</text>
+<circle cx="64" cy="619" r="16" class="bg-r"/>
+<text x="64" y="624" class="num">5</text>
+<rect x="112" y="576" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="602" class="tb">Describe execution and cache close event</text>
+<text x="130" y="625" class="tm">plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries</text>
+<text x="130" y="647" class="ts">Calls TemporalReadRepository#describeExecution; caches failure/continued close event via keepCloseEvent</text>
+<line x1="148" y1="662" x2="148" y2="696" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="684" class="al">5 → 6: run gRPC call</text>
+<circle cx="64" cy="741" r="16" class="bg-r"/>
+<text x="64" y="746" class="num">6</text>
+<rect x="112" y="698" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="724" class="tb">Run gRPC with deadline, metrics, and error map</text>
+<text x="130" y="747" class="tm">plugins/temporal-backend/src/repositories/temporalCall.ts#callTemporal</text>
+<text x="130" y="769" class="ts">Acquires DefaultTemporalService connection, applies 10s read deadline, records metrics, maps gRPC errors</text>
+<line x1="148" y1="784" x2="148" y2="818" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="806" class="al">6 → 7: verify ownership</text>
+<circle cx="64" cy="863" r="16" class="bg-r"/>
+<text x="64" y="868" class="num">7</text>
+<rect x="112" y="820" width="980" height="86" rx="8" class="bx-r"/>
+<text x="130" y="846" class="tb">Verify entity membership (up to 3 parents)</text>
+<text x="130" y="869" class="tm">plugins/temporal-backend/src/services/WorkflowQueries.ts#assertBelongs</text>
+<text x="130" y="891" class="ts">Confirms workflow matches entity or ancestor; collapses mismatches into uniform 404</text>
+<line x1="148" y1="906" x2="148" y2="940" class="ar" marker-end="url(#arrow)"/>
+<text x="162" y="928" class="al">7 → 8: attach links</text>
+<circle cx="64" cy="985" r="16" class="bg-r"/>
+<text x="64" y="990" class="num">8</text>
+<rect x="112" y="942" width="980" height="86" rx="8" class="bx-n"/>
+<text x="130" y="968" class="tb">Attach catalog links and return JSON</text>
+<text x="130" y="991" class="tm">plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries</text>
+<text x="130" y="1013" class="ts">Adds workflowEntityRef or display-only workflowTypeEntityRef and sends WorkflowDetail</text>
+</svg>
