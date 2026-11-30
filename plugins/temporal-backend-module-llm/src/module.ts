@@ -44,15 +44,24 @@ export const temporalModuleLlm = createBackendModule({
       deps: {
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
+        logger: coreServices.logger,
         access: temporalAccessServiceRef,
         historySteps: temporalHistoryStepsServiceRef,
         graph: temporalGraphExtensionPoint,
       },
-      async init({ httpAuth, httpRouter, access, historySteps, graph }) {
+      async init({
+        httpAuth,
+        httpRouter,
+        logger,
+        access,
+        historySteps,
+        graph,
+      }) {
         graph.addGraphEnricher(createLlmGraphEnricher());
         httpRouter.use(
           createRouter({
             httpAuth,
+            logger,
             access,
             llmQueries: new LlmWorkflowQueries(historySteps),
           }),

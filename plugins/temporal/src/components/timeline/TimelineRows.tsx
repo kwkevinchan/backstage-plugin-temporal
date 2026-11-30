@@ -52,6 +52,7 @@ export function Bar(props: {
   const extAttrs = extensions.reduce<
     Record<string, string | boolean | undefined>
   >((acc, ext) => {
+    if (!ext.matches(row.node)) return acc;
     const attrs = ext.timelineBarAttributes?.(row.node);
     return attrs ? { ...acc, ...attrs } : acc;
   }, {});

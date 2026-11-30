@@ -19,7 +19,8 @@
  * bars and the LlmPanel drawer section.
  */
 
-:root {
+:root,
+:global([data-theme-mode]) {
   --tp-llm: color-mix(in srgb, var(--bui-fg-info) 55%, var(--bui-fg-danger));
 }
 
@@ -45,18 +46,19 @@
   border-left-width: 3px;
   border-radius: var(--bui-radius-3, 8px);
 }
-.tp-llm-tool-title {
+.tp-llm-node[data-llm='tool'] .tp-llm-tool-title {
   font-size: 13px;
 }
 /* At least 12px at the smallest zoom the graph opens with. */
-.tp-llm-badge {
+.tp-llm-node[data-llm] .tp-llm-badge {
   font-size: 13px;
 }
-.tp-llm-icon {
+.tp-llm-icon,
+.tp-llm-node[data-llm] .tp-llm-icon {
   flex: none;
   color: var(--tp-llm);
 }
-.tp-llm-model {
+.tp-llm-node[data-llm] .tp-llm-model {
   color: var(--bui-fg-primary);
 }
 .tp-tool-sub {
@@ -82,7 +84,8 @@
 }
 
 /* Dashed tool-call arrows between model calls and their tools. */
-:global(.react-flow__edge.temporal-llm-tool-edge) path {
+:global(.react-flow__edge.temporal-llm-tool-edge) path,
+:global(.react-flow__edge.temporal-llm-tool-edge.tp-edge-active) path {
   stroke: var(--tp-llm);
   stroke-dasharray: 5 3;
 }

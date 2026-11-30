@@ -170,7 +170,6 @@ export interface TemporalGraphStepEnricherContext {
 
 // @alpha
 export interface TemporalHistoryStepsService {
-  // (undocumented)
   readWorkflowSteps(
     workflow: WorkflowDetail,
   ): Promise<TemporalWorkflowHistorySteps>;

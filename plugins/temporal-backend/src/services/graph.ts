@@ -51,6 +51,8 @@ export interface BuildGraphOptions extends ProgressOptions {
   continuedAsNewRunId?: string;
   /** Optional enrichers registered by backend modules via `temporalGraphExtensionPoint`. */
   enrichers?: TemporalGraphEnricher[];
+  /** Called when an enricher throws; the remaining enrichers and core graph still run. */
+  onEnricherError?: (enricherId: string, error: unknown) => void;
 }
 
 export function buildWorkflowGraph(
@@ -62,7 +64,11 @@ export function buildWorkflowGraph(
   const enrichers = options.enrichers ?? [];
 
   for (const enricher of enrichers) {
-    enricher.enrichSteps?.({ steps: stepEntries, decodePayloads });
+    try {
+      enricher.enrichSteps?.({ steps: stepEntries, decodePayloads });
+    } catch (error) {
+      options.onEnricherError?.(enricher.id, error);
+    }
   }
 
   const groups = steps.eventGroups.build(nodes, {
@@ -73,12 +79,16 @@ export function buildWorkflowGraph(
 
   if (groups.groups.length > 0) {
     for (const enricher of enrichers) {
-      enricher.enrichEventGroups?.({
-        steps: stepEntries,
-        nodes,
-        eventGroups: groups.groups,
-        decodePayloads,
-      });
+      try {
+        enricher.enrichEventGroups?.({
+          steps: stepEntries,
+          nodes,
+          eventGroups: groups.groups,
+          decodePayloads,
+        });
+      } catch (error) {
+        options.onEnricherError?.(enricher.id, error);
+      }
     }
   }
 

@@ -256,6 +256,16 @@ export class WorkflowQueries {
             maxEdges: MAX_GRAPH_EDGES,
           })
           .debug('The graph has more edges than are drawn'),
+      onEnricherError: (enricherId, error) =>
+        this.logger
+          .child({
+            namespace: workflow.namespace,
+            workflowId: workflow.workflowId,
+            runId: workflow.runId,
+            enricherId,
+            errorName: error instanceof Error ? error.name : 'Error',
+          })
+          .warn('Graph enricher failed; returning unenriched graph'),
     });
     if (graph.runChain) {
       graph.runChain = await this.runPosition(workflow, graph.runChain);

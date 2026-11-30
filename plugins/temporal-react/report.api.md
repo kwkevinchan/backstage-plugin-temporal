@@ -199,6 +199,20 @@ export interface TemporalApi {
 export const temporalApiRef: ApiRef<TemporalApi>;
 
 // @public
+export interface TemporalEventGroupColumn {
+  // (undocumented)
+  cellText(group: WorkflowEventGroup): string;
+  // (undocumented)
+  cellTitle?(group: WorkflowEventGroup): string | undefined;
+  // (undocumented)
+  hasValue(groups: WorkflowEventGroup[]): boolean;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  title: string;
+}
+
+// @public
 export interface TemporalScheduleActionDef {
   // (undocumented)
   component: ComponentType<TemporalScheduleActionProps>;
@@ -234,8 +248,6 @@ export interface TemporalStepExtensionDef {
   drawerDataAttributes?(
     step: WorkflowGraphNode,
   ): Record<string, string | boolean | undefined>;
-  // Warning: (ae-forgotten-export) The symbol "TemporalEventGroupColumn" needs to be exported by the entry point index.d.ts
-  //
   // @alpha
   eventGroupColumns?: TemporalEventGroupColumn[];
   // @alpha

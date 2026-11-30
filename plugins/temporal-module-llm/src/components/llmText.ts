@@ -22,14 +22,17 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 function formatMilliseconds(ms: number): string {
+  if (ms < 0) return '';
   if (ms < 1000) return `${Math.round(ms)}ms`;
   const s = ms / 1000;
-  if (s < 60) return `${Number(s.toFixed(1))}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60)
-    return `${m}m${Math.round(s % 60) ? ` ${Math.round(s % 60)}s` : ''}`;
+  if (s < 59.95) return `${Number(s.toFixed(1))}s`;
+  const totalSeconds = Math.round(s);
+  const m = Math.floor(totalSeconds / 60);
+  const remS = totalSeconds % 60;
+  if (m < 60) return `${m}m${remS ? ` ${remS}s` : ''}`;
   const h = Math.floor(m / 60);
-  return `${h}h${m % 60 ? ` ${m % 60}m` : ''}`;
+  const remM = m % 60;
+  return `${h}h${remM ? ` ${remM}m` : ''}`;
 }
 
 /** Token count in short form: `812`, `1.2k`, `15k`, `1.3M`. */
@@ -43,8 +46,8 @@ export function formatTokens(n: number | undefined): string {
 
 /** Duration of a call: `340ms`, `1.5s`, `2m 5s`. */
 export function formatCallDuration(ms: number | undefined): string {
-  if (ms === undefined || !Number.isFinite(ms)) return '';
-  return ms < 1000 ? `${Math.round(ms)}ms` : formatMilliseconds(ms);
+  if (ms === undefined || !Number.isFinite(ms) || ms < 0) return '';
+  return formatMilliseconds(ms);
 }
 
 /** `1.2k in · 164 out` of the token counts. */

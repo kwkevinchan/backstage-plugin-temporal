@@ -576,6 +576,9 @@ function useLlmCall(
     // The key holds the parts of ref and step that matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, key, entityRef, enabled]);
+  if (state.callKey !== callKey) {
+    return { loading: enabled && Boolean(ref) };
+  }
   return state;
 }
 

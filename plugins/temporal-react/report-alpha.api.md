@@ -27,7 +27,7 @@ export function lazyComponent<P extends object>(
 export const TEMPORAL_WORKFLOW_EXTENSIONS_API_ID =
   'api:temporal/workflow-extensions';
 
-// @alpha
+// @public
 export interface TemporalEventGroupColumn {
   // (undocumented)
   cellText(group: WorkflowEventGroup): string;

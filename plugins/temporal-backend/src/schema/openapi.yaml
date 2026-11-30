@@ -1800,7 +1800,7 @@ paths:
       operationId: getWorkflowRunGraph
       summary: Get the steps and arrows of a workflow run (one run)
       description: |-
-        The `llm`, `tool`, `groups`, `eventGroups` and `eventGroupsTruncated` fields are experimental.
+        The `extensions`, `groups`, `eventGroups` and `eventGroupsTruncated` fields are experimental.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given.
       tags:

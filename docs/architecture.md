@@ -16,7 +16,7 @@ contribute. For installation and configuration see the
 
 ## Packages
 
-![The ten packages: in the Backstage app, temporal-react (web library), temporal and its two modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its three modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-zigflow depends on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.svg)
+![The twelve packages: in the Backstage app, temporal-react (web library), temporal and its three modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its four modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-zigflow and temporal-module-llm depend on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.svg)
 
 All names carry the prefix `@kwkevinchan/backstage-plugin-`. Teal is the
 core and library packages, purple the optional modules. The [README](../README.md#packages) has
@@ -29,12 +29,13 @@ the table with the role of each package and
   plugin (`./alpha`). Both sides depend on it directly.
 - **Node library** (`temporal-node`): the shared Temporal client service
   (`temporalServiceRef`), `TemporalPluginClient` (`.`), the access service ref,
-  the control extension point, the permission resource ref, and visibility
-  query helpers (`./alpha`). Backend modules depend on `temporal-node` and
-  `temporal-common`, not on `temporal-backend`.
+  the history steps service ref, the control and graph extension points, the
+  permission resource ref, and visibility query helpers (`./alpha`). Backend
+  modules depend on `temporal-node` and `temporal-common`, not on
+  `temporal-backend`.
 - **Web library** (`temporal-react`): `temporalApiRef`, `TemporalApi`, and
-  the legacy extension definition and prop types (`.`), plus the four
-  workflow/schedule extension blueprints (`./alpha`). Frontend plugins and
+  the legacy extension definition and prop types (`.`), plus the five
+  workflow/schedule/step extension blueprints (`./alpha`). Frontend plugins and
   modules import `temporal-react` directly without triggering
   `@backstage/no-mixed-plugin-imports`.
 - **Core, backend** (`temporal-backend`): serves `/api/temporal`, reads and
@@ -44,6 +45,10 @@ the table with the role of each package and
 - **Core, frontend** (`temporal`): the entity tab, the details page,
   the Temporal page and the buttons of the operations, for both frontend
   systems. It needs the backend.
+- **LLM** (`temporal-module-llm`, `temporal-backend-module-llm`): model and
+  tool call enrichment, `GET .../llm-calls/:eventId`, and the graph/timeline/panel
+  views for the official Temporal AI integrations (experimental). Each one
+  needs the core of its side.
 - **Zigflow** (`temporal-module-zigflow`, `temporal-backend-module-zigflow`): the
   Definition tab. Each one needs the core of its side.
 - **Actions registry** (`temporal-backend-module-actions`): five actions
@@ -59,8 +64,9 @@ What works with what:
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `temporal-backend` only                                          | The API (reads, Query, operations unless `temporal.control.enabled` is false), the `TemporalWorkflow` kind, and the shared client and extension points for your own backend code.          |
 | `temporal-backend` in a backend without the catalog plugin       | The same without the kind: the backend skips the catalog module.                                                                                                                           |
-| `temporal` and `temporal-backend`                                | Every page of the plugin in both frontend systems; no Definition tab and no Scaffolder field.                                                                                              |
+| `temporal` and `temporal-backend`                                | Every page of the plugin in both frontend systems; no Definition tab, no LLM panel, and no Scaffolder field.                                                                               |
 | `temporal` without a reachable `temporal-backend`                | The pages load and show an error that names `@kwkevinchan/backstage-plugin-temporal-backend` (or the error of the request when the backend cannot be reached); nothing works.              |
+| LLM frontend module and LLM backend module                       | Model and tool call nodes, timeline badges, and the LLM panel on the workflow graph (experimental). Without the backend module, steps remain plain steps.                                  |
 | Zigflow frontend module without the Zigflow backend module       | The Definition tab says that the backend serves no workflow definitions.                                                                                                                   |
 | Zigflow backend module without `temporal-backend` (same backend) | The backend skips the module; the route does not exist.                                                                                                                                    |
 | Scaffolder backend module                                        | The four actions, calling a reachable `temporal-backend` (possibly another backend) as the user. With the operations turned off there, `start`, `signal` and `update` fail with a message. |
@@ -90,12 +96,12 @@ A request in `temporal-backend` goes down four folders in order
 and the classes are described in
 [CONTRIBUTING.md](../CONTRIBUTING.md#backend-layout); in short:
 
-| Layer           | Responsibility                                                                                                                                                                                                                                                                                                     | In clean-architecture terms |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| `routes/`       | Parse and validate the request, check access (and that a started workflow is the entity's), audit the operations, call services.                                                                                                                                                                                   | Controllers                 |
-| `access/`       | `DefaultTemporalAccessService`: permission checks and catalog lookups.                                                                                                                                                                                                                                             | Authorization               |
-| `services/`     | The query classes (`EntityWorkflowSources`, `WorkflowHistoryReader`, `WorkflowListQueries`, `WorkflowQueries`, `AiWorkflowQueries`, `CatalogWorkflowQueries`), `WorkflowCommands` (the operations), `ScheduleOwnership` (which schedules a caller may operate) and the conversion from Temporal data to API types. | Use cases                   |
-| `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules), `callTemporal` (the deadline and the error mapping of every call) and the Temporal error mapping.                                                                                 | Gateways                    |
+| Layer           | Responsibility                                                                                                                                                                                                                                                                                | In clean-architecture terms |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `routes/`       | Parse and validate the request, check access (and that a started workflow is the entity's), audit the operations, call services.                                                                                                                                                              | Controllers                 |
+| `access/`       | `DefaultTemporalAccessService`: permission checks and catalog lookups.                                                                                                                                                                                                                        | Authorization               |
+| `services/`     | The query classes (`EntityWorkflowSources`, `WorkflowHistoryReader`, `WorkflowListQueries`, `WorkflowQueries`, `CatalogWorkflowQueries`), `WorkflowCommands` (the operations), `ScheduleOwnership` (which schedules a caller may operate) and the conversion from Temporal data to API types. | Use cases                   |
+| `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules), `callTemporal` (the deadline and the error mapping of every call) and the Temporal error mapping.                                                            | Gateways                    |
 
 The model (the API types) is in `temporal-common`, and the shared client and
 extension points are in `temporal-node`. The classes are plain; `plugin.ts`
@@ -107,8 +113,9 @@ the plugin. The routes that change workflows are their own router
 of the three repositories, through `callTemporal` (see
 [Deadlines](#deadlines)); the services are given the repositories. What both
 layers need (payload formats, the deadlines, the fixed error messages) is
-in `lib/`. The LLM
-adapters of the official Temporal AI integrations are in `services/llm/`.
+in `lib/`. The experimental LLM adapters and call-detail route live in the
+separate backend module `temporal-backend-module-llm`, wired through
+`temporalGraphExtensionPoint` and `temporalHistoryStepsServiceRef`.
 
 ### Deadlines
 
@@ -145,7 +152,8 @@ The access service sits between routes and services but also uses the query
 services (it has to read a workflow to decide who may see it). Among the query
 services, `EntityWorkflowSources` is used by `WorkflowHistoryReader`,
 `WorkflowQueries` and `WorkflowListQueries`, and `WorkflowHistoryReader` by
-`WorkflowQueries`, `WorkflowListQueries` and `AiWorkflowQueries`;
+`WorkflowQueries` and `WorkflowListQueries` (and exposed to backend modules
+such as `temporal-backend-module-llm` via `temporalHistoryStepsServiceRef`);
 `CatalogWorkflowQueries` uses `WorkflowQueries` and `WorkflowListQueries`.
 None depends on a class that uses it.
 
@@ -159,19 +167,21 @@ render nothing when it is false, in both frontend systems. The screens use
 You can extend the plugin without changing it. The usage and examples are in
 [Extending](../README.md#extending); this table lists what exists.
 
-| You want to                                         | Use                                                                                                                                                                           | Where                                   |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Add a button to the details page                    | `TemporalWorkflowActionBlueprint` (new frontend system) or `workflowActions` (legacy)                                                                                         | `temporal-react/alpha`, `temporal`      |
-| Add a tab to the details page                       | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal-react/alpha`, `temporal`      |
-| Add a control above the workflow lists              | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal-react/alpha`, `temporal`      |
-| Call the plugin from another plugin                 | `temporalApiRef`                                                                                                                                                              | `temporal-react`                        |
-| Call Temporal from other backend code               | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-node`                         |
-| Add a backend action that changes a workflow        | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-node/alpha`                   |
-| Show a backend action as a button                   | `TemporalControlActionBlueprint` or `createTemporalControlActionDef()`                                                                                                        | `temporal` (`/alpha`)                   |
-| Reuse the plugin's access checks in your own routes | `temporalAccessServiceRef` (`loadWorkflow()`, `authorizeOn()`)                                                                                                                | `temporal-node/alpha`                   |
-| Decide access in another way                        | Add your own factory for `temporalAccessServiceRef`; the default factory is then skipped                                                                                      | backend                                 |
-| Add permission rules for workflows                  | `permissionsRegistry.addPermissionRules` with `temporalWorkflowPermissionResourceRef`                                                                                         | `temporal-node/alpha`                   |
-| Restrict who may do what                            | A Backstage permission policy using the permissions and conditions of the plugin                                                                                              | [Permissions](../README.md#permissions) |
+| You want to                                           | Use                                                                                                                                                                           | Where                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Add a button to the details page                      | `TemporalWorkflowActionBlueprint` (new frontend system) or `workflowActions` (legacy)                                                                                         | `temporal-react/alpha`, `temporal`      |
+| Add a tab to the details page                         | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal-react/alpha`, `temporal`      |
+| Add a control above the workflow lists                | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal-react/alpha`, `temporal`      |
+| Customize graph, timeline, or drawer rendering        | `TemporalStepExtensionBlueprint` or `stepExtensions`                                                                                                                          | `temporal-react/alpha`, `temporal`      |
+| Call the plugin from another plugin                   | `temporalApiRef`                                                                                                                                                              | `temporal-react`                        |
+| Call Temporal from other backend code                 | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-node`                         |
+| Add a backend action that changes a workflow          | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-node/alpha`                   |
+| Enrich workflow graphs with custom step or group data | `temporalGraphExtensionPoint.addGraphEnricher()` (with `temporalHistoryStepsServiceRef` for reading history steps)                                                            | `temporal-node/alpha`                   |
+| Show a backend action as a button                     | `TemporalControlActionBlueprint` or `createTemporalControlActionDef()`                                                                                                        | `temporal` (`/alpha`)                   |
+| Reuse the plugin's access checks in your own routes   | `temporalAccessServiceRef` (`loadWorkflow()`, `authorizeOn()`)                                                                                                                | `temporal-node/alpha`                   |
+| Decide access in another way                          | Add your own factory for `temporalAccessServiceRef`; the default factory is then skipped                                                                                      | backend                                 |
+| Add permission rules for workflows                    | `permissionsRegistry.addPermissionRules` with `temporalWorkflowPermissionResourceRef`                                                                                         | `temporal-node/alpha`                   |
+| Restrict who may do what                              | A Backstage permission policy using the permissions and conditions of the plugin                                                                                              | [Permissions](../README.md#permissions) |
 
 A custom action receives a Temporal client that carries the backend's connection
 and its credentials: it reaches every workflow of the namespace, and any other
@@ -245,18 +255,21 @@ false` removes the routes that change workflows (404, not 403) and their
 - **The SDK's major is the plugin's major.** The backend uses `@temporalio/client`
   1.x, one minor at a time (`~`); a new major of it is a new major of the
   plugin packages ([Compatibility](../README.md#compatibility)).
-- **Optional packages stay out of apps that do not need them.** The Zigflow tab is
-  two packages, so apps without Zigflow carry no YAML editor. The LLM views of
-  the official Temporal AI integrations live in `components/llm/` and
-  `services/llm/`; they need no setting. Event Groups are read from the
-  history the same way.
+- **Optional packages stay out of apps that do not need them.** The Zigflow tab
+  and the LLM views for the official Temporal AI integrations each ship as
+  separate frontend and backend module pairs (`temporal-module-zigflow` /
+  `temporal-backend-module-zigflow` and `temporal-module-llm` /
+  `temporal-backend-module-llm`), so apps without them carry no YAML editor or
+  LLM UI; Event Groups remain built into the core and are read from the history
+  directly.
 - **Formats written by workers are tested on both sides.** Official Temporal AI
   integration payloads and Event Groups are recorded as histories
   (`test-fixtures/llm-integrations`, `test-fixtures/event-groups`); the backend
   reads them with its own code, and the frontend tests of those views read graph
   responses built from the same histories.
 - **Synchronous `llmCall` history reads stay well under 200 ms.**
-  Benchmarking `AiWorkflowQueries.llmCall` in-process on Node `v24.22.2` against
+  Benchmarking `LlmWorkflowQueries.llmCall` (in `temporal-backend-module-llm`)
+  in-process on Node `v24.22.2` against
   ~5,000-event synthetic agent histories (covering Vercel AI SDK `toolCallId`,
   OpenAI Agents SDK inference and dense inferred calls, queried at the first, middle, and last
   model-call step across 3 warmups + 15 timed iterations) measured medians of

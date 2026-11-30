@@ -51,6 +51,8 @@ jobs:
           HUSKY: 0
 
       - name: Boundary check
+        env:
+          BOUNDARY_DENYLIST: ${{ secrets.BOUNDARY_DENYLIST }}
         run: |
           node scripts/check-boundaries.test.mjs
           node scripts/check-boundaries.mjs --tracked
@@ -70,6 +72,14 @@ jobs:
           yarn lint:deps
           yarn backstage-cli repo test
           yarn backstage-cli repo build --all
+
+      - name: Clean working tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Build or verification left uncommitted changes:" >&2
+            git status --short >&2
+            exit 1
+          fi
 
       - name: Pack dry run
         run: yarn workspaces foreach --all --no-private --topological pack --dry-run

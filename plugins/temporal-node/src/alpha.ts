@@ -418,9 +418,17 @@ export interface TemporalWorkflowHistorySteps {
  * Reads a workflow run's history events and parses its step entries with
  * the backend plugin's history limits and payload decoder.
  *
+ * Callers must pass a `workflow` loaded via
+ * {@link TemporalAccessService.loadWorkflow} so namespace allowlist,
+ * catalog ownership and permission checks have already run.
+ *
  * @alpha
  */
 export interface TemporalHistoryStepsService {
+  /**
+   * Reads and parses history steps for a workflow already authorized by
+   * {@link TemporalAccessService.loadWorkflow}.
+   */
   readWorkflowSteps(
     workflow: WorkflowDetail,
   ): Promise<TemporalWorkflowHistorySteps>;

@@ -34,7 +34,7 @@ export function rowName(
 ): string {
   if (row.node.kind === 'workflowStarted') return 'Run';
   const extTitle = extensions
-    .map(ext => ext.stepTitle?.(row.node))
+    .map(ext => (ext.matches(row.node) ? ext.stepTitle?.(row.node) : undefined))
     .find(Boolean);
   if (extTitle) return extTitle;
   return row.node.name || kindLabel(row.node.kind);

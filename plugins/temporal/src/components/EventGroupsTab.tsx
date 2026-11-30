@@ -69,9 +69,11 @@ export function EventGroupsTab(props: {
   const groups = useMemo(() => rows.map(r => r.group), [rows]);
   const extraColumns = useMemo(
     () =>
-      stepExtensions
-        .flatMap(ext => ext.eventGroupColumns ?? [])
-        .filter(col => col.hasValue(groups)),
+      stepExtensions.flatMap(ext =>
+        (ext.eventGroupColumns ?? [])
+          .filter(col => col.hasValue(groups))
+          .map(col => ({ key: `${ext.id}:${col.id}`, col })),
+      ),
     [stepExtensions, groups],
   );
   return (
@@ -92,8 +94,8 @@ export function EventGroupsTab(props: {
           <Column>Groups</Column>
           <Column>Started</Column>
           <Column>Duration</Column>
-          {extraColumns.map(col => (
-            <Column key={col.id}>{col.title}</Column>
+          {extraColumns.map(({ key, col }) => (
+            <Column key={key}>{col.title}</Column>
           ))}
         </TableHeader>
         <TableBody>
@@ -158,8 +160,8 @@ export function EventGroupsTab(props: {
               <Cell>
                 <Text variant="body-small">{groupDuration(group)}</Text>
               </Cell>
-              {extraColumns.map(col => (
-                <Cell key={col.id}>
+              {extraColumns.map(({ key, col }) => (
+                <Cell key={key}>
                   <Text variant="body-small" title={col.cellTitle?.(group)}>
                     {col.cellText(group)}
                   </Text>

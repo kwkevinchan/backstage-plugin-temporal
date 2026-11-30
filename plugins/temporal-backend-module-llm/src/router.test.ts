@@ -131,16 +131,18 @@ function makeApp(options?: {
       };
     },
   };
+  const logger = mockServices.logger.mock();
   const app = express();
   app.use(
     createRouter({
       httpAuth: mockServices.httpAuth(),
+      logger,
       access,
       llmQueries: new LlmWorkflowQueries(historySteps),
     }),
   );
   app.use(mockErrorHandler());
-  return { app, loadWorkflow };
+  return { app, loadWorkflow, logger };
 }
 
 describe('temporal-backend-module-llm router', () => {
@@ -182,5 +184,18 @@ describe('temporal-backend-module-llm router', () => {
     );
     expect(res.status).toBe(404);
     expect(res.body.error.message).toMatch(/truncated/);
+  });
+
+  it('masks unexpected 5xx error messages instead of returning internal details', async () => {
+    const { app, loadWorkflow } = makeApp();
+    loadWorkflow.mockRejectedValueOnce(
+      new Error('connect ECONNREFUSED temporal.internal:7233'),
+    );
+    const res = await request(app).get(
+      '/namespaces/default/workflows/wf-1/runs/run-1/llm-calls/5',
+    );
+    expect(res.status).toBe(500);
+    expect(res.body.error.message).toBe('Internal server error');
+    expect(JSON.stringify(res.body)).not.toContain('temporal.internal');
   });
 });

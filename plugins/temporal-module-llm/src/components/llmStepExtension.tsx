@@ -28,10 +28,11 @@ import type {
   TemporalStepNodeProps,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
-  deadlineText,
   DefinitionList,
+  isOpenStep,
   statusLabel,
   statusTone,
+  stepSubtitle,
   tp,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
 import { Button } from '@backstage/ui';
@@ -60,13 +61,8 @@ const TOOL_NODE_WIDTH = 180;
 const TOOL_NODE_HEIGHT = 52;
 
 function toolSubtitle(step: WorkflowGraphNode, now: number): string {
-  if (
-    step.status === 'Running' ||
-    step.status === 'Retrying' ||
-    step.status === 'Waiting'
-  ) {
-    const due = step.deadline ? deadlineText(step.deadline, now) : '';
-    return due || statusLabel(step.status);
+  if (isOpenStep(step)) {
+    return stepSubtitle(step, now) || statusLabel(step.status);
   }
   const ms =
     step.startTime && step.endTime

@@ -384,4 +384,33 @@ describe('buildWorkflowProgress', () => {
     });
     for (const read of detailReads) expect(read).toHaveBeenCalled();
   });
+
+  it('isolates throwing graph enrichers and still returns the core graph', () => {
+    const errors: string[] = [];
+    const secondRan = jest.fn();
+    const graph = buildWorkflowGraph(
+      structuredClone([...everyKind, failedClose]),
+      {
+        ...base,
+        status: 'Failed',
+        truncated: false,
+        enrichers: [
+          {
+            id: 'broken',
+            enrichSteps() {
+              throw new Error('bad payload');
+            },
+          },
+          {
+            id: 'healthy',
+            enrichSteps: secondRan,
+          },
+        ],
+        onEnricherError: id => errors.push(id),
+      },
+    );
+    expect(errors).toEqual(['broken']);
+    expect(secondRan).toHaveBeenCalledTimes(1);
+    expect(graph.nodes.length).toBeGreaterThan(0);
+  });
 });

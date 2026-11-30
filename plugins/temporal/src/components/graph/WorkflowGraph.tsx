@@ -173,6 +173,7 @@ function useStructure(
     const customSizes = new Map<string, { width: number; height: number }>();
     for (const node of visible.nodes) {
       for (const ext of stepExtensions) {
+        if (!ext.matches(node)) continue;
         const custom = ext.nodeSize?.(node);
         if (custom) {
           customSizes.set(node.id, custom);

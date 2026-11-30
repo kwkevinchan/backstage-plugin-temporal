@@ -620,11 +620,133 @@ describe('Model calls of the official integrations', () => {
       screen.getByTestId('step-activity-11').textContent?.match(/fake-model/g),
     ).toHaveLength(1);
   });
+
+  it('shows waitingFor subtitle for a Scheduled tool step', async () => {
+    const scheduledTool = {
+      ...node('activity-8'),
+      status: 'Scheduled' as const,
+      waitingFor: 'waiting for a worker',
+      endTime: undefined,
+    };
+    const graph: WorkflowGraphResponse = {
+      ...llmGraphResponse,
+      status: 'Running',
+      nodes: [node('activity-5'), scheduledTool],
+      edges: [],
+    };
+    await renderInTestApp(
+      <WorkflowGraph
+        graph={graph}
+        onSelect={() => {}}
+        stepExtensions={[temporalLlmStepExtension]}
+      />,
+    );
+    expect(screen.getByTestId('step-activity-8')).toHaveTextContent(
+      'Waiting for a worker',
+    );
+  });
+
+  it('rounds durations cleanly without 1m 60s and drops negative durations', () => {
+    expect(formatCallDuration(59_960)).toBe('1m');
+    expect(formatCallDuration(119_600)).toBe('2m');
+    expect(formatCallDuration(-10)).toBe('');
+  });
+
+  it('provides timeline bar attributes, timeline icons, and event-group token columns', async () => {
+    expect(
+      temporalLlmStepExtension.timelineBarAttributes?.(node('activity-5')),
+    ).toEqual({ 'data-llm': 'call' });
+    expect(
+      temporalLlmStepExtension.timelineBarAttributes?.(node('activity-8')),
+    ).toEqual({ 'data-llm': 'tool' });
+
+    const Icon = temporalLlmStepExtension.renderTimelineIcon!;
+    await renderInTestApp(
+      <>
+        <Icon step={node('activity-5')} />
+        <Icon step={node('activity-8')} />
+      </>,
+    );
+    expect(screen.getByLabelText('Model call')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tool call')).toBeInTheDocument();
+
+    const [tokensCol] = temporalLlmStepExtension.eventGroupColumns ?? [];
+    expect(tokensCol.title).toBe('Tokens');
+    expect(tokensCol.hasValue(agentGraph.eventGroups ?? [])).toBe(true);
+    expect(tokensCol.cellText(agentGraph.eventGroups![0])).toMatch(
+      /1\.3k in · 180 out/,
+    );
+  });
+});
+
+describe('LlmCallClient error handling', () => {
+  const discoveryApi = {
+    getBaseUrl: async () => 'http://localhost:7007/api/temporal',
+  };
+
+  it('returns a clear message when the backend LLM module is not installed (plain 404)', async () => {
+    const client = new LlmCallClient({
+      discoveryApi,
+      fetchApi: {
+        fetch: async () =>
+          new Response('Cannot GET /api/temporal/...', { status: 404 }),
+      },
+    });
+    await expect(client.getLlmCall(ref, 'activity-5')).rejects.toThrow(
+      /temporal-backend-module-llm/,
+    );
+  });
+
+  it('throws ResponseError when 404 includes a Backstage error body or on 500', async () => {
+    const notFoundClient = new LlmCallClient({
+      discoveryApi,
+      fetchApi: {
+        fetch: async () =>
+          new Response(
+            JSON.stringify({
+              error: { name: 'NotFoundError', message: 'No model call' },
+              request: { method: 'GET', url: '/llm-calls/activity-5' },
+              response: { statusCode: 404 },
+            }),
+            { status: 404, headers: { 'content-type': 'application/json' } },
+          ),
+      },
+    });
+    const notFound = await notFoundClient
+      .getLlmCall(ref, 'activity-5')
+      .catch(e => e);
+    expect(notFound.name).toBe('ResponseError');
+    expect(notFound.message).not.toMatch(/temporal-backend-module-llm/);
+    expect(notFound.cause?.message).toBe('No model call');
+
+    const serverErrClient = new LlmCallClient({
+      discoveryApi,
+      fetchApi: {
+        fetch: async () =>
+          new Response(
+            JSON.stringify({
+              error: { name: 'Error', message: 'Internal server error' },
+              request: { method: 'GET', url: '/llm-calls/activity-5' },
+              response: { statusCode: 500 },
+            }),
+            { status: 500, headers: { 'content-type': 'application/json' } },
+          ),
+      },
+    });
+    const serverErr = await serverErrClient
+      .getLlmCall(ref, 'activity-5')
+      .catch(e => e);
+    expect(serverErr.name).toBe('ResponseError');
+    expect(serverErr.cause?.message).toBe('Internal server error');
+  });
 });
 
 describe('LLM styles', () => {
-  it('keeps the keyboard ring on a model or tool bar', () => {
+  it('keeps the keyboard ring on a model or tool bar and recomputes --tp-llm on themed subtrees', () => {
     const css = readFileSync(resolve(__dirname, 'llm.module.css'), 'utf8');
+    expect(css).toMatch(
+      /:root,\s*:global\(\[data-theme-mode\]\)\s*\{[^}]*--tp-llm:/,
+    );
     const accent = css.indexOf("[data-testid^='timeline-bar-'][data-llm]");
     const ring = css.indexOf(
       "[data-testid^='timeline-bar-'][data-llm]):focus-visible",

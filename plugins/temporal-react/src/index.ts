@@ -35,5 +35,6 @@ export type {
   TemporalStepExtraEdge,
   TemporalStepNodeProps,
   TemporalStepDrawerProps,
+  TemporalEventGroupColumn,
   TemporalStepExtensionDef,
 } from './extensions';

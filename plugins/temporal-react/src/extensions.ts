@@ -181,7 +181,7 @@ export interface TemporalStepDrawerProps {
  * An extra column rendered in the Event Groups table when any group has
  * values for it.
  *
- * @alpha
+ * @public
  */
 export interface TemporalEventGroupColumn {
   id: string;

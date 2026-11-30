@@ -77,9 +77,6 @@ export function flowNodeBase(
 };
 
 // @alpha
-export function formatDuration(start?: string, end?: string): string;
-
-// @alpha
 export function GraphCanvas<N extends Node_2>(
   props: GraphCanvasProps<N>,
 ): JSX_2.Element;
@@ -121,6 +118,9 @@ export function graphHeight(
 
 // @alpha
 export function isActiveStatus(status: AnyStatus): boolean;
+
+// @alpha
+export function isOpenStep(node: WorkflowGraphNode): boolean;
 
 // @alpha
 export function JsonView(props: {
@@ -200,6 +200,18 @@ export interface StepLayout {
 export type StepPayload = NonNullable<
   WorkflowGraphNode['input'] | WorkflowGraphNode['result']
 >;
+
+// @alpha
+export function stepSubtitle(
+  node: WorkflowGraphNode,
+  now?: number,
+  options?: StepTextOptions,
+): string;
+
+// @alpha
+export interface StepTextOptions {
+  nextRun?: number;
+}
 
 // @alpha
 export type TemporalUiClassName =

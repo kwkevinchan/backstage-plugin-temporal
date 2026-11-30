@@ -45,7 +45,12 @@ export { FailureView } from './components/FailureView';
 export type { StepPayload } from './components/PayloadView';
 export { JsonView, PayloadView } from './components/PayloadView';
 export { WorkflowStatusLabel } from './components/WorkflowStatusLabel';
-export { deadlineText, formatDuration } from './components/format';
+export { deadlineText } from './components/format';
+export {
+  isOpenStep,
+  stepSubtitle,
+  type StepTextOptions,
+} from './components/steps';
 export { isActiveStatus, statusLabel, statusTone } from './components/status';
 export { entityContentRouteRef } from './routes';
 export { workflowLink } from './components/WorkflowRunsTable';

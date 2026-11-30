@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { HttpAuthService } from '@backstage/backend-plugin-api';
+import type {
+  HttpAuthService,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
 import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
 import type { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
@@ -23,6 +26,56 @@ import Router from 'express-promise-router';
 import type { LlmWorkflowQueries } from './service/LlmWorkflowQueries';
 
 const MAX_PATH_ID_LENGTH = 1000;
+const UNEXPECTED_ERROR_MESSAGE = 'Internal server error';
+const BACKSTAGE_ERRORS = new Set([
+  'InputError',
+  'AuthenticationError',
+  'NotAllowedError',
+  'NotFoundError',
+  'ConflictError',
+  'NotModifiedError',
+  'NotImplementedError',
+  'ServiceUnavailableError',
+]);
+
+function statusOf(error: unknown): number | undefined {
+  for (const field of ['statusCode', 'status']) {
+    const value = (error as Record<string, unknown> | undefined)?.[field];
+    if (
+      typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= 100 &&
+      value <= 599
+    ) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+function unexpectedErrorHandler(
+  logger?: LoggerService,
+): express.ErrorRequestHandler {
+  return (error, req, _res, next) => {
+    const status = statusOf(error);
+    if (
+      error instanceof Error &&
+      (BACKSTAGE_ERRORS.has(error.name) ||
+        (status !== undefined && status < 500))
+    ) {
+      next(error);
+      return;
+    }
+    logger
+      ?.child({ method: req.method, path: req.path })
+      .error('Unexpected error in a route', error as Error);
+    next(
+      Object.assign(new Error(UNEXPECTED_ERROR_MESSAGE), {
+        ...(status !== undefined ? { statusCode: status } : {}),
+      }),
+    );
+  };
+}
 
 function isValidPathId(value: unknown): value is string {
   return (
@@ -50,6 +103,7 @@ function optionalEntityRef(req: Request): string | undefined {
 /** @internal */
 export interface RouterOptions {
   httpAuth: HttpAuthService;
+  logger?: LoggerService;
   access: TemporalAccessService;
   llmQueries: LlmWorkflowQueries;
 }
@@ -61,7 +115,7 @@ export interface RouterOptions {
  * @internal
  */
 export function createRouter(options: RouterOptions): express.Router {
-  const { httpAuth, access, llmQueries } = options;
+  const { httpAuth, logger, access, llmQueries } = options;
   const router = Router();
 
   router.get(
@@ -85,6 +139,8 @@ export function createRouter(options: RouterOptions): express.Router {
       res.json(await llmQueries.llmCall(workflow, eventId));
     },
   );
+
+  router.use(unexpectedErrorHandler(logger));
 
   return router;
 }

@@ -168,7 +168,7 @@ export function StepDrawer(props: StepDrawerProps) {
         const DrawerSection = ext.renderDrawerSection;
         return (
           <DrawerSection
-            key={ext.id}
+            key={`${ext.id}:${props.workflowRef?.runId ?? ''}:${step.id}`}
             step={step}
             nodes={props.nodes}
             workflowRef={props.workflowRef}
