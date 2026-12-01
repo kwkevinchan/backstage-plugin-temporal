@@ -1,5 +1,7 @@
 # 2. 把流程對應到 catalog 實體
 
+[English](../../user-guide/02-map-workflows-to-entities.md) | 繁體中文
+
 ## 你要做的事
 
 透過 `TemporalWorkflow` 實體、`temporal.io/*` 標註或 Search Attribute，讓外掛知道哪些流程屬於哪個實體。

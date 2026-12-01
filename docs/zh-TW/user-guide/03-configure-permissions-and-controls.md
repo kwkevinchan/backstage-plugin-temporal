@@ -1,5 +1,7 @@
 # 3. 設定權限與開啟操作按鈕
 
+[English](../../user-guide/03-configure-permissions-and-controls.md) | 繁體中文
+
 ## 你要做的事
 
 設定 Backstage 權限政策與 `temporal.control` 選項，控制誰能檢視流程、誰能執行各項寫入操作。

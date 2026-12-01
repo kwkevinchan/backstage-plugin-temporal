@@ -1,5 +1,7 @@
 # 8. 用時間軸查看耗時分布（Timeline）
 
+[English](../../user-guide/08-inspect-timeline.md) | 繁體中文
+
 ## 你要做的事
 
 在 **Timeline** 分頁檢視每個步驟的排隊等待時間、重試區間與實際執行時間，找出效能瓶頸。

@@ -1,5 +1,7 @@
 # 16. 看不到資料時：權限不足、無法解碼的 Payload、External Storage
 
+[English](../../user-guide/16-troubleshoot-missing-data.md) | 繁體中文
+
 ## 你要做的事
 
 快速診斷為什麼頁面顯示空清單、權限錯誤、無法解碼的 Payload 或只看到 External Storage 位置。

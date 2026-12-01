@@ -1,5 +1,7 @@
 # 14. 用軟體範本啟動流程（Scaffolder）
 
+[English](../../user-guide/14-start-from-template.md) | 繁體中文
+
 ## 你要做的事
 
 透過 Backstage **Create** 頁面執行包含 Temporal action 的軟體範本，挑選流程、啟動執行並追蹤結果。

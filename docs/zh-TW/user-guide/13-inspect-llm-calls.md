@@ -1,5 +1,7 @@
 # 13. 查看 AI 流程的模型與工具呼叫
 
+[English](../../user-guide/13-inspect-llm-calls.md) | 繁體中文
+
 ## 你要做的事
 
 在步驟圖與 **LLM** 面板檢視官方 Temporal AI 整合的模型呼叫、對話、思考過程、工具呼叫與 token 用量。

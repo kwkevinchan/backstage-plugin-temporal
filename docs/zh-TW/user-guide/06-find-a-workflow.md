@@ -1,5 +1,7 @@
 # 6. 找到一筆流程執行
 
+[English](../../user-guide/06-find-a-workflow.md) | 繁體中文
+
 ## 你要做的事
 
 透過狀態篩選、Workflow ID 前綴、Namespace、Workflow Type 與 **Show all runs** 快速定位目標執行。

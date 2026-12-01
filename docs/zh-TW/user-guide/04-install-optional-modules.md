@@ -1,5 +1,7 @@
 # 4. 安裝選用模組：LLM、Zigflow、Scaffolder、Actions
 
+[English](../../user-guide/04-install-optional-modules.md) | 繁體中文
+
 ## 你要做的事
 
 依團隊需求加裝選用的前後端模組，啟用 AI 模型檢視、YAML 定義分頁、軟體範本整合或 AI 助理動作。

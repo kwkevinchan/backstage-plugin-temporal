@@ -1,5 +1,7 @@
 # 12. 管理排程（Schedules）
 
+[English](../../user-guide/12-manage-schedules.md) | 繁體中文
+
 ## 你要做的事
 
 檢視實體或 Namespace 的 Temporal Schedule，並執行暫停（Pause）、恢復（Unpause）或立即觸發（Run now）。

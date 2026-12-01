@@ -1,5 +1,7 @@
 # 1. 安裝後端與前端，連線到 Temporal
 
+[English](../../user-guide/01-install-and-connect.md) | 繁體中文
+
 ## 你要做的事
 
 在 Backstage 後端與前端安裝核心 Temporal 外掛，並設定連線到你的 Temporal Service。
