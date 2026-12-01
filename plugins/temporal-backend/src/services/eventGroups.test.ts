@@ -15,7 +15,6 @@
  */
 
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { readHistoryFixture } from '../__testUtils__/fixtures';
 import {
   inferEventGroupParents,
@@ -277,8 +276,7 @@ describe('event groups in the graph', () => {
     expect(group('loop:draft-review').startTime).toBe(round1.startTime);
     // The timer of a round has the length of its fixture.
     expect(node('timer-11').name).toBe('Timer 2s');
-    expect(round1.usage).toBeUndefined();
-    expect(round1.llmCalls).toBeUndefined();
+    expect(round1.extensions).toBeUndefined();
     // Not nested, and the steps outside any group have none.
     expect(group('wrap-up').parent).toBeUndefined();
     expect(node('start').groups).toBeUndefined();
@@ -466,47 +464,33 @@ describe('event groups in the graph', () => {
     expect(graph.runChain?.nextRunId).toBeTruthy();
   });
 
-  it('adds up the tokens of the model calls of each group', () => {
-    const sum = (
-      g: WorkflowEventGroup,
-      graph: WorkflowGraphResponse,
-      key: 'inputTokens' | 'outputTokens',
-    ) =>
-      g.nodeIds
-        .map(id => graph.nodes.find(n => n.id === id)!.llm?.usage?.[key] ?? 0)
-        .reduce((a, b) => a + b, 0);
-    for (const [name, rounds] of [
-      [
-        'vercel-ai-sdk-agent',
-        [
-          { inputTokens: 643, outputTokens: 90 },
-          { inputTokens: 646, outputTokens: 90 },
-        ],
+  it('invokes registered graph enrichers on event groups', () => {
+    const events = fixture('loop-ts-sdk-1.25');
+    const graph = buildWorkflowGraph(events, {
+      namespace: 'default',
+      workflowId: 'wf',
+      status: 'Completed',
+      truncated: false,
+      enrichers: [
+        {
+          id: 'test-counter',
+          enrichEventGroups({ eventGroups }) {
+            for (const g of eventGroups) {
+              g.extensions = {
+                ...g.extensions,
+                'test-counter': { stepCount: g.nodeIds.length },
+              };
+            }
+          },
+        },
       ],
-      [
-        'openai-agents-agent',
-        [
-          { inputTokens: 372, outputTokens: 65 },
-          { inputTokens: 374, outputTokens: 65 },
-        ],
-      ],
-    ] as const) {
-      const { graph, group } = graphOf(fixture(name, 'llm-integrations'));
-      const loop = group('loop:agent');
-      expect(loop.children).toEqual([
-        'label:loop:agent:1',
-        'label:loop:agent:2',
-      ]);
-      rounds.forEach((usage, i) => {
-        const round = group(`loop:agent:${i + 1}`);
-        expect(round.usage).toMatchObject(usage);
-        expect(round.usage!.inputTokens).toBe(sum(round, graph, 'inputTokens'));
-      });
-      expect(loop.usage!.inputTokens).toBe(
-        rounds[0].inputTokens + rounds[1].inputTokens,
-      );
-      expect(loop.llmCalls).toBe(graph.nodes.filter(n => n.llm).length);
-    }
+    });
+    const round1 = graph.eventGroups!.find(
+      g => g.id === 'loop:draft-review:1',
+    )!;
+    expect(round1.extensions).toEqual({
+      'test-counter': { stepCount: round1.nodeIds.length },
+    });
   });
 
   it('names update groups after the update, and start groups after the event', () => {

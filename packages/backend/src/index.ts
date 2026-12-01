@@ -57,6 +57,10 @@ backend.add(
 backend.add(
   import('@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow'),
 );
+// LLM model-call and tool-call inspection for workflow graphs and step panels.
+backend.add(
+  import('@kwkevinchan/backstage-plugin-temporal-backend-module-llm'),
+);
 // Example custom workflow action (Escalate on ticket workflows).
 backend.add(escalateActionModule);
 

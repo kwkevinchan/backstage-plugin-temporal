@@ -29,6 +29,7 @@
 // declaration emit keeps. An import here is erased from the `.d.ts` and
 // takes the package comment with it.
 export { temporalAccessServiceFactory } from './access/temporalAccessServiceFactory';
+export { temporalHistoryStepsServiceFactory } from './temporalHistoryStepsServiceFactory';
 
 import { createConditionExports } from '@backstage/plugin-permission-node';
 import { temporalWorkflowPermissionResourceRef } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';

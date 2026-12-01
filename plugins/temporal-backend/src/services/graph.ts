@@ -18,10 +18,10 @@ import type {
   WorkflowGraphEdge,
   WorkflowGraphResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { dropUndefined } from './convert';
+import type { TemporalGraphEnricher } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import { decodePayloads, dropUndefined } from './convert';
 import { ProgressOptions, readRunState } from './graphProgress';
 import { readSteps, Step } from './graphSteps';
-import { LlmStepEntry, LlmSteps, readLlmSteps } from './llm/llm';
 
 export { STEP_KINDS } from './graphProgress';
 
@@ -49,38 +49,48 @@ export interface BuildGraphOptions extends ProgressOptions {
    * is truncated and the close event was not read.
    */
   continuedAsNewRunId?: string;
+  /** Optional enrichers registered by backend modules via `temporalGraphExtensionPoint`. */
+  enrichers?: TemporalGraphEnricher[];
+  /** Called when an enricher throws; the remaining enrichers and core graph still run. */
+  onEnricherError?: (enricherId: string, error: unknown) => void;
 }
 
 export function buildWorkflowGraph(
   events: Json[],
   options: BuildGraphOptions,
 ): WorkflowGraphResponse {
-  return buildWorkflowGraphWithLlm(events, options).graph;
-}
-
-/**
- * The graph of a run, the model calls the LLM adapters read from its steps
- * (by node ID), and the activity step entries the adapters read them from.
- */
-export function buildWorkflowGraphWithLlm(
-  events: Json[],
-  options: BuildGraphOptions,
-): {
-  graph: WorkflowGraphResponse;
-  llm: LlmSteps;
-  llmEntries: LlmStepEntry[];
-} {
   const steps = readSteps(events, options, { details: true });
-  const { nodes, llmEntries } = steps;
+  const { nodes, stepEntries } = steps;
+  const enrichers = options.enrichers ?? [];
 
-  // Model calls and tool calls, read by the LLM adapters.
-  const llm = readLlmSteps(llmEntries);
-  // After the model calls: the groups add up their tokens.
+  for (const enricher of enrichers) {
+    try {
+      enricher.enrichSteps?.({ steps: stepEntries, decodePayloads });
+    } catch (error) {
+      options.onEnricherError?.(enricher.id, error);
+    }
+  }
+
   const groups = steps.eventGroups.build(nodes, {
     status: options.status,
     end: nodes.find(n => n.kind === 'workflowClosed'),
     truncated: options.truncated,
   });
+
+  if (groups.groups.length > 0) {
+    for (const enricher of enrichers) {
+      try {
+        enricher.enrichEventGroups?.({
+          steps: stepEntries,
+          nodes,
+          eventGroups: groups.groups,
+          decodePayloads,
+        });
+      } catch (error) {
+        options.onEnricherError?.(enricher.id, error);
+      }
+    }
+  }
 
   const state = readRunState(steps, options);
   const edges = buildEdges(state.visible, options.onEdgesCapped);
@@ -109,7 +119,7 @@ export function buildWorkflowGraphWithLlm(
     eventGroups: groups.groups.length > 0 ? groups.groups : undefined,
     eventGroupsTruncated: groups.truncated || undefined,
   };
-  return { graph: dropUndefined(response), llm, llmEntries };
+  return dropUndefined(response);
 }
 
 /**

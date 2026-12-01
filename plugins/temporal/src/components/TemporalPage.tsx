@@ -27,6 +27,7 @@ import type {
   TemporalWorkflowListActionDef,
   TemporalWorkflowSectionDef,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { SchedulesCard } from './SchedulesCard';
 import { tp } from './styles';
 import { withControls } from '../control';
@@ -45,6 +46,13 @@ export interface TemporalPageProps {
   workflowListActions?: TemporalWorkflowListActionDef[];
   /** Controls on each schedule, such as "Pause". */
   scheduleActions?: TemporalScheduleActionDef[];
+  /**
+   * Optional step rendering extensions (for example `temporalLlmStepExtension`
+   * from `@kwkevinchan/backstage-plugin-temporal-module-llm`).
+   *
+   * @alpha
+   */
+  stepExtensions?: TemporalStepExtensionDef[];
 }
 
 /** The tab of the Temporal page in `?tab=`; Workflows without it. */
@@ -100,6 +108,7 @@ export function TemporalPageContent(props: TemporalPageProps) {
     <WorkflowDetailPage
       workflowActions={props.workflowActions}
       workflowSections={props.workflowSections}
+      stepExtensions={props.stepExtensions}
     />
   );
   return (

@@ -19,8 +19,11 @@ import type { Entity } from '@backstage/catalog-model';
 import type {
   TemporalSchedule,
   WorkflowDetail,
+  WorkflowGraphNode,
   WorkflowRef,
+  WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * Props of components shown on the workflow details page.
@@ -135,9 +138,116 @@ export interface TemporalWorkflowSectionDef {
 }
 
 /**
- * Workflow actions, list actions and sections contributed by other plugins
- * in the new frontend system. The entity tab and the Temporal page both
- * read it, so blueprint extensions show on every page.
+ * An extra edge derived from enriched graph steps (for example linking a
+ * model call step to its tool call steps).
+ *
+ * @public
+ */
+export interface TemporalStepExtraEdge {
+  id: string;
+  source: string;
+  target: string;
+  className?: string;
+}
+
+/**
+ * Props passed to a custom step node renderer in the workflow graph.
+ *
+ * @public
+ */
+export interface TemporalStepNodeProps {
+  step: WorkflowGraphNode;
+  selected: boolean;
+  active: boolean;
+  badge?: string;
+  now: number;
+  onSelect(id: string): void;
+}
+
+/**
+ * Props passed to a custom step drawer section renderer.
+ *
+ * @public
+ */
+export interface TemporalStepDrawerProps {
+  step: WorkflowGraphNode;
+  nodes: WorkflowGraphNode[];
+  workflowRef: WorkflowRunRef;
+  entityRef?: string;
+  onSelectStep(id: string): void;
+}
+
+/**
+ * An extra column rendered in the Event Groups table when any group has
+ * values for it.
+ *
+ * @public
+ */
+export interface TemporalEventGroupColumn {
+  id: string;
+  title: string;
+  hasValue(groups: WorkflowEventGroup[]): boolean;
+  cellText(group: WorkflowEventGroup): string;
+  cellTitle?(group: WorkflowEventGroup): string | undefined;
+}
+
+/**
+ * Extension contributed by a frontend module (such as
+ * `@kwkevinchan/backstage-plugin-temporal-module-llm`) to customize how
+ * enriched workflow steps and event groups render across the graph, drawer,
+ * timeline and Event Groups tab.
+ *
+ * @public
+ */
+export interface TemporalStepExtensionDef {
+  id: string;
+  /** True when this extension owns custom rendering for `step`. */
+  matches(step: WorkflowGraphNode): boolean;
+  /** Optional custom node box size for graph layout. */
+  nodeSize?(
+    step: WorkflowGraphNode,
+  ): { width: number; height: number } | undefined;
+  /** Optional extra edges derived from visible steps. */
+  extraEdges?(nodes: WorkflowGraphNode[]): TemporalStepExtraEdge[];
+  /** Custom node button rendered between the target and source handles. */
+  renderNode?: ComponentType<TemporalStepNodeProps>;
+  /** Custom step kind label in the step drawer header. */
+  kindLabel?(step: WorkflowGraphNode): string | undefined;
+  /** Custom step display title in the step drawer header. */
+  stepTitle?(step: WorkflowGraphNode): string | undefined;
+  /** True to hide the default Input/Result payload sections in the drawer. */
+  hidesDefaultPayloads?(step: WorkflowGraphNode): boolean;
+  /** Extra `data-*` attributes applied to the step drawer element. */
+  drawerDataAttributes?(
+    step: WorkflowGraphNode,
+  ): Record<string, string | boolean | undefined>;
+  /** Custom section rendered inside the step drawer. */
+  renderDrawerSection?: ComponentType<TemporalStepDrawerProps>;
+  /** Extra `data-*` attributes applied to the timeline bar element. */
+  timelineBarAttributes?(
+    step: WorkflowGraphNode,
+  ): Record<string, string | boolean | undefined>;
+  /** Optional icon rendered before the step name in the timeline label. */
+  renderTimelineIcon?: ComponentType<{ step: WorkflowGraphNode }>;
+  /**
+   * Optional extra columns in the Event Groups table.
+   *
+   * @alpha
+   */
+  eventGroupColumns?: TemporalEventGroupColumn[];
+  /**
+   * Optional extra summary text for an event group header.
+   *
+   * @alpha
+   */
+  eventGroupSummary?(group: WorkflowEventGroup): string | undefined;
+}
+
+/**
+ * Workflow actions, list actions, schedule actions, sections and step
+ * extensions contributed by other plugins in the new frontend system. The
+ * entity tab and the Temporal page both read it, so blueprint extensions
+ * show on every page.
  *
  * @alpha
  */
@@ -146,4 +256,5 @@ export interface TemporalWorkflowExtensionsApi {
   getSections(): TemporalWorkflowSectionDef[];
   getListActions(): TemporalWorkflowListActionDef[];
   getScheduleActions(): TemporalScheduleActionDef[];
+  getStepExtensions?(): TemporalStepExtensionDef[];
 }

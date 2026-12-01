@@ -11,15 +11,16 @@
 
 ## 套件
 
-![十個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的兩個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的三個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-zigflow 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.svg)
+![十二個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的三個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的四個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-zigflow 與 temporal-module-llm 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.svg)
 
 所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心與函式庫套件，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
 
 - **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
-- **Node 函式庫**（`temporal-node`）：共用的 Temporal client 服務（`temporalServiceRef`）、`TemporalPluginClient`（`.`），以及存取服務 ref、控制擴充點、權限 resource ref 與 visibility 查詢工具（`./alpha`）。後端模組只依賴 `temporal-node` 和 `temporal-common`，不依賴 `temporal-backend`。
-- **Web 函式庫**（`temporal-react`）：`temporalApiRef`、`TemporalApi`、舊前端系統的擴充定義與 props 型別（`.`），以及四個流程與排程 blueprint（`./alpha`）。其他前端外掛與模組可直接 import `temporal-react`，不會觸發 `@backstage/no-mixed-plugin-imports`。
+- **Node 函式庫**（`temporal-node`）：共用的 Temporal client 服務（`temporalServiceRef`）、`TemporalPluginClient`（`.`），以及存取服務 ref、步驟紀錄讀取服務 ref、控制與步驟圖擴充點、權限 resource ref 與 visibility 查詢工具（`./alpha`）。後端模組只依賴 `temporal-node` 和 `temporal-common`，不依賴 `temporal-backend`。
+- **Web 函式庫**（`temporal-react`）：`temporalApiRef`、`TemporalApi`、舊前端系統的擴充定義與 props 型別（`.`），以及五個流程、排程與步驟 blueprint（`./alpha`）。其他前端外掛與模組可直接 import `temporal-react`，不會觸發 `@backstage/no-mixed-plugin-imports`。
 - **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並匯出權限規則與條件（`./alpha`）。一行 `backend.add()` 就全部裝好。
 - **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁和各操作的按鈕，兩套前端系統都支援。它需要後端。
+- **LLM**（`temporal-module-llm`、`temporal-backend-module-llm`）：官方 Temporal AI 整合的模型與工具呼叫擴充、`GET .../llm-calls/:eventId` 路由，以及步驟圖、時間軸與 LLM 面板（實驗性）。各自需要它那一邊的核心。
 - **Zigflow**（`temporal-module-zigflow`、`temporal-backend-module-zigflow`）：Definition 分頁。各自需要它那一邊的核心。
 - **Actions registry**（`temporal-backend-module-actions`）：五個 action，讓 AI 助理和 MCP client 以使用者身分呼叫。
 - **Scaffolder**（`scaffolder-backend-module-temporal`、`scaffolder-module-temporal`）：範本 action 和選擇流程的表單欄位。
@@ -31,8 +32,9 @@
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 只有 `temporal-backend`                               | API（讀取、Query，以及各項操作（`temporal.control.enabled` 設為 false 時沒有））、`TemporalWorkflow` kind，以及給你自己的後端程式用的共用 client 和擴充點。 |
 | `temporal-backend`，但後端沒有 catalog 外掛           | 同上，但沒有 kind：後端略過 catalog 模組。                                                                                                                  |
-| `temporal` 加 `temporal-backend`                      | 兩套前端系統裡外掛的每一頁；沒有 Definition 分頁，也沒有 Scaffolder 欄位。                                                                                  |
+| `temporal` 加 `temporal-backend`                      | 兩套前端系統裡外掛的每一頁；沒有 Definition 分頁、沒有 LLM 面板，也沒有 Scaffolder 欄位。                                                                   |
 | `temporal`，但連不到 `temporal-backend`               | 頁面會載入，並顯示指名 `@kwkevinchan/backstage-plugin-temporal-backend` 的錯誤（後端整個連不到時，顯示請求本身的錯誤）；功能都不能用。                      |
+| LLM 前端模組加 LLM 後端模組                           | 步驟圖裡的模型與工具呼叫節點、時間軸標記與 LLM 面板（實驗性）。沒有後端模組時，步驟維持一般步驟。                                                           |
 | Zigflow 前端模組，但沒有 Zigflow 後端模組             | Definition 分頁說明後端沒有提供流程定義。                                                                                                                   |
 | Zigflow 後端模組，但同一個後端沒有 `temporal-backend` | 後端略過這個模組；路由不存在。                                                                                                                              |
 | Scaffolder 後端模組                                   | 四個 action，以使用者的身分呼叫連得到的 `temporal-backend`（可以在另一個後端）。那邊關掉操作時，`start`、`signal` 和 `update` 會失敗並說明原因。            |
@@ -49,14 +51,14 @@
 
 `temporal-backend` 裡的一個請求依序經過四個資料夾（[圖一](how-it-works.md#圖一一個請求經過各層)）。表格和各個類別在 [CONTRIBUTING.md](../../CONTRIBUTING.md#backend-layout) 有說明；簡單說：
 
-| 層              | 職責                                                                                                                                                                                                                                                                        | 用 clean architecture 的詞 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `routes/`       | 解析並驗證請求，檢查權限（以及要啟動的流程是否屬於該實體），記錄操作的稽核，呼叫 services。                                                                                                                                                                                 | Controllers                |
-| `access/`       | `DefaultTemporalAccessService`：權限檢查和 catalog 查詢。                                                                                                                                                                                                                   | Authorization              |
-| `services/`     | 查詢類別（`EntityWorkflowSources`、`WorkflowHistoryReader`、`WorkflowListQueries`、`WorkflowQueries`、`AiWorkflowQueries`、`CatalogWorkflowQueries`）、`WorkflowCommands`（操作）、`ScheduleOwnership`（呼叫者可以操作哪些排程），以及把 Temporal 資料轉成 API 型別的轉換。 | Use cases                  |
-| `repositories/` | `TemporalReadRepository`（讀取的呼叫）、`TemporalWriteRepository`（操作）、`TemporalScheduleRepository`（排程）、`callTemporal`（每個呼叫的期限和錯誤轉換），以及 Temporal 錯誤的轉換。                                                                                     | Gateways                   |
+| 層              | 職責                                                                                                                                                                                                                                                   | 用 clean architecture 的詞 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `routes/`       | 解析並驗證請求，檢查權限（以及要啟動的流程是否屬於該實體），記錄操作的稽核，呼叫 services。                                                                                                                                                            | Controllers                |
+| `access/`       | `DefaultTemporalAccessService`：權限檢查和 catalog 查詢。                                                                                                                                                                                              | Authorization              |
+| `services/`     | 查詢類別（`EntityWorkflowSources`、`WorkflowHistoryReader`、`WorkflowListQueries`、`WorkflowQueries`、`CatalogWorkflowQueries`）、`WorkflowCommands`（操作）、`ScheduleOwnership`（呼叫者可以操作哪些排程），以及把 Temporal 資料轉成 API 型別的轉換。 | Use cases                  |
+| `repositories/` | `TemporalReadRepository`（讀取的呼叫）、`TemporalWriteRepository`（操作）、`TemporalScheduleRepository`（排程）、`callTemporal`（每個呼叫的期限和錯誤轉換），以及 Temporal 錯誤的轉換。                                                                | Gateways                   |
 
-Model（API 型別）在 `temporal-common`，共用的 client 和擴充點在 `temporal-node`。這些類別都是一般的類別；`plugin.ts` 建立並接起它們，外掛內部沒有 repository interface，也沒有依賴注入容器。改動流程的路由是獨立的 router（`routes/controlRoutes.ts`），除非 `temporal.control.enabled` 是 false，否則由 `plugin.ts` 掛上。對 Temporal 的每個呼叫都由這三個 repository 之一發出，並經過 `callTemporal`（見[期限](#期限)）；services 拿到的是建立好的 repository。兩層都要用的東西（payload 格式、期限、固定的錯誤訊息）放在 `lib/`。實驗性的 LLM 紀錄解析放在 `services/llm/`。
+Model（API 型別）在 `temporal-common`，共用的 client 和擴充點在 `temporal-node`。這些類別都是一般的類別；`plugin.ts` 建立並接起它們，外掛內部沒有 repository interface，也沒有依賴注入容器。改動流程的路由是獨立的 router（`routes/controlRoutes.ts`），除非 `temporal.control.enabled` 是 false，否則由 `plugin.ts` 掛上。對 Temporal 的每個呼叫都由這三個 repository 之一發出，並經過 `callTemporal`（見[期限](#期限)）；services 拿到的是建立好的 repository。兩層都要用的東西（payload 格式、期限、固定的錯誤訊息）放在 `lib/`。實驗性的 LLM 紀錄解析與路由拆成獨立的後端模組 `temporal-backend-module-llm`，透過 `temporalGraphExtensionPoint` 與 `temporalHistoryStepsServiceRef` 接入。
 
 ### 期限
 
@@ -75,7 +77,7 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 
 超過期限的呼叫回 `503`（「Temporal did not answer in time」；query、update 和操作是「No worker answered in time」）。被 Temporal 限流的呼叫（`RESOURCE_EXHAUSTED`：被限流的是後端自己的連線，不是這位使用者）和開不了的連線（「Temporal is not reachable」，和伺服器無法使用時一樣）也回 `503`。期限不跟著 HTTP 請求：瀏覽器放棄的請求，仍會等它的呼叫結束。
 
-授權服務位在 routes 和 services 之間，但它也會用到查詢 service（要讀過流程才能決定誰能看）。在查詢 service 之中，`EntityWorkflowSources` 被 `WorkflowHistoryReader`、`WorkflowQueries` 和 `WorkflowListQueries` 用，`WorkflowHistoryReader` 被 `WorkflowQueries`、`WorkflowListQueries` 和 `AiWorkflowQueries` 用；`CatalogWorkflowQueries` 用 `WorkflowQueries` 和 `WorkflowListQueries`。沒有任何一個依賴到用到它的類別。
+授權服務位在 routes 和 services 之間，但它也會用到查詢 service（要讀過流程才能決定誰能看）。在查詢 service 之中，`EntityWorkflowSources` 被 `WorkflowHistoryReader`、`WorkflowQueries` 和 `WorkflowListQueries` 用，`WorkflowHistoryReader` 被 `WorkflowQueries` 和 `WorkflowListQueries` 用（並透過 `temporalHistoryStepsServiceRef` 開放給 `temporal-backend-module-llm` 等模組）；`CatalogWorkflowQueries` 用 `WorkflowQueries` 和 `WorkflowListQueries`。沒有任何一個依賴到用到它的類別。
 
 前端方面，`TemporalClient`（預設的 `temporalApiRef`）透過後端讀取與操作。各操作的按鈕自己讀 `temporal.control.enabled`，是 false 時什麼都不顯示，兩套前端系統都一樣。畫面使用 `@backstage/ui`。
 
@@ -88,9 +90,11 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 | 在詳細頁加按鈕                 | `TemporalWorkflowActionBlueprint`（新前端系統）或 `workflowActions`（舊系統）                                                                      | `temporal-react/alpha`、`temporal`         |
 | 在詳細頁加分頁                 | `TemporalWorkflowSectionBlueprint` 或 `workflowSections`                                                                                           | `temporal-react/alpha`、`temporal`         |
 | 在流程清單上方加控制項         | `TemporalWorkflowListActionBlueprint` 或 `workflowListActions`                                                                                     | `temporal-react/alpha`、`temporal`         |
+| 自訂步驟圖／時間軸／面板呈現   | `TemporalStepExtensionBlueprint` 或 `stepExtensions`                                                                                               | `temporal-react/alpha`、`temporal`         |
 | 從別的外掛呼叫這個外掛         | `temporalApiRef`                                                                                                                                   | `temporal-react`                           |
 | 從其他後端程式呼叫 Temporal    | `temporalServiceRef`（`getClient()`）                                                                                                              | `temporal-node`                            |
 | 加一個會改動流程的後端 action  | `temporalControlExtensionPoint.addControlAction()`；以 `POST …/actions/:actionId` 提供，走同樣的授權檢查、它自己的權限、選用的 `filter` 和稽核紀錄 | `temporal-node/alpha`                      |
+| 為步驟圖加上自訂資料           | `temporalGraphExtensionPoint.addGraphEnricher()`（搭配 `temporalHistoryStepsServiceRef` 讀取歷史步驟）                                             | `temporal-node/alpha`                      |
 | 把後端 action 顯示成按鈕       | `TemporalControlActionBlueprint` 或 `createTemporalControlActionDef()`                                                                             | `temporal`（`/alpha`）                     |
 | 在自己的路由重用外掛的存取檢查 | `temporalAccessServiceRef`（`loadWorkflow()`、`authorizeOn()`）                                                                                    | `temporal-node/alpha`                      |
 | 用別的方式決定存取             | 為 `temporalAccessServiceRef` 加自己的 factory；預設的 factory 就會被略過                                                                          | 後端                                       |
@@ -115,9 +119,9 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 - **在 dagre 之上自寫幾何排版，而不是改用 ELK。** 平面步驟圖原本就在 `@xyflow/react` 中以 `@dagrejs/dagre`（MIT）同步計算排版；在 dagre 之上漸進加上 event group 外框、最小可讀縮放下的折行、迴圈／分組堆疊與正交邊分道，可維持同步排版、讓沒有外框的圖保留完全相同的座標（由 `layoutBaseline.ts` 驗證），也避免引入體積較大且採非同步／worker 模型的 `elkjs`。至於事前是否曾針對這些需求正式評測或原型驗證過 ELK，由於版本庫中沒有相關紀錄，屬未確認事項。
 - **在上限內維持同步排版（`CHAIN_LAYOUT_LIMIT` 與 `COMPOUND_LIMIT`）。** 以合成資料於 Chromium V8（與 Node 24）量測 1,000 步流程的純排版耗時：一般 1,000 步（1,776 條邊）為 `171.8 ms`（Node `286.4 ms`，`edgeKindTint` 掃描全部 1,776 條邊僅 `0.7 ms`）、1,000 步／100 個群組為 `80.1 ms`（Node `169.4 ms`）、無群組 1,000 步長鏈為 `124.7 ms`（Node `208.0 ms`），獨立生產組態 `WorkflowGraph` 首次繪製為 `326–840 ms`。因 1,000 步排版遠低於 1 秒門檻，維持同步排版、原有節點繪製（不開啟 `onlyRenderVisibleElements`）與既有查找實作不動，不搬至 Web Worker。針對 dagre 遞迴 DFS 在無群組長鏈會於 Node `1,755` 步（Chromium `1,772` 步）用完呼叫堆疊的問題，除以 `COMPOUND_LIMIT`（`1000`）節制複合群組外框，另以 `CHAIN_LAYOUT_LIMIT`（`1200`）在進入 dagre 前先行攔截過深長鏈並引導改用 Steps 分頁。
 - **SDK 的 major 就是外掛的 major。** 後端用 `@temporalio/client` 1.x，一次只接一個 minor（`~`）；它出新的 major，外掛的套件就出新的 major（[Compatibility](../../README.md#compatibility)）。
-- **選用的套件不進不需要的 app。** Zigflow 分頁拆成兩個套件，沒有 Zigflow 的 app 就不帶 YAML 編輯器。官方 Temporal AI 整合的 LLM 畫面放在 `components/llm/` 和 `services/llm/`，不需要設定；Event Groups 也是從事件紀錄直接讀。
+- **選用的套件不進不需要的 app。** Zigflow 分頁與官方 Temporal AI 整合的 LLM 畫面各自拆成獨立的前後端模組（`temporal-module-zigflow` / `temporal-backend-module-zigflow`、`temporal-module-llm` / `temporal-backend-module-llm`），沒有用到的 app 就不必帶 YAML 編輯器或 LLM 介面；Event Groups 則由核心直接從事件紀錄讀取。
 - **Worker 寫入的格式，兩邊都有測試。** 官方 Temporal AI 整合的 payload 和 Event Groups 以 history 錄在 `test-fixtures/llm-integrations` 與 `test-fixtures/event-groups`；後端用自己的程式碼讀回，前端畫面測試讀同一批 history 建出的 graph。
-- **同步查詢 `llmCall` 耗時遠低於 200 ms 門檻。** 在 Node `v24.22.2` 以約 5,000 筆事件的合成 agent history（涵蓋 Vercel AI SDK `toolCallId`、OpenAI Agents SDK 推斷、密集推斷等情境，分別對第一、中間與最後一個模型呼叫步驟做 3 次預熱與 15 次計時）實測 `AiWorkflowQueries.llmCall`：各情境中位數皆落在 `28.21–41.02 ms`（單次最高 `52.76 ms`），遠低於 `200 ms` 單次請求門檻，因此維持既有搭配 `MAX_STEP_EVENTS`（`5000`）的實作而不額外複雜化。
+- **同步查詢 `llmCall` 耗時遠低於 200 ms 門檻。** 在 Node `v24.22.2` 以約 5,000 筆事件的合成 agent history（涵蓋 Vercel AI SDK `toolCallId`、OpenAI Agents SDK 推斷、密集推斷等情境，分別對第一、中間與最後一個模型呼叫步驟做 3 次預熱與 15 次計時）實測 `LlmWorkflowQueries.llmCall`（位於 `temporal-backend-module-llm`）：各情境中位數皆落在 `28.21–41.02 ms`（單次最高 `52.76 ms`），遠低於 `200 ms` 單次請求門檻，因此維持既有搭配 `MAX_STEP_EVENTS`（`5000`）的實作而不額外複雜化。
 - **大 Payload 建圖維持不截斷、同步解碼（尚無大小上限）。**
   Temporal 預設單一 payload 上限為 2 MB（512 KB 警告）、單次執行事件紀錄上限為 50 MB 或 51,200 筆事件（10 MB / 10,240 筆警告）。於 Node `v24.22.2` 直接對編譯後的 `plugins/temporal-backend/dist/services/graph.cjs.js` 執行程序內基準測試（使用 `plugins/temporal-backend/src/__testUtils__/syntheticHistory.ts` 的合成紀錄，3 次預熱與 10 次計時；無插樁量測 `buildWorkflowGraph` 與 `JSON.stringify`，另包裹 `convert.decodePayloads` 量測解碼佔比，期間 `toDisplayJson` 呼叫次數為 0），實測數字如下：
 

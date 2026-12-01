@@ -41,6 +41,10 @@ const { buildWorkflowGraph } = require(join(
   root,
   'plugins/temporal-backend/src/services/graph.ts',
 ));
+const { createLlmGraphEnricher } = require(join(
+  root,
+  'plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.ts',
+));
 // Reads a recorded history as the backend tests do: with its times and
 // durations in the form the backend reads from Temporal.
 const { readHistoryFixture } = require(join(
@@ -112,6 +116,7 @@ for (const graph of graphs) {
     workflowId: 'wf',
     status: runStatus(events),
     truncated: false,
+    enrichers: [createLlmGraphEnricher()],
   });
   const source = [
     header,

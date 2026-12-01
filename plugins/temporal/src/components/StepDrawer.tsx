@@ -20,14 +20,14 @@ import type {
   WorkflowRef,
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { Button, ButtonIcon, Flex, Link, Text } from '@backstage/ui';
-import { RiArrowLeftLine, RiCloseLine } from '@remixicon/react';
+import { ButtonIcon, Flex, Link, Text } from '@backstage/ui';
+import { RiCloseLine } from '@remixicon/react';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { DefinitionList } from './DefinitionList';
-import { LlmPanel } from './llm/LlmPanel';
-import { INFERRED_LINK_TEXT, llmCallName, toolName } from './llm/llmText';
 import { FailureView } from './FailureView';
 import { deadlineText, formatDuration, formatTime } from './format';
 import { JsonView, PayloadView } from './PayloadView';
+import { useStepExtensions } from './StepExtensionsContext';
 import { kindLabel } from './steps';
 import { WorkflowStatusLabel } from './WorkflowStatusLabel';
 import { tp } from './styles';
@@ -47,23 +47,20 @@ function Section(props: {
   );
 }
 
-function stepKindText(step: WorkflowGraphNode): string {
-  if (step.llm) return 'Model call';
-  return step.tool ? 'Tool call' : kindLabel(step.kind);
-}
-
 export interface StepDrawerProps {
   step: WorkflowGraphNode;
   /** Link to the details page of another run (child, next run). */
   workflowHref(ref: WorkflowRef): string;
   onClose(): void;
-  /** Every step of the run, for the tool calls of a model call. */
+  /** Every step of the run, for extensions that link steps together. */
   nodes: WorkflowGraphNode[];
-  /** The run, to load the record of a model call. */
+  /** The run, for extensions that fetch step-level details. */
   workflowRef: WorkflowRunRef;
   entityRef?: string;
-  /** Selects another step, for the links between model and tool calls. */
+  /** Selects another step. */
   onSelectStep(id: string): void;
+  /** Optional override for step extensions (defaults to context). */
+  stepExtensions?: TemporalStepExtensionDef[];
 }
 
 /**
@@ -72,6 +69,8 @@ export interface StepDrawerProps {
  */
 export function StepDrawer(props: StepDrawerProps) {
   const { step, workflowHref, onClose } = props;
+  const stepExtensions = useStepExtensions(props.stepExtensions);
+  const matching = stepExtensions.filter(ext => ext.matches(step));
   const duration =
     step.startTime && step.startTime !== step.endTime
       ? formatDuration(step.startTime, step.endTime)
@@ -84,30 +83,37 @@ export function StepDrawer(props: StepDrawerProps) {
   const linked = step.workflow;
   const hasInput = step.input !== undefined;
   const hasResult = step.result !== undefined;
+  const hidesPayloads = matching.some(ext => ext.hidesDefaultPayloads?.(step));
   const showsPayloads =
-    !['waiting', 'cancelRequest'].includes(step.kind) && !step.llm;
-  const llmOwner = step.tool?.llmNodeId
-    ? props.nodes.find(n => n.id === step.tool!.llmNodeId)
-    : undefined;
+    !['waiting', 'cancelRequest'].includes(step.kind) && !hidesPayloads;
+  const kindText =
+    matching.map(ext => ext.kindLabel?.(step)).find(Boolean) ??
+    kindLabel(step.kind);
+  const titleText =
+    matching.map(ext => ext.stepTitle?.(step)).find(Boolean) ?? step.name;
+  const dataAttrs = Object.assign(
+    {},
+    ...matching.map(ext => ext.drawerDataAttributes?.(step) ?? {}),
+  );
 
   return (
     <aside
       className={tp('tp-drawer')}
       aria-label={`Step ${step.name}`}
       data-testid="step-drawer"
-      data-llm={Boolean(step.llm)}
+      {...dataAttrs}
     >
       <Flex align="start" justify="between" gap="2">
         <div style={{ minWidth: 0 }}>
           <Text as="p" variant="body-x-small" color="secondary">
-            {stepKindText(step)}
+            {kindText}
           </Text>
           <Text
             as="h3"
             variant="title-small"
             style={{ margin: 0, wordBreak: 'break-word' }}
           >
-            {step.tool ? toolName(step) : step.name}
+            {titleText}
           </Text>
           <div style={{ marginTop: 4 }}>
             <WorkflowStatusLabel status={step.status} />
@@ -157,50 +163,20 @@ export function StepDrawer(props: StepDrawerProps) {
         />
       </div>
 
-      {step.tool && (
-        <div className={tp('tp-section')} data-testid="tool-of-call">
-          <DefinitionList
-            items={[
-              ['Tool call ID', step.tool.toolCallId],
-              [
-                'Link',
-                step.tool.inferred
-                  ? `${INFERRED_LINK_TEXT}: matched by the tool name, the arguments and the order of the steps`
-                  : undefined,
-              ],
-              [
-                'Activity type',
-                step.tool.name && step.tool.name !== step.name
-                  ? step.name
-                  : undefined,
-              ],
-            ]}
-          />
-          {llmOwner && (
-            <Button
-              size="small"
-              variant="secondary"
-              iconStart={<RiArrowLeftLine />}
-              style={{ marginTop: 6 }}
-              onPress={() => props.onSelectStep(llmOwner.id)}
-            >
-              Model call {llmCallName(llmOwner)}
-            </Button>
-          )}
-        </div>
-      )}
-
-      {step.llm && (
-        <div className={tp('tp-section')}>
-          <LlmPanel
+      {matching.map(ext => {
+        if (!ext.renderDrawerSection) return null;
+        const DrawerSection = ext.renderDrawerSection;
+        return (
+          <DrawerSection
+            key={`${ext.id}:${props.workflowRef?.runId ?? ''}:${step.id}`}
             step={step}
             nodes={props.nodes}
             workflowRef={props.workflowRef}
             entityRef={props.entityRef}
             onSelectStep={props.onSelectStep}
           />
-        </div>
-      )}
+        );
+      })}
 
       {step.failure && (
         <Section title="Error" testId="step-error">

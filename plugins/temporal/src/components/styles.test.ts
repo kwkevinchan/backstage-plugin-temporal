@@ -114,17 +114,6 @@ describe('focus and motion', () => {
   const cssOf = (file: string) =>
     stylesheets.find(sheet => sheet.path.endsWith(file))!.css;
 
-  it('keeps the keyboard ring on a model or tool bar', () => {
-    const css = cssOf('timeline.module.css');
-    const accent = css.indexOf('.tp-tl-bar[data-llm]');
-    const ring = css.indexOf('.tp-tl-bar[data-llm]:focus-visible');
-    expect(accent).toBeGreaterThanOrEqual(0);
-    expect(ring).toBeGreaterThan(accent);
-    expect(css.slice(ring)).toMatch(
-      /\.tp-tl-bar\[data-llm\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--bui-ring\)/,
-    );
-  });
-
   it('drops the active group pulse when motion is reduced', () => {
     const css = cssOf('eventGroups.module.css');
     const media = css.indexOf('@media (prefers-reduced-motion: reduce)');

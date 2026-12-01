@@ -20,6 +20,7 @@ import type {
   WorkflowGraphNode,
   WorkflowNodeStatus,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { StepExtensionsProvider } from '../StepExtensionsContext';
 import { StepNode, type StepFlowNode } from './StepNode';
 
 jest.mock('@xyflow/react', () => ({
@@ -173,21 +174,47 @@ describe('StepNode', () => {
     expect(node).toHaveAttribute('data-dashed', 'true');
   });
 
-  it('pulses a running tool step only while the workflow is running', () => {
-    const tool = makeStep('Running', {
-      id: 'tool-1',
+  it('passes active only while the workflow is running to a matching step extension', () => {
+    const customStep = makeStep('Running', {
+      id: 'custom-1',
       kind: 'activity',
       name: 'read_file',
-      tool: { name: 'read_file' },
     });
-    const { unmount } = render(<StepNode {...makeNodeProps(tool, true)} />);
-    expect(screen.getByTestId('step-tool-1')).toHaveAttribute(
+    const extension = {
+      id: 'custom',
+      matches: (s: { id: string }) => s.id === 'custom-1',
+      renderNode: ({
+        step,
+        active,
+      }: {
+        step: { id: string };
+        active: boolean;
+      }) => (
+        <button
+          type="button"
+          data-testid={`step-${step.id}`}
+          data-active={active}
+        >
+          custom
+        </button>
+      ),
+    };
+    const { unmount } = render(
+      <StepExtensionsProvider value={[extension]}>
+        <StepNode {...makeNodeProps(customStep, true)} />
+      </StepExtensionsProvider>,
+    );
+    expect(screen.getByTestId('step-custom-1')).toHaveAttribute(
       'data-active',
       'true',
     );
     unmount();
-    render(<StepNode {...makeNodeProps(tool, false)} />);
-    expect(screen.getByTestId('step-tool-1')).toHaveAttribute(
+    render(
+      <StepExtensionsProvider value={[extension]}>
+        <StepNode {...makeNodeProps(customStep, false)} />
+      </StepExtensionsProvider>,
+    );
+    expect(screen.getByTestId('step-custom-1')).toHaveAttribute(
       'data-active',
       'false',
     );

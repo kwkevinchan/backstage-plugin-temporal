@@ -328,22 +328,3 @@
     animation: none;
   }
 }
-
-/* Timeline: model and tool calls are outlined in the accent color. */
-.tp-tl-bar[data-llm] {
-  outline: 2px solid var(--tp-llm);
-  outline-offset: 1px;
-}
-.tp-tl-bar[data-llm='tool'] {
-  outline-style: dashed;
-  outline-width: 1.5px;
-}
-/* The accent outline is the same weight as :focus-visible and follows it,
-   so the keyboard ring has to be named again to stay on top. */
-.tp-tl-bar[data-llm]:focus-visible {
-  outline: 2px solid var(--bui-ring);
-  outline-offset: 2px;
-}
-.tp-tl-label .tp-llm-icon {
-  flex: none;
-}

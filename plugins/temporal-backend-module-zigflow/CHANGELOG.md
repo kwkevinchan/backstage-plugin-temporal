@@ -13,6 +13,7 @@
   `temporal.workflow.read` permission on the entity. The file is read with
   the URL reader of the configured integrations, within the limits of
   `temporal.definitions` (size, cache, concurrent reads and reads per
-  minute). A relative `spec.definition.target` stays in the repository of
-  the entity file; an absolute URL needs a `temporal.definitions.allow`
-  entry.
+  minute), with definition-read metrics recorded through `metricsServiceRef`
+  when registered. A relative `spec.definition.target` stays in the repository
+  of the entity file (rejecting decoded paths that contain `?` or `#`); an
+  absolute URL needs a `temporal.definitions.allow` entry.

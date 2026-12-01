@@ -12,6 +12,8 @@ import { PermissionResourceRef } from '@backstage/plugin-permission-node';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import { ServiceRef } from '@backstage/backend-plugin-api';
 import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowSummary } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -119,6 +121,68 @@ export interface TemporalEntityContext {
 }
 
 // @alpha
+export interface TemporalGraphEnricher {
+  enrichEventGroups?(context: TemporalGraphEventGroupEnricherContext): void;
+  enrichSteps?(context: TemporalGraphStepEnricherContext): void;
+  id: string;
+}
+
+// @alpha
+export interface TemporalGraphEnricherStep {
+  activity: {
+    activityType: string;
+    activityId?: string;
+    summary?: string;
+  };
+  failures: unknown[];
+  firstEventId: number;
+  input?: unknown;
+  lastEventId?: number;
+  // (undocumented)
+  node: WorkflowGraphNode;
+  result?: unknown;
+}
+
+// @alpha
+export interface TemporalGraphEventGroupEnricherContext
+  extends TemporalGraphStepEnricherContext {
+  // (undocumented)
+  eventGroups: WorkflowEventGroup[];
+  // (undocumented)
+  nodes: WorkflowGraphNode[];
+}
+
+// @alpha
+export interface TemporalGraphExtensionPoint {
+  // (undocumented)
+  addGraphEnricher(enricher: TemporalGraphEnricher): void;
+}
+
+// @alpha
+export const temporalGraphExtensionPoint: ExtensionPoint<TemporalGraphExtensionPoint>;
+
+// @alpha
+export interface TemporalGraphStepEnricherContext {
+  decodePayloads(payloads: unknown): unknown;
+  // (undocumented)
+  steps: TemporalGraphEnricherStep[];
+}
+
+// @alpha
+export interface TemporalHistoryStepsService {
+  readWorkflowSteps(
+    workflow: WorkflowDetail,
+  ): Promise<TemporalWorkflowHistorySteps>;
+}
+
+// @alpha
+export const temporalHistoryStepsServiceRef: ServiceRef<
+  TemporalHistoryStepsService,
+  'plugin',
+  'singleton'
+>;
+
+// @alpha
 export interface TemporalWorkflowEntityLoadResult {
   context?: TemporalEntityContext;
   entityRef: string;
@@ -134,6 +198,22 @@ export type TemporalWorkflowFilter =
   | {
       initiators: string[];
     };
+
+// @alpha
+export interface TemporalWorkflowHistorySteps {
+  // (undocumented)
+  decodePayloads(payloads: unknown): unknown;
+  // (undocumented)
+  events: unknown[];
+  // (undocumented)
+  maxEvents: number;
+  // (undocumented)
+  nodes: WorkflowGraphNode[];
+  // (undocumented)
+  steps: TemporalGraphEnricherStep[];
+  // (undocumented)
+  truncated: boolean;
+}
 
 // @alpha
 export const temporalWorkflowPermissionResourceRef: PermissionResourceRef<

@@ -26,7 +26,6 @@ import express, { Request } from 'express';
 import Router from 'express-promise-router';
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
-import { AiWorkflowQueries } from '../services/AiWorkflowQueries';
 import { CatalogWorkflowQueries } from '../services/CatalogWorkflowQueries';
 import { EntityWorkflowSources } from '../services/EntityWorkflowSources';
 import { WorkflowListQueries } from '../services/WorkflowListQueries';
@@ -66,7 +65,6 @@ export interface RouterOptions {
   queries: WorkflowQueries;
   lists: WorkflowListQueries;
   catalogQueries: CatalogWorkflowQueries;
-  ai: AiWorkflowQueries;
 }
 
 /**
@@ -75,8 +73,7 @@ export interface RouterOptions {
  * returns; the rules are in `services/`.
  */
 export function createRouter(options: RouterOptions): express.Router {
-  const { httpAuth, auditor, access, queries, lists, catalogQueries, ai } =
-    options;
+  const { httpAuth, auditor, access, queries, lists, catalogQueries } = options;
   const entitySources = options.sources;
   const router = Router();
   router.use(express.json());
@@ -229,14 +226,6 @@ export function createRouter(options: RouterOptions): express.Router {
   router.get(workflowRunSubpath('graph'), async (req, res) => {
     const { workflow } = await loadWorkflow(req);
     res.json(await queries.graph(workflow));
-  });
-
-  // The full record of one model call: messages, reasoning, tool calls.
-  router.get(workflowRunSubpath('llm-calls/:eventId'), async (req, res) => {
-    const eventId = req.params.eventId;
-    if (!/^\d{1,19}$/.test(eventId)) throw new InputError('Invalid eventId');
-    const { workflow } = await loadWorkflow(req);
-    res.json(await ai.llmCall(workflow, eventId));
   });
 
   router.get(workflowRunSubpath('progress'), async (req, res) => {

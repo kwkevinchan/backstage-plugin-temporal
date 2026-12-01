@@ -20,6 +20,11 @@ export function formatTime(iso?: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
 }
 
+/**
+ * Duration between two ISO timestamps (or from `start` until now).
+ *
+ * @alpha
+ */
 export function formatDuration(start?: string, end?: string): string {
   if (!start) return '';
   const from = new Date(start).getTime();
@@ -40,6 +45,8 @@ export function formatMilliseconds(ms: number): string {
 /**
  * How long until a timer fires, in words: `fires in 2m 30s`, or for the
  * time limit of a wait `times out in 23h 40m`.
+ *
+ * @alpha
  */
 export function deadlineText(
   deadline: { time: string; kind: 'fires' | 'timeout' },

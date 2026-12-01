@@ -48,17 +48,20 @@ import {
 } from './detailState';
 import { EventGroupsTab } from './EventGroupsTab';
 import { savedListSearch } from './listState';
+import { StepExtensionsProvider } from './StepExtensionsContext';
 import { StepsTable } from './StepsTable';
 import { useRefreshLock } from './useRefreshLock';
 import { sharedExtensions, useSharedExtensions } from './useSharedExtensions';
 import { useWorkflowData } from './useWorkflowData';
 import { WorkflowEvents } from './WorkflowEvents';
 import { workflowLink } from './WorkflowRunsTable';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 
 /** Props of {@link WorkflowDetailPage}. */
 export interface WorkflowDetailPageProps {
   workflowActions?: TemporalWorkflowActionDef[];
   workflowSections?: TemporalWorkflowSectionDef[];
+  stepExtensions?: TemporalStepExtensionDef[];
 }
 
 /** Details of one workflow execution, inside the entity tab. */
@@ -68,8 +71,8 @@ export function EntityWorkflowDetailPage(props: WorkflowDetailPageProps) {
 }
 
 /**
- * Actions and sections from the props (legacy frontend system) and from
- * the shared workflow extensions API (new frontend system).
+ * Actions, sections and step extensions from the props (legacy frontend
+ * system) and from the shared workflow extensions API (new frontend system).
  */
 function useExtensions(props: WorkflowDetailPageProps) {
   return {
@@ -80,6 +83,10 @@ function useExtensions(props: WorkflowDetailPageProps) {
     sections: useSharedExtensions(
       sharedExtensions.sections,
       props.workflowSections,
+    ),
+    stepExtensions: useSharedExtensions(
+      sharedExtensions.stepExtensions,
+      props.stepExtensions,
     ),
   };
 }
@@ -95,8 +102,11 @@ export function WorkflowDetailPage(
   props: WorkflowDetailPageProps & { entity?: Entity },
 ) {
   const { entity } = props;
-  const { actions: workflowActions, sections: workflowSections } =
-    useExtensions(props);
+  const {
+    actions: workflowActions,
+    sections: workflowSections,
+    stepExtensions,
+  } = useExtensions(props);
   const params = useParams();
   const entityRef = entity ? stringifyEntityRef(entity) : undefined;
   const workflowRef = useMemo(
@@ -224,122 +234,124 @@ export function WorkflowDetailPage(
   };
 
   return (
-    <Flex direction="column" gap="4">
-      {back}
-      <WorkflowHeader
-        workflow={workflow}
-        graph={graph}
-        entityRef={entityRef}
-        actions={actions}
-        extensionProps={extensionProps}
-        workflowHref={workflowHref}
-        refresh={refresh}
-        refreshing={data.refreshing}
-        error={data.error}
-        autoRefresh={autoRefresh}
-        onAutoRefreshChange={setAutoRefresh}
-      />
-
-      <div ref={graphRef}>
-        <GraphCard
+    <StepExtensionsProvider value={stepExtensions}>
+      <Flex direction="column" gap="4">
+        {back}
+        <WorkflowHeader
+          workflow={workflow}
           graph={graph}
-          graphError={data.graphError}
-          selected={showGraphDrawer ? selectedNode : undefined}
-          showDrawer={showGraphDrawer}
-          onSelect={selectFromGraph}
-          onSelectStep={selectInGraph}
-          workflowRef={historyRef}
           entityRef={entityRef}
+          actions={actions}
+          extensionProps={extensionProps}
           workflowHref={workflowHref}
-          showMarkers={showMarkers}
-          onShowMarkersChange={setShowMarkers}
-          groupViews={groupViews}
-          onGroupViewChange={setGroupView}
-          focusGroup={focusGroup}
-          onGroupDisplay={showGroupDisplay}
+          refresh={refresh}
+          refreshing={data.refreshing}
+          error={data.error}
+          autoRefresh={autoRefresh}
+          onAutoRefreshChange={setAutoRefresh}
         />
-      </div>
 
-      <Card>
-        <CardBody>
-          <Tabs
-            selectedKey={tab}
-            onSelectionChange={key => setTab(String(key))}
-          >
-            <TabList aria-label="Workflow details">
-              <Tab id="steps">Steps</Tab>
-              <Tab id="timeline">Timeline</Tab>
-              {eventGroups && eventGroups.length > 0 ? (
-                <Tab id="event-groups">Event Groups</Tab>
+        <div ref={graphRef}>
+          <GraphCard
+            graph={graph}
+            graphError={data.graphError}
+            selected={showGraphDrawer ? selectedNode : undefined}
+            showDrawer={showGraphDrawer}
+            onSelect={selectFromGraph}
+            onSelectStep={selectInGraph}
+            workflowRef={historyRef}
+            entityRef={entityRef}
+            workflowHref={workflowHref}
+            showMarkers={showMarkers}
+            onShowMarkersChange={setShowMarkers}
+            groupViews={groupViews}
+            onGroupViewChange={setGroupView}
+            focusGroup={focusGroup}
+            onGroupDisplay={showGroupDisplay}
+          />
+        </div>
+
+        <Card>
+          <CardBody>
+            <Tabs
+              selectedKey={tab}
+              onSelectionChange={key => setTab(String(key))}
+            >
+              <TabList aria-label="Workflow details">
+                <Tab id="steps">Steps</Tab>
+                <Tab id="timeline">Timeline</Tab>
+                {eventGroups && eventGroups.length > 0 ? (
+                  <Tab id="event-groups">Event Groups</Tab>
+                ) : null}
+                <Tab id="events">Events</Tab>
+                <Tab id="details">Details</Tab>
+                {sections.map(s => (
+                  <Tab key={s.id} id={`section-${s.id}`}>
+                    {s.title}
+                  </Tab>
+                ))}
+              </TabList>
+              <TabPanel id="steps">
+                {graph ? (
+                  <StepsTable steps={graph.nodes} onSelect={selectFromTab} />
+                ) : (
+                  graphTabFallback
+                )}
+              </TabPanel>
+              <TabPanel id="timeline">
+                {graph ? (
+                  <TimelineTab
+                    graph={graph}
+                    workflow={workflow}
+                    showMarkers={showMarkers}
+                    live={running && autoRefresh}
+                    selected={showTimelineDrawer ? selectedNode : undefined}
+                    showDrawer={showTimelineDrawer}
+                    onSelect={selectFromTimeline}
+                    onSelectStep={selectFromTimeline}
+                    workflowRef={historyRef}
+                    workflowHref={workflowHref}
+                    entityRef={entityRef}
+                  />
+                ) : (
+                  graphTabFallback
+                )}
+              </TabPanel>
+              {graph && eventGroups && eventGroups.length > 0 ? (
+                <TabPanel id="event-groups">
+                  <EventGroupsTab
+                    graph={graph}
+                    display={groupDisplay}
+                    onShowGroup={showGroup}
+                  />
+                </TabPanel>
               ) : null}
-              <Tab id="events">Events</Tab>
-              <Tab id="details">Details</Tab>
-              {sections.map(s => (
-                <Tab key={s.id} id={`section-${s.id}`}>
-                  {s.title}
-                </Tab>
-              ))}
-            </TabList>
-            <TabPanel id="steps">
-              {graph ? (
-                <StepsTable steps={graph.nodes} onSelect={selectFromTab} />
-              ) : (
-                graphTabFallback
-              )}
-            </TabPanel>
-            <TabPanel id="timeline">
-              {graph ? (
-                <TimelineTab
-                  graph={graph}
-                  workflow={workflow}
-                  showMarkers={showMarkers}
-                  live={running && autoRefresh}
-                  selected={showTimelineDrawer ? selectedNode : undefined}
-                  showDrawer={showTimelineDrawer}
-                  onSelect={selectFromTimeline}
-                  onSelectStep={selectFromTimeline}
+              <TabPanel id="events">
+                <WorkflowEvents
+                  steps={graph?.nodes}
+                  graphError={data.graphError}
                   workflowRef={historyRef}
-                  workflowHref={workflowHref}
                   entityRef={entityRef}
-                />
-              ) : (
-                graphTabFallback
-              )}
-            </TabPanel>
-            {graph && eventGroups && eventGroups.length > 0 ? (
-              <TabPanel id="event-groups">
-                <EventGroupsTab
-                  graph={graph}
-                  display={groupDisplay}
-                  onShowGroup={showGroup}
+                  reloadKey={historyReload}
+                  onSelect={selectFromTab}
                 />
               </TabPanel>
-            ) : null}
-            <TabPanel id="events">
-              <WorkflowEvents
-                steps={graph?.nodes}
-                graphError={data.graphError}
-                workflowRef={historyRef}
-                entityRef={entityRef}
-                reloadKey={historyReload}
-                onSelect={selectFromTab}
-              />
-            </TabPanel>
-            <TabPanel id="details">
-              <DetailsTab workflow={workflow} />
-            </TabPanel>
-            {sections.map(({ id, component: Section }) => (
-              <TabPanel
-                key={id}
-                id={`section-${id}`}
-                data-testid={`temporal-section-${id}`}
-              >
-                <Section {...extensionProps} />
+              <TabPanel id="details">
+                <DetailsTab workflow={workflow} />
               </TabPanel>
-            ))}
-          </Tabs>
-        </CardBody>
-      </Card>
-    </Flex>
+              {sections.map(({ id, component: Section }) => (
+                <TabPanel
+                  key={id}
+                  id={`section-${id}`}
+                  data-testid={`temporal-section-${id}`}
+                >
+                  <Section {...extensionProps} />
+                </TabPanel>
+              ))}
+            </Tabs>
+          </CardBody>
+        </Card>
+      </Flex>
+    </StepExtensionsProvider>
   );
 }

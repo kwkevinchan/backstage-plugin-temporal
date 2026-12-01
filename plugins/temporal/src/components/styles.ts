@@ -27,7 +27,6 @@ import controls from './styles/controls.module.css';
 import eventGroups from './styles/eventGroups.module.css';
 import timeline from './styles/timeline.module.css';
 import stepKinds from './styles/stepKinds.module.css';
-import llm from './styles/llm.module.css';
 import overview from './styles/overview.module.css';
 import type { Tone } from './status';
 
@@ -53,7 +52,6 @@ const STYLESHEETS: Record<string, string>[] = [
   eventGroups,
   timeline,
   stepKinds,
-  llm,
   overview,
 ];
 
@@ -105,6 +103,8 @@ export type TemporalUiClassName =
   | 'tp-node-sub'
   | 'tp-handle'
   | 'tp-badge'
+  | 'tp-section'
+  | 'tp-edge-custom'
   | `tp-tone-${Tone}`;
 
 /**

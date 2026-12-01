@@ -34,6 +34,7 @@ import {
   temporalWorkflowExtensionsApiRef,
 } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import {
+  TemporalStepExtensionBlueprint,
   TemporalWorkflowActionBlueprint,
   TemporalWorkflowSectionBlueprint,
 } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
@@ -139,11 +140,21 @@ describe('temporal (new frontend system)', () => {
         loader: async () => () => <div>No approvals yet</div>,
       },
     });
+    const stepExt = TemporalStepExtensionBlueprint.make({
+      name: 'custom-steps',
+      params: {
+        extension: {
+          id: 'custom-steps',
+          matches: () => false,
+        },
+      },
+    });
     const factory = createExtensionTester(
       temporalPlugin.getExtension('api:temporal/workflow-extensions'),
     )
       .add(action)
       .add(section)
+      .add(stepExt)
       .get(ApiBlueprint.dataRefs.factory);
     expect(factory.api.id).toBe(temporalWorkflowExtensionsApiRef.id);
     const api = factory.factory({}) as TemporalWorkflowExtensionsApi;
@@ -153,6 +164,7 @@ describe('temporal (new frontend system)', () => {
     expect(api.getSections().map(s => [s.id, s.title])).toEqual([
       ['temporal-workflow-section:approvals', 'Approvals'],
     ]);
+    expect(api.getStepExtensions?.().map(s => s.id)).toEqual(['custom-steps']);
   });
 
   it('shows the shared actions and sections on the entity tab and the Temporal page', async () => {

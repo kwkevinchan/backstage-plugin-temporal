@@ -26,14 +26,16 @@ import {
   FRAME_TOP,
   layoutGraph,
   layoutSteps,
-  LLM_NODE_HEIGHT,
-  LLM_NODE_WIDTH,
   NODE_HEIGHT,
   StepGraphLayout,
   wrapColumns,
-  stepSize,
   visibleSteps,
 } from './layout';
+import {
+  LLM_NODE_HEIGHT,
+  LLM_NODE_WIDTH,
+  stepSize,
+} from './__testUtils__/nodeSize';
 import {
   framableSource,
   GroupedLayout,

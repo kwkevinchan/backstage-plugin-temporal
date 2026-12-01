@@ -28,6 +28,8 @@ export const sharedExtensions = {
   listActions: (api: TemporalWorkflowExtensionsApi) => api.getListActions(),
   scheduleActions: (api: TemporalWorkflowExtensionsApi) =>
     api.getScheduleActions(),
+  stepExtensions: (api: TemporalWorkflowExtensionsApi) =>
+    api.getStepExtensions?.() ?? [],
 };
 
 /**

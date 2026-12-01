@@ -94,6 +94,9 @@ export const LIST_PAGE_SIZE: {
 };
 
 // @alpha
+export const LLM_EXTENSION_KEY = 'llm';
+
+// @alpha
 export const MAX_MESSAGE_NAME_LENGTH = 200;
 
 // @alpha
@@ -114,6 +117,16 @@ export const OVERVIEW_CACHE_TTL_MS = 60000;
 
 // @alpha
 export const OVERVIEW_WINDOW_DAYS = 7;
+
+// @alpha
+export function readEventGroupLlmExtension(group: {
+  extensions?: Record<string, JsonObject>;
+}): WorkflowEventGroupLlmExtension | undefined;
+
+// @alpha
+export function readNodeLlmExtension(node: {
+  extensions?: Record<string, JsonObject>;
+}): WorkflowNodeLlmExtension | undefined;
 
 // @alpha
 export const SEARCH_ATTRIBUTE_NAME: RegExp;
@@ -160,22 +173,29 @@ export interface WorkflowDefinitionTask {
 export interface WorkflowEventGroup {
   children: string[];
   endTime?: string;
+  extensions?: Record<string, JsonObject>;
   id: string;
   key: string;
   kind: WorkflowEventGroupKind;
   labelUnreadable?: boolean;
-  llmCalls?: number;
   name: string;
   nodeIds: string[];
   parent?: string;
   sourceNodeId?: string;
   startTime?: string;
   status: WorkflowNodeStatus;
-  usage?: WorkflowLlmUsage;
 }
 
 // @alpha
 export type WorkflowEventGroupKind = 'label' | 'event' | 'update';
+
+// @alpha
+export interface WorkflowEventGroupLlmExtension {
+  // (undocumented)
+  llmCalls?: number;
+  // (undocumented)
+  usage?: WorkflowLlmUsage;
+}
 
 // @alpha
 export interface WorkflowLlmCallResponse {
@@ -291,5 +311,13 @@ export interface WorkflowLlmUsage {
   outputTokens?: number;
   // (undocumented)
   reasoningTokens?: number;
+}
+
+// @alpha
+export interface WorkflowNodeLlmExtension {
+  // (undocumented)
+  call?: WorkflowLlmSummary;
+  // (undocumented)
+  tool?: WorkflowLlmToolLink;
 }
 ```

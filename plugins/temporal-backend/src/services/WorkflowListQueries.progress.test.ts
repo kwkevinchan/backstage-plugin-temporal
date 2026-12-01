@@ -20,7 +20,6 @@ jest.mock('./graph', () => {
     __esModule: true,
     ...actual,
     buildWorkflowGraph: jest.fn(actual.buildWorkflowGraph),
-    buildWorkflowGraphWithLlm: jest.fn(actual.buildWorkflowGraphWithLlm),
   };
 });
 jest.mock('./convert', () => {
@@ -36,7 +35,7 @@ import { mockServices } from '@backstage/backend-test-utils';
 import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { readHistoryFixture } from '../__testUtils__/fixtures';
 import { decodePayloads } from './convert';
-import { buildWorkflowGraph, buildWorkflowGraphWithLlm } from './graph';
+import { buildWorkflowGraph } from './graph';
 import {
   MAX_PROGRESS_EVENTS,
   WorkflowListQueries,
@@ -71,8 +70,8 @@ const { events } = readHistoryFixture(
 
 describe('the progress of a run in a list', () => {
   beforeEach(() => {
-    [buildWorkflowGraph, buildWorkflowGraphWithLlm, decodePayloads].forEach(
-      fn => (fn as jest.Mock).mockClear(),
+    [buildWorkflowGraph, decodePayloads].forEach(fn =>
+      (fn as jest.Mock).mockClear(),
     );
   });
 
@@ -87,7 +86,6 @@ describe('the progress of a run in a list', () => {
 
     expect(readStepEvents).toHaveBeenCalledWith(workflow, MAX_PROGRESS_EVENTS);
     expect(buildWorkflowGraph).not.toHaveBeenCalled();
-    expect(buildWorkflowGraphWithLlm).not.toHaveBeenCalled();
     expect(decodePayloads).not.toHaveBeenCalled();
 
     const graph = actualGraph.buildWorkflowGraph(structuredClone(events), {

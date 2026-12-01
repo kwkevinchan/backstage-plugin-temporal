@@ -112,9 +112,8 @@ describe('event groups in the graph route', () => {
     );
     expect(round).toMatchObject({
       name: 'agent · round 1',
-      llmCalls: 3,
-      usage: { inputTokens: 643, outputTokens: 90 },
     });
+    expect(round.extensions).toBeUndefined();
   });
 
   it('shows the groups of a run whose labels a codec encoded', async () => {

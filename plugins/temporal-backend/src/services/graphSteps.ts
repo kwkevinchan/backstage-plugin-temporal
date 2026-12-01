@@ -33,7 +33,7 @@ import {
   toIsoTime,
   toWorkflowFailure,
 } from './convert';
-import type { LlmStepEntry } from './llm/llm';
+import type { TemporalGraphEnricherStep } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { EventGroupCollector } from './eventGroups';
 import { isLocalActivityMarker } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
@@ -83,8 +83,8 @@ export interface Steps {
   lastEventId: number;
   /** The event that closed the run (protobuf JSON), when it was read. */
   closeEvent: Json;
-  /** Activity steps the LLM adapters read. */
-  llmEntries: LlmStepEntry[];
+  /** Activity steps with raw payloads for graph enrichers. */
+  stepEntries: TemporalGraphEnricherStep[];
   eventGroups: EventGroupCollector;
 }
 
@@ -136,11 +136,11 @@ const lastAttempt = (node: Step) => node.attempts?.[node.attempts.length - 1];
 /** Reads the events of one run into steps, one event at a time. */
 class StepReader {
   readonly nodes: Step[] = [];
-  readonly llmEntries: LlmStepEntry[] = [];
+  readonly stepEntries: TemporalGraphEnricherStep[] = [];
   readonly eventGroups = new EventGroupCollector();
   lastEventId = 0;
   closeEvent: Json;
-  private readonly llmEntry = new Map<Step, LlmStepEntry>();
+  private readonly stepEntry = new Map<Step, TemporalGraphEnricherStep>();
   private readonly byKey = new Map<string, Step>();
 
   constructor(
@@ -334,9 +334,10 @@ class StepReader {
         }),
       });
       if (this.details) {
-        const entry: LlmStepEntry = {
+        const entry: TemporalGraphEnricherStep = {
           node,
-          step: dropUndefined({
+          firstEventId: node.first,
+          activity: dropUndefined({
             activityType: a.activityType?.name ?? '',
             activityId: a.activityId || undefined,
             summary: summaryOf(event),
@@ -344,8 +345,8 @@ class StepReader {
           input: a.input,
           failures: [],
         };
-        this.llmEntries.push(entry);
-        this.llmEntry.set(node, entry);
+        this.stepEntries.push(entry);
+        this.stepEntry.set(node, entry);
       }
       this.attach(node, event);
       return true;
@@ -360,7 +361,7 @@ class StepReader {
       node.attempt = attempt;
       node.attempts = [];
       if (attempt > 1 && a.lastFailure) {
-        this.llmEntry.get(node)?.failures.unshift(a.lastFailure);
+        this.stepEntry.get(node)?.failures.unshift(a.lastFailure);
         node.attempts.push({
           attempt: attempt - 1,
           status: 'Failed',
@@ -392,9 +393,12 @@ class StepReader {
       this.close(node, event, status);
       if (a.result) node.result = this.payloads(a.result) ?? null;
       if (a.failure) node.failure = toWorkflowFailure(a.failure);
-      const entry = this.llmEntry.get(node);
-      if (entry && a.result) entry.result = a.result;
-      if (entry && a.failure) entry.failures.unshift(a.failure);
+      const entry = this.stepEntry.get(node);
+      if (entry) {
+        entry.lastEventId = node.last;
+        if (a.result) entry.result = a.result;
+        if (a.failure) entry.failures.unshift(a.failure);
+      }
       const current = lastAttempt(node);
       if (current) {
         current.status = status;
@@ -776,7 +780,7 @@ class StepReader {
  * pending activities of describe. Without `details`, only what tells where
  * the run is: the kind, name, status, times and failure of each step. With
  * them, also what a step shows: its payloads, summary, events and event
- * groups, and the payloads the LLM adapters read.
+ * groups, and the raw step payloads that graph enrichers read.
  */
 export function readSteps(
   events: Json[],
@@ -834,7 +838,7 @@ export function readSteps(
     nodes,
     lastEventId: reader.lastEventId,
     closeEvent: reader.closeEvent,
-    llmEntries: reader.llmEntries,
+    stepEntries: reader.stepEntries,
     eventGroups: reader.eventGroups,
   };
 }

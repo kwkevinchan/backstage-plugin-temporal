@@ -4,11 +4,15 @@
 
 ```ts
 import { Edge } from '@xyflow/react';
+import type { ExternalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { JsonValue } from '@backstage/types';
 import { JSX as JSX_2 } from 'react';
 import { Node as Node_2 } from '@xyflow/react';
 import { NodeTypes } from '@xyflow/react';
 import { ReactNode } from 'react';
 import { RouteRef } from '@backstage/core-plugin-api';
+import type { WorkflowFailure } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowNodeStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -17,6 +21,21 @@ export type AnyStatus = WorkflowStatus | WorkflowNodeStatus;
 
 // @alpha
 export const AUTO_REFRESH_MS = 10000;
+
+// @alpha
+export function CopyButton(props: {
+  text: string;
+  label?: string;
+}): JSX_2.Element;
+
+// @alpha
+export function deadlineText(
+  deadline: {
+    time: string;
+    kind: 'fires' | 'timeout';
+  },
+  now?: number,
+): string;
 
 // @alpha
 export function DefinitionList(props: {
@@ -31,6 +50,14 @@ export function ErrorAlert(props: {
   error: Error;
   title?: string;
 }): JSX_2.Element;
+
+// @alpha
+export function ExternalPayloadView(props: {
+  external: ExternalPayload;
+}): JSX_2.Element;
+
+// @alpha
+export function FailureView(props: { failure: WorkflowFailure }): JSX_2.Element;
 
 // @alpha
 export function flowNodeBase(
@@ -93,6 +120,15 @@ export function graphHeight(
 export function isActiveStatus(status: AnyStatus): boolean;
 
 // @alpha
+export function isOpenStep(node: WorkflowGraphNode): boolean;
+
+// @alpha
+export function JsonView(props: {
+  value: JsonValue;
+  open?: boolean;
+}): JSX_2.Element;
+
+// @alpha
 export function layoutSteps(
   nodes: {
     id: string;
@@ -132,6 +168,12 @@ export function PanelCard(props: {
 }): JSX_2.Element;
 
 // @alpha
+export function PayloadView(props: {
+  payload?: JsonValue | StepPayload;
+  open?: boolean;
+}): JSX_2.Element;
+
+// @alpha
 export function statusLabel(status: AnyStatus): string;
 
 // @alpha
@@ -155,6 +197,23 @@ export interface StepLayout {
 }
 
 // @alpha
+export type StepPayload = NonNullable<
+  WorkflowGraphNode['input'] | WorkflowGraphNode['result']
+>;
+
+// @alpha
+export function stepSubtitle(
+  node: WorkflowGraphNode,
+  now?: number,
+  options?: StepTextOptions,
+): string;
+
+// @alpha
+export interface StepTextOptions {
+  nextRun?: number;
+}
+
+// @alpha
 export type TemporalUiClassName =
   | 'tp-graph'
   | 'tp-graph-column'
@@ -166,6 +225,8 @@ export type TemporalUiClassName =
   | 'tp-node-sub'
   | 'tp-handle'
   | 'tp-badge'
+  | 'tp-section'
+  | 'tp-edge-custom'
   | `tp-tone-${Tone}`;
 
 // @alpha
@@ -191,4 +252,9 @@ export function workflowLink(ref: {
   workflowId: string;
   runId?: string;
 }): string;
+
+// @alpha
+export function WorkflowStatusLabel(props: {
+  status: AnyStatus;
+}): JSX_2.Element;
 ```

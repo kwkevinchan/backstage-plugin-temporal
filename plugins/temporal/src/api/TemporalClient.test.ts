@@ -225,7 +225,7 @@ describe('TemporalClient requests and responses', () => {
     );
   });
 
-  it('serializes workflow read, history, graph, llm-call, progress, and message-definitions requests', async () => {
+  it('serializes workflow read, history, graph, progress, and message-definitions requests', async () => {
     const { client, discoveryApi, fetch } = createClientHarness();
     const base = await discoveryApi.getBaseUrl('temporal');
 
@@ -263,18 +263,6 @@ describe('TemporalClient requests and responses', () => {
     });
     expect(fetch).toHaveBeenLastCalledWith(
       `${base}/namespaces/default/workflows/wf-1/runs/run-1/graph?entityRef=component%3Adefault%2Forders`,
-    );
-
-    await client.getLlmCall(ref, 'activity-5', {
-      entityRef: 'component:default/orders',
-    });
-    expect(fetch).toHaveBeenLastCalledWith(
-      `${base}/namespaces/default/workflows/wf-1/runs/run-1/llm-calls/5?entityRef=component%3Adefault%2Forders`,
-    );
-
-    await client.getLlmCall(ref, 'step/6');
-    expect(fetch).toHaveBeenLastCalledWith(
-      `${base}/namespaces/default/workflows/wf-1/runs/run-1/llm-calls/step%2F6`,
     );
 
     await client.getWorkflowProgress(ref, {

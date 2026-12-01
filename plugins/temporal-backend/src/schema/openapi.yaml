@@ -965,14 +965,12 @@ components:
         details:
           type: object
           additionalProperties: {}
-        llm:
+        extensions:
           type: object
-          additionalProperties: {}
-          description: 'A model call, recognized by an LLM adapter: model, tokens and tool calls (names and numbers). Experimental: the shape changes before the first stable release.'
-        tool:
-          type: object
-          additionalProperties: {}
-          description: 'A tool call of a model call. Experimental: the shape changes before the first stable release.'
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+          description: 'Structured step data attached by optional backend modules (for example `llm` from `@kwkevinchan/backstage-plugin-temporal-backend-module-llm`), keyed by module namespace.'
         groups:
           type: array
           items:
@@ -1037,7 +1035,7 @@ components:
           items:
             type: object
             additionalProperties: {}
-          description: 'Temporal event groups of the run (`WorkflowEventGroup`: key, kind, name, steps, inferred parent and children, status, times, tokens), in the order they started; left out when there are none. Experimental, like Event Groups in Temporal: the shape may change.'
+          description: 'Temporal event groups of the run (`WorkflowEventGroup`: key, kind, name, steps, inferred parent and children, status, times, extensions), in the order they started; left out when there are none. Experimental, like Event Groups in Temporal: the shape may change.'
         eventGroupsTruncated:
           type: boolean
           description: True when the run has more event groups than the backend reads (1000), or a step more than 32; the others are left out.
@@ -1802,7 +1800,7 @@ paths:
       operationId: getWorkflowRunGraph
       summary: Get the steps and arrows of a workflow run (one run)
       description: |-
-        The `llm`, `tool`, `groups`, `eventGroups` and `eventGroupsTruncated` fields are experimental.
+        The `extensions`, `groups`, `eventGroups` and `eventGroupsTruncated` fields are experimental.
 
         Permission: `temporal.workflow.read` on the entity (from `entityRef`, else from the workflow's entity reference search attribute), or `temporal.workflow.list` for a workflow it covers when no `entityRef` is given.
       tags:
@@ -1883,6 +1881,7 @@ paths:
       x-temporal-permissions:
         - temporal.workflow.read
         - temporal.workflow.list
+      x-temporal-module: '@kwkevinchan/backstage-plugin-temporal-backend-module-llm'
       x-temporal-experimental: true
       parameters:
         - $ref: '#/components/parameters/namespace'

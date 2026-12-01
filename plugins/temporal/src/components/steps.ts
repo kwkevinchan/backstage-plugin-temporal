@@ -55,13 +55,21 @@ export function isMarkerStep(node: WorkflowGraphNode): boolean {
   return !isLocalActivityMarker(typeof name === 'string' ? name : node.name);
 }
 
-/** True for steps that are not closed yet. */
+/**
+ * True for steps that are not closed yet.
+ *
+ * @alpha
+ */
 export function isOpenStep(node: WorkflowGraphNode): boolean {
   return OPEN_STATUSES.has(node.status);
 }
 
-/** What a step box knows besides the step. */
-interface StepTextOptions {
+/**
+ * What a step box knows besides the step.
+ *
+ * @alpha
+ */
+export interface StepTextOptions {
   /**
    * Number of the run that follows (`runChain.index + 1`), for the end of a
    * run that continued as new.
@@ -69,7 +77,11 @@ interface StepTextOptions {
   nextRun?: number;
 }
 
-/** Second line of a step: what it waits for, or its duration. */
+/**
+ * Second line of a step: what it waits for, or its duration.
+ *
+ * @alpha
+ */
 export function stepSubtitle(
   node: WorkflowGraphNode,
   now: number = Date.now(),

@@ -62,17 +62,18 @@ Temporal SDK.
 
 ## Exports
 
-| Entry point | Exports                                                                                                                                                                                                                                                                                                                                  |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.`         | Default: a feature loader with the plugin, the default factory of its access service and the catalog module. Named: `temporalPlugin`, `catalogModuleTemporalWorkflowKind`, to add them one by one; `temporalPlugin` needs `temporalAccessServiceFactory` (`./alpha`) or a factory of your own for `temporalAccessServiceRef` next to it. |
-| `./alpha`   | `temporalAccessServiceFactory`, `temporalWorkflowPermissionRules`, `temporalWorkflowConditions` and `createTemporalWorkflowConditionalDecision` for permission policies.                                                                                                                                                                 |
+| Entry point | Exports                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`         | Default: a feature loader with the plugin, the default factories of its access and history steps services, and the catalog module. Named: `temporalPlugin`, `catalogModuleTemporalWorkflowKind`, to add them one by one; `temporalPlugin` needs `temporalAccessServiceFactory` and `temporalHistoryStepsServiceFactory` (`./alpha`), or factories of your own for `temporalAccessServiceRef` and `temporalHistoryStepsServiceRef`, next to it. |
+| `./alpha`   | `temporalAccessServiceFactory`, `temporalHistoryStepsServiceFactory`, `temporalWorkflowPermissionRules`, `temporalWorkflowConditions` and `createTemporalWorkflowConditionalDecision` for permission policies.                                                                                                                                                                                                                                 |
 
 For backend modules and other backend code:
 
 - [`@kwkevinchan/backstage-plugin-temporal-node`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-node/README.md):
   `temporalServiceRef`, `DefaultTemporalService`, `readTemporalServiceOptions`,
   `TemporalPluginClient` (`.`), and `temporalAccessServiceRef`,
-  `temporalControlExtensionPoint`, `temporalWorkflowPermissionResourceRef`,
+  `temporalHistoryStepsServiceRef`, `temporalControlExtensionPoint`,
+  `temporalGraphExtensionPoint`, `temporalWorkflowPermissionResourceRef`,
   `inCondition`, `quote` (`./alpha`).
 - [`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md):
   the permissions, annotation constants, `TemporalWorkflow` kind helpers, and
@@ -84,22 +85,28 @@ in the repository README for examples.
 
 ## API
 
-| Method | Path                                                                                 | Permission                                    |
-| ------ | ------------------------------------------------------------------------------------ | --------------------------------------------- |
-| GET    | `/workflows`                                                                         | `temporal.workflow.list`                      |
-| GET    | `/entities/:kind/:namespace/:name/workflows`                                         | `temporal.workflow.read`                      |
-| GET    | `/schedules`                                                                         | `temporal.workflow.list` (without conditions) |
-| GET    | `/entities/:kind/:namespace/:name/schedules`                                         | `temporal.workflow.read`                      |
-| POST   | `/workflow-types/overview`                                                           | `temporal.workflow.read` on each entity       |
-| GET    | `/namespaces/:namespace/workflows/:workflowId`                                       | `temporal.workflow.read` or list              |
-| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId`                           | `temporal.workflow.read`                      |
-| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/history`                   | `temporal.workflow.read`                      |
-| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/result`                    | `temporal.workflow.read`                      |
-| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/graph`                     | `temporal.workflow.read`                      |
-| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/progress`                  | `temporal.workflow.read`                      |
-| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId` (exp.) | `temporal.workflow.read`                      |
-| GET    | `.../workflows/:workflowId/runs/:runId/message-definitions`                          | `temporal.workflow.read`                      |
-| POST   | `.../workflows/:workflowId/runs/:runId/query`                                        | `temporal.workflow.query` + read              |
+| Method | Path                                                                | Permission                                    |
+| ------ | ------------------------------------------------------------------- | --------------------------------------------- |
+| GET    | `/workflows`                                                        | `temporal.workflow.list`                      |
+| GET    | `/entities/:kind/:namespace/:name/workflows`                        | `temporal.workflow.read`                      |
+| GET    | `/schedules`                                                        | `temporal.workflow.list` (without conditions) |
+| GET    | `/entities/:kind/:namespace/:name/schedules`                        | `temporal.workflow.read`                      |
+| POST   | `/workflow-types/overview`                                          | `temporal.workflow.read` on each entity       |
+| GET    | `/namespaces/:namespace/workflows/:workflowId`                      | `temporal.workflow.read` or list              |
+| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId`          | `temporal.workflow.read`                      |
+| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/history`  | `temporal.workflow.read`                      |
+| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/result`   | `temporal.workflow.read`                      |
+| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/graph`    | `temporal.workflow.read`                      |
+| GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/progress` | `temporal.workflow.read`                      |
+| GET    | `.../workflows/:workflowId/runs/:runId/message-definitions`         | `temporal.workflow.read`                      |
+| POST   | `.../workflows/:workflowId/runs/:runId/query`                       | `temporal.workflow.query` + read              |
+
+Optional backend modules add routes under `/api/temporal`:
+[`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-zigflow/README.md)
+adds `GET .../definition`, and
+[`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md)
+adds `GET .../llm-calls/:eventId` (experimental) and graph enrichment for model
+and tool calls.
 
 The routes that change workflows, unless `temporal.control.enabled` is
 false:

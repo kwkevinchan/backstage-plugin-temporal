@@ -33,20 +33,10 @@ import {
   RiStopCircleLine,
   RiTimerLine,
   RiForbidLine,
-  RiSparkling2Line,
-  RiToolsLine,
-  RiLinkM,
 } from '@remixicon/react';
-import {
-  formatCallDuration,
-  INFERRED_LINK_TEXT,
-  llmBoxTitle,
-  llmStatsText,
-  modelText,
-  toolName,
-} from '../llm/llmText';
 import { isActiveStatus, statusLabel, statusTone } from '../status';
-import { isOpenStep, retryBadge, stepBoxText, stepSubtitle } from '../steps';
+import { isOpenStep, retryBadge, stepBoxText } from '../steps';
+import { useStepExtensions } from '../StepExtensionsContext';
 import { tp } from '../styles';
 import { kindTint } from './edgeKind';
 
@@ -99,58 +89,12 @@ function KindIcon(props: { kind: WorkflowNodeKind; ended?: boolean }) {
 
 const COUNTDOWN_TICK_MS = 10_000;
 
-/** Status and duration of a tool box, or what it waits for. */
-function toolSubtitle(step: WorkflowGraphNode, now: number): string {
-  if (isOpenStep(step)) {
-    return stepSubtitle(step, now) || statusLabel(step.status);
-  }
-  const ms =
-    step.startTime && step.endTime
-      ? Date.parse(step.endTime) - Date.parse(step.startTime)
-      : undefined;
-  return [
-    statusLabel(step.status),
-    step.kind === 'marker' ? 'Local activity' : '',
-    step.kind !== 'marker' && ms !== undefined ? formatCallDuration(ms) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
-/** The lines of a model call box: name, model and status, numbers. */
-function LlmLines(props: { step: WorkflowGraphNode; badge?: string }) {
-  const { step, badge } = props;
-  const llm = step.llm!;
-  const status = step.status === 'Completed' ? '' : statusLabel(step.status);
-  // Without a call name the title is the model already.
-  const title = llmBoxTitle(step);
-  const model = modelText(llm);
-  return (
-    <>
-      <span className={tp('tp-node-title')}>
-        <RiSparkling2Line
-          size={16}
-          className={tp('tp-node-icon', 'tp-llm-icon')}
-          aria-hidden
-        />
-        <span>{title}</span>
-        {badge && <span className={tp('tp-badge')}>{badge}</span>}
-      </span>
-      <span className={tp('tp-node-sub', 'tp-llm-model')}>
-        {[model === title ? '' : model, status].filter(Boolean).join(' · ')}
-      </span>
-      <span className={tp('tp-node-sub')} data-testid="llm-stats">
-        {llmStatsText(llm) || (llm.reasoning ? 'Reasoning' : '')}
-      </span>
-    </>
-  );
-}
-
 /** One step in the graph: a button with name, status and retries. */
 export const StepNode = memo(function StepNodeView(
   props: NodeProps<StepFlowNode>,
 ) {
   const { step, selected, onSelect, workflowRunning } = props.data;
+  const stepExtensions = useStepExtensions();
   const active = workflowRunning && isActiveStatus(step.status);
   const hasCountdown = isOpenStep(step) && Boolean(step.deadline);
   const [now, setNow] = useState(() => Date.now());
@@ -161,14 +105,11 @@ export const StepNode = memo(function StepNodeView(
     return () => clearInterval(id);
   }, [hasCountdown, step.deadline?.time]);
   const badge = retryBadge(step);
-  if (step.llm || step.tool) {
-    const text = step.llm
-      ? `Model call ${llmBoxTitle(step)}, ${modelText(
-          step.llm,
-        )}, ${llmStatsText(step.llm)}`
-      : `Tool call ${toolName(step)}${
-          step.tool?.inferred ? `, ${INFERRED_LINK_TEXT.toLowerCase()}` : ''
-        }`;
+  const customExt = stepExtensions.find(
+    ext => ext.renderNode && ext.matches(step),
+  );
+  if (customExt?.renderNode) {
+    const RenderNode = customExt.renderNode;
     return (
       <>
         <Handle
@@ -177,56 +118,14 @@ export const StepNode = memo(function StepNodeView(
           className={tp('tp-handle')}
           isConnectable={false}
         />
-        <button
-          type="button"
-          className={tp(
-            'tp-node',
-            'tp-llm',
-            `tp-tone-${statusTone(step.status)}`,
-          )}
-          data-llm={step.llm ? 'call' : 'tool'}
-          data-selected={selected}
-          data-dashed={step.status === 'Waiting'}
-          data-active={active}
-          data-status={step.status}
-          data-testid={`step-${step.id}`}
-          aria-label={`${text}, ${statusLabel(step.status)}${
-            badge ? `, attempt ${step.attempt}` : ''
-          }`}
-          aria-pressed={selected}
-          title={text}
-          onClick={() => onSelect(step.id)}
-        >
-          {step.llm ? (
-            <LlmLines step={step} badge={badge} />
-          ) : (
-            <>
-              <span className={tp('tp-node-title')}>
-                <RiToolsLine
-                  size={14}
-                  className={tp('tp-node-icon', 'tp-llm-icon')}
-                  aria-hidden
-                />
-                <span>{toolName(step)}</span>
-                {badge && <span className={tp('tp-badge')}>{badge}</span>}
-              </span>
-              <span className={tp('tp-node-sub', 'tp-tool-sub')}>
-                <span>{toolSubtitle(step, now)}</span>
-                {step.tool?.inferred && (
-                  <span
-                    className={tp('tp-inferred')}
-                    title={`${INFERRED_LINK_TEXT}: linked to its model call by its name and order`}
-                  >
-                    <RiLinkM size={12} aria-hidden />
-                    <span className={tp('tp-visually-hidden')}>
-                      {INFERRED_LINK_TEXT}
-                    </span>
-                  </span>
-                )}
-              </span>
-            </>
-          )}
-        </button>
+        <RenderNode
+          step={step}
+          selected={selected}
+          active={active}
+          badge={badge}
+          now={now}
+          onSelect={onSelect}
+        />
         <Handle
           type="source"
           position={Position.Right}
