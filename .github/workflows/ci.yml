@@ -13,6 +13,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.filter.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed files
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            FILES="$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA")"
+          else
+            FILES="$(git diff --name-only --no-renames "$BASE_SHA..$HEAD_SHA")"
+          fi
+          if [ -z "$FILES" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          NON_DOCS="$(printf '%s\n' "$FILES" | grep -Ev '^(docs/|README\.md$|CONTRIBUTING\.md$|SECURITY\.md$|plugins/[^/]+/README\.md$)' || true)"
+          if [ -z "$NON_DOCS" ]; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Docs-only change detected; skipping code build, test, and smoke jobs."
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Non-doc files changed:"
+            printf '%s\n' "$NON_DOCS" | head -n 20
+          fi
+
   boundaries:
     name: Boundaries and secrets
     runs-on: ubuntu-latest
@@ -59,6 +100,7 @@ jobs:
   verify:
     # The Backstage main line pinned in backstage.json.
     name: Verify (Backstage 1.56)
+    needs: changes
     runs-on: ubuntu-latest
     env:
       CI: true
@@ -88,15 +130,19 @@ jobs:
           HUSKY: 0
 
       - name: Constraints
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn constraints
 
       - name: Backstage release pin
+        if: needs.changes.outputs.docs_only != 'true'
         run: node scripts/pin-backstage-release.mjs --check
 
       - name: Package metadata
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn backstage-cli repo fix --check --publish
 
       - name: Config schema
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn backstage-cli config:check --lax
 
       - name: Prettier
@@ -110,31 +156,38 @@ jobs:
       # The graph responses of the frontend tests, written from the recorded
       # histories by the backend's graph builder, are up to date.
       - name: Test graphs
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn sync:test-graphs:check
 
       # Lint and validate the OpenAPI spec of the backend plugin. The route
       # tests check the requests and responses against it.
       - name: OpenAPI spec
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn lint:openapi
 
       - name: Type check
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn tsc:full
 
       # The API reports (report*.api.md) of the published packages must match
       # their exports. Reads the declarations the type check wrote to
       # dist-types; run `yarn build:api-reports` and commit the changes.
       - name: API reports
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn build:api-reports:only --ci
 
       - name: Lint
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn backstage-cli repo lint
 
       # The layers of the packages (.dependency-cruiser.cjs).
       - name: Dependency layers
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn lint:deps
 
       - name: Test
         id: test
+        if: needs.changes.outputs.docs_only != 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
@@ -164,9 +217,11 @@ jobs:
           retention-days: 7
 
       - name: Build
+        if: needs.changes.outputs.docs_only != 'true'
         run: yarn backstage-cli repo build --all
 
       - name: Clean working tree
+        if: needs.changes.outputs.docs_only != 'true'
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             echo "Working tree is not clean after Verify:" >&2
@@ -177,6 +232,8 @@ jobs:
 
   e2e:
     name: Smoke (${{ matrix.app }})
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
