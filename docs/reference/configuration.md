@@ -320,3 +320,82 @@ of the workflow types (each is optional), **or** carry the entity reference in
 the `searchAttributes.entityRef` attribute, when that is configured. Annotation
 values may only contain letters, digits and `. _ - : /`; other values are
 rejected so they cannot change the visibility query.
+
+## Frontend wiring (legacy frontend system)
+
+```sh
+yarn --cwd packages/app add @kwkevinchan/backstage-plugin-temporal
+```
+
+`EntityPage.tsx`:
+
+```tsx
+import {
+  EntityTemporalContent,
+  isTemporalAvailable,
+} from '@kwkevinchan/backstage-plugin-temporal';
+
+<EntityLayout.Route path="/temporal" title="Temporal" if={isTemporalAvailable}>
+  <EntityTemporalContent />
+</EntityLayout.Route>;
+```
+
+Add the route to the entity page of every kind that can carry the
+annotations; the plugin does not depend on the entity kind.
+
+For `TemporalWorkflow` entities, add a page to the `EntitySwitch`:
+
+```tsx
+import {
+  EntityTemporalRelatedWorkflowsCard,
+  EntityTemporalWorkflowSummaryCard,
+  getDependsOnTemporalWorkflowRefs,
+  isTemporalWorkflowEntity,
+} from '@kwkevinchan/backstage-plugin-temporal';
+
+const temporalWorkflowPage = (
+  <EntityLayout>
+    <EntityLayout.Route path="/" title="Overview">
+      <Grid container spacing={3}>
+        <Grid item md={6} xs={12}>
+          <EntityAboutCard />
+        </Grid>
+        <Grid item md={6} xs={12}>
+          <EntityTemporalWorkflowSummaryCard />
+        </Grid>
+      </Grid>
+    </EntityLayout.Route>
+    <EntityLayout.Route path="/temporal" title="Temporal">
+      <EntityTemporalContent />
+    </EntityLayout.Route>
+  </EntityLayout>
+);
+
+<EntitySwitch>
+  <EntitySwitch.Case
+    if={isTemporalWorkflowEntity}
+    children={temporalWorkflowPage}
+  />
+  {/* ... */}
+</EntitySwitch>;
+```
+
+`EntityTemporalRelatedWorkflowsCard` lists the workflow entities of a
+component (use it with
+`if={e => getDependsOnTemporalWorkflowRefs(e).length > 0}`).
+
+The Temporal page (`App.tsx` and the sidebar in `Root.tsx`):
+
+```tsx
+import { TemporalPage } from '@kwkevinchan/backstage-plugin-temporal';
+import AccountTreeIcon from '@material-ui/icons/AccountTree';
+
+<Route path="/temporal" element={<TemporalPage />} />;
+
+<SidebarItem icon={AccountTreeIcon} to="temporal" text="Temporal" />;
+```
+
+`EntityTemporalContent` and `TemporalPage` show the buttons of the
+operations by themselves, first in the action bar and above the lists; the
+`workflowActions`, `workflowListActions` and `scheduleActions` props add
+yours after them.

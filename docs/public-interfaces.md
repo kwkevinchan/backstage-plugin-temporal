@@ -1075,8 +1075,10 @@ export default createApp({
 });
 ```
 
-The legacy system and the catalog rules are in the
-[README](../README.md#installation).
+The legacy system is in
+[Frontend wiring (legacy frontend system)](reference/configuration.md#frontend-wiring-legacy-frontend-system),
+and the catalog rules are in
+[Workflow entities](reference/configuration.md#workflow-entities).
 
 ### Add a custom action
 
@@ -1212,8 +1214,8 @@ link with that path.
 
 `api:temporal` takes its params as a callback; give it your own
 `TemporalApi` with
-`params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`
-([README](public-interfaces.md)).
+`params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`.
+A plain object, as for the page, makes the app fail at startup.
 
 ### Own `temporalServiceRef`
 

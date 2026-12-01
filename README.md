@@ -148,8 +148,11 @@ import {
 </EntityLayout.Route>;
 ```
 
-For `TemporalWorkflow` entity pages, split catalog deployments, optional
-modules (LLM, Zigflow, Scaffolder, Actions), and custom extensions, see
+For `TemporalWorkflow` entity pages and the sidebar in the legacy frontend
+system, see
+[Frontend wiring (legacy frontend system)](docs/reference/configuration.md#frontend-wiring-legacy-frontend-system).
+For split catalog deployments, optional modules (LLM, Zigflow, Scaffolder,
+Actions), and custom extensions, see
 [Configuration](docs/reference/configuration.md),
 [Permissions and controls](docs/reference/permissions.md), and
 [Public interfaces](docs/public-interfaces.md).

@@ -587,7 +587,7 @@ export default createApp({
 });
 ```
 
-舊前端系統和 catalog 規則見 [README](../../README.md#installation)。
+舊前端系統的接法見 [Frontend wiring (legacy frontend system)](../reference/configuration.md#frontend-wiring-legacy-frontend-system)（英文），catalog 規則見 [Workflow entities](../reference/configuration.md#workflow-entities)（英文）。
 
 ### 加一個自訂操作
 
@@ -712,7 +712,7 @@ export default createApp({
 
 Scaffolder action 和 actions registry 模組輸出的 `workflowUrl` 預設指向 `/temporal`。頁面掛在別的路徑時，設定 `temporal.pagePath`（例如 `/pipelines`），兩個模組就會用這個路徑組連結。
 
-`api:temporal` 的參數要用 callback 給；換成你自己的 `TemporalApi` 時寫 `params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`（[README](public-interfaces.md)）。
+`api:temporal` 的參數要用 callback 給；換成你自己的 `TemporalApi` 時寫 `params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`。像頁面那樣直接傳物件，app 會在啟動時失敗。
 
 ### 自己提供 `temporalServiceRef`
 
