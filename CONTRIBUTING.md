@@ -321,6 +321,19 @@ To create or update a code tour page:
    local checks before opening a pull request. CI runs the same reference check
    on every pull request.
 
+### User guide screenshots
+
+Recapture user guide screenshots before each release using the Playwright
+script in `e2e-tests/user-guide-screenshots.test.ts` at `1920 × 1080` in light
+theme against the smoke environment:
+
+```sh
+CAPTURE_USER_GUIDE_SCREENSHOTS=1 SMOKE_APP=app yarn test:e2e e2e-tests/user-guide-screenshots.test.ts
+```
+
+Keep numbered callouts in separate SVG overlays rather than baking them into
+the PNG files.
+
 ## Git hooks and boundary checks
 
 The `pre-commit` hook runs `scripts/check-boundaries.mjs` on the staged changes,

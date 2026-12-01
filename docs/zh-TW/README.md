@@ -16,6 +16,7 @@
 | [流程和 catalog 的對應](catalog-model.md)            | 想知道為什麼 execution 不是 catalog 實體、流程怎麼對到實體、誰可以宣告。                                          | 平台工程師、catalog 的維護者 |
 | [公開介面](public-interfaces.md)                     | 要安裝外掛、寫模組擴充它、或從別的程式呼叫它，想知道哪些介面可以依賴，並看範例。                                  | 對接的開發者、模組作者       |
 | [可觀測性](observability.md)                         | 想看指標表，或想知道如何用 OpenTelemetry auto-instrumentation 啟用 tracing。                                      | 安裝外掛的平台工程師         |
+| [使用手冊](user-guide/README.md)                     | 想按任務一步一步安裝、設定、操作流程或排解看不到資料的問題（17 個任務頁）。                                       | 所有人                       |
 | [導覽](walkthrough.md)                               | 想用本版本庫的範例 Worker，在自己的機器上把每個畫面和操作走一遍。                                                 | 所有人；約兩小時             |
 
 第一次閱讀的建議順序：入門、概念對照，再做導覽。要修改或擴充外掛前，先讀「運作方式」和「架構」；要在它之上開發前，先讀「公開介面」。
