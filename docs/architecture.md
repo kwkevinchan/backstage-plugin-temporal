@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/architecture.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide answers: which packages make up the plugin and what does each layer
 do, where can you extend it, and why is it built this way? It is the map to read
 before you choose packages, write a backend module or a permission policy, or

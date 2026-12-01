@@ -1,6 +1,6 @@
 # Screens and features reference
 
-Detailed behavior of the Temporal page, workflow details, model calls, Event Groups, Zigflow YAML definitions, undecodable payloads, Schedules, and Scaffolder templates.
+Detailed behavior of the Temporal page, workflow details, model calls, Event Groups, Zigflow YAML definitions, undecodable payloads, Schedules, and Scaffolder templates. Terminology follows the [Glossary](../glossary.md).
 
 ## The Temporal page
 

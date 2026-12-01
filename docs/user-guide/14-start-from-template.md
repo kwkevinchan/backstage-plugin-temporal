@@ -11,6 +11,7 @@ Run a Backstage Software Template with Temporal actions from **Create** to pick 
 - Install `@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal` and `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` (see [Task 4](04-install-optional-modules.md)).
 - Hold `temporal.workflow.start` (plus signal or update permissions if used) on the target entity, with `temporal.control.enabled` not `false`.
 - See [Templates (Scaffolder)](../reference/screens-and-features.md#templates-scaffolder) and [Scaffolder](../public-interfaces.md#scaffolder) for action inputs and outputs.
+- See [Glossary — Backstage terms](../glossary.md#backstage-terms) for Scaffolder and catalog terms.
 
 ## Steps
 

@@ -11,6 +11,7 @@
 - 後端已安裝 `@kwkevinchan/backstage-plugin-temporal-backend-module-llm`，前端已安裝 `@kwkevinchan/backstage-plugin-temporal-module-llm`（見[任務 4](04-install-optional-modules.md)）。
 - 具備目標流程的讀取權限（與 `/graph` 相同，無需額外權限或設定鍵）。
 - 支援的整合版本與限制見 [Model calls and tool calls](../../reference/screens-and-features.md#model-calls-and-tool-calls)。
+- 模型與工具呼叫名詞見[名詞表 — 外掛自己的名詞](../glossary.md#外掛自己的名詞)。
 
 ## 步驟
 

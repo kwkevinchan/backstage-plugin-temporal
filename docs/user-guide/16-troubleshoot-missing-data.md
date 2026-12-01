@@ -10,6 +10,7 @@ Diagnose why a page shows an empty list, a permission error, an undecodable payl
 
 - Sign in to Backstage and open the affected entity or workflow details page.
 - See [Permissions](../reference/permissions.md#permissions), [Payloads the plugin cannot decode](../reference/screens-and-features.md#payloads-the-plugin-cannot-decode), and [Large payloads (External Storage)](../reference/configuration.md#large-payloads-external-storage).
+- See [Glossary — Payloads and storage](../glossary.md#payloads-and-storage) for Payload Codec and External Storage terms.
 
 ## Steps
 

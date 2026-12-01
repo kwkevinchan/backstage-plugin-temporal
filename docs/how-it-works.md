@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/how-it-works.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide answers: how does a request travel from the browser to Temporal and
 back, where are the permission checks and audit records, and how do the optional
 modules fit in? It uses two requests: opening the details page of a run (a

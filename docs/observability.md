@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/observability.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This plugin records a few application-level metrics through Backstage's
 `metricsServiceRef`. It does not create its own trace spans, and it does not
 depend on `@opentelemetry/api` or Temporal's OpenTelemetry interceptors.

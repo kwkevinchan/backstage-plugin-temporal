@@ -11,6 +11,7 @@
 - 已完成[安裝後端與前端](01-install-and-connect.md)。
 - Backstage 後端已啟用權限框架，並使用自訂權限政策（而非 allow-all 政策）。
 - 完整 10 個權限名稱與條件規則見 [Permissions](../../reference/permissions.md#permissions) 與 [Workflow controls](../../reference/permissions.md#workflow-controls)。
+- 權限範圍差異見[名詞表 — 權限的 read、list](../glossary.md#權限的-readlist)。
 
 ## 步驟
 

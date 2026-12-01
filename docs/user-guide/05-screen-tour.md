@@ -10,6 +10,7 @@ Learn the four main plugin surfaces in Backstage so you know where to start each
 
 - Sign in to Backstage with `temporal.workflow.read` or `temporal.workflow.list` permission.
 - See [From Temporal concepts to the plugin](../concepts-to-plugin.md) and [The Temporal page](../reference/screens-and-features.md#the-temporal-page) for layout details.
+- See [Glossary — workflow, execution, run, chain](../glossary.md#workflow-execution-run-chain) for execution terms.
 
 ## Steps
 

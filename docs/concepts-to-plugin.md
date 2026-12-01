@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/concepts-to-plugin.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide answers two questions: where does each Temporal concept appear in
 the plugin, and what does the plugin add that Temporal does not have? It
 assumes the vocabulary of the [Temporal primer](temporal-primer.md). Settings,

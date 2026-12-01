@@ -12,6 +12,7 @@ Start a local Temporal dev server, the Backstage dev app, and the example Worker
 - Install the [Temporal CLI](https://docs.temporal.io/cli). You can also use Docker; see [Development](../../CONTRIBUTING.md#development).
 - Read the first half of the [Temporal primer](../temporal-primer.md) to learn Workflow Execution, Activity, Signal, Query, and Update.
 - Install local Docker if you plan to try the optional External Storage and Zigflow steps.
+- See [Glossary — Workflows and runs](../glossary.md#workflows-and-runs) for core workflow terms.
 
 ## Steps
 

@@ -2,6 +2,8 @@
 
 [English](../catalog-model.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 這篇說明：為什麼 catalog 裡有 Workflow Type、卻沒有 workflow execution；外掛怎麼判斷一個流程屬於哪個實體；誰可以宣告這件事。設定方法在 [README](../reference/configuration.md#workflow-entities)（英文），這裡說明背後的設計。
 
 - [catalog 裡有什麼](#catalog-裡有什麼)

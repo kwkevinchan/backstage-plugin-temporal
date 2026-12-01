@@ -10,6 +10,7 @@
 
 - 已登入 Backstage，並具備 `temporal.workflow.read` 或 `temporal.workflow.list` 權限。
 - 畫面架構圖可對照[從 Temporal 概念到外掛](../concepts-to-plugin.md)與 [The Temporal page](../../reference/screens-and-features.md#the-temporal-page)。
+- 執行與鏈結名詞見[名詞表 — workflow、execution、run、chain](../glossary.md#workflowexecutionrunchain)。
 
 ## 步驟
 
