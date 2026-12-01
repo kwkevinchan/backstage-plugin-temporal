@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, Locator, Page, test } from '@playwright/test';
 
@@ -52,6 +52,17 @@ const boxesPath =
   process.env.USER_GUIDE_BOXES_PATH ?? '/tmp/user-guide-boxes.json';
 
 test.skip(!enabled, 'CAPTURE_USER_GUIDE_SCREENSHOTS is not set');
+
+// Remove screenshots of an earlier run, so that a slot this run skips (its
+// data is missing) is reported as missing by the overlay script instead of
+// keeping an old image.
+test.beforeAll(() => {
+  if (!enabled) return;
+  mkdirSync(outDir, { recursive: true });
+  for (const file of readdirSync(outDir)) {
+    if (/^ug-.*\.jpg$/.test(file)) rmSync(join(outDir, file));
+  }
+});
 
 test.use({
   viewport: { width: 1920, height: 1080 },
