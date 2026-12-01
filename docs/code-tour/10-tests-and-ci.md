@@ -24,27 +24,30 @@ What gets checked on a pull request?
 
 ## Summary
 
-Pull requests run local git hooks and four parallel CI jobs: **Boundaries and
-secrets**, **Verify (Backstage 1.56)**, **Smoke (app)**, and **Smoke
-(app-next)**. The boundary job scans tracked files, diffs, commit messages, and
-noreply emails before running gitleaks. **Verify** checks dependency
-constraints, release pinning, schemas, formatting, docs refs, test graphs,
-OpenAPI, TypeScript, API reports, ESLint, layer rules, Jest tests, and builds.
-Backend route tests also validate every response against `openapi.yaml` and
-reconcile invalid request handling between spec and Express routers. Finally,
-both Smoke jobs start real Temporal, RustFS, and Zigflow containers and execute
-9 main Playwright specs, plus `no-read-policy.test.ts` on `app` (10 specs total).
+Pull requests run local git hooks and GitHub Actions CI starting with
+**Boundaries and secrets** and **Detect changes** (`changes`). For docs-only
+changes (`docs/**`, root `*.md`, `plugins/*/README.md`), **Verify (Backstage
+1.56)** runs only formatting and documentation reference checks while **Smoke
+(app)** and **Smoke (app-next)** are skipped. For any code or config change,
+**Verify** checks dependency constraints, release pinning, schemas, formatting,
+docs refs, test graphs, OpenAPI, TypeScript, API reports, ESLint, layer rules,
+Jest tests, and builds. Backend route tests also validate every response against
+`openapi.yaml` and reconcile invalid request handling between spec and Express
+routers. Both Smoke jobs start real Temporal, RustFS, and Zigflow containers and
+execute 9 main Playwright specs, plus `no-read-policy.test.ts` on `app` (10
+specs total).
 
 ## Narrative
 
 A contributor edits a backend file, commits it, and pushes a pull request.
 Before the commit leaves the laptop, Husky hooks scan the staged diff and
-commit message for local paths, tokens, and personal emails. On GitHub, four
-jobs start in parallel. **Boundaries and secrets** scans the diff and history.
-**Verify** runs static checks, OpenAPI reconciliation, API report diffs, layer
-linting, Jest tests, and builds for all 12 packages. Meanwhile, **Smoke (app)**
-and **Smoke (app-next)** start Temporal, RustFS, Zigflow, and Playwright to
-test the Legacy and New Frontend System apps.
+commit message for local paths, tokens, and personal emails. On GitHub,
+**Boundaries and secrets** and **Detect changes** start in parallel. Because a
+code file changed, **Detect changes** sets `docs_only=false` and fans out to
+**Verify**, **Smoke (app)**, and **Smoke (app-next)**. **Verify** runs static
+checks, OpenAPI reconciliation, API report diffs, layer linting, Jest tests, and
+builds for all 12 packages, while both Smoke jobs start Temporal, RustFS,
+Zigflow, and Playwright to test the Legacy and New Frontend System apps.
 
 ## Diagram
 

@@ -24,11 +24,11 @@
 
 ## 結論
 
-每個 PR 先經本機 git hook，再觸發四個平行的 GitHub Actions job：**Boundaries and secrets**、**Verify (Backstage 1.56)**、**Smoke (app)** 與 **Smoke (app-next)**。邊界 job 掃描全部追蹤檔案、diff、提交訊息與 noreply 信箱，再執行 gitleaks。**Verify** 檢查 12 套件約束、版本鎖定、schema、格式、導讀引用、測試圖、OpenAPI、型別、API report、ESLint、13 條分層規則、Jest 與建置。後端路由測試還會即時比對 `openapi.yaml`，並雙向對帳無效請求處理。最後兩個 Smoke job 啟動真實 Temporal、RustFS 與 Zigflow 容器，跑 9 支主 Playwright 驗收，並在 `app` 加跑 `no-read` 權限測試（合計 10 支）。
+每個 PR 先經本機 git hook，再於 GitHub Actions 平行啟動 **Boundaries and secrets** 與 **Detect changes**（`changes`）。若只改到文件（`docs/**`、根目錄 `*.md`、`plugins/*/README.md`），**Verify (Backstage 1.56)** 只跑排版與文件引用檢查，並跳過 **Smoke (app)** 與 **Smoke (app-next)**。若含任何程式或設定改動，**Verify** 會完整檢查 12 套件約束、版本鎖定、schema、格式、導讀引用、測試圖、OpenAPI、型別、API report、ESLint、13 條分層規則、Jest 與建置；後端路由測試還會即時比對 `openapi.yaml` 並雙向對帳無效請求處理。同時兩個 Smoke job 啟動真實 Temporal、RustFS 與 Zigflow 容器，跑 9 支主 Playwright 驗收，並在 `app` 加跑 `no-read` 權限測試（合計 10 支）。
 
 ## 敘述
 
-貢獻者修改一個後端檔案並推送 PR。提交離開本機前，Husky hook 先檢查暫存區與提交訊息是否含本機路徑、金鑰或私人信箱。推上 GitHub 後，四個 job 平行開跑。**Boundaries and secrets** 審查整段歷史與 diff，**Verify** 跑靜態約束、OpenAPI 對帳、12 套件 API report、分層 lint、Jest 與建置。同時 **Smoke (app)** 與 **Smoke (app-next)** 起真實 Temporal、RustFS、Zigflow 與 Playwright，驗證新舊前端端對端正常。
+貢獻者修改一個後端檔案並推送 PR。提交離開本機前，Husky hook 先檢查暫存區與提交訊息是否含本機路徑、金鑰或私人信箱。推上 GitHub 後，**Boundaries and secrets** 與 **Detect changes** 平行開跑；因偵測到程式碼改動（`docs_only=false`），接著扇出啟動 **Verify**、**Smoke (app)** 與 **Smoke (app-next)**。**Verify** 跑靜態約束、OpenAPI 對帳、12 套件 API report、分層 lint、Jest 與建置，同時兩個 Smoke job 起真實 Temporal、RustFS、Zigflow 與 Playwright，驗證新舊前端端對端正常。
 
 ## 流程圖
 
