@@ -3,7 +3,7 @@
 [English](../../code-tour/06-frontend-data.md) | 繁體中文
 
 - **涵蓋路徑**：`plugins/temporal/src/alpha.tsx`、`plugins/temporal/src/plugin.ts`、`plugins/temporal/src/api/TemporalClient.ts`、`plugins/temporal-react/src/api.ts`、`plugins/temporal/src/components/useWorkflowData.ts`、`plugins/temporal/src/components/feedback.tsx`、`plugins/temporal/src/components/detailState.ts`、`plugins/temporal/src/components/listState.ts`、`plugins/temporal/src/components/TemporalPage.tsx`、`plugins/temporal/src/components/WorkflowDetailPage.tsx`
-- **對照 commit**：`d5bb43e`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題

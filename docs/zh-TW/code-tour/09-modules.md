@@ -2,17 +2,17 @@
 
 [English](../../code-tour/09-modules.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal-node/src/client.ts`、`plugins/temporal-backend-module-zigflow/src/`、`plugins/temporal-module-zigflow/src/`、`plugins/scaffolder-backend-module-temporal/src/`、`plugins/scaffolder-module-temporal/src/`、`plugins/temporal-backend-module-actions/src/`、`plugins/temporal/src/ui.ts`
-- **對照 commit**：`d5bb43e`
+- **涵蓋路徑**：`plugins/temporal-node/src/client.ts`、`plugins/temporal-backend-module-zigflow/src/`、`plugins/temporal-module-zigflow/src/`、`plugins/scaffolder-backend-module-temporal/src/`、`plugins/scaffolder-module-temporal/src/`、`plugins/temporal-backend-module-actions/src/`、`plugins/temporal-backend-module-llm/src/`、`plugins/temporal-module-llm/src/`、`plugins/temporal/src/ui.ts`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題
 
-Zigflow、Scaffolder、Actions 模組怎麼接到核心？
+Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 
 ## 結論
 
-五個選用模組一律透過公開介面邊界接到核心外掛：`temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui`，以及 Zigflow 舊系統分頁從 `temporal` 根入口匯入的 `temporalPlugin`。Scaffolder 與 Actions 兩個後端模組絕不直連 Temporal，而是透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，共用核心權限與稽核。兩者預設都會擋下非使用者主體的寫入操作（`allowServiceWrites: false`）。Zigflow 後端模組掛在 `pluginId: 'temporal'` 上，透過 `temporalAccessServiceRef` 授權並以沙盒規則讀取定義檔。前端模組則重用 `temporal/ui` 排版元件，把執行狀態疊到 YAML 定義圖上。
+七個選用模組一律透過公開介面邊界接到核心外掛：`temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui`，以及 Zigflow 舊系統分頁從 `temporal` 根入口匯入的 `temporalPlugin`。Scaffolder 與 Actions 兩個後端模組絕不直連 Temporal，而是透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，共用核心權限與稽核。兩者預設都會擋下非使用者主體的寫入操作（`allowServiceWrites: false`）。Zigflow 後端模組掛在 `pluginId: 'temporal'` 上，透過 `temporalAccessServiceRef` 授權並以沙盒規則讀取定義檔。Zigflow 前端模組則重用 `temporal/ui` 排版元件，把執行狀態疊到 YAML 定義圖上。LLM 後端模組透過 `temporalGraphExtensionPoint` 加入 graph enricher，並掛上一條經 `temporalHistoryStepsServiceRef` 讀取步驟的模型呼叫路由；LLM 前端模組則以步驟擴充接進流程圖、側欄與時間軸。
 
 ## 敘述
 
@@ -20,7 +20,7 @@ Zigflow、Scaffolder、Actions 模組怎麼接到核心？
 
 ## 流程圖
 
-![Scaffolder、Actions 與 Zigflow 模組對接核心外掛的流程](../images/code-tour-09-modules.excalidraw.svg)
+![Scaffolder、Actions、Zigflow 與 LLM 模組對接核心外掛的流程](../images/code-tour-09-modules.excalidraw.svg)
 
 ## 逐步解釋
 
@@ -52,6 +52,10 @@ Zigflow、Scaffolder、Actions 模組怎麼接到核心？
    - **做什麼**：`DefinitionContent` 透過 `temporalApiRef` 抓取近期執行與選定 Run 的流程圖，並用 `taskIdentities` 建立確定性任務對應（略過同名歧義）。再以 `overlayRun` 為節點上色，歷史截斷時將未對應任務標成 `Unknown`。
    - **為什麼**：讓靜態 YAML 定義直接對映實際的 Temporal 執行進度。
    - **在哪裡**：`plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.tsx#DefinitionContent`、`plugins/temporal-module-zigflow/src/components/definition/overlay.ts#taskIdentities`、`plugins/temporal-module-zigflow/src/components/definition/overlay.ts#overlayRun`
+8. **辨識並檢視 LLM 模型與工具呼叫。**
+   - **做什麼**：`temporalModuleLlm` 透過 `temporalGraphExtensionPoint` 加入 `createLlmGraphEnricher`，讓流程圖的模型呼叫、工具呼叫步驟與 Event Group 帶上 `extensions.llm`。它也掛上 `GET .../runs/:runId/llm-calls/:eventId`，以 `temporalAccessServiceRef.loadWorkflow` 授權，並在 `LlmWorkflowQueries.llmCall` 中經 `temporalHistoryStepsServiceRef` 讀取解析好的步驟。前端的 `temporalLlmStepExtension`（舊系統用 `stepExtensions` prop，新前端系統用 `temporalLlmStepExtensionBlueprint`）負責畫模型呼叫方塊、工具呼叫虛線箭頭、時間軸圖示與 token 欄位，`LlmPanel` 則透過 `LlmCallClient` 取得完整紀錄。
+   - **為什麼**：沒有 AI 流程的 app 兩個套件都不必裝；兩個模組只透過 `temporal-node/alpha` 與 `temporal-react` 的介面運作，只裝前端模組時會顯示明確的 `LLM_MODULE_MISSING_MESSAGE`。
+   - **在哪裡**：`plugins/temporal-backend-module-llm/src/module.ts#temporalModuleLlm`、`plugins/temporal-backend-module-llm/src/router.ts#createRouter`、`plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`、`plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`、`plugins/temporal-module-llm/src/components/LlmPanel.tsx#LlmPanel`、`plugins/temporal-module-llm/src/api.ts#LlmCallClient`
 
 ## 規則表
 
@@ -65,6 +69,8 @@ Zigflow、Scaffolder、Actions 模組怎麼接到核心？
 | `DefinitionGraph` 捕捉 `layoutSteps` 拋出的 `RangeError`，且 TB 座標符合 `definitionLayoutBaseline.ts`   | `plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.test.tsx`、`plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`                                                            |
 | Zigflow 分頁元件由 prop 接收 `DefinitionSource`，不自行建立 client                                       | `.dependency-cruiser.cjs`（`yarn lint:deps`）、`plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.test.tsx`                                                                                           |
 | `TemporalWorkflowPicker` 依 `workflowId` 去重並使用登入者的 `temporalApiRef`                             | `plugins/scaffolder-module-temporal/src/picker.test.tsx`、`plugins/scaffolder-module-temporal/src/alpha.test.tsx`                                                                                                               |
+| LLM 模型呼叫路由驗證 `eventId`、檢查讀取權限、404 時註明截斷，並遮蔽 5xx 內部細節                        | `plugins/temporal-backend-module-llm/src/router.test.ts`、`plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`、`plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts`                             |
+| LLM 前端模組在兩套前端系統都註冊步驟擴充                                                                 | `plugins/temporal-module-llm/src/alpha.test.tsx`、`plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                                                     |
 
 ## 延伸
 

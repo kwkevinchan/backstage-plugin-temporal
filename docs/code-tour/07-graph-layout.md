@@ -3,7 +3,7 @@
 English | [繁體中文](../zh-TW/code-tour/07-graph-layout.md)
 
 - **Covered paths**: `plugins/temporal/src/components/graph/WorkflowGraph.tsx`, `plugins/temporal/src/components/graph/layout.ts`, `plugins/temporal/src/components/graph/eventGroups.ts`, `plugins/temporal/src/components/graph/stackLayout.ts`, `plugins/temporal/src/components/graph/frameEdge.ts`, `plugins/temporal/src/components/graph/geometry.ts`, `plugins/temporal/src/components/graph/edgeKind.ts`, `plugins/temporal/src/components/graph/GraphCanvas.tsx`, `plugins/temporal/src/components/graph/StepNode.tsx`, `plugins/temporal/src/components/graph/GroupNode.tsx`, `plugins/temporal/src/components/styles/graph.module.css`, `plugins/temporal/src/components/graph/layoutBaseline.ts`
-- **Reference commit**: `d5bb43e`
+- **Reference commit**: `f120ea7`
 - **Reading depth**: `behavior`
 
 ## Question
@@ -14,7 +14,8 @@ How is a workflow step graph laid out?
 
 Graph layout runs synchronously in pure TypeScript files with zero React or
 `@xyflow` imports, enforced by `dependency-cruiser`. First, `visibleSteps`
-filters internal steps and preserves reachability while adding tool-call edges.
+filters internal steps and preserves reachability, and step extensions may add
+extra edges (such as LLM tool-call edges).
 Next, `layoutGroupedSteps` plans nested Event Group frames under strict box and
 compound budgets, collapsing closed groups and stacking multi-round frames.
 Before calling dagre, `layoutGraph` checks `CHAIN_LAYOUT_LIMIT` (1,200) and
@@ -41,10 +42,10 @@ container so modal dialogs always float above the canvas.
 
 ## Step-by-step
 
-1. **Filter visible steps and add tool edges.**
-   - **What**: `WorkflowGraph` calls `visibleSteps` (via `hideSteps`) to drop internal steps and hidden markers, bridging `A → X → B` without transitive shortcuts. It then appends dashed LLM tool-call edges and computes LLM node sizes via `stepSize`.
-   - **Why**: Keeps layout clean while preserving true execution order.
-   - **Where**: `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`, `plugins/temporal/src/components/graph/layout.ts#visibleSteps`, and `plugins/temporal/src/components/graph/layout.ts#stepSize`
+1. **Filter visible steps and apply step extensions.**
+   - **What**: `WorkflowGraph` calls `visibleSteps` (via `hideSteps`) to drop internal steps and hidden markers, bridging `A → X → B` without transitive shortcuts. It then asks each registered `TemporalStepExtensionDef` for `extraEdges` between visible steps and for custom node sizes via `nodeSize`. The core adds no LLM edges itself: with the optional `temporal-module-llm` installed, `temporalLlmStepExtension` links each model call to its tool calls with edges styled dashed by `temporal-llm-tool-edge`, and enlarges model-call and tool-call boxes.
+   - **Why**: Keeps layout clean while preserving true execution order, and keeps module-specific edges and sizes out of the core layout code.
+   - **Where**: `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`, `plugins/temporal/src/components/graph/layout.ts#visibleSteps`, `plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`, and `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
 2. **Plan nested Event Groups within budgets.**
    - **What**: `layoutGroupedSteps` builds `groupTree`, runs `planGroups` (`MAX_GROUP_DEPTH = 5`, auto-collapsing depth ≥ 3), and enforces `FRAME_LIMIT` (300) and `FRAME_BUDGET` (200). When `nodes × (2 × depth + 1) > COMPOUND_LIMIT` (1,000), it demotes all frames to tags.
    - **Why**: Prevents deeply nested or huge loops from creating unreadable compound graphs.

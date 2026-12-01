@@ -3,7 +3,7 @@
 English | [繁體中文](../zh-TW/code-tour/03-operation-request.md)
 
 - **Covered paths**: `plugins/temporal-backend/src/routes/controlRoutes.ts`, `plugins/temporal-backend/src/routes/shared.ts`, `plugins/temporal-backend/src/services/WorkflowCommands.ts`, `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts`, `plugins/temporal-backend/src/repositories/errors.ts`, `plugins/temporal-backend/src/services/ScheduleOwnership.ts`, `plugins/temporal-backend/src/repositories/TemporalScheduleRepository.ts`
-- **Reference commit**: `d5bb43e`
+- **Reference commit**: `f120ea7`
 - **Reading depth**: `line-by-line`
 
 ## Question

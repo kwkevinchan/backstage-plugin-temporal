@@ -3,7 +3,7 @@
 [English](../../code-tour/10-tests-and-ci.md) | 繁體中文
 
 - **涵蓋路徑**：`.github/workflows/ci.yml`、`yarn.config.cjs`、`.dependency-cruiser.cjs`、`scripts/check-boundaries.mjs`、`scripts/check-code-tour-refs.mjs`、`scripts/pin-backstage-release.mjs`、`scripts/event-group-graphs.mjs`、`plugins/temporal-backend/src/schema/openapi.test.ts`、`plugins/temporal-backend/src/schema/openapiReconciliation.test.ts`、`plugins/temporal-backend/src/__testUtils__/openapi.ts`、`playwright.config.ts`、`e2e-tests/`
-- **對照 commit**：`d5bb43e`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題
@@ -33,11 +33,11 @@
    - **為什麼**：不依賴本機 hook，在 CI 強制守住公開庫邊界。
    - **在哪裡**：`.github/workflows/ci.yml#boundaries`、`scripts/check-boundaries.mjs#parseDenylist`
 3. **執行 Job 2 靜態關卡：約束、schema、格式與導讀引用。**
-   - **做什麼**：依序跑 `yarn install --immutable`、`yarn constraints`（10 套件分層）、`pin-backstage-release.mjs --check` 與 `repo fix --check --publish`。接著跑 `config:check --lax`、`prettier:check`、`yarn check:docs:selftest && yarn check:docs` 與 `sync:test-graphs:check`。
+   - **做什麼**：依序跑 `yarn install --immutable`、`yarn constraints`（12 套件分層）、`pin-backstage-release.mjs --check` 與 `repo fix --check --publish`。接著跑 `config:check --lax`、`prettier:check`、`yarn check:docs:selftest && yarn check:docs` 與 `sync:test-graphs:check`。
    - **為什麼**：提早攔截相依違規、過期測試圖、排版漂移與失效的文件 `path#symbol` 引用。
    - **在哪裡**：`.github/workflows/ci.yml#verify`、`yarn.config.cjs#constraints`、`scripts/check-code-tour-refs.mjs#checkDocsRefs`
 4. **執行 Job 2 合約關卡：OpenAPI、TypeScript、API report 與分層。**
-   - **做什麼**：跑 `yarn lint:openapi`（嚴格 lint 與驗證）、`yarn tsc:full`、10 套件 `yarn build:api-reports:only --ci`、`repo lint` 與 `yarn lint:deps`（13 條 dependency-cruiser 規則）。
+   - **做什麼**：跑 `yarn lint:openapi`（嚴格 lint 與驗證）、`yarn tsc:full`、12 套件 `yarn build:api-reports:only --ci`、`repo lint` 與 `yarn lint:deps`（13 條 dependency-cruiser 規則）。
    - **為什麼**：確保公開 TypeScript 匯出、HTTP 合約與 clean architecture 邊界不會無聲漂移。
    - **在哪裡**：`.dependency-cruiser.cjs#forbidden`
 5. **執行 Job 2 Jest 測試與即時 OpenAPI 驗證。**
@@ -58,11 +58,11 @@
 | 規則                                                                     | 守住它的測試                                                                                                                                    |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 不得提交本機路徑、機密、私有 registry 或非 noreply 信箱                  | `scripts/check-boundaries.mjs` + `scripts/check-boundaries.test.mjs`、CI `Boundaries and secrets`                                               |
-| 10 個發佈套件遵守三層相依且只依賴 `@temporalio/client`                   | `yarn.config.cjs#constraints`（`yarn constraints`）                                                                                             |
+| 12 個發佈套件遵守三層相依且只依賴 `@temporalio/client`                   | `yarn.config.cjs#constraints`（`yarn constraints`）                                                                                             |
 | 後端、前端與 Zigflow 遵守 13 條內部分層規則                              | `.dependency-cruiser.cjs`（`yarn lint:deps`）                                                                                                   |
 | 名詞表與程式導讀的所有 `path#symbol` 引用與相對連結皆存在                | `scripts/check-code-tour-refs.mjs` + `scripts/check-code-tour-refs.test.mjs`（`yarn check:docs`）                                               |
 | `openapi.yaml` 與掛載路由 1:1 對應、通過回應代理驗證且對無效輸入判決一致 | `yarn lint:openapi`、`plugins/temporal-backend/src/schema/openapi.test.ts`、`plugins/temporal-backend/src/schema/openapiReconciliation.test.ts` |
-| 10 個發佈套件的 `@public`／`@alpha` 匯出與已提交 `report*.api.md` 一致   | `yarn build:api-reports:only --ci`                                                                                                              |
+| 12 個發佈套件的 `@public`／`@alpha` 匯出與已提交 `report*.api.md` 一致   | `yarn build:api-reports:only --ci`                                                                                                              |
 | 前端 `testGraphs/` 與目前後端 `buildWorkflowGraph` 輸出同步              | `yarn sync:test-graphs:check`（`scripts/event-group-graphs.mjs`）                                                                               |
 | 無框 LR 與 Zigflow TB 座標符合提交的版面基準                             | `plugins/temporal/src/components/graph/eventGroups.test.ts`、`plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`     |
 | `temporal-common` 的 10 個權限與 `test-fixtures/permissions.json` 一致   | `plugins/temporal-common/src/permissions.test.ts`                                                                                               |

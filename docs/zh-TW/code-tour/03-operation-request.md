@@ -3,7 +3,7 @@
 [English](../../code-tour/03-operation-request.md) | 繁體中文
 
 - **涵蓋路徑**：`plugins/temporal-backend/src/routes/controlRoutes.ts`、`plugins/temporal-backend/src/routes/shared.ts`、`plugins/temporal-backend/src/services/WorkflowCommands.ts`、`plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts`、`plugins/temporal-backend/src/repositories/errors.ts`、`plugins/temporal-backend/src/services/ScheduleOwnership.ts`、`plugins/temporal-backend/src/repositories/TemporalScheduleRepository.ts`
-- **對照 commit**：`d5bb43e`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題

@@ -52,7 +52,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## npm 入口
 
-![十個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 99 個 public（report.api.md），./alpha 39 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 13 個 alpha（report-alpha.api.md）。temporal-react：. 9 個 public（report.api.md），./alpha 12 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 4 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 26 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.excalidraw.svg)
+![十二個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 99 個 public（report.api.md），./alpha 44 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 22 個 alpha（report-alpha.api.md）。temporal-react：. 14 個 public（report.api.md），./alpha 19 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 5 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 37 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-llm：. 2 個 public。temporal-module-llm：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.excalidraw.svg)
 
 套件名稱都以 `@kwkevinchan/backstage-plugin-` 開頭。每個入口完整、自動產生的清單是它的 API report（最後一欄）；下面的表格說明每個名稱的用途。
 
@@ -164,7 +164,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 | 套件                                 | 名稱                                                                      | 入口      | 是什麼                                                                                  |
 | ------------------------------------ | ------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
-| `temporal-backend-module-llm`        | `default`、`temporalLlmGraphEnricher`                                     | `.`       | 後端模組 `temporal` / `llm`：步驟圖豐富化與 `GET .../llm-calls/:eventId`（實驗性）      |
+| `temporal-backend-module-llm`        | `default`、`temporalModuleLlm`                                            | `.`       | 後端模組 `temporal` / `llm`：步驟圖豐富化與 `GET .../llm-calls/:eventId`（實驗性）      |
 | `temporal-module-llm`                | `temporalLlmStepExtension`                                                | `.`       | 舊系統的模型與工具呼叫步驟擴充（實驗性）                                                |
 |                                      | `default`、`temporalLlmStepExtensionFeature`                              | `./alpha` | `temporal` 的前端模組，含 `temporal-step-extension:temporal/llm`（實驗性）              |
 | `temporal-backend-module-zigflow`    | `default`                                                                 | `.`       | 後端模組 `temporal` / `zigflow`：定義檔的路由                                           |
@@ -177,7 +177,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 後端擴充
 
-![temporal-backend 內部，請求往下經過四層：routes（router.ts 是讀取和 Query；controlRoutes.ts 是操作，只在 temporal.control.enabled 為 true 時掛上）、access（TemporalAccessService，ref 是 temporalAccessServiceRef，搭配權限框架和 catalog）、services（WorkflowQueries 等查詢類別、WorkflowCommands），再經 TemporalService（temporalServiceRef，root scope）到 Temporal。左邊是外掛的模組：temporalControlExtensionPoint 把自訂操作接到操作路由，你自己的路由使用 temporalAccessServiceRef，Zigflow 模組在 /api/temporal 下加一條路由，並經由 temporalAccessServiceRef 檢查讀取權限。右邊是其他後端程式：Scaffolder 模組以使用者身分呼叫 HTTP API，你的其他外掛依賴 temporalServiceRef，你為 temporalAccessServiceRef 或 temporalServiceRef 提供的 factory 會取代預設的。](images/backend-interfaces.excalidraw.svg)
+![temporal-backend 內部，請求往下經過四層：routes（router.ts 是讀取和 Query；controlRoutes.ts 是操作，只在 temporal.control.enabled 為 true 時掛上）、access（TemporalAccessService，ref 是 temporalAccessServiceRef，搭配權限框架和 catalog）、services（WorkflowQueries 等查詢類別、WorkflowCommands），再經 TemporalService（temporalServiceRef，root scope）到 Temporal。左邊是外掛的模組：temporalControlExtensionPoint 把自訂操作接到操作路由，你自己的路由使用 temporalAccessServiceRef，LLM 模組經由 temporalGraphExtensionPoint 加上 graph enricher、經由 temporalHistoryStepsServiceRef 讀取歷史步驟，並加一條讀取模型呼叫的路由，Zigflow 模組在 /api/temporal 下加一條路由，並經由 temporalAccessServiceRef 檢查讀取權限。右邊是其他後端程式：Scaffolder 模組以使用者身分呼叫 HTTP API，你的其他外掛依賴 temporalServiceRef，你為 temporalAccessServiceRef 或 temporalServiceRef 提供的 factory 會取代預設的。](images/backend-interfaces.excalidraw.svg)
 
 六個介面（`temporalServiceRef`、`temporalAccessServiceRef`、`temporalControlExtensionPoint`、`temporalHistoryStepsServiceRef`、`temporalGraphExtensionPoint`，加上 catalog 模組）。其餘的類別由外掛自己建立，不匯出（見[不公開的部分](#不公開的部分)）。
 
@@ -239,7 +239,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 前端擴充
 
-![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁。左邊是新前端系統：@kwkevinchan/backstage-plugin-temporal-react/alpha 的四個 blueprint 和 @kwkevinchan/backstage-plugin-temporal/alpha 的 TemporalControlActionBlueprint 接到 api:temporal/workflow-extensions（內部用，在 temporal-react/alpha）的 actions、sections、listActions、scheduleActions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.excalidraw.svg)
+![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁，step extension 加在步驟圖的步驟上。左邊是新前端系統：@kwkevinchan/backstage-plugin-temporal-react/alpha 的五個 blueprint 和 @kwkevinchan/backstage-plugin-temporal/alpha 的 TemporalControlActionBlueprint 接到 api:temporal/workflow-extensions（內部用，在 temporal-react/alpha）的 actions、sections、listActions、scheduleActions、stepExtensions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions、stepExtensions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.excalidraw.svg)
 
 ### Blueprint 和 props
 

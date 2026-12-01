@@ -3,7 +3,7 @@
 English | [繁體中文](../zh-TW/code-tour/05-security.md)
 
 - **Covered paths**: `plugins/temporal-backend/src/access/`, `plugins/temporal-backend/src/routes/params.ts`, `plugins/temporal-backend/src/routes/shared.ts`, `plugins/temporal-backend/src/routes/unexpectedErrors.ts`, `plugins/temporal-backend/src/services/visibilityQuery.ts`, `plugins/temporal-common/src/pathSegment.ts`, `plugins/temporal-backend-module-zigflow/src/`, `plugins/temporal-backend-module-actions/src/`, `plugins/scaffolder-backend-module-temporal/src/`
-- **Reference commit**: `d5bb43e`
+- **Reference commit**: `f120ea7`
 - **Reading depth**: `line-by-line`
 
 ## Question

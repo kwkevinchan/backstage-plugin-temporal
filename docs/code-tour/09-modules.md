@@ -2,17 +2,17 @@
 
 English | [繁體中文](../zh-TW/code-tour/09-modules.md)
 
-- **Covered paths**: `plugins/temporal-node/src/client.ts`, `plugins/temporal-backend-module-zigflow/src/`, `plugins/temporal-module-zigflow/src/`, `plugins/scaffolder-backend-module-temporal/src/`, `plugins/scaffolder-module-temporal/src/`, `plugins/temporal-backend-module-actions/src/`, `plugins/temporal/src/ui.ts`
-- **Reference commit**: `d5bb43e`
+- **Covered paths**: `plugins/temporal-node/src/client.ts`, `plugins/temporal-backend-module-zigflow/src/`, `plugins/temporal-module-zigflow/src/`, `plugins/scaffolder-backend-module-temporal/src/`, `plugins/scaffolder-module-temporal/src/`, `plugins/temporal-backend-module-actions/src/`, `plugins/temporal-backend-module-llm/src/`, `plugins/temporal-module-llm/src/`, `plugins/temporal/src/ui.ts`
+- **Reference commit**: `f120ea7`
 - **Reading depth**: `line-by-line`
 
 ## Question
 
-How do the Zigflow, Scaffolder, and Actions modules connect to the core plugin?
+How do the Zigflow, Scaffolder, Actions, and LLM modules connect to the core plugin?
 
 ## Summary
 
-The five optional modules attach to the core plugin through public
+The seven optional modules attach to the core plugin through public
 library boundaries: `temporal-common`, `temporal-node`, `temporal-react`,
 `temporal/ui`, and `temporalPlugin` from `temporal` for Zigflow's legacy tab. Scaffolder and registry actions never call Temporal directly;
 both call `/api/temporal/...` via `TemporalPluginClient` with `onBehalfOf`
@@ -21,7 +21,11 @@ block non-user service principals by default (`allowServiceWrites: false`). The
 Zigflow backend module mounts its definition route on `pluginId: 'temporal'`,
 authorizes via `temporalAccessServiceRef`, and sandboxes URL, file, and YAML
 reads. The Zigflow frontend module reuses `temporal/ui` graph helpers and
-overlays live run state onto parsed Serverless Workflow YAML.
+overlays live run state onto parsed Serverless Workflow YAML. The LLM backend
+module adds a graph enricher through `temporalGraphExtensionPoint` and a
+model-call route that reads steps through `temporalHistoryStepsServiceRef`; the
+LLM frontend module plugs into the step graph, drawer, and timeline as a step
+extension.
 
 ## Narrative
 
@@ -37,7 +41,7 @@ overlays the active run's steps onto the definition diagram.
 
 ## Diagram
 
-![How Scaffolder, Actions, and Zigflow modules connect to the core plugin](../images/code-tour-09-modules.excalidraw.svg)
+![How Scaffolder, Actions, Zigflow, and LLM modules connect to the core plugin](../images/code-tour-09-modules.excalidraw.svg)
 
 ## Step-by-step
 
@@ -69,6 +73,10 @@ overlays the active run's steps onto the definition diagram.
    - **What**: `DefinitionContent` fetches recent runs and the selected run's graph via `temporalApiRef`, then maps deterministic task identities (`taskIdentities`, skipping ambiguous duplicates). `overlayRun` colors each task node and marks unmatched tasks `Unknown` when history is truncated.
    - **Why**: Connects static YAML definitions directly to live Temporal execution progress.
    - **Where**: `plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.tsx#DefinitionContent`, `plugins/temporal-module-zigflow/src/components/definition/overlay.ts#taskIdentities`, and `plugins/temporal-module-zigflow/src/components/definition/overlay.ts#overlayRun`
+8. **Recognize and inspect LLM model and tool calls.**
+   - **What**: `temporalModuleLlm` adds `createLlmGraphEnricher` through `temporalGraphExtensionPoint`, so graphs gain `extensions.llm` on model-call and tool-call steps and on event groups. It also mounts `GET .../runs/:runId/llm-calls/:eventId`, which authorizes through `temporalAccessServiceRef.loadWorkflow` and reads parsed steps through `temporalHistoryStepsServiceRef` in `LlmWorkflowQueries.llmCall`. On the frontend, `temporalLlmStepExtension` (legacy `stepExtensions` prop, or `temporalLlmStepExtensionBlueprint` in the new frontend system) renders model-call nodes, dashed tool-call edges, timeline icons and token columns, and `LlmPanel` fetches the full record through `LlmCallClient`.
+   - **Why**: Apps without AI workflows install neither package; both modules work only through `temporal-node/alpha` and `temporal-react` contracts, and the frontend reports a clear `LLM_MODULE_MISSING_MESSAGE` when only the frontend module is installed.
+   - **Where**: `plugins/temporal-backend-module-llm/src/module.ts#temporalModuleLlm`, `plugins/temporal-backend-module-llm/src/router.ts#createRouter`, `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`, `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`, `plugins/temporal-module-llm/src/components/LlmPanel.tsx#LlmPanel`, and `plugins/temporal-module-llm/src/api.ts#LlmCallClient`
 
 ## Rules
 
@@ -82,6 +90,8 @@ overlays the active run's steps onto the definition diagram.
 | `DefinitionGraph` catches `RangeError` from `layoutSteps` and TB coordinates match `definitionLayoutBaseline.ts`                    | `plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.test.tsx`, `plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`                                                            |
 | Zigflow tab components receive `DefinitionSource` as a prop rather than creating a client                                           | `.dependency-cruiser.cjs` (`yarn lint:deps`), `plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.test.tsx`                                                                                            |
 | `TemporalWorkflowPicker` deduplicates workflows and uses the signed-in user's `temporalApiRef`                                      | `plugins/scaffolder-module-temporal/src/picker.test.tsx`, `plugins/scaffolder-module-temporal/src/alpha.test.tsx`                                                                                                               |
+| The LLM model-call route validates `eventId`, checks read access, notes truncation on 404, and masks 5xx internals                  | `plugins/temporal-backend-module-llm/src/router.test.ts`, `plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`, `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts`                             |
+| The LLM frontend module registers its step extension in both frontend systems                                                       | `plugins/temporal-module-llm/src/alpha.test.tsx`, `plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                                                     |
 
 ## Related
 

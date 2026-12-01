@@ -3,7 +3,7 @@
 [English](../../code-tour/05-security.md) | 繁體中文
 
 - **涵蓋路徑**：`plugins/temporal-backend/src/access/`、`plugins/temporal-backend/src/routes/params.ts`、`plugins/temporal-backend/src/routes/shared.ts`、`plugins/temporal-backend/src/routes/unexpectedErrors.ts`、`plugins/temporal-backend/src/services/visibilityQuery.ts`、`plugins/temporal-common/src/pathSegment.ts`、`plugins/temporal-backend-module-zigflow/src/`、`plugins/temporal-backend-module-actions/src/`、`plugins/scaffolder-backend-module-temporal/src/`
-- **對照 commit**：`d5bb43e`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題

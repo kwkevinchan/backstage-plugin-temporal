@@ -3,7 +3,7 @@
 [English](../../code-tour/08-catalog.md) | 繁體中文
 
 - **涵蓋路徑**：`plugins/temporal-backend/src/catalog/`、`plugins/temporal-common/src/workflowEntity.ts`、`plugins/temporal-common/src/annotations.ts`、`plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`、`plugins/temporal-backend/src/services/EntityWorkflowSources.ts`、`plugins/temporal-backend/src/services/visibilityQuery.ts`、`plugins/temporal-backend/src/services/WorkflowQueries.ts`、`plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
-- **對照 commit**：`d5bb43e`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題

@@ -3,7 +3,7 @@
 [English](../../code-tour/07-graph-layout.md) | 繁體中文
 
 - **涵蓋路徑**：`plugins/temporal/src/components/graph/WorkflowGraph.tsx`、`plugins/temporal/src/components/graph/layout.ts`、`plugins/temporal/src/components/graph/eventGroups.ts`、`plugins/temporal/src/components/graph/stackLayout.ts`、`plugins/temporal/src/components/graph/frameEdge.ts`、`plugins/temporal/src/components/graph/geometry.ts`、`plugins/temporal/src/components/graph/edgeKind.ts`、`plugins/temporal/src/components/graph/GraphCanvas.tsx`、`plugins/temporal/src/components/graph/StepNode.tsx`、`plugins/temporal/src/components/graph/GroupNode.tsx`、`plugins/temporal/src/components/styles/graph.module.css`、`plugins/temporal/src/components/graph/layoutBaseline.ts`
-- **對照 commit**：`d5bb43e`
+- **對照 commit**：`f120ea7`
 - **讀法等級**：`behavior`（看行為不看算式）
 
 ## 問題
@@ -12,7 +12,7 @@
 
 ## 結論
 
-流程圖排版在純 TypeScript 檔案裡同步執行，完全不匯入 React 或 `@xyflow`，並由 `dependency-cruiser` 守住邊界。首先 `visibleSteps` 隱藏內部步驟並保留可達性，同時補上工具呼叫虛線箭頭。接著 `layoutGroupedSteps` 在外框與複合節點上限內規劃巢狀 Event Group，收合已關閉群組並垂直堆疊多輪外框。呼叫 dagre 前，`layoutGraph` 會檢查 `CHAIN_LAYOUT_LIMIT`（1,200）與 `ARROW_LAYOUT_LIMIT`（2,400），超過即拋 `RangeError` 讓畫面退回 Steps 分頁。最後 `GraphCanvas` 在帶 `isolation: isolate` 的容器內繪製 React Flow 畫布，避免節點壓過對話框。
+流程圖排版在純 TypeScript 檔案裡同步執行，完全不匯入 React 或 `@xyflow`，並由 `dependency-cruiser` 守住邊界。首先 `visibleSteps` 隱藏內部步驟並保留可達性，步驟擴充可再補上額外箭頭（例如 LLM 工具呼叫箭頭）。接著 `layoutGroupedSteps` 在外框與複合節點上限內規劃巢狀 Event Group，收合已關閉群組並垂直堆疊多輪外框。呼叫 dagre 前，`layoutGraph` 會檢查 `CHAIN_LAYOUT_LIMIT`（1,200）與 `ARROW_LAYOUT_LIMIT`（2,400），超過即拋 `RangeError` 讓畫面退回 Steps 分頁。最後 `GraphCanvas` 在帶 `isolation: isolate` 的容器內繪製 React Flow 畫布，避免節點壓過對話框。
 
 ## 敘述
 
@@ -24,10 +24,10 @@
 
 ## 逐步解釋
 
-1. **過濾可見步驟並補上工具呼叫邊。**
-   - **做什麼**：`WorkflowGraph` 呼叫 `visibleSteps`（經 `hideSteps`）移除內部步驟與隱藏標記，橋接 `A → X → B` 且不產生多餘捷徑。接著補上 LLM 工具虛線邊，並以 `stepSize` 計算 LLM 節點尺寸。
-   - **為什麼**：保持圖面簡潔，同時保留真實執行順序。
-   - **在哪裡**：`plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`、`plugins/temporal/src/components/graph/layout.ts#visibleSteps`、`plugins/temporal/src/components/graph/layout.ts#stepSize`
+1. **過濾可見步驟並套用步驟擴充。**
+   - **做什麼**：`WorkflowGraph` 呼叫 `visibleSteps`（經 `hideSteps`）移除內部步驟與隱藏標記，橋接 `A → X → B` 且不產生多餘捷徑。接著向每個已註冊的 `TemporalStepExtensionDef` 取得可見步驟之間的 `extraEdges`，並以 `nodeSize` 取得自訂節點尺寸。核心本身不加 LLM 箭頭：裝了選用的 `temporal-module-llm` 時，`temporalLlmStepExtension` 會把每個模型呼叫連到它的工具呼叫（以 `temporal-llm-tool-edge` 畫成虛線），並放大模型呼叫與工具呼叫方塊。
+   - **為什麼**：保持圖面簡潔，同時保留真實執行順序，也讓模組專屬的箭頭與尺寸不進核心排版程式。
+   - **在哪裡**：`plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`、`plugins/temporal/src/components/graph/layout.ts#visibleSteps`、`plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`、`plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
 2. **在預算內規劃巢狀 Event Group。**
    - **做什麼**：`layoutGroupedSteps` 建立 `groupTree`，經 `planGroups` 套用深度上限（5 層，3 層以上預設收合）、`FRAME_LIMIT`（300）與 `FRAME_BUDGET`（200）。若 `nodes × (2 × depth + 1) > 1000`（`COMPOUND_LIMIT`），則全部降級成標籤。
    - **為什麼**：避免過深或過大的迴圈產生無法閱讀的複合外框。

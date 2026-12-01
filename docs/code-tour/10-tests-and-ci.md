@@ -3,7 +3,7 @@
 English | [繁體中文](../zh-TW/code-tour/10-tests-and-ci.md)
 
 - **Covered paths**: `.github/workflows/ci.yml`, `yarn.config.cjs`, `.dependency-cruiser.cjs`, `scripts/check-boundaries.mjs`, `scripts/check-code-tour-refs.mjs`, `scripts/pin-backstage-release.mjs`, `scripts/event-group-graphs.mjs`, `plugins/temporal-backend/src/schema/openapi.test.ts`, `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts`, `plugins/temporal-backend/src/__testUtils__/openapi.ts`, `playwright.config.ts`, `e2e-tests/`
-- **Reference commit**: `d5bb43e`
+- **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 
 ## Question
@@ -30,7 +30,7 @@ Before the commit leaves the laptop, Husky hooks scan the staged diff and
 commit message for local paths, tokens, and personal emails. On GitHub, four
 jobs start in parallel. **Boundaries and secrets** scans the diff and history.
 **Verify** runs static checks, OpenAPI reconciliation, API report diffs, layer
-linting, Jest tests, and builds for all 10 packages. Meanwhile, **Smoke (app)**
+linting, Jest tests, and builds for all 12 packages. Meanwhile, **Smoke (app)**
 and **Smoke (app-next)** start Temporal, RustFS, Zigflow, and Playwright to
 test the Legacy and New Frontend System apps.
 
@@ -49,11 +49,11 @@ test the Legacy and New Frontend System apps.
    - **Why**: Enforces public-repository hygiene independently of local hooks.
    - **Where**: `.github/workflows/ci.yml#boundaries` and `scripts/check-boundaries.mjs#parseDenylist`
 3. **Run Job 2 static gates: constraints, schemas, formatting, and docs refs.**
-   - **What**: Runs `yarn install --immutable`, `yarn constraints` (10-package layering), `pin-backstage-release.mjs --check`, `repo fix --check --publish`, `config:check --lax`, `prettier:check`, `yarn check:docs:selftest && yarn check:docs`, and `sync:test-graphs:check`.
+   - **What**: Runs `yarn install --immutable`, `yarn constraints` (12-package layering), `pin-backstage-release.mjs --check`, `repo fix --check --publish`, `config:check --lax`, `prettier:check`, `yarn check:docs:selftest && yarn check:docs`, and `sync:test-graphs:check`.
    - **Why**: Catches broken dependency layers, stale fixtures, formatting drift, and dead documentation `path#symbol` references early.
    - **Where**: `.github/workflows/ci.yml#verify`, `yarn.config.cjs#constraints`, and `scripts/check-code-tour-refs.mjs#checkDocsRefs`
 4. **Run Job 2 contract gates: OpenAPI, TypeScript, API reports, and layers.**
-   - **What**: Runs `yarn lint:openapi` (strict lint + validate), `yarn tsc:full`, `yarn build:api-reports:only --ci` across all 10 packages, `repo lint`, and `yarn lint:deps` (13 dependency-cruiser rules).
+   - **What**: Runs `yarn lint:openapi` (strict lint + validate), `yarn tsc:full`, `yarn build:api-reports:only --ci` across all 12 packages, `repo lint`, and `yarn lint:deps` (13 dependency-cruiser rules).
    - **Why**: Guarantees public TypeScript exports, HTTP contracts, and clean-architecture boundaries never drift silently.
    - **Where**: `.dependency-cruiser.cjs#forbidden`
 5. **Run Job 2 Jest tests with live OpenAPI validation.**
@@ -74,11 +74,11 @@ test the Legacy and New Frontend System apps.
 | Rule                                                                                                 | Guarding test                                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | No local paths, secrets, private registries, or non-noreply emails enter the repository              | `scripts/check-boundaries.mjs` + `scripts/check-boundaries.test.mjs`, CI `Boundaries and secrets`                                               |
-| Published package dependency layers and `@temporalio/client`-only policy hold across all 10 packages | `yarn.config.cjs#constraints` (`yarn constraints`)                                                                                              |
+| Published package dependency layers and `@temporalio/client`-only policy hold across all 12 packages | `yarn.config.cjs#constraints` (`yarn constraints`)                                                                                              |
 | 13 internal architectural layer rules hold across backend, frontend, and Zigflow                     | `.dependency-cruiser.cjs` (`yarn lint:deps`)                                                                                                    |
 | Every glossary and code tour `path#symbol` reference and relative link resolves                      | `scripts/check-code-tour-refs.mjs` + `scripts/check-code-tour-refs.test.mjs` (`yarn check:docs`)                                                |
 | `openapi.yaml` matches all mounted routes 1:1, validates responses, and agrees on invalid inputs     | `yarn lint:openapi`, `plugins/temporal-backend/src/schema/openapi.test.ts`, `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts` |
-| Exported `@public` and `@alpha` APIs match committed `report*.api.md` for all 10 packages            | `yarn build:api-reports:only --ci`                                                                                                              |
+| Exported `@public` and `@alpha` APIs match committed `report*.api.md` for all 12 packages            | `yarn build:api-reports:only --ci`                                                                                                              |
 | Recorded frontend `testGraphs/` stay synced with backend `buildWorkflowGraph`                        | `yarn sync:test-graphs:check` (`scripts/event-group-graphs.mjs`)                                                                                |
 | Unframed LR and Zigflow TB coordinates match committed layout baselines                              | `plugins/temporal/src/components/graph/eventGroups.test.ts`, `plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`     |
 | All 10 permissions in `temporal-common` match `test-fixtures/permissions.json`                       | `plugins/temporal-common/src/permissions.test.ts`                                                                                               |
