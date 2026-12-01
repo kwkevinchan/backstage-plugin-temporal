@@ -2,7 +2,19 @@
 
 English | [繁體中文](../zh-TW/code-tour/07-graph-layout.md)
 
-- **Covered paths**: `plugins/temporal/src/components/graph/WorkflowGraph.tsx`, `plugins/temporal/src/components/graph/layout.ts`, `plugins/temporal/src/components/graph/eventGroups.ts`, `plugins/temporal/src/components/graph/stackLayout.ts`, `plugins/temporal/src/components/graph/frameEdge.ts`, `plugins/temporal/src/components/graph/geometry.ts`, `plugins/temporal/src/components/graph/edgeKind.ts`, `plugins/temporal/src/components/graph/GraphCanvas.tsx`, `plugins/temporal/src/components/graph/StepNode.tsx`, `plugins/temporal/src/components/graph/GroupNode.tsx`, `plugins/temporal/src/components/styles/graph.module.css`, `plugins/temporal/src/components/graph/layoutBaseline.ts`
+- **Covered paths**:
+  - `plugins/temporal/src/components/graph/WorkflowGraph.tsx`
+  - `plugins/temporal/src/components/graph/layout.ts`
+  - `plugins/temporal/src/components/graph/eventGroups.ts`
+  - `plugins/temporal/src/components/graph/stackLayout.ts`
+  - `plugins/temporal/src/components/graph/frameEdge.ts`
+  - `plugins/temporal/src/components/graph/geometry.ts`
+  - `plugins/temporal/src/components/graph/edgeKind.ts`
+  - `plugins/temporal/src/components/graph/GraphCanvas.tsx`
+  - `plugins/temporal/src/components/graph/StepNode.tsx`
+  - `plugins/temporal/src/components/graph/GroupNode.tsx`
+  - `plugins/temporal/src/components/styles/graph.module.css`
+  - `plugins/temporal/src/components/graph/layoutBaseline.ts`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `behavior`
 

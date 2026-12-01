@@ -2,7 +2,16 @@
 
 English | [繁體中文](../zh-TW/code-tour/09-modules.md)
 
-- **Covered paths**: `plugins/temporal-node/src/client.ts`, `plugins/temporal-backend-module-zigflow/src/`, `plugins/temporal-module-zigflow/src/`, `plugins/scaffolder-backend-module-temporal/src/`, `plugins/scaffolder-module-temporal/src/`, `plugins/temporal-backend-module-actions/src/`, `plugins/temporal-backend-module-llm/src/`, `plugins/temporal-module-llm/src/`, `plugins/temporal/src/ui.ts`
+- **Covered paths**:
+  - `plugins/temporal-node/src/client.ts`
+  - `plugins/temporal-backend-module-zigflow/src/`
+  - `plugins/temporal-module-zigflow/src/`
+  - `plugins/scaffolder-backend-module-temporal/src/`
+  - `plugins/scaffolder-module-temporal/src/`
+  - `plugins/temporal-backend-module-actions/src/`
+  - `plugins/temporal-backend-module-llm/src/`
+  - `plugins/temporal-module-llm/src/`
+  - `plugins/temporal/src/ui.ts`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `line-by-line`
 

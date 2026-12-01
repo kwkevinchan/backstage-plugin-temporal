@@ -2,7 +2,19 @@
 
 [English](../../code-tour/07-graph-layout.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal/src/components/graph/WorkflowGraph.tsx`、`plugins/temporal/src/components/graph/layout.ts`、`plugins/temporal/src/components/graph/eventGroups.ts`、`plugins/temporal/src/components/graph/stackLayout.ts`、`plugins/temporal/src/components/graph/frameEdge.ts`、`plugins/temporal/src/components/graph/geometry.ts`、`plugins/temporal/src/components/graph/edgeKind.ts`、`plugins/temporal/src/components/graph/GraphCanvas.tsx`、`plugins/temporal/src/components/graph/StepNode.tsx`、`plugins/temporal/src/components/graph/GroupNode.tsx`、`plugins/temporal/src/components/styles/graph.module.css`、`plugins/temporal/src/components/graph/layoutBaseline.ts`
+- **涵蓋路徑**：
+  - `plugins/temporal/src/components/graph/WorkflowGraph.tsx`
+  - `plugins/temporal/src/components/graph/layout.ts`
+  - `plugins/temporal/src/components/graph/eventGroups.ts`
+  - `plugins/temporal/src/components/graph/stackLayout.ts`
+  - `plugins/temporal/src/components/graph/frameEdge.ts`
+  - `plugins/temporal/src/components/graph/geometry.ts`
+  - `plugins/temporal/src/components/graph/edgeKind.ts`
+  - `plugins/temporal/src/components/graph/GraphCanvas.tsx`
+  - `plugins/temporal/src/components/graph/StepNode.tsx`
+  - `plugins/temporal/src/components/graph/GroupNode.tsx`
+  - `plugins/temporal/src/components/styles/graph.module.css`
+  - `plugins/temporal/src/components/graph/layoutBaseline.ts`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`behavior`（看行為不看算式）
 

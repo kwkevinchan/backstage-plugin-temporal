@@ -2,7 +2,16 @@
 
 [English](../../code-tour/09-modules.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal-node/src/client.ts`、`plugins/temporal-backend-module-zigflow/src/`、`plugins/temporal-module-zigflow/src/`、`plugins/scaffolder-backend-module-temporal/src/`、`plugins/scaffolder-module-temporal/src/`、`plugins/temporal-backend-module-actions/src/`、`plugins/temporal-backend-module-llm/src/`、`plugins/temporal-module-llm/src/`、`plugins/temporal/src/ui.ts`
+- **涵蓋路徑**：
+  - `plugins/temporal-node/src/client.ts`
+  - `plugins/temporal-backend-module-zigflow/src/`
+  - `plugins/temporal-module-zigflow/src/`
+  - `plugins/scaffolder-backend-module-temporal/src/`
+  - `plugins/scaffolder-module-temporal/src/`
+  - `plugins/temporal-backend-module-actions/src/`
+  - `plugins/temporal-backend-module-llm/src/`
+  - `plugins/temporal-module-llm/src/`
+  - `plugins/temporal/src/ui.ts`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`line-by-line`（逐行讀）
 

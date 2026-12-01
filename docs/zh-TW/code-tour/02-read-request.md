@@ -2,7 +2,18 @@
 
 [English](../../code-tour/02-read-request.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal-backend/src/routes/router.ts`、`plugins/temporal-backend/src/routes/params.ts`、`plugins/temporal-backend/src/routes/shared.ts`、`plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`、`plugins/temporal-backend/src/services/WorkflowQueries.ts`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`、`plugins/temporal-backend/src/services/WorkflowListQueries.ts`、`plugins/temporal-backend/src/repositories/TemporalReadRepository.ts`、`plugins/temporal-backend/src/repositories/temporalCall.ts`、`plugins/temporal-backend/src/repositories/errors.ts`、`plugins/temporal-node/src/TemporalService.ts`
+- **涵蓋路徑**：
+  - `plugins/temporal-backend/src/routes/router.ts`
+  - `plugins/temporal-backend/src/routes/params.ts`
+  - `plugins/temporal-backend/src/routes/shared.ts`
+  - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
+  - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
+  - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
+  - `plugins/temporal-backend/src/services/WorkflowListQueries.ts`
+  - `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts`
+  - `plugins/temporal-backend/src/repositories/temporalCall.ts`
+  - `plugins/temporal-backend/src/repositories/errors.ts`
+  - `plugins/temporal-node/src/TemporalService.ts`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 

@@ -2,7 +2,14 @@
 
 [English](../../code-tour/01-map.md) | 繁體中文
 
-- **涵蓋路徑**：`yarn.config.cjs`、`.dependency-cruiser.cjs`、`plugins/*/src/index.ts`、`plugins/*/src/alpha.ts`、`plugins/temporal-backend/src/plugin.ts`、`packages/backend/src/index.ts`、`packages/app-next/src/App.tsx`
+- **涵蓋路徑**：
+  - `yarn.config.cjs`
+  - `.dependency-cruiser.cjs`
+  - `plugins/*/src/index.ts`
+  - `plugins/*/src/alpha.ts`
+  - `plugins/temporal-backend/src/plugin.ts`
+  - `packages/backend/src/index.ts`
+  - `packages/app-next/src/App.tsx`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
