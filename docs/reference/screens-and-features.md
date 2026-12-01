@@ -102,7 +102,11 @@ The details page of a run shows, from top to bottom:
   **Events** (grouped by step, or the raw history), **Details** (the summary table, failure, pending activities,
   search attributes and memo), and one tab per workflow section.
 
+![The details page of a failed payment run: header, step graph and the chargeCard error in the step panel.](../images/details-graph.png)
+
 ### Timeline
+
+![The Timeline tab with group rows and the Expand groups and Collapse groups buttons.](../images/timeline.png)
 
 The **Timeline** tab draws the steps of the run on a time axis, one row per
 step, oldest first, with offsets from the start of the run (`+1m 30s`):
@@ -235,6 +239,10 @@ Embedding calls (`invokeEmbeddingModel`) have no messages and stay plain
 steps. A step is taken for a model call only when its input and result have
 the shape of the integration, since anyone can give an activity these names.
 
+| Step graph                                                                                                                                                                          | LLM panel                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| ![A step graph of a Vercel AI SDK model-call run: fake-reasoner boxes with token counts, and tool calls (search, glossary, read_file) linked beside them.](../images/llm-graph.png) | ![The LLM panel of a model call: input, expanded thinking, output, tool calls and token usage.](../images/llm-panel.png) |
+
 What the plugin shows:
 
 - the graph draws a model call as a larger box with the model, the input and
@@ -324,6 +332,8 @@ plugin.
 This needs Temporal server 1.32 or later and an SDK that writes Event
 Groups (TypeScript SDK 1.23 or later). With older versions the plugin works
 as before, without groups.
+
+![A step graph with a loop of three stacked child groups; in round 2 a hint signal group with notify sits inside the round frame, under the main steps.](../images/event-groups.png)
 
 What the graph response has:
 

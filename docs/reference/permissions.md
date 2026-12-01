@@ -168,6 +168,8 @@ typed; the backend lists them at `GET .../message-definitions`), take the argume
 JSON and show the result or the error, for example the message of an update
 validator.
 
+![The Terminate dialog on a running deployment workflow.](../images/controls.png)
+
 A `TemporalWorkflow` entity can describe the signals, updates and queries of
 its workflow in `spec.messages`. The dialogs then show the description,
 fill the arguments with the example and, for a signal, update or query with
@@ -225,6 +227,8 @@ and sets the `searchAttributes.entityRef` and `searchAttributes.initiator`
 attributes (when configured) to the entity and the user. From the Temporal
 page, the workflow type and task queue are typed in. Leave the workflow ID
 empty to have one made from the workflow type.
+
+![Which checks a request passes. (1) The operation routes are served only when temporal.control.enabled is true, the default; pause and unpause also need temporal.control.pauseEnabled; reads and Query are always served; off answers 404 without a body. (2) The workflow is loaded with the read checks: with ?entityRef=, temporal.workflow.read on that entity, and the workflow must belong to it; without an entity, temporal.workflow.list when it allows the workflow; else temporal.workflow.read on the entity in searchAttributes.entityRef. No read access answers 403, a workflow the user may not open 404. Start loads no workflow and skips this step. (3) The permission of the operation (temporal.workflow.signal, update, cancel, terminate, pause, rerun, query, or the permission of a custom action) on the workflow's entity and on the TemporalWorkflow entity it matched through; a workflow without an entity needs an unconditional ALLOW; starting from the Temporal page also needs temporal.workflow.list; denied answers 403 and the button is disabled. (4) Signal and update names must be in allowedSignals and allowedUpdates, else 400; the run must be in a state the operation accepts, else 409; a custom action's filter must accept the run; cancel of an ended chain answers 202. (5) The backend calls Temporal with the user as the identity, and the auditor records every operation and query, allowed or denied.](../images/request-permissions.excalidraw.svg)
 
 Every operation is checked with the permission framework, and a button the
 user may not use is disabled with the reason as tooltip. **By default every
