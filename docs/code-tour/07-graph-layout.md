@@ -57,31 +57,54 @@ container so modal dialogs always float above the canvas.
 1. **Filter visible steps and apply step extensions.**
    - **What**: `WorkflowGraph` calls `visibleSteps` (via `hideSteps`) to drop internal steps and hidden markers, bridging `A → X → B` without transitive shortcuts. It then asks each registered `TemporalStepExtensionDef` for `extraEdges` between visible steps and for custom node sizes via `nodeSize`. The core adds no LLM edges itself: with the optional `temporal-module-llm` installed, `temporalLlmStepExtension` links each model call to its tool calls with edges styled dashed by `temporal-llm-tool-edge`, and enlarges model-call and tool-call boxes.
    - **Why**: Keeps layout clean while preserving true execution order, and keeps module-specific edges and sizes out of the core layout code.
-   - **Where**: `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`, `plugins/temporal/src/components/graph/layout.ts#visibleSteps`, `plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`, and `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`
+     - `plugins/temporal/src/components/graph/layout.ts#visibleSteps`
+     - `plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`
+     - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
 2. **Plan nested Event Groups within budgets.**
    - **What**: `layoutGroupedSteps` builds `groupTree`, runs `planGroups` (`MAX_GROUP_DEPTH = 5`, auto-collapsing depth ≥ 3), and enforces `FRAME_LIMIT` (300) and `FRAME_BUDGET` (200). When `nodes × (2 × depth + 1) > COMPOUND_LIMIT` (1,000), it demotes all frames to tags.
    - **Why**: Prevents deeply nested or huge loops from creating unreadable compound graphs.
-   - **Where**: `plugins/temporal/src/components/graph/eventGroups.ts#layoutGroupedSteps`, `plugins/temporal/src/components/graph/eventGroups.ts#planGroups`, and `plugins/temporal/src/components/graph/eventGroups.ts#FRAME_LIMIT`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/eventGroups.ts#layoutGroupedSteps`
+     - `plugins/temporal/src/components/graph/eventGroups.ts#planGroups`
+     - `plugins/temporal/src/components/graph/eventGroups.ts#FRAME_LIMIT`
 3. **Collapse closed groups and identify stacked frames.**
    - **What**: Collapses closed groups into summary nodes while dropping back-edges to preserve a DAG. Hides `framableSource` signals already shown on frame headers and marks multi-child frames for vertical stacking.
    - **Why**: Turns iterative loops into compact, readable stacked bands.
-   - **Where**: `plugins/temporal/src/components/graph/eventGroups.ts#framableSource` and `plugins/temporal/src/components/graph/stackLayout.ts#layoutStacked`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/eventGroups.ts#framableSource`
+     - `plugins/temporal/src/components/graph/stackLayout.ts#layoutStacked`
 4. **Enforce dagre safety caps and compute coordinates.**
    - **What**: In LR mode, `layoutGraph` invokes `layoutStacked` for stacked frames and checks `CHAIN_LAYOUT_LIMIT` (1,200) and `ARROW_LAYOUT_LIMIT` (2,400) before calling dagre. Exceeding either cap throws `RangeError`, causing `WorkflowGraph` to show a fallback notice directing users to the Steps tab.
    - **Why**: Prevents V8 stack overflows on long chains and multi-second freezes on dense parallel batches.
-   - **Where**: `plugins/temporal/src/components/graph/layout.ts#layoutGraph`, `plugins/temporal/src/components/graph/layout.ts#CHAIN_LAYOUT_LIMIT`, and `plugins/temporal/src/components/graph/layout.ts#ARROW_LAYOUT_LIMIT`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/layout.ts#layoutGraph`
+     - `plugins/temporal/src/components/graph/layout.ts#CHAIN_LAYOUT_LIMIT`
+     - `plugins/temporal/src/components/graph/layout.ts#ARROW_LAYOUT_LIMIT`
 5. **Wrap wide graphs and verify frame overlap fallback.**
    - **What**: Post-dagre passes align rows, place frames (`FRAME_PADDING`, `FRAME_TOP`), and wrap wide LR graphs via `wrapColumns` without splitting outermost frames. If frames still cover unrelated nodes, `layoutGroupedSteps` retries up to twice by demoting offending frames, or falls back to unframed layout.
    - **Why**: Guarantees readable zoom levels and guarantees the canvas never renders corrupted overlapping boxes.
-   - **Where**: `plugins/temporal/src/components/graph/layout.ts#wrapColumns`, `plugins/temporal/src/components/graph/layout.ts#clearArrowsThrough`, and `plugins/temporal/src/components/graph/geometry.ts#FRAME_TOP`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/layout.ts#wrapColumns`
+     - `plugins/temporal/src/components/graph/layout.ts#clearArrowsThrough`
+     - `plugins/temporal/src/components/graph/geometry.ts#FRAME_TOP`
 6. **Build React Flow elements and route frame-aware arrows.**
    - **What**: Layers nodes bottom-to-top (`GroupFrameNode`, `StepNode`/`GroupNode`, `GroupTagNode`), tints edges via `endpointKindTint`, and attaches `frameInsets` (`FRAME_GAP = 20`). `routeRowGaps` shares one horizontal gap line across wrapped rows and spreads stacked side channels by `EDGE_LANE_GAP` (10).
    - **Why**: Keeps arrows entering frames orthogonally and avoids visual clutter along stacked sides.
-   - **Where**: `plugins/temporal/src/components/graph/frameEdge.ts#frameInsets`, `plugins/temporal/src/components/graph/frameEdge.ts#routeRowGaps`, `plugins/temporal/src/components/graph/frameEdge.ts#frameEdgePath`, and `plugins/temporal/src/components/graph/edgeKind.ts#endpointKindTint`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/frameEdge.ts#frameInsets`
+     - `plugins/temporal/src/components/graph/frameEdge.ts#routeRowGaps`
+     - `plugins/temporal/src/components/graph/frameEdge.ts#frameEdgePath`
+     - `plugins/temporal/src/components/graph/edgeKind.ts#endpointKindTint`
 7. **Render inside an isolated stacking context.**
    - **What**: `GraphCanvas` renders React Flow inside `.tp-graph` (`isolation: isolate`) and sets the viewport with `initialViewport` and `useSettledWidth`. `StepNode` pulses only when `graph.status === 'Running'` and the step is active.
    - **Why**: Prevents React Flow's internal z-index layers from painting over Backstage dialogs, and stops pulsing on closed or paused workflows.
-   - **Where**: `plugins/temporal/src/components/graph/GraphCanvas.tsx#GraphCanvas`, `plugins/temporal/src/components/graph/StepNode.tsx#StepNode`, `plugins/temporal/src/components/graph/GroupNode.tsx#GroupFrameNode`, and `plugins/temporal/src/components/styles/graph.module.css#tp-graph`
+   - **Where**:
+     - `plugins/temporal/src/components/graph/GraphCanvas.tsx#GraphCanvas`
+     - `plugins/temporal/src/components/graph/StepNode.tsx#StepNode`
+     - `plugins/temporal/src/components/graph/GroupNode.tsx#GroupFrameNode`
+     - `plugins/temporal/src/components/styles/graph.module.css#tp-graph`
 
 ## Rules
 

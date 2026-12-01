@@ -53,31 +53,54 @@ ordering connects sequential and parallel steps.
 1. **Paginate Event History within strict caps.**
    - **What**: `WorkflowHistoryReader.readStepEvents` reads up to `MAX_STEP_EVENTS` (5,000 for graphs) or 1,000 events (for list progress), across at most `MAX_HISTORY_PAGES` (100) pages. When truncated on a failed run, it reuses the cached close event from `keepCloseEvent`.
    - **Why**: Keeps backend latency and memory bounded on huge histories while preserving accurate failure summaries.
-   - **Where**: `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#WorkflowHistoryReader` and `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#WorkflowHistoryReader`
+     - `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
 2. **Fold lifecycle events into steps and overlay Pending Activities.**
    - **What**: `readSteps` correlates Activity, Timer, Child Workflow, Update, Signal, and Pause/Unpause events into step nodes with `[first, last]` event spans. When `details: true`, it decodes payloads into `DecodedPayload` (detecting External Storage references first, then JSON, else `undecodable: true`) and overlays `pendingActivities` via `pendingActivityState`.
    - **Why**: Gives detail graphs and list progress one consistent step model while skipping payload work for lists.
-   - **Where**: `plugins/temporal-backend/src/services/graphSteps.ts#readSteps`, `plugins/temporal-backend/src/services/convert.ts#decodePayloads`, `plugins/temporal-backend/src/lib/storageReference.ts#referenceOf`, and `plugins/temporal-common/src/types.ts#DecodedPayload`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/graphSteps.ts#readSteps`
+     - `plugins/temporal-backend/src/services/convert.ts#decodePayloads`
+     - `plugins/temporal-backend/src/lib/storageReference.ts#referenceOf`
+     - `plugins/temporal-common/src/types.ts#DecodedPayload`
 3. **Run optional graph enrichers (for example, LLM model and tool calls).**
    - **What**: `buildWorkflowGraph` calls `enrichSteps` on each `TemporalGraphEnricher` that backend modules added through `temporalGraphExtensionPoint`; an enricher that throws is reported through `onEnricherError` and the core graph still builds. The optional `temporal-backend-module-llm` registers `createLlmGraphEnricher`, whose `readLlmSteps` runs `vercelAiSdkAdapter` and `openaiAgentsAdapter` via `readModelCall` and `readToolCall`, writes results under `node.extensions.llm`, and links tool steps by ID or bounded inference (`MAX_INFERRED_TOOL_REQUESTS = 2000`, `canonicalJson` depth 64).
    - **Why**: Keeps the core graph free of SDK-specific parsing; apps without AI workflows skip the LLM code entirely, and the adapters stay internal to the module.
-   - **Where**: `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`, `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`, `plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.ts#createLlmGraphEnricher`, `plugins/temporal-backend-module-llm/src/service/llm/llm.ts#readLlmSteps`, `plugins/temporal-backend-module-llm/src/service/llm/LlmAdapters.ts#readModelCall`, `plugins/temporal-backend-module-llm/src/service/llm/vercelAiSdk.ts#vercelAiSdkAdapter`, and `plugins/temporal-backend-module-llm/src/service/llm/openaiAgents.ts#openaiAgentsAdapter`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`
+     - `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
+     - `plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.ts#createLlmGraphEnricher`
+     - `plugins/temporal-backend-module-llm/src/service/llm/llm.ts#readLlmSteps`
+     - `plugins/temporal-backend-module-llm/src/service/llm/LlmAdapters.ts#readModelCall`
+     - `plugins/temporal-backend-module-llm/src/service/llm/vercelAiSdk.ts#vercelAiSdkAdapter`
+     - `plugins/temporal-backend-module-llm/src/service/llm/openaiAgents.ts#openaiAgentsAdapter`
 4. **Build Event Group hierarchy and rollups.**
    - **What**: `EventGroupCollector.build` infers nesting via `inferEventGroupParents`, caps `MAX_EVENT_GROUPS` (1,000) and `MAX_GROUPS_PER_STEP` (32), and rolls up status via `stepsStatus`. When groups exist, each enricher's `enrichEventGroups` then runs; the LLM enricher writes token usage and model-call counts under `group.extensions.llm`.
    - **Why**: Produces collapsible loop and phase frames without trusting unbounded nesting, and keeps module-specific rollups out of the core group model.
-   - **Where**: `plugins/temporal-backend/src/services/eventGroups.ts#EventGroupCollector`, `plugins/temporal-backend/src/services/eventGroups.ts#inferEventGroupParents`, and `plugins/temporal-backend/src/services/stepStatus.ts#stepsStatus`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/eventGroups.ts#EventGroupCollector`
+     - `plugins/temporal-backend/src/services/eventGroups.ts#inferEventGroupParents`
+     - `plugins/temporal-backend/src/services/stepStatus.ts#stepsStatus`
 5. **Compute run state, synthetic `Waiting` node, and `current` text.**
    - **What**: `readRunState` filters internal workflow tasks and reads `*Pending` search attributes via `waitingHint`. When a non-truncated running workflow has no open steps, it appends a synthetic `Waiting` node. It also counts `STEP_KINDS` and builds the `current` summary (`Paused`, `Failed at …`, or active steps).
    - **Why**: Explains immediately why a running workflow is idle instead of showing an empty gap.
-   - **Where**: `plugins/temporal-backend/src/services/graphProgress.ts#readRunState`, `plugins/temporal-backend/src/services/graphProgress.ts#waitingHint`, and `plugins/temporal-backend/src/services/graphProgress.ts#buildWorkflowProgress`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/graphProgress.ts#readRunState`
+     - `plugins/temporal-backend/src/services/graphProgress.ts#waitingHint`
+     - `plugins/temporal-backend/src/services/graphProgress.ts#buildWorkflowProgress`
 6. **Build transitive-reduced interval edges.**
    - **What**: `buildWorkflowGraph` connects `A` to `B` when `A.last < B.first` with no step between them. A two-pointer sweep computes these edges up to `MAX_GRAPH_EDGES` (5,000).
    - **Why**: Shows true sequential and parallel structure cleanly in near-linear time on dense histories.
-   - **Where**: `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph` and `plugins/temporal-backend/src/services/graph.ts#MAX_GRAPH_EDGES`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`
+     - `plugins/temporal-backend/src/services/graph.ts#MAX_GRAPH_EDGES`
 7. **Attach run-chain position or serve cached list progress.**
    - **What**: `WorkflowQueries.graph` populates `runChain.index` and `total` when a run chain exists. `WorkflowListQueries.progress` calls `buildWorkflowProgress` (steps 1, 2 without details, and 5 only; no enrichers) and caches closed runs (never `Running`, `Paused`, or `Unknown`).
    - **Why**: Keeps list views responsive without repeating history reads for immutable closed executions.
-   - **Where**: `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries` and `plugins/temporal-backend/src/services/WorkflowListQueries.ts#WorkflowListQueries`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries`
+     - `plugins/temporal-backend/src/services/WorkflowListQueries.ts#WorkflowListQueries`
 
 ## Rules
 

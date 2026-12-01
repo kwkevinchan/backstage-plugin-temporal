@@ -63,15 +63,25 @@ error handler.
 4. **Provide the shared access and history steps services.**
    - **What**: `temporalAccessServiceFactory` constructs `DefaultTemporalAccessService` for `temporalAccessServiceRef`. `temporalHistoryStepsServiceFactory` provides `temporalHistoryStepsServiceRef`, which reads a run's history with the plugin's event cap and decoder and returns parsed steps.
    - **Why**: Modules such as Zigflow and LLM can authorize requests and read parsed steps through `temporal-node/alpha` without importing `temporal-backend`.
-   - **Where**: `plugins/temporal-backend/src/access/temporalAccessServiceFactory.ts#temporalAccessServiceFactory`, `plugins/temporal-node/src/alpha.ts#temporalAccessServiceRef`, `plugins/temporal-backend/src/temporalHistoryStepsServiceFactory.ts#temporalHistoryStepsServiceFactory`, and `plugins/temporal-node/src/alpha.ts#temporalHistoryStepsServiceRef`
+   - **Where**:
+     - `plugins/temporal-backend/src/access/temporalAccessServiceFactory.ts#temporalAccessServiceFactory`
+     - `plugins/temporal-node/src/alpha.ts#temporalAccessServiceRef`
+     - `plugins/temporal-backend/src/temporalHistoryStepsServiceFactory.ts#temporalHistoryStepsServiceFactory`
+     - `plugins/temporal-node/src/alpha.ts#temporalHistoryStepsServiceRef`
 5. **Register the control and graph extension points.**
    - **What**: `temporalPlugin` registers `temporalControlExtensionPoint` and `temporalGraphExtensionPoint` during `register()` and validates custom action and graph enricher IDs.
    - **Why**: External backend modules can add custom workflow actions and graph enrichers (such as the LLM module's) before routes are mounted.
-   - **Where**: `plugins/temporal-backend/src/plugin.ts#temporalPlugin`, `plugins/temporal-node/src/alpha.ts#temporalControlExtensionPoint`, and `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
+   - **Where**:
+     - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal-node/src/alpha.ts#temporalControlExtensionPoint`
+     - `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
 6. **Construct layers and mount routers.**
    - **What**: `temporalPlugin` creates metrics, registers `temporalPermissions`, wires repositories and services, mounts `createRouter`, and conditionally mounts `createControlRouter`.
    - **Why**: All dependency wiring stays inside one composition root with no DI container.
-   - **Where**: `plugins/temporal-backend/src/plugin.ts#temporalPlugin`, `plugins/temporal-backend/src/routes/router.ts#createRouter`, and `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
+   - **Where**:
+     - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal-backend/src/routes/router.ts#createRouter`
+     - `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
 7. **Guard plugin routes with a fallback error handler.**
    - **What**: The plugin mounts `unexpectedErrorHandler` as the final middleware on its own router.
    - **Why**: Unhandled 5xx errors return fixed text (preserving status or defaulting to HTTP 500) without affecting sibling modules.
