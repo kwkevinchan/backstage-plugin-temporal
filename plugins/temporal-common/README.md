@@ -10,5 +10,5 @@ Shared definitions for the unofficial Backstage Temporal plugin:
   the packages of this plugin. The internal helpers are not intended for
   external callers and may change without notice.
 
-See the [repository README](../../README.md) and
-[public interfaces](../../docs/public-interfaces.md) for usage.
+See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) and
+[public interfaces](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) for usage.

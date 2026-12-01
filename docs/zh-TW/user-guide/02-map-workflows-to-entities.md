@@ -12,6 +12,7 @@
 - 擁有編輯目標 catalog 實體 `catalog-info.yaml` 的權限。
 - 知道流程所在的 Namespace、Task Queue 與 Workflow Type。
 - 完整規則見 [Workflow entities](../../reference/configuration.md#workflow-entities)、[Annotations](../../reference/configuration.md#annotations) 與[流程和 catalog 的對應](../catalog-model.md)。
+- Search Attribute 與篩選名詞見[名詞表 — 搜尋流程](../glossary.md#搜尋流程)。
 
 ## 步驟
 

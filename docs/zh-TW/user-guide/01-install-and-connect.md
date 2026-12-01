@@ -12,6 +12,7 @@
 - Backstage 後端已啟用 catalog 與權限框架。
 - 已取得 Temporal Frontend 位址（例如 `localhost:7233` 或 Temporal Cloud 端點）與認證方式。
 - 完整設定鍵與連線選項見 [Installation](../../../README.md#installation) 與 [Configuration](../../reference/configuration.md#configuration)。
+- 伺服器與連線名詞見[名詞表 — 誰跟誰說話](../glossary.md#誰跟誰說話)。
 
 ## 步驟
 

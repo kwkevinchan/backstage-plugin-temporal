@@ -13,5 +13,5 @@ integrate with the unofficial Backstage Temporal plugin:
   `TemporalStepExtensionBlueprint`, and internal extension data refs and
   helpers used by the Temporal frontend plugin.
 
-See the [repository README](../../README.md) and
-[public interfaces](../../docs/public-interfaces.md) for usage.
+See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) and
+[public interfaces](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) for usage.

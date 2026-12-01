@@ -12,6 +12,7 @@
 - 已安裝 [Temporal CLI](https://docs.temporal.io/cli)（也可改用 Docker，見 [Development](../../../CONTRIBUTING.md#development)）。
 - 建議先讀完[Temporal 入門](../temporal-primer.md)前半部，熟悉 Workflow Execution、Activity、Signal、Query、Update。
 - 選用步驟（External Storage 與 Zigflow）需要本機 Docker。
+- 核心名詞見[名詞表 — 流程本身](../glossary.md#流程本身)。
 
 ## 步驟
 

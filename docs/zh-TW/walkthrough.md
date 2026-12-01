@@ -2,6 +2,8 @@
 
 [English](../walkthrough.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 這篇帶你在自己的機器上，用本版本庫的開發用 app 和範例 Worker 把外掛走一遍。它回答：各個畫面顯示什麼？操作一個流程時發生了什麼事？預計花約兩小時。走完你會碰過 Temporal 的核心概念、外掛的每個畫面和操作，也知道出了問題去哪裡看。每一步都寫了要看什麼、為什麼。
 
 這裡只用本版本庫裡有的東西：開發用 app（`packages/app`、`packages/app-next`、`packages/backend`）、範例 Worker（`packages/example-worker`）、`examples/entities.yaml` 裡的 catalog 實體，以及選用的 `examples/` 底下的 Docker Compose 檔。需要 Docker 的步驟會註明，而且都是選用的。
@@ -13,7 +15,7 @@
 - [4. 操作執行中的流程](#4-操作執行中的流程)
 - [5. 長流程、子流程、大型資料](#5-長流程子流程大型資料)
 - [6. 用 YAML 寫的流程定義（選用）](#6-用-yaml-寫的流程定義選用)
-- [7. AI 流程（實驗性）](#7-ai-流程實驗性)
+- [7. AI 流程（實驗性形狀）](#7-ai-流程實驗性形狀)
 - [8. 從 Temporal 這一側看](#8-從-temporal-這一側看)
 - [9. 自動化檢查與收尾](#9-自動化檢查與收尾)
 - [走完之後應該會的](#走完之後應該會的)

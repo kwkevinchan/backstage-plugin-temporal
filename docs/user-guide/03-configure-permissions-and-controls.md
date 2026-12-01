@@ -11,6 +11,7 @@ Configure Backstage permission policies and `temporal.control` options to contro
 - Complete [1. Install the backend and frontend](01-install-and-connect.md).
 - Enable the Backstage permission framework with a custom permission policy instead of the allow-all policy.
 - See [Permissions](../reference/permissions.md#permissions) and [Workflow controls](../reference/permissions.md#workflow-controls) for all 10 permissions and conditions.
+- See [Glossary — permissions: read, list](../glossary.md#permissions-read-list) for permission scope terms.
 
 ## Steps
 

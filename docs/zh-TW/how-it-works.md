@@ -2,6 +2,8 @@
 
 [English](../how-it-works.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 這篇回答：一個請求怎麼從瀏覽器走到 Temporal 再回來？權限檢查和稽核紀錄在哪裡？選用的模組接在哪裡？內容用兩個請求來說明：打開一次執行的詳細頁（讀取），和在那一頁按 Cancel（操作）。接著再看一個比較長的情境：Scaffolder 範本啟動流程、等它、再對它送 Update。
 
 外掛做兩件事：把 Temporal 的流程顯示在 Backstage 裡；除非 `temporal.control.enabled` 是 false，也讓人從 Backstage 操作流程。它沒有自己的資料庫，每次請求都向 Temporal 查詢，並由 Backstage 的權限框架決定使用者能看什麼。

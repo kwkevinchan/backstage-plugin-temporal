@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/catalog-model.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide explains why the catalog holds workflow types but not workflow
 executions, how the plugin decides which entity a workflow belongs to, and who
 can declare that. The settings themselves are in the

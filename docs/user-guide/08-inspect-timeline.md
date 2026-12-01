@@ -10,6 +10,7 @@ Use the **Timeline** tab to inspect queue wait time, retry backoff, and executio
 
 - Open a workflow execution details page with read permission.
 - See [Workflow details](../reference/screens-and-features.md#workflow-details) for Timeline details.
+- See [Glossary — Steps inside a workflow](../glossary.md#steps-inside-a-workflow) for Activity and attempt terms.
 
 ## Steps
 

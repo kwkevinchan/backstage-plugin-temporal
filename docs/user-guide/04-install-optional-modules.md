@@ -11,6 +11,7 @@ Install optional backend and frontend modules for AI model inspection, YAML defi
 - Complete [1. Install the backend and frontend](01-install-and-connect.md).
 - Install matching release versions for each backend module and its companion frontend module.
 - See [Packages](../../README.md#packages) and [Modules](../public-interfaces.md#modules) for the full package table.
+- See [Glossary — Plugin terms](../glossary.md#plugin-terms) for plugin module terminology.
 
 ## Steps
 

@@ -11,6 +11,7 @@ Locate a target Workflow Execution using status filters, Workflow ID prefixes, W
 - Hold `temporal.workflow.read` on the target entity to view its entity list.
 - Hold `temporal.workflow.list` to query across entities on the sidebar **Temporal** page.
 - See [The Temporal page](../reference/screens-and-features.md#the-temporal-page) for filter and Visibility behavior.
+- See [Glossary — Searching workflows](../glossary.md#searching-workflows) for Visibility and Search Attribute terms.
 
 ## Steps
 

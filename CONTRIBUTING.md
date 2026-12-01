@@ -161,6 +161,19 @@ version.
 The first release is `0.1.0`. The packages already have that version and its
 changelog, and there are no pending changesets to apply: start at step 2.
 
+Before the first run of the **Release** workflow, set up once:
+
+- **The `npm-release` environment** (Settings → Environments): add the
+  maintainer as a required reviewer and limit deployment branches to `main`.
+  GitHub creates an environment that a workflow names but that does not exist
+  yet, without any protection, on the first run, so create it before the first
+  dry run.
+- **Trusted Publishing on npmjs.com** (step 3): for each package, add a GitHub
+  Actions trusted publisher for this repository, workflow `release.yml` and
+  environment `npm-release`, and allow `npm publish` for it. Publishers created
+  on npmjs.com after 2026-09-03 allow only `npm stage publish` by default, and
+  this workflow publishes directly.
+
 1. `yarn changeset version`: bumps the versions, updates the internal
    dependency ranges and writes the changelogs. Then `yarn install` (not
    `--immutable`: the workspace versions are in `yarn.lock`). Review and

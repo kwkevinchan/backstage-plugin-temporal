@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/public-interfaces.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide answers: what can code outside this repository rely on, and where
 does each part plug in? It lists every interface that another installation
 depends on, so that changing it breaks someone: the npm entry points, the

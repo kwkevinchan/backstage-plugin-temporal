@@ -2,6 +2,8 @@
 
 [English](../public-interfaces.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 這篇回答：這個版本庫以外的程式可以依賴什麼？每一部分接在哪裡？它列出所有別的安裝會依賴、改了就會弄壞別人的介面：npm 入口、後端和前端的擴充點、HTTP API、權限、設定鍵、catalog 標註和 kind、外掛寫進 Temporal 的資料，以及 Scaffolder 和 Zigflow 模組。每一類都附一個可以照抄的短範例。
 
 要在自己的 Backstage 裝這套外掛、寫模組擴充它、或從別的程式呼叫它時讀這篇。安裝步驟和每個設定的意思以 [README](../../README.md)（英文）為準，這篇用連結指過去，不重複。介面背後的分層見[架構](architecture.md)和[運作方式](how-it-works.md)。

@@ -10,6 +10,7 @@
 
 - 已開啟一筆流程執行的詳細頁（具備讀取權限）。
 - Timeline 說明見 [Workflow details](../../reference/screens-and-features.md#workflow-details)。
+- 步驟與重試名詞見[名詞表 — 流程裡的步驟](../glossary.md#流程裡的步驟)。
 
 ## 步驟
 

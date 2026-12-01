@@ -10,6 +10,7 @@
 
 - 已登入 Backstage 並嘗試檢視某個實體或流程詳細頁。
 - 相關參考文件：[Permissions](../../reference/permissions.md#permissions)、[Payloads the plugin cannot decode](../../reference/screens-and-features.md#payloads-the-plugin-cannot-decode)、[Large payloads (External Storage)](../../reference/configuration.md#large-payloads-external-storage)。
+- Payload Codec 與 External Storage 見[名詞表 — 資料](../glossary.md#資料)。
 
 ## 步驟
 

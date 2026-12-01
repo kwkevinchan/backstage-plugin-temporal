@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/walkthrough.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide takes you through the plugin on your own machine, with the
 development app and the example worker of this repository. It answers: what do
 the screens show, and what happens when you operate a workflow? Allow about two
@@ -22,7 +24,7 @@ Docker, it says so and is optional.
 - [4. Operate running workflows](#4-operate-running-workflows)
 - [5. Long workflows, child workflows, large data](#5-long-workflows-child-workflows-large-data)
 - [6. Workflow definitions in YAML (optional)](#6-workflow-definitions-in-yaml-optional)
-- [7. AI workflows (experimental)](#7-ai-workflows-experimental)
+- [7. AI workflows (experimental shape)](#7-ai-workflows-experimental-shape)
 - [8. The Temporal side](#8-the-temporal-side)
 - [9. Automated checks and clean-up](#9-automated-checks-and-clean-up)
 - [What you should be able to do afterwards](#what-you-should-be-able-to-do-afterwards)

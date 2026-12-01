@@ -2,6 +2,8 @@
 
 [English](../compared-to-temporal-ui.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 這篇回答：還需要 Temporal Web UI 嗎？什麼事該用哪一個？兩者不是互相取代。Temporal Web UI 是給維運人員看整個叢集的工具；外掛是讓開發團隊在 Backstage 裡，就在自己的元件旁邊看到並操作自己的流程。外掛沒做的事，詳細頁有 **Open in Temporal UI** 連結可以跳過去（設定 `temporal.webUi.baseUrl`）。
 
 下面兩張圖是示意圖，不是任何一個產品的截圖。版面呈現的是兩個工具各自把什麼放在最前面；標籤寫的是功能名稱，不是確切的畫面，不同版本的 Temporal UI 畫面會不同。

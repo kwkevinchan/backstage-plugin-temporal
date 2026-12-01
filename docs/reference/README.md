@@ -1,6 +1,6 @@
 # Reference
 
-Technical reference for configuring, securing, and operating the Backstage Temporal plugin.
+Technical reference for configuring, securing, and operating the Backstage Temporal plugin. Terminology follows the [Glossary](../glossary.md).
 
 | Reference                                           | What it covers                                                                                                                       |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
