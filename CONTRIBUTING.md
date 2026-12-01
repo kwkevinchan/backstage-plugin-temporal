@@ -444,6 +444,45 @@ To create or update a code tour page:
    local checks before opening a pull request. CI runs the same reference check
    on every pull request.
 
+### User guide screenshots
+
+Recapture user guide screenshots before each release using the Playwright
+script in `e2e-tests/user-guide-screenshots.test.ts` at `1920 × 1080` in light
+theme against the smoke environment, then refresh the SVG overlays:
+
+```sh
+APP_CONFIG_temporal_control_pauseEnabled=true \
+  CAPTURE_USER_GUIDE_SCREENSHOTS=1 SMOKE_APP=app yarn test:e2e e2e-tests/user-guide-screenshots.test.ts
+node scripts/update-user-guide-overlays.mjs
+```
+
+The script starts one `ug-ticket-*` workflow for the dialogs and terminates it
+at the end of the run, so a recapture leaves nothing running.
+
+Five screenshots need data that the example worker does not create. The
+capture script skips them when the data is missing, and the overlay script
+then keeps their old screenshot, lists them, and exits with code 1. Prepare
+the data first, or pass `--allow-missing` to accept the old screenshots:
+
+| Screenshots                                      | Data the script looks for                                                                                                                                                                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ug-09-event-groups`, `ug-09-event-groups-tab`   | A `groupLoop` run whose workflow ID starts with `example-event-groups-loop`. The `groupLoop` workflow is in `scripts/record-fixtures/sdk-1.25/event-groups/workflows.js`; run it on a worker and start it with that ID.                            |
+| `ug-12-schedules-list`, `ug-12-schedule-actions` | A Temporal Schedule in the default Namespace that starts `orderWorkflow` on the `backstage-example` task queue, so it shows on the Temporal tab of `example-orders`. Create it with `temporal schedule create`.                                    |
+| `ug-16-undecodable-payload`                      | A run whose workflow ID starts with `example-encrypted-payload` and whose start input uses the `binary/encrypted` encoding (a codec that encrypts, as in the `codec-loop` scenario of `scripts/record-fixtures/sdk-1.25/event-groups/record.mjs`). |
+
+The two slots of the Scaffolder page, `ug-14-scaffolder-picker` and
+`ug-14-scaffolder-task`, have no screenshot: the development app has no
+Scaffolder, so the capture script skips the picker and does not capture the
+task page. The slots stay empty.
+
+The script writes JPEG files (`docs/images/user-guide/<id>.jpg`, quality 85).
+They are not committed: the update script embeds each one in its
+`docs/images/user-guide/<id>.excalidraw.svg`, and the pages show only these
+SVG files. Keep numbered callouts in the SVG overlays rather than baking them
+into the screenshots; callout positions stay as they are. Edit an overlay
+with the Excalidraw editor (for example the Excalidraw extension for VS Code)
+and keep the `.excalidraw.svg` format, so the drawing stays editable.
+
 ## Git hooks and boundary checks
 
 The `pre-commit` hook runs `scripts/check-boundaries.mjs` on the staged changes,

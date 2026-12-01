@@ -55,3 +55,6 @@ e2e-test-results/
 
 # Cache
 .cache/
+
+# User guide screenshots: the capture output, embedded in the .excalidraw.svg overlays
+docs/images/user-guide/*.jpg

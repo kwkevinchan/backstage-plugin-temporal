@@ -4,6 +4,8 @@ Detailed behavior of the Temporal page, workflow details, model calls, Event Gro
 
 ## The Temporal page
 
+Steps: [Screen tour](../user-guide/05-screen-tour.md) and [Find a workflow execution](../user-guide/06-find-a-workflow.md).
+
 The **Temporal** page (`/temporal`) has two tabs. The tab is in the URL
 (`?tab=executions`); without it the page opens on **Workflows**.
 
@@ -72,6 +74,8 @@ uncached).
 
 ## Workflow details
 
+Steps: [Inspect workflow progress and failed steps](../user-guide/07-inspect-progress-and-failures.md).
+
 The details page of a run shows, from top to bottom:
 
 - a header: the workflow ID and the run ID, with the actions on the right
@@ -106,6 +110,8 @@ The details page of a run shows, from top to bottom:
 
 ### Timeline
 
+Steps: [Inspect duration with Timeline](../user-guide/08-inspect-timeline.md).
+
 ![The Timeline tab with group rows and the Expand groups and Collapse groups buttons.](../images/timeline.png)
 
 The **Timeline** tab draws the steps of the run on a time axis, one row per
@@ -123,10 +129,8 @@ step, oldest first, with offsets from the start of the run (`+1m 30s`):
 - the steps of an event group sit under a row with the group's bar; groups
   can be expanded and collapsed one at a time, or all at once (**Expand
   groups**, **Collapse groups**). See [Event groups](#event-groups).
-- drag across the chart to zoom in to that range; Ctrl (or ⌘) + scroll
-  zooms around the pointer, Shift + scroll pans, and **Whole run** zooms
-  out. Hovering a bar shows its times, durations and attempts; pressing it
-  opens the same step panel as the graph.
+- zooming, panning, hovering and opening a step: see
+  [Inspect duration with Timeline](../user-guide/08-inspect-timeline.md).
 
 The backend builds the steps from the history (`GET .../graph`):
 
@@ -220,6 +224,8 @@ keeps the progress of closed runs in memory.
 ## Model calls and tool calls
 
 > **Experimental.** The shape of the data changes before the first stable release. Install `@kwkevinchan/backstage-plugin-temporal-backend-module-llm` in the backend and `@kwkevinchan/backstage-plugin-temporal-module-llm` in the app.
+
+Steps: [Inspect AI model and tool calls](../user-guide/13-inspect-llm-calls.md).
 
 LLM agents call a model, run the tools it asks for, and call it again. When
 both LLM modules are installed, the backend module recognizes these steps in
@@ -316,6 +322,8 @@ Known limits:
   shown.
 
 ## Event groups
+
+Steps: [Inspect loops and groups (Event Groups)](../user-guide/09-inspect-event-groups.md).
 
 > **Experimental.** Event Groups are an experimental feature of Temporal
 > and may change; so may the data below. Nothing needs to be turned on.
@@ -465,6 +473,8 @@ without groups is laid out as before.
 
 ## Workflow definitions
 
+Steps: [View YAML workflow definitions and run status (Zigflow)](../user-guide/15-view-yaml-definition.md).
+
 Workflows written in YAML (CNCF Serverless Workflow DSL 1.0, as
 [Zigflow](https://github.com/zigflow/zigflow) runs it on Temporal) can show
 their definition on a **Definition** tab of their `TemporalWorkflow` entity:
@@ -486,6 +496,8 @@ Setup, the `spec.definition` field of the entity and the configuration
 | ![YAML next to its graph](../images/definition.png) | ![A run laid over the definition](../images/definition-run.png) |
 
 ## Payloads the plugin cannot decode
+
+Steps: [When data is missing](../user-guide/16-troubleshoot-missing-data.md).
 
 The plugin has no codec. A payload that is not JSON is never sent to the
 browser; the page shows what kind of payload it is, its encoding and size,
@@ -512,6 +524,8 @@ Known limits:
 
 ## Schedules
 
+Steps: [Manage Schedules](../user-guide/12-manage-schedules.md).
+
 Temporal schedules start workflows on a calendar or an interval. The
 Temporal page lists the schedules of the default namespace, and the
 Temporal tab of an entity lists those that start its workflow types (on its
@@ -536,6 +550,8 @@ schedules whose task queue decides (the list is then marked `truncated`). A sche
 compression by a codec) is listed and operated like any other.
 
 ## Templates (Scaffolder)
+
+Steps: [Start a workflow from a Software Template (Scaffolder)](../user-guide/14-start-from-template.md).
 
 Software templates can start workflows, wait for them and send them signals
 or updates with the actions of

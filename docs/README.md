@@ -21,6 +21,7 @@ installation.
 | [How workflows map to the catalog](catalog-model.md)             | You wonder why executions are not catalog entities, how a workflow is matched to an entity, or who can declare that.                                           | Platform engineers, catalog owners                  |
 | [Public interfaces](public-interfaces.md)                        | You install the plugin, extend it with a module, or call it from other code, and want every interface you can rely on, with examples.                          | Integrators, module authors                         |
 | [Observability](observability.md)                                | You want the metric table, or how to enable tracing with OpenTelemetry auto-instrumentation.                                                                   | Platform engineers who install the plugin           |
+| [User guide](user-guide/README.md)                               | You want step-by-step instructions to install, configure, operate workflows, or troubleshoot missing data (17 task pages).                                     | Everyone                                            |
 | [Walkthrough](walkthrough.md)                                    | You want to see every screen and operation on your own machine, with the example worker of this repository.                                                    | Everyone; about two hours                           |
 
 A good order for a first read: the primer, the concepts guide, then the
