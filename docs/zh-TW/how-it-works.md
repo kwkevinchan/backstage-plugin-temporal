@@ -22,7 +22,27 @@
 
 清單走同樣的層，只是入口不同：路由向授權服務要實體的 read 權限（`loadEntity`），再由 `WorkflowListQueries` 組出查詢。Temporal 頁的 **Executions** 分頁則改問 list 權限，後端把它的條件轉成 visibility 查詢。
 
-Temporal 頁的 **Workflows** 分頁從 catalog 讀出列，再把一頁的實體參照（最多 25 個）送到 `POST /workflow-types/overview`。授權服務用一次權限請求檢查全部實體的 read 權限（`loadWorkflowEntities`），使用者讀不到的實體不回傳。其他每個實體，`WorkflowListQueries.overview()` 用實體的 visibility 查詢最多呼叫三次 visibility：一次依 `ExecutionStatus` 分組的 Count（現在進行中、最近 7 天結束），一次最近 50 次執行的清單，最近 50 次裡沒有失敗時再一次找上次失敗。不支援分組的伺服器會拒絕分組的 Count，之後改成三次不分組的 Count，這時最多六次呼叫。這些呼叫在每個 Namespace 同時最多 4 個，每秒最多開始 `temporal.overview.maxVisibilityCallsPerSecond` 個（預設 5，每個後端 process 各自計算）。呼叫在佇列裡等，期限最早的先開始；一列的呼叫在 15 秒內沒有開始，那一列會顯示「Temporal did not answer in time」，但其實沒有呼叫到 Temporal。結果依 Namespace 和 visibility 查詢保留 60 秒，所以很多人同時開這一頁，對 Temporal 的負載也不會跟著倍增。被 Temporal 限流的呼叫，那一列回錯誤，不會重試。
+### 總覽：Workflows 分頁
+
+打開 Temporal 頁的 **Workflows** 分頁時，後端會分批授權、快取並節流 Visibility 呼叫，避免單頁載入打爆 Temporal 伺服器：
+
+1. **批次檢查權限**：頁面從 catalog 讀出一頁的列（最多 25 個 `TemporalWorkflow` 實體），送到 `POST /workflow-types/overview`。`TemporalAccessService.loadWorkflowEntities()` 用一次權限請求檢查全部實體的 read 權限，過濾掉使用者讀不到的實體。
+2. **查詢快取（60 秒）**：結果依 Namespace 與 visibility 查詢快取 60 秒；很多人同時開頁時，對 Temporal 的負載不會跟著倍增。
+3. **每個實體的 Visibility 呼叫**：快取未命中時，`WorkflowListQueries.overview()` 最多發出三次呼叫：
+   - 一次依 `ExecutionStatus` 分組的 `Count`（現在進行中、最近 7 天結束）。
+   - 一次最近 50 次執行的清單。
+   - 若這 50 次裡沒有失敗，再發一次找上次失敗。
+   - 不支援分組的伺服器會拒絕分組 `Count`，外掛改發三次不分組 `Count`（此時最多六次呼叫）。
+4. **依 Namespace 排隊與節流**：所有呼叫進入佇列，期限最早的先送往 Temporal：
+
+| 保護機制                | 預設值／行為                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| 單次請求實體上限        | 最多 25 個                                                                                    |
+| 每個 Namespace 並行上限 | 同時最多 4 個                                                                                 |
+| 每個 Namespace 啟動速率 | `temporal.overview.maxVisibilityCallsPerSecond`（預設每秒 `5` 次，每個後端 process 各自計算） |
+| 佇列等待期限            | 15 秒內沒輪到開始，那一列回 `Temporal did not answer in time`（實際未呼叫 Temporal）          |
+| 結果快取時間            | 60 秒（依 Namespace 與 visibility 查詢）                                                      |
+| 遇到 Temporal 限流      | 該列直接回錯，不重試                                                                          |
 
 ### 操作：按 Cancel
 
