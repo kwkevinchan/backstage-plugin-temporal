@@ -10,6 +10,7 @@
 
 - 具備目標實體的 `temporal.workflow.read` 權限，或涵蓋該流程的 `temporal.workflow.list` 權限。
 - 詳細頁規則與截斷上限見 [Workflow details](../../reference/screens-and-features.md#workflow-details)。
+- 事件紀錄名詞見[名詞表 — 紀錄與重播](../glossary.md#紀錄與重播)。
 
 ## 步驟
 

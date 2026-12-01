@@ -12,6 +12,7 @@
 - 目標 `TemporalWorkflow` 實體已在 `spec.definition` 指定 `.yaml` 或 `.yml` 定義檔來源，且遠端網址符合 `temporal.definitions.allow`。
 - 具備該實體的 `temporal.workflow.read` 權限。
 - 設定與安全限制見 [Workflow definitions](../../reference/screens-and-features.md#workflow-definitions)。
+- 流程定義名詞見[名詞表 — message、handler、definition](../glossary.md#messagehandlerdefinition)。
 
 ## 步驟
 

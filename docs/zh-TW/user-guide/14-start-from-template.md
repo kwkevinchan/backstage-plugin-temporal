@@ -11,6 +11,7 @@
 - 後端已安裝 `@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`，前端已安裝 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal`（見[任務 4](04-install-optional-modules.md)）。
 - 執行範本的使用者具備目標實體的 `temporal.workflow.start`（及送訊號／更新所需）權限，且 `temporal.control.enabled` 未設為 `false`。
 - 四個範本 action 的輸入輸出規格見 [Templates (Scaffolder)](../../reference/screens-and-features.md#templates-scaffolder) 與[公開介面](../public-interfaces.md#scaffolder)。
+- Scaffolder 與 catalog 名詞見[名詞表 — Backstage 的名詞](../glossary.md#backstage-的名詞)。
 
 ## 步驟
 

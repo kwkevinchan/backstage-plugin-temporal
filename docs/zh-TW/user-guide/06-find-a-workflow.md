@@ -11,6 +11,7 @@
 - 在實體頁查清單需具備該實體的 `temporal.workflow.read` 權限。
 - 在側邊欄 **Temporal** 頁跨實體查詢需具備 `temporal.workflow.list` 權限。
 - 篩選條件與 Visibility 行為見 [The Temporal page](../../reference/screens-and-features.md#the-temporal-page)。
+- Visibility 與 Search Attribute 見[名詞表 — 搜尋流程](../glossary.md#搜尋流程)。
 
 ## 步驟
 

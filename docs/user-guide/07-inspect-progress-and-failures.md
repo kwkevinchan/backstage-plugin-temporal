@@ -10,6 +10,7 @@ Open a workflow details page and use the step graph, step panel, and **Details**
 
 - Hold `temporal.workflow.read` on the target entity, or `temporal.workflow.list` covering the workflow.
 - See [Workflow details](../reference/screens-and-features.md#workflow-details) for graph rules and truncation limits.
+- See [Glossary — History and replay](../glossary.md#history-and-replay) for Event History terms.
 
 ## Steps
 

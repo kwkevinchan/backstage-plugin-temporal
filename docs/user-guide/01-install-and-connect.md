@@ -12,6 +12,7 @@ Install the core Temporal backend and frontend plugins in Backstage and connect 
 - Enable the catalog and permission framework in your Backstage backend.
 - Gather your Temporal Frontend address (such as `localhost:7233` or a Temporal Cloud endpoint) and auth settings.
 - See [Installation](../../README.md#installation) and [Configuration](../reference/configuration.md#configuration) for all connection keys.
+- See [Glossary — Architecture participants](../glossary.md#architecture-participants) for Temporal service terms.
 
 ## Steps
 

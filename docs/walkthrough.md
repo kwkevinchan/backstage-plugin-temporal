@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/walkthrough.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide takes you through the plugin on your own machine, with the
 development app and the example worker of this repository. It answers: what do
 the screens show, and what happens when you operate a workflow? Allow about two

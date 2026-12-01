@@ -12,6 +12,7 @@ View a Serverless Workflow YAML definition beside its flow diagram on the **Defi
 - Point `spec.definition` on the `TemporalWorkflow` entity to a `.yaml` or `.yml` file allowed by `temporal.definitions.allow`.
 - Hold `temporal.workflow.read` on the entity.
 - See [Workflow definitions](../reference/screens-and-features.md#workflow-definitions) for configuration and security limits.
+- See [Glossary — message, handler, definition](../glossary.md#message-handler-definition) for workflow definition terms.
 
 ## Steps
 

@@ -1,6 +1,6 @@
 # Security
 
-Threat model, credential boundaries, and safe deployment settings. To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+Threat model, credential boundaries, and safe deployment settings. To report a vulnerability, see [SECURITY.md](../../SECURITY.md). Terminology follows the [Glossary](../glossary.md).
 
 - **Secrets stay in the backend.** The Temporal token
   (`connection.auth.token`) is marked as a secret in the config schema and

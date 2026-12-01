@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/compared-to-temporal-ui.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide answers: do you still need the Temporal Web UI, and which one should
 you use for what? They do not replace each other. The Temporal Web UI is a tool
 for operators who look at a whole cluster. The plugin lets a development team see

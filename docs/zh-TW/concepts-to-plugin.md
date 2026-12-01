@@ -2,6 +2,8 @@
 
 [English](../concepts-to-plugin.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 這篇回答兩個問題：每個 Temporal 概念在外掛的哪裡出現？外掛又加了哪些 Temporal 沒有的東西？內容以[Temporal 入門](temporal-primer.md)的名詞為前提。設定、權限和擴充 API 這裡只點名，各自的參考內容在 [README](../../README.md)（英文）。
 
 - [詳細頁上的位置](#詳細頁上的位置)

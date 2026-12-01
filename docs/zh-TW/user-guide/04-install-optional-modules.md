@@ -11,6 +11,7 @@
 - 已完成[安裝後端與前端](01-install-and-connect.md)。
 - 每個後端模組與對應的前端模組須使用相同版本發佈的套件。
 - 套件總覽見 [Packages](../../../README.md#packages) 與[公開介面](../public-interfaces.md#模組)。
+- 外掛模組名詞見[名詞表 — 外掛自己的名詞](../glossary.md#外掛自己的名詞)。
 
 ## 步驟
 

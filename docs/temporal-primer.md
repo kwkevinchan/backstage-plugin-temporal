@@ -2,6 +2,8 @@
 
 English | [繁體中文](zh-TW/temporal-primer.md)
 
+Terminology follows the [Glossary](glossary.md).
+
 This guide answers one question: what do you need to know about Temporal to
 read the plugin's screens? It covers the problem Temporal solves, who talks to
 whom, the core concepts, a minimal example, and what an execution looks like

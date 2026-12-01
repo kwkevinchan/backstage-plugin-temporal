@@ -2,6 +2,8 @@
 
 [English](../observability.md) | 繁體中文
 
+名詞寫法統一以[名詞表](glossary.md)為準。
+
 此外掛透過 Backstage 的 `metricsServiceRef` 記錄少量應用層指標。它不自建
 trace span，也不依賴 `@opentelemetry/api` 或 Temporal 的 OpenTelemetry
 interceptor。

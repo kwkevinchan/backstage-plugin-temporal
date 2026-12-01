@@ -1,6 +1,6 @@
 # Configuration reference
 
-All `app-config.yaml` keys, authentication options, External Storage links, `TemporalWorkflow` entities, and catalog annotations.
+All `app-config.yaml` keys, authentication options, External Storage links, `TemporalWorkflow` entities, and catalog annotations. Terminology follows the [Glossary](../glossary.md).
 
 ## Configuration
 

@@ -12,6 +12,7 @@ Connect Temporal workflows to Backstage catalog entities using `TemporalWorkflow
 - Ensure you can edit the target entity's `catalog-info.yaml`.
 - Know the workflow Namespace, Task Queue, and Workflow Type.
 - See [Workflow entities](../reference/configuration.md#workflow-entities), [Annotations](../reference/configuration.md#annotations), and [How workflows map to the catalog](../catalog-model.md).
+- See [Glossary — Searching workflows](../glossary.md#searching-workflows) for Task Queue and Search Attribute terms.
 
 ## Steps
 

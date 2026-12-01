@@ -1,6 +1,6 @@
 # Permissions and workflow controls
 
-All plugin permissions, conditional rules, workflow controls (`temporal.control`), pause/unpause, and approval notifications.
+All plugin permissions, conditional rules, workflow controls (`temporal.control`), pause/unpause, and approval notifications. Terminology follows the [Glossary](../glossary.md).
 
 ## Permissions
 
