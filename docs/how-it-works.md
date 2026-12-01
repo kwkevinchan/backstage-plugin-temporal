@@ -56,24 +56,38 @@ service for the read permission on the entity (`loadEntity`), and
 page asks for the list permission instead, whose conditions the backend turns
 into a visibility query.
 
-The **Workflows** tab of the Temporal page reads its rows from the catalog and
-sends the references of one page (at most 25) to
-`POST /workflow-types/overview`. The access service checks the read permission
-on all of them in one request to the permission framework
-(`loadWorkflowEntities`) and leaves out the entities the user may not read.
-For each of the others, `WorkflowListQueries.overview()` makes at most three
-visibility calls with the entity's visibility query: a count grouped by
-`ExecutionStatus` (running now, closed in the last 7 days), the 50 most recent
-runs, and the last failure when it is not among them. A server that cannot
-group refuses the grouped count, and three counts without grouping follow (at
-most six calls). These calls share a
-limit of 4 in flight and `temporal.overview.maxVisibilityCallsPerSecond` starts
-per second (default 5) for each namespace. They wait in a queue, the earliest
-deadline first, and a row whose calls do not start within 15 seconds gets the
-error `Temporal did not answer in time` without any call to Temporal. The
-result is kept for 60 seconds by namespace and visibility query, so many users
-on the page do not multiply the load on Temporal. A call that Temporal rate
-limits gives that row an error; it is not retried.
+### Overview: the Workflows tab
+
+When you open the **Workflows** tab on the Temporal page, the backend batches
+and throttles Temporal Visibility calls so one page load cannot overwhelm the
+server:
+
+1. **Batch permission check.** The page reads one page of rows from the catalog
+   (at most 25 `TemporalWorkflow` entities) and sends their entity refs to
+   `POST /workflow-types/overview`. `TemporalAccessService.loadWorkflowEntities()`
+   checks the read permission on all of them in one request and drops any
+   entity the user cannot read.
+2. **Cache check (60 s).** Results are cached per Namespace and visibility
+   query for 60 seconds, so many users opening the page at once do not multiply
+   load on Temporal.
+3. **Visibility calls per entity.** On a cache miss,
+   `WorkflowListQueries.overview()` makes at most three Visibility calls:
+   - A `Count` grouped by `ExecutionStatus` (running now, closed in the last 7 days).
+   - The 50 most recent runs.
+   - One extra lookup for the last failure, only if none appears in those 50 runs.
+   - If the server does not support grouped `Count`, it falls back to three
+     ungrouped `Count` calls (at most six calls total).
+4. **Per-namespace queue and limits.** Calls wait in a queue ordered by
+   earliest deadline before hitting Temporal:
+
+| Limit                         | Default / behavior                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Entities per request          | At most 25                                                                                           |
+| In-flight calls per Namespace | At most 4                                                                                            |
+| Call start rate per Namespace | `temporal.overview.maxVisibilityCallsPerSecond` (default `5`/s per backend process)                  |
+| Queue wait deadline           | 15 s; rows that do not start in time show `Temporal did not answer in time` without calling Temporal |
+| Cache TTL                     | 60 s (keyed by Namespace and visibility query)                                                       |
+| Temporal rate limit           | That row returns an error; calls are not retried                                                     |
 
 ### Operate: press Cancel
 
