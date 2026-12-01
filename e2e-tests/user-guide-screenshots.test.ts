@@ -43,6 +43,8 @@ import { expect, Locator, Page, test } from '@playwright/test';
 const enabled = Boolean(process.env.CAPTURE_USER_GUIDE_SCREENSHOTS);
 const outDir =
   process.env.USER_GUIDE_SHOT_DIR ?? join('docs', 'images', 'user-guide');
+// High enough that small UI text stays sharp in the overlays.
+const JPEG_QUALITY = 85;
 const boxesEnabled = Boolean(process.env.USER_GUIDE_BOXES);
 const boxesPath =
   process.env.USER_GUIDE_BOXES_PATH ?? '/tmp/user-guide-boxes.json';
@@ -169,7 +171,9 @@ async function recordBoxes(slot: string, named: Record<string, Locator>) {
 async function capture(page: Page, name: string) {
   mkdirSync(outDir, { recursive: true });
   await page.screenshot({
-    path: join(outDir, `${name}.png`),
+    path: join(outDir, `${name}.jpg`),
+    type: 'jpeg',
+    quality: JPEG_QUALITY,
     fullPage: false,
     animations: 'disabled',
     caret: 'hide',

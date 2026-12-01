@@ -328,14 +328,18 @@ script in `e2e-tests/user-guide-screenshots.test.ts` at `1920 × 1080` in light
 theme against the smoke environment, then refresh the SVG overlays:
 
 ```sh
-CAPTURE_USER_GUIDE_SCREENSHOTS=1 SMOKE_APP=app yarn test:e2e e2e-tests/user-guide-screenshots.test.ts
+APP_CONFIG_temporal_control_pauseEnabled=true \
+  CAPTURE_USER_GUIDE_SCREENSHOTS=1 SMOKE_APP=app yarn test:e2e e2e-tests/user-guide-screenshots.test.ts
 node scripts/update-user-guide-overlays.mjs
 ```
 
-Keep numbered callouts in separate SVG overlays rather than baking them into
-the PNG files. The update script replaces the embedded screenshot inside each
-`docs/images/user-guide/<id>.excalidraw.svg`; callout positions stay as they
-are.
+The script writes JPEG files (`docs/images/user-guide/<id>.jpg`, quality 85).
+They are not committed: the update script embeds each one in its
+`docs/images/user-guide/<id>.excalidraw.svg`, and the pages show only these
+SVG files. Keep numbered callouts in the SVG overlays rather than baking them
+into the screenshots; callout positions stay as they are. Edit an overlay
+with the Excalidraw editor (for example the Excalidraw extension for VS Code)
+and keep the `.excalidraw.svg` format, so the drawing stays editable.
 
 ## Git hooks and boundary checks
 

@@ -16,10 +16,11 @@
  */
 
 /**
- * After recapturing `docs/images/user-guide/<id>.png`, replace the screenshot
+ * After recapturing `docs/images/user-guide/<id>.jpg`, replace the screenshot
  * inside each matching `<id>.excalidraw.svg`. Callout positions stay as they
  * are. Updates both the embedded Excalidraw scene `files` dataURL and the
- * `data:image/png;base64,...` href in the SVG markup.
+ * `data:image/...;base64,...` href in the SVG markup. The JPEG files are
+ * only the capture output (they are not committed); the overlays carry them.
  *
  *   node scripts/update-user-guide-overlays.mjs
  */
@@ -33,7 +34,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs', 'images', 'user-guide');
 
 const PAYLOAD_RE = /<!-- payload-start -->\s*([\s\S]*?)\s*<!-- payload-end -->/;
-const IMAGE_HREF_RE = /data:image\/png;base64,[A-Za-z0-9+/=\s]+/g;
+const IMAGE_HREF_RE = /data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=\s]+/g;
 
 function decodeScene(svg) {
   const match = svg.match(PAYLOAD_RE);
@@ -58,21 +59,21 @@ function encodeScene(env, scene) {
   return Buffer.from(JSON.stringify(next), 'latin1').toString('base64');
 }
 
-function pngDataURL(pngPath) {
-  return `data:image/png;base64,${readFileSync(pngPath).toString('base64')}`;
+function jpegDataURL(jpgPath) {
+  return `data:image/jpeg;base64,${readFileSync(jpgPath).toString('base64')}`;
 }
 
 function updateFile(svgPath) {
   const id = svgPath.replace(/\.excalidraw\.svg$/, '');
-  const pngPath = join(dir, `${id}.png`);
+  const jpgPath = join(dir, `${id}.jpg`);
   const fullSvg = join(dir, svgPath);
-  if (!existsSync(pngPath)) {
-    console.warn(`skip ${svgPath}: no ${id}.png`);
+  if (!existsSync(jpgPath)) {
+    console.warn(`skip ${svgPath}: no ${id}.jpg`);
     return false;
   }
   const svg = readFileSync(fullSvg, 'utf8');
   const { env, scene, match } = decodeScene(svg);
-  const dataURL = pngDataURL(pngPath);
+  const dataURL = jpegDataURL(jpgPath);
   const files = scene.files || {};
   const ids = Object.keys(files);
   if (ids.length === 0) {
@@ -80,7 +81,8 @@ function updateFile(svgPath) {
   }
   for (const fileId of ids) {
     const file = files[fileId];
-    if (file && file.mimeType === 'image/png') {
+    if (file && /^image\/(png|jpeg)$/.test(file.mimeType)) {
+      file.mimeType = 'image/jpeg';
       file.dataURL = dataURL;
     }
   }
@@ -91,7 +93,7 @@ function updateFile(svgPath) {
   );
   const hrefs = next.match(IMAGE_HREF_RE) || [];
   if (hrefs.length === 0) {
-    throw new Error(`${svgPath}: no PNG data URL in markup`);
+    throw new Error(`${svgPath}: no image data URL in markup`);
   }
   next = next.replace(IMAGE_HREF_RE, dataURL);
   writeFileSync(fullSvg, next);
