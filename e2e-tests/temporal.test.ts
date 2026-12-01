@@ -81,12 +81,19 @@ function step(page: Page, name: RegExp) {
   return page.getByTestId('workflow-graph').getByRole('button', { name });
 }
 
+const STARTUP_WARNING_RE =
+  /App startup encountered warnings|(?:EXTENSION_IGNORED|INVALID_EXTENSION_CONFIG_KEY|EXTENSION_INPUT_DATA_IGNORED|EXTENSION_INPUT_INTERNAL_IGNORED|EXTENSION_OUTPUT_IGNORED|EXTENSION_BOOTSTRAP_PREDICATE_IGNORED|EXTENSION_BOOTSTRAP_API_UNAVAILABLE|FEATURE_FLAG_INVALID):/;
+
 function watchPage(page: Page) {
   const consoleErrors: string[] = [];
   const serverErrors: string[] = [];
   page.on('console', msg => {
-    if (msg.type() !== 'error') return;
     const text = msg.text();
+    if (msg.type() === 'warning' && STARTUP_WARNING_RE.test(text)) {
+      consoleErrors.push(`console.warn: ${text}`);
+      return;
+    }
+    if (msg.type() !== 'error') return;
     if (!isIgnoredConsoleError(text)) {
       consoleErrors.push(text);
     }
