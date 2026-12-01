@@ -1,5 +1,7 @@
 # Configuration reference
 
+English | [繁體中文](../zh-TW/reference/configuration.md)
+
 All `app-config.yaml` keys, authentication options, External Storage links, `TemporalWorkflow` entities, and catalog annotations. Terminology follows the [Glossary](../glossary.md).
 
 ## Configuration
@@ -7,9 +9,12 @@ All `app-config.yaml` keys, authentication options, External Storage links, `Tem
 The complete set of keys; only `temporal.connection.address` is required.
 The `definitions` keys belong to the optional Zigflow backend module
 ([`plugins/temporal-module-zigflow`](../../plugins/temporal-module-zigflow/README.md)),
-and `actions.allowServiceWrites` belongs to the optional actions registry
+`actions.allowServiceWrites` belongs to the optional actions registry
 backend module
-([`plugins/temporal-backend-module-actions`](../../plugins/temporal-backend-module-actions/README.md)).
+([`plugins/temporal-backend-module-actions`](../../plugins/temporal-backend-module-actions/README.md)),
+and `scaffolder.allowServiceWrites` belongs to the optional Scaffolder backend
+module
+([`plugins/scaffolder-backend-module-temporal`](../../plugins/scaffolder-backend-module-temporal/README.md)).
 
 ```yaml
 temporal:
@@ -50,6 +55,9 @@ temporal:
   # Optional: a link to a payload in Temporal External Storage, see Large payloads.
   externalStorage:
     objectUrl: https://console.example.com/s3/{bucket}?prefix={key}
+  # Optional: per-namespace visibility call rate for POST /workflow-types/overview.
+  overview:
+    maxVisibilityCallsPerSecond: 5
   # Optional (Zigflow backend module): limits of the Definition tab.
   definitions:
     maxBytes: 1048576
@@ -65,6 +73,10 @@ temporal:
   # Optional (actions registry backend module): allow service principals to
   # invoke write actions (start, signal, update). Defaults to false.
   actions:
+    allowServiceWrites: false
+  # Optional (Scaffolder backend module): allow non-user service principals to
+  # invoke write actions (start, signal, update). Defaults to false.
+  scaffolder:
     allowServiceWrites: false
   # Optional: where the app mounts the Temporal page, for the links to runs
   # that the Scaffolder and actions registry modules return. Default: /temporal.
@@ -96,6 +108,7 @@ temporal:
 | `definitions.maxReadsPerMinute`        | `120`                | Zigflow module: most URL reads (cache hits not counted) started per minute per backend process; above it the Definition tab shows an error until the minute ends.                                                                                                                                                                                                                 |
 | `definitions.readFileLocations`        | `false`              | Zigflow module: read definitions next to entities from `file:` locations (development catalogs).                                                                                                                                                                                                                                                                                  |
 | `actions.allowServiceWrites`           | `false`              | Actions module: allow service principals (for example static `backend.auth.externalAccess` tokens) to call write actions (`start-workflow`, `signal-workflow`, `update-workflow`). Read actions remain available regardless of this setting.                                                                                                                                      |
+| `scaffolder.allowServiceWrites`        | `false`              | Scaffolder module: allow non-user service principals (for example tasks started with a static `backend.auth.externalAccess` token) to run write actions (`temporal:workflow:start`, `temporal:workflow:signal`, `temporal:workflow:update`). `temporal:workflow:wait` accepts any initiator regardless of this setting.                                                           |
 | `pagePath`                             | `/temporal`          | Path of the Temporal page in the app, for the links to runs (`workflowUrl`) that the Scaffolder and actions registry modules return. Set it when the app mounts the page elsewhere.                                                                                                                                                                                               |
 
 All keys are under `temporal`. The frontend reads `connection.defaultNamespace`,

@@ -62,6 +62,9 @@ function collectFiles(rootDir) {
     ...listIfExists(path.join(rootDir, 'docs/reference'), n =>
       n.endsWith('.md'),
     ),
+    ...listIfExists(path.join(rootDir, 'docs/zh-TW/reference'), n =>
+      n.endsWith('.md'),
+    ),
     ...listIfExists(path.join(rootDir, 'docs/code-tour'), n =>
       n.endsWith('.md'),
     ),
