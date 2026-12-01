@@ -68,6 +68,12 @@ function collectFiles(rootDir) {
     ...listIfExists(path.join(rootDir, 'docs/zh-TW/code-tour'), n =>
       n.endsWith('.md'),
     ),
+    ...listIfExists(path.join(rootDir, 'docs/user-guide'), n =>
+      n.endsWith('.md'),
+    ),
+    ...listIfExists(path.join(rootDir, 'docs/zh-TW/user-guide'), n =>
+      n.endsWith('.md'),
+    ),
   );
 
   const svgFiles = [
