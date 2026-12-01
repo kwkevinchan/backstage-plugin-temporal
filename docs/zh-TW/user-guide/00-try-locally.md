@@ -1,5 +1,7 @@
 # 0. 在本機試用
 
+[English](../../user-guide/00-try-locally.md) | 繁體中文
+
 ## 你要做的事
 
 在本機啟動 Temporal 開發伺服器、Backstage 開發 app 與範例 Worker，直接體驗所有畫面與操作。

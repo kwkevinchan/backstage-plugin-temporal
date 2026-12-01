@@ -1,5 +1,7 @@
 # 9. 查看迴圈與分組（Event Groups）
 
+[English](../../user-guide/09-inspect-event-groups.md) | 繁體中文
+
 ## 你要做的事
 
 在步驟圖、**Event Groups** 分頁與時間軸中展開或收合巢狀群組與迴圈輪次。

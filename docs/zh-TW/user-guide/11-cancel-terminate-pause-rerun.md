@@ -1,5 +1,7 @@
 # 11. 取消、終止、暫停／恢復與重跑流程
 
+[English](../../user-guide/11-cancel-terminate-pause-rerun.md) | 繁體中文
+
 ## 你要做的事
 
 在流程詳細頁執行 **Cancel**、**Terminate**、**Pause**、**Unpause** 或 **Rerun**，安全控制流程生命週期。

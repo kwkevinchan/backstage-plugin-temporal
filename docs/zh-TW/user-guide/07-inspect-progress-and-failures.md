@@ -1,5 +1,7 @@
 # 7. 查看流程進度與失敗步驟
 
+[English](../../user-guide/07-inspect-progress-and-failures.md) | 繁體中文
+
 ## 你要做的事
 
 開啟一筆流程執行的詳細頁，從步驟流程圖、右側步驟面板與 **Details** 分頁找出目前進度或失敗根因。

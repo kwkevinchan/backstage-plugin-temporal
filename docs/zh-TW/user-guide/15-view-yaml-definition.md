@@ -1,5 +1,7 @@
 # 15. 查看 YAML 流程定義與執行狀態（Zigflow）
 
+[English](../../user-guide/15-view-yaml-definition.md) | 繁體中文
+
 ## 你要做的事
 
 在 `TemporalWorkflow` 實體的 **Definition** 分頁並排檢視 Serverless Workflow YAML 定義與流程圖，並疊加實際執行的步驟狀態。

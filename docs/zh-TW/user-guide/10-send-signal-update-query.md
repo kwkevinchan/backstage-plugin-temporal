@@ -1,5 +1,7 @@
 # 10. 送出 Signal、Update、Query 或完成核准
 
+[English](../../user-guide/10-send-signal-update-query.md) | 繁體中文
+
 ## 你要做的事
 
 在流程詳細頁透過 **Signal…**、**Update…** 與 **Query…** 與執行中的流程互動，或完成人工核准。
