@@ -6,6 +6,8 @@
 
 這篇帶你在自己的機器上，用本版本庫的開發用 app 和範例 Worker 把外掛走一遍。它回答：各個畫面顯示什麼？操作一個流程時發生了什麼事？預計花約兩小時。走完你會碰過 Temporal 的核心概念、外掛的每個畫面和操作，也知道出了問題去哪裡看。每一步都寫了要看什麼、為什麼。
 
+如果只想依單一任務查操作步驟，請直接看[使用手冊](user-guide/README.md)。有約兩小時想從頭到尾實作每個畫面與操作，再跟著這份導覽走。
+
 這裡只用本版本庫裡有的東西：開發用 app（`packages/app`、`packages/app-next`、`packages/backend`）、範例 Worker（`packages/example-worker`）、`examples/entities.yaml` 裡的 catalog 實體，以及選用的 `examples/` 底下的 Docker Compose 檔。需要 Docker 的步驟會註明，而且都是選用的。
 
 - [0. 開始之前](#0-開始之前)
@@ -24,7 +26,7 @@
 
 花大約 20 分鐘讀完 [Temporal 入門](temporal-primer.md)到「核心概念」。你只需要分得出 Workflow Type、Workflow Execution、Event History、Activity、Signal、Query、Update 的差別；其他的邊做邊懂。[從 Temporal 概念到外掛](concepts-to-plugin.md)是可以一直開著的對照表。
 
-你需要 Node.js 22 或 24、透過 Corepack 的 Yarn 4，以及 [Temporal CLI](https://docs.temporal.io/cli)（在本機開 Temporal 伺服器；也可以用 Docker，見 [README 的 Development 一節](../../CONTRIBUTING.md#development)）。整套環境是一個 Temporal 開發用伺服器、Backstage 的後端和前端，加上一個 Worker；筆電跑得動，但不要和很重的建置同時進行。
+你需要 Node.js 22 或 24、透過 Corepack 的 Yarn 4，以及 [Temporal CLI](https://docs.temporal.io/cli)（在本機開 Temporal 伺服器；也可以用 Docker，見 [`CONTRIBUTING.md` 的 Development 一節](../../CONTRIBUTING.md#development)）。整套環境是一個 Temporal 開發用伺服器、Backstage 的後端和前端，加上一個 Worker；筆電跑得動，但不要和很重的建置同時進行。
 
 ## 1. 啟動環境
 
@@ -117,18 +119,19 @@
    - **Escalate** 按鈕來自開發用後端註冊的一個自訂 action（`packages/backend/src/escalateAction.ts`）；見[擴充點](architecture.md#擴充點)。它會先問 `Raise the priority of this ticket to high?`，確認後把優先順序設成 high。
    - 送出 `close` Signal：流程結束。
 3. **Cancel 和 Terminate。** 再用 **Start workflow** 啟動兩張客服單（它們會一直跑到被關閉）。對其中一張按 **Cancel** 並確認（**Cancel workflow**）：流程有機會回應；這個流程沒有要收尾的事，所以狀態變成 **Canceled**。對另一張按 **Terminate**：要填原因。確認之後狀態是 **Terminated**，摘要寫著 `Stopped at: Terminated: <你填的原因>`，原因也在 **Details** 分頁的 **Failure** 底下。
-4. **Rerun。** 打開一筆已結束的執行，按 **Rerun** 並確認：用相同的輸入、類型和 Task Queue、換新的 Workflow ID（`<舊 ID>-rerun-<suffix>`）啟動一筆新的流程，並直接打開它。
-5. **是誰做的。** 在 Temporal Web UI 裡，這些操作的歷史事件顯示的 identity 是 `backstage:user:default/guest`。
+4. **Pause 和 Unpause（選用）。** 暫停需要 Temporal Server 1.30 以上、開啟 `frontend.WorkflowPauseEnabled`，並在 `app-config.yaml` 設定 `temporal.control.pauseEnabled: true`。啟動一張執行中的客服單，按 **Pause**（原因可選填）並確認。狀態會變成 **Paused**，Temporal 停止派發新的工作。按 **Unpause** 即可恢復執行。
+5. **Rerun。** 打開一筆已結束的執行，按 **Rerun** 並確認：用相同的輸入、類型和 Task Queue、換新的 Workflow ID（`<舊 ID>-rerun-<suffix>`）啟動一筆新的流程，並直接打開它。
+6. **是誰做的。** 在 Temporal Web UI 裡，這些操作的歷史事件顯示的 identity 是 `backstage:user:default/guest`。
 
 ![Terminate 對話框。](../images/controls.png)
 
-**為什麼：** Signal、Update、Cancel、Terminate 會寫進事件紀錄，Query 不會。正式環境要寫權限政策，因為開發用後端什麼都允許；見 [Permissions](../reference/permissions.md#permissions) 和[運作方式](how-it-works.md#圖一一個請求經過各層)。
+**為什麼：** Signal、Update、Cancel、Terminate、Pause 和 Unpause 會寫進事件紀錄，Query 不會。正式環境要寫權限政策，因為開發用後端什麼都允許；見 [Permissions](../reference/permissions.md#permissions) 和[運作方式](how-it-works.md#圖一一個請求經過各層)。
 
 ## 5. 長流程、子流程、大型資料
 
 1. **Continue-As-New。** 範例 Worker 會啟動 `pollWorkflow`，它會 Continue-As-New 三次。打開它那一列：標頭寫 `Run 4 of 4`，旁邊的 ⓘ 有說明，**← Run 3** 連結會到前一個 Run。前面幾個 Run 的狀態是 **Continued as new**；在清單打開 **Show all runs** 就能看到四筆。
 2. **子流程。** 在 `example-fulfillment-…` 裡，點子流程方塊（`notifyCustomerWorkflow`）：步驟面板會顯示它的輸入和輸出，面板裡的 **Workflow** 欄位連到子流程自己的詳細頁。
-3. **大型 Payload（選用，需要 Docker）。** Temporal 可以把大的 Payload 存在 S3，紀錄裡只留一個參照。外掛不讀 bucket，所以只有 Worker 需要 S3 的設定；app 和後端可以繼續跑。README 的 [Development 一節](../../CONTRIBUTING.md#development)有同樣的指令；這裡逐步編號：
+3. **大型 Payload（選用，需要 Docker）。** Temporal 可以把大的 Payload 存在 S3，紀錄裡只留一個參照。外掛不讀 bucket，所以只有 Worker 需要 S3 的設定；app 和後端可以繼續跑。[`CONTRIBUTING.md` 的 Development 一節](../../CONTRIBUTING.md#development)有同樣的指令；這裡逐步編號：
 
    1. 停掉 1.5 的 Worker（Ctrl+C）。Temporal 開發用伺服器和 `yarn start` 留著。
    2. 在 Worker 用的終端機，先設好本機 RustFS 的變數：
@@ -141,7 +144,7 @@
    3. 啟動 RustFS：`docker compose -f examples/docker-compose.rustfs.yaml up -d`。
    4. 用同樣的變數執行 `yarn workspace example-worker start`。它會建立 bucket，啟動一批新的流程（這次包含 `reportWorkflow`），並把超過 128 KiB 的 Payload 存進 S3。它結束後，如果還想操作流程，再用同樣的變數執行 `yarn workspace example-worker serve`。
 
-   打開 `example-report-…`，選 `buildReport`、`summarizeReport` 和 `renderChart`。輸出會顯示 **Stored in External Storage**、大小、位置（`s3://temporal-payloads/…`）和 SHA-256，各有複製按鈕，沒有內容：外掛不讀這些物件。想在位置旁邊加上 **Open** 連結，就設定 `temporal.externalStorage.objectUrl`（見 README 的 [Large payloads](../reference/configuration.md#large-payloads-external-storage)），並重新啟動後端。做完請停掉 RustFS（設好變數後執行 `docker compose -f examples/docker-compose.rustfs.yaml down -v`）。
+   打開 `example-report-…`，選 `buildReport`、`summarizeReport` 和 `renderChart`。輸出會顯示 **Stored in External Storage**、大小、位置（`s3://temporal-payloads/…`）和 SHA-256，各有複製按鈕，沒有內容：外掛不讀這些物件。想在位置旁邊加上 **Open** 連結，就設定 `temporal.externalStorage.objectUrl`（見設定參考手冊的 [Large payloads](../reference/configuration.md#large-payloads-external-storage)），並重新啟動後端。做完請停掉 RustFS（設好變數後執行 `docker compose -f examples/docker-compose.rustfs.yaml down -v`）。
 
    ![buildReport 的步驟面板：輸出顯示 Stored in External Storage、大小、s3:// 位置、SHA-256、複製按鈕和 Open 連結。外掛不顯示儲存的內容。](../images/external-storage.png)
 
@@ -149,7 +152,7 @@
 
 ## 6. 用 YAML 寫的流程定義（選用）
 
-YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 Docker。照 README 的 [Development 一節](../../CONTRIBUTING.md#development)啟動 Zigflow 容器，再執行 `yarn workspace example-worker zigflow`（它會啟動兩筆 YAML 流程：一筆成功，一筆因為沒人送 `paymentReceived` 而失敗）。然後打開 **Example YAML order workflow** 實體的 **Definition** 分頁。YAML 上方寫著 `./workflows/order-fulfillment.yaml`、檔案大小和 task 數量：
+YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 Docker。照 [`CONTRIBUTING.md` 的 Development 一節](../../CONTRIBUTING.md#development)啟動 Zigflow 容器，再執行 `yarn workspace example-worker zigflow`（它會啟動兩筆 YAML 流程：一筆成功，一筆因為沒人送 `paymentReceived` 而失敗）。然後打開 **Example YAML order workflow** 實體的 **Definition** 分頁。YAML 上方寫著 `./workflows/order-fulfillment.yaml`、檔案大小和 task 數量：
 
 1. YAML（`examples/workflows/order-fulfillment.yaml`）在左邊，流程圖在右邊。點一個方塊，對應的行會標出並捲到；點一行，會選到最內層的 task。
 2. **Show a run** 是一個選單，一開始是 `No run`，列出最近的執行（`Completed · example-yaml-order-…`、`Failed · example-yaml-unpaid-…`）。選一筆：每個方塊依實際發生的事上色（跑過不只一次的 task 會標次數），**Open the run** 會到那次執行的詳細頁。
@@ -161,7 +164,7 @@ YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 
 
 ## 7. AI 流程（實驗性形狀）
 
-範例 Worker 啟動的是假的 AI 流程，不會呼叫任何模型。模型呼叫用 Vercel AI SDK 整合的 activity 類型和 payload 形狀，所以外掛不需要任何設定就會顯示。
+範例 Worker 啟動的是假的 AI 流程，不會呼叫任何模型。模型呼叫使用 Vercel AI SDK 整合的 Activity 類型與 Payload 形狀。開發用 app 預設已裝好兩個選用的 LLM 模組（`@kwkevinchan/backstage-plugin-temporal-backend-module-llm` 與 `@kwkevinchan/backstage-plugin-temporal-module-llm`），因此不需額外設定就能看到模型步驟與 **LLM** 面板。正式環境請安裝這兩個選用套件；見[安裝選用模組](user-guide/04-install-optional-modules.md)與 [LLM steps](../reference/screens-and-features.md#model-calls-and-tool-calls)。
 
 1. **LLM 步驟。** 打開 `example-agent-…`。每次模型呼叫（`invokeModel`，標著模型、token 數和工具數）是一個方塊，工具掛在旁邊；其中一個工具（`read_file`）會重試。選一個模型呼叫：面板顯示輸入、thinking、輸出、tool call 和用量。`mixedAgentWorkflow` 混合了一般的 Activity、模型呼叫、並行的工具和一個子流程。
 
@@ -191,7 +194,7 @@ temporal workflow show --workflow-id <第 1 步印出的某個 workflow ID>
 
 ## 9. 自動化檢查與收尾
 
-版本庫的 Playwright smoke test 會走過這裡的許多畫面，並替每一步截圖（`yarn test:e2e`；新前端系統的 app 用 `yarn test:e2e:next`；見 README 的 [Development 一節](../../CONTRIBUTING.md#development)）。需要先執行 `npx playwright install chromium`。
+版本庫的 Playwright smoke test 會走過這裡的許多畫面，並替每一步截圖（`yarn test:e2e`；新前端系統的 app 用 `yarn test:e2e:next`；見 [`CONTRIBUTING.md` 的 Development 一節](../../CONTRIBUTING.md#development)）。需要先執行 `npx playwright install chromium`。
 
 收尾時，用 Ctrl+C 停掉每個行程。如果你有啟動 Zigflow 容器（`docker rm -f zigflow`）和 RustFS 的 compose 專案，也要停掉（設好 `PAYLOAD_S3_*` 變數後執行 `docker compose -f examples/docker-compose.rustfs.yaml down -v`）。除非你給了資料庫檔案，否則開發用的 Temporal 伺服器把資料放在記憶體裡，停掉它就會忘記這些流程。
 
@@ -206,4 +209,4 @@ temporal workflow show --workflow-id <第 1 步印出的某個 workflow ID>
 - [ ] 說明為什麼流程會顯示 **Waiting for approval**。
 - [ ] 用 Temporal CLI 找到同一批流程。
 
-回到[文件索引](README.md)。
+之後若要依單一任務查詢步驟，請看[使用手冊](user-guide/README.md)。回到[文件索引](README.md)。
