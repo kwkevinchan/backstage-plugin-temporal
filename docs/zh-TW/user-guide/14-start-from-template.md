@@ -14,7 +14,7 @@
 
 1. 在 Backstage 左側導覽列開啟 **Create**，點選整合 Temporal 的軟體範本（點選 **Choose**）。
 
-2. 在 **TemporalWorkflowPicker** 欄位點選目標 `TemporalWorkflow` 實體。欄位會自動帶出 Namespace、Task Queue 與 Workflow Type。
+2. 在 **TemporalWorkflowPicker** 欄位點選目標流程。欄位的值是 Workflow ID，供後續 `temporal:workflow:signal`、`temporal:workflow:update` 或 `temporal:workflow:wait` 使用。
 
 <!-- screenshot-id: ug-14-scaffolder-picker -->
 

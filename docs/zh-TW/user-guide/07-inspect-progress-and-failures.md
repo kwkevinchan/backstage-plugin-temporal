@@ -19,7 +19,7 @@
 
 <!-- screenshot-id: ug-07-details-graph -->
 
-![失敗執行的詳細頁：步驟流程圖中紅色方塊為失敗步驟，右側面板列出失敗類型、訊息與輸入輸出。](../../images/details-graph.png)
+![失敗的 paymentWorkflow 詳細頁。編號 2 標示摘要列的 Failed at chargeCard；編號 3 標示紅色失敗步驟；編號 4 標示右側步驟面板的錯誤與輸入。](../../images/user-guide/ug-07-details-graph.excalidraw.svg)
 
 4. 在右側面板檢視失敗類型、錯誤訊息、嘗試次數（例如 `×3`）、輸入與結果。
 

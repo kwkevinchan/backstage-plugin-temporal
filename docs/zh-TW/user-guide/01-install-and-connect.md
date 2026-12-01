@@ -98,6 +98,8 @@
 
 <!-- screenshot-id: ug-01-temporal-page -->
 
+![側邊欄 Temporal 頁的 Workflows 分頁，列出 TemporalWorkflow 實體與執行次數。編號 8 標示側邊欄的 Temporal 連結。](../../images/user-guide/ug-01-temporal-page.excalidraw.svg)
+
 ## 結果
 
 - 後端在 `/api/temporal` 提供讀取、Query 與操作路由，並註冊 `TemporalWorkflow` catalog kind。

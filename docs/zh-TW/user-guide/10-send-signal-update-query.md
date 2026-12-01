@@ -15,17 +15,23 @@
 
 1. 開啟目標執行中的流程詳細頁（等待核准的流程通常會在進度欄顯示 `Waiting for approval`）。
 
-2. **送出 Signal**：點選操作列的 **Signal…**，選擇或輸入名稱（例如 `comment`）。填寫參數後點選送出。
+2. **送出 Signal**：點選操作列的 **Signal…**，選擇或輸入名稱（例如 `addNote`）。填寫參數後點選 **Send signal**。
 
 <!-- screenshot-id: ug-10-signal-dialog -->
 
-3. **送出 Update**：點選 **Update…**，選擇名稱並依表單或 JSON 填入參數。需要防止重複執行時填入選用的 `updateId`，再點選送出。
+![ticketWorkflow 的 Send a signal 對話框。編號 2 標示已選 addNote 並填入 Note 的對話框，以及 Send signal 按鈕。](../../images/user-guide/ug-10-signal-dialog.excalidraw.svg)
+
+3. **送出 Update**：點選 **Update…**，選擇名稱並依表單或 JSON 填入參數。需要防止重複執行時填入選用的 `updateId`，再點選 **Send update**。
 
 <!-- screenshot-id: ug-10-update-dialog -->
 
-4. **執行 Query**：點選操作列的 **Query…**，選擇名稱（例如 `state`）並填入參數。點選送出後於對話框檢視結果。
+![ticketWorkflow 的 Send an update 對話框。編號 3 標示已選 setPriority 並填入 JSON 參數的對話框，以及 Send update 按鈕。](../../images/user-guide/ug-10-update-dialog.excalidraw.svg)
+
+4. **執行 Query**：點選操作列的 **Query…**，選擇名稱（例如 `state`）並填入參數。點選 **Run query** 後於對話框檢視結果。
 
 <!-- screenshot-id: ug-10-query-dialog -->
+
+![ticketWorkflow 的 Query the workflow 對話框。編號 4 標示已選 state 並填入參數的對話框，以及 Run query 按鈕。](../../images/user-guide/ug-10-query-dialog.excalidraw.svg)
 
 5. 送出完畢後，檢視對話框的成功回應與步驟圖更新。
 

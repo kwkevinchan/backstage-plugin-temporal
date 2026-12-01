@@ -59,7 +59,7 @@
 
 <!-- screenshot-id: ug-00-entity-tab -->
 
-![元件的 Temporal 分頁：Workflow executions 表格顯示狀態、Workflow ID、Run ID、類型、進度與時間。](../../images/entity-tab.png)
+![Example orders service 的 Temporal 分頁。編號 8 標示 Temporal 分頁；橘色外框標示 Workflow executions 清單。](../../images/user-guide/ug-00-entity-tab.excalidraw.svg)
 
 9. 體驗完畢後，在各終端機按下 `Ctrl+C` 停止所有行程。
 

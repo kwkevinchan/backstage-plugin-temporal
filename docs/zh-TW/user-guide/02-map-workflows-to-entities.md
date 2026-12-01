@@ -77,6 +77,8 @@
 
 <!-- screenshot-id: ug-02-entity-mapping -->
 
+![Example checkout service 的 Temporal 分頁。編號 7 標示 Temporal 分頁；橘色外框標示透過 dependsOn 合併的 Workflow types 卡片。](../../images/user-guide/ug-02-entity-mapping.excalidraw.svg)
+
 ## 結果
 
 - `TemporalWorkflow` 實體頁顯示 **Workflow type** 卡片、**Temporal** 分頁與統計資訊。

@@ -2,7 +2,7 @@
 
 ## 你要做的事
 
-檢視實體或 Namespace 的 Temporal Schedule，並執行暫停（Pause）、恢復（Unpause）或立即觸發（Run now）。
+檢視實體或 Namespace 的 Temporal Schedule，並執行暫停（Pause）、恢復（Resume）或立即觸發（Run now）。
 
 ## 前提
 
@@ -18,13 +18,17 @@
 
 <!-- screenshot-id: ug-12-schedules-list -->
 
-3. **暫停排程**：點選目標排程列的 **Pause**，填寫選用附註後確認。
+![實體 Temporal 分頁的 Schedules 區塊。編號 2 標示 Schedule ID、狀態、Next run 與 Actions 欄的 Resume、Run now。](../../images/user-guide/ug-12-schedules-list.excalidraw.svg)
 
-4. **恢復排程**：對已暫停的排程點選 **Unpause**，填寫選用附註後確認。排程會恢復依既定週期觸發。
+3. **暫停排程**：點選目標排程列的 **Pause**，填寫選用 Reason 後確認。
+
+4. **恢復排程**：對已暫停的排程點選 **Resume**，填寫選用 Reason 後確認。排程會恢復依既定週期觸發。
 
 5. **立即執行一次**：點選目標排程列的 **Run now** 並確認。Temporal 會依該排程的 overlap policy 立即觸發執行。
 
 <!-- screenshot-id: ug-12-schedule-actions -->
+
+![已暫停排程的 Resume this schedule? 對話框。編號 4 標示選用 Reason 與 Resume 按鈕。](../../images/user-guide/ug-12-schedule-actions.excalidraw.svg)
 
 ## 結果
 

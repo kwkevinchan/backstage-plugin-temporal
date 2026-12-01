@@ -17,7 +17,7 @@
 
 <!-- screenshot-id: ug-08-timeline -->
 
-![時間軸分頁：顯示群組列、步驟長條，以及 Expand groups、Collapse groups 按鈕。](../../images/timeline.png)
+![paymentWorkflow 的 Timeline 分頁。編號 1 標示 Timeline 分頁；編號 2 與橘色外框標示步驟長條，淺色為排隊等待、實心為最後一次執行。](../../images/user-guide/ug-08-timeline.excalidraw.svg)
 
 3. 將游標移到長條上方，查看排定時間、開始與結束時間、嘗試次數與總耗時。
 

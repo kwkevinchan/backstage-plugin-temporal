@@ -18,7 +18,7 @@
 
 <!-- screenshot-id: ug-13-llm-graph -->
 
-![Vercel AI SDK 模型呼叫流程圖：模型方塊標示 token 與耗時，虛線連結工具呼叫方塊。](../../images/llm-graph.png)
+![agentWorkflow 的步驟流程圖。編號 2 標示模型呼叫方塊（token 與耗時）；編號 3 標示虛線連結的工具呼叫方塊。](../../images/user-guide/ug-13-llm-graph.excalidraw.svg)
 
 3. 留意工具方塊上的連結圖示。沒有記錄 tool call ID 而透過推斷配對的步驟會標示 **Inferred link**。
 
@@ -26,7 +26,7 @@
 
 <!-- screenshot-id: ug-13-llm-panel -->
 
-![模型呼叫的 LLM 面板：顯示輸入、展開的 Thinking、輸出、工具呼叫與 token 用量。](../../images/llm-panel.png)
+![模型呼叫的 LLM 面板。編號 4 標示右側面板的 Input、展開的 Thinking、Output 與 Tool calls。](../../images/user-guide/ug-13-llm-panel.excalidraw.svg)
 
 5. 在 **Tool calls** 點選 **Go to step →** 跳轉至該工具節點。在工具面板也可點連結回到對應的模型呼叫。
 

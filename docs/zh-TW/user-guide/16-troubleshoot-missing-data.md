@@ -23,6 +23,8 @@
 
 <!-- screenshot-id: ug-16-undecodable-payload -->
 
+![無法解碼的 Start 步驟面板。編號 2 標示 Encrypted（binary/encrypted）編碼名稱、位元組大小與 encryption-key-id。](../../images/user-guide/ug-16-undecodable-payload.excalidraw.svg)
+
 3. **情況 C：輸入或結果顯示 `Stored in External Storage`**
    - 點選步驟方塊，在右側面板檢視大小、物件位置（例如 `s3://bucket/key`）與 SHA-256 雜湊值。
    - 使用各欄位旁的複製按鈕複製位置或雜湊值。
@@ -30,7 +32,7 @@
 
 <!-- screenshot-id: ug-16-external-storage -->
 
-![buildReport 的步驟面板：輸出顯示 Stored in External Storage、大小、s3:// 位置、SHA-256、複製按鈕與 Open 連結。](../../images/external-storage.png)
+![buildReport 的步驟面板。編號 3 標示 Stored in External Storage、大小、s3:// 位置、SHA-256、複製按鈕與 Open 連結。](../../images/user-guide/ug-16-external-storage.excalidraw.svg)
 
 ## 結果
 

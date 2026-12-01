@@ -85,6 +85,8 @@
 
 <!-- screenshot-id: ug-03-controls-permissions -->
 
+![執行中 approvalWorkflow 的詳細頁。編號 8 與橘色外框標示 Pause、Signal…、Update…、Cancel、Terminate 與 Query… 操作按鈕。](../../images/user-guide/ug-03-controls-permissions.excalidraw.svg)
+
 ## 結果
 
 - 當 `temporal.control.enabled: false` 時，後端不掛載變更路由（回傳 404），前端隱藏所有寫入按鈕，但 **Query…** 仍可使用。

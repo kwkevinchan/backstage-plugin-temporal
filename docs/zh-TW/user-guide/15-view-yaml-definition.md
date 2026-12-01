@@ -19,7 +19,7 @@
 
 <!-- screenshot-id: ug-15-definition -->
 
-![Definition 分頁：左側為 YAML 定義檔，右側為同步的流程圖。](../../images/definition.png)
+![Example YAML order workflow 的 Definition 分頁。編號 2 標示左側 YAML；編號 3 標示右側流程圖。](../../images/user-guide/ug-15-definition.excalidraw.svg)
 
 3. 點選右側流程圖的方塊，左側 YAML 會捲動並標亮對應區塊。點選左側任一行 YAML，右側會選中最內層 task。
 
@@ -27,7 +27,7 @@
 
 <!-- screenshot-id: ug-15-definition-run -->
 
-![Definition 分頁疊加執行狀態：各任務方塊依實際結果著色，並顯示執行次數。](../../images/definition-run.png)
+![同一分頁疊加 Completed 執行。編號 4 標示 Show a run 下拉選單；編號 5 標示 Open the run。任務方塊依結果著色並顯示執行次數。](../../images/user-guide/ug-15-definition-run.excalidraw.svg)
 
 5. 檢視各任務方塊的上色狀態與執行次數。點選 **Open the run** 前往該次執行的詳細頁。
 

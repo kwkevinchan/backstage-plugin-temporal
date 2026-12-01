@@ -18,15 +18,19 @@
 
 <!-- screenshot-id: ug-11-terminate-dialog -->
 
-![執行中部署流程的 Terminate 確認對話框。](../../images/controls.png)
+![執行中 ticketWorkflow 的 Terminate this workflow? 對話框。編號 2 標示必填 Reason 與 Terminate 按鈕。](../../images/user-guide/ug-11-terminate-dialog.excalidraw.svg)
 
 3. **暫停與恢復（Pause / Unpause）**：對執行中流程點選 **Pause** 並填寫選用原因，停止派發新任務。要繼續執行時，在暫停中流程點選 **Unpause**。
 
 <!-- screenshot-id: ug-11-pause-unpause -->
 
-4. **以相同輸入重跑（Rerun）**：開啟**已結束**流程的詳細頁，點選 **Rerun**。保留預設或填入新 Workflow ID 後確認，外掛將啟動新執行並自動跳轉。
+![執行中 ticketWorkflow 的 Pause this workflow? 對話框。編號 3 標示選用 Reason 與 Pause 按鈕。](../../images/user-guide/ug-11-pause-unpause.excalidraw.svg)
+
+4. **以相同輸入重跑（Rerun）**：開啟**已結束**流程的詳細頁，點選 **Rerun**。在對話框點選 **Rerun** 確認，外掛將啟動新執行並自動跳轉。
 
 <!-- screenshot-id: ug-11-rerun-dialog -->
+
+![已結束 orderWorkflow 的 Run this workflow again? 對話框。編號 4 標示 Rerun 確認按鈕。](../../images/user-guide/ug-11-rerun-dialog.excalidraw.svg)
 
 ## 結果
 

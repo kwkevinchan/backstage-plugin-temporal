@@ -17,7 +17,7 @@
 
 <!-- screenshot-id: ug-09-event-groups -->
 
-![步驟流程圖：迴圈內三個子群組上下堆疊，第 2 輪框內主線步驟下方顯示 signal 群組與通知步驟。](../../images/event-groups.png)
+![groupLoop 的步驟流程圖。編號 2 標示 Loop draft-review 外框，內含三輪 draft-review 子群組。](../../images/user-guide/ug-09-event-groups.excalidraw.svg)
 
 3. 點選群組外框標題列，收合或展開該群組內的步驟與子群組。
 
@@ -26,6 +26,8 @@
 5. 切換到 **Event Groups** 分頁，瀏覽所有群組的名稱、狀態、步驟數與耗時。有裝 LLM 模組時另顯示 **Tokens** 欄位。
 
 <!-- screenshot-id: ug-09-event-groups-tab -->
+
+![同一筆執行的 Event Groups 分頁。編號 5 標示 Event Groups 分頁；橘色外框標示群組名稱、狀態、步驟數與耗時。](../../images/user-guide/ug-09-event-groups-tab.excalidraw.svg)
 
 6. 切換到 **Timeline** 分頁，點選 **Expand groups** 或 **Collapse groups** 在時間軸上依群組檢視耗時。
 

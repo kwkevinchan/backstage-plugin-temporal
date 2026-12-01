@@ -14,17 +14,19 @@
 
 1. 開啟目標實體的 **Temporal** 分頁，或開啟側邊欄 **Temporal** 頁的 **Executions** 分頁。
 
-2. 若在跨實體 **Executions** 分頁，先選擇 **Namespace**，再視需要輸入 **Workflow type** 或 **Workflow ID prefix**。
+2. 若在跨實體 **Executions** 分頁，視需要輸入 **Workflow type** 或 **Workflow ID starts with**。
 
 3. 使用 **Status** 篩選器選擇目標狀態（例如 `Running`、`Paused`、`Failed`、`Completed`、`Canceled`、`Terminated`、`TimedOut`、`ContinuedAsNew`）。
 
 4. 若想查看已 Continue-As-New 的歷史 Run，開啟 **Show all runs** 切換開關。
 
-5. 若流程帶有自訂 Bool Search Attribute（例如 `ApprovalPending`），勾選對應篩選器找出待處理流程。
+5. 點選 **Search** 套用 **Workflow ID starts with** 與 **Workflow type**。
 
 6. 點選目標執行列的 **Workflow ID**，開啟該筆 Run 的詳細頁。
 
 <!-- screenshot-id: ug-06-find-workflow -->
+
+![Temporal 頁 Executions 分頁以 example-payment- 與 paymentWorkflow 篩選。編號 2 標示 Workflow ID starts with；編號 3 標示 Status；編號 4 標示 Show all runs；編號 6 標示目標執行列。](../../images/user-guide/ug-06-find-workflow.excalidraw.svg)
 
 ## 結果
 

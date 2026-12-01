@@ -325,14 +325,17 @@ To create or update a code tour page:
 
 Recapture user guide screenshots before each release using the Playwright
 script in `e2e-tests/user-guide-screenshots.test.ts` at `1920 × 1080` in light
-theme against the smoke environment:
+theme against the smoke environment, then refresh the SVG overlays:
 
 ```sh
 CAPTURE_USER_GUIDE_SCREENSHOTS=1 SMOKE_APP=app yarn test:e2e e2e-tests/user-guide-screenshots.test.ts
+node scripts/update-user-guide-overlays.mjs
 ```
 
 Keep numbered callouts in separate SVG overlays rather than baking them into
-the PNG files.
+the PNG files. The update script replaces the embedded screenshot inside each
+`docs/images/user-guide/<id>.excalidraw.svg`; callout positions stay as they
+are.
 
 ## Git hooks and boundary checks
 

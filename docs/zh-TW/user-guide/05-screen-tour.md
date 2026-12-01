@@ -15,21 +15,25 @@
 
 <!-- screenshot-id: ug-05-entity-tab -->
 
-![元件的 Temporal 分頁：顯示 Workflow executions 清單與進度。](../../images/entity-tab.png)
+![元件 Temporal 分頁的 Workflow executions 清單。編號 1 標示 Temporal 分頁；橘色外框標示執行清單。](../../images/user-guide/ug-05-entity-tab.excalidraw.svg)
 
 2. **`TemporalWorkflow` 實體頁**：開啟任一 `TemporalWorkflow` 實體，檢視 **Workflow type** 卡片。卡片顯示 Namespace、Task Queue、Workflow Type、統計與 **Open in Temporal UI**。
 
 <!-- screenshot-id: ug-05-workflow-entity -->
 
+![Example order workflow 實體總覽。編號 2 與橘色外框標示 Workflow type 卡片，含 Namespace、Task Queue、Workflow Type 與 Open in Temporal UI。](../../images/user-guide/ug-05-workflow-entity.excalidraw.svg)
+
 3. **獨立的 Temporal 頁**：從左側導覽列點選 **Temporal**（路徑 `/temporal`）。**Workflows** 分頁顯示流程類型總覽，**Executions** 分頁跨實體列出執行與排程。
 
 <!-- screenshot-id: ug-05-temporal-page -->
+
+![獨立 Temporal 頁的 Executions 分頁，上方可切換 Workflows 與 Executions 分頁。編號 3 標示側邊欄的 Temporal。](../../images/user-guide/ug-05-temporal-page.excalidraw.svg)
 
 4. **單一執行的詳細頁**：在任一清單點選一筆 Workflow Execution 進入詳細頁。下方分頁包含 **Steps**、**Timeline**、**Events**、**Event Groups** 與 **Details**。
 
 <!-- screenshot-id: ug-05-workflow-detail -->
 
-![失敗執行的詳細頁：上方是標頭與操作列，下方是步驟流程圖與右側步驟面板。](../../images/details-graph.png)
+![失敗的 paymentWorkflow 詳細頁。編號 1 標示摘要列；編號 2 標示步驟流程圖。](../../images/user-guide/ug-05-workflow-detail.excalidraw.svg)
 
 ## 結果
 
