@@ -251,3 +251,58 @@ export function addLlmUsage(
   }
   return out;
 }
+
+/**
+ * Extension namespace key used under `WorkflowGraphNode.extensions` and
+ * `WorkflowEventGroup.extensions` by the optional LLM modules.
+ *
+ * @alpha
+ */
+export const LLM_EXTENSION_KEY = 'llm';
+
+/**
+ * LLM step summary and tool link stored under
+ * `WorkflowGraphNode.extensions.llm`.
+ *
+ * @alpha
+ */
+export interface WorkflowNodeLlmExtension {
+  call?: WorkflowLlmSummary;
+  tool?: WorkflowLlmToolLink;
+}
+
+/**
+ * Aggregated LLM usage stored under `WorkflowEventGroup.extensions.llm`.
+ *
+ * @alpha
+ */
+export interface WorkflowEventGroupLlmExtension {
+  usage?: WorkflowLlmUsage;
+  llmCalls?: number;
+}
+
+/**
+ * Reads the LLM extension payload from a workflow graph node, if present.
+ *
+ * @alpha
+ */
+export function readNodeLlmExtension(node: {
+  extensions?: Record<string, JsonObject>;
+}): WorkflowNodeLlmExtension | undefined {
+  const raw = node.extensions?.[LLM_EXTENSION_KEY];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  return raw as unknown as WorkflowNodeLlmExtension;
+}
+
+/**
+ * Reads the LLM extension payload from an event group, if present.
+ *
+ * @alpha
+ */
+export function readEventGroupLlmExtension(group: {
+  extensions?: Record<string, JsonObject>;
+}): WorkflowEventGroupLlmExtension | undefined {
+  const raw = group.extensions?.[LLM_EXTENSION_KEY];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  return raw as unknown as WorkflowEventGroupLlmExtension;
+}

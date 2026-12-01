@@ -184,27 +184,61 @@ describe('event groups on the workflow page', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the tokens of the model calls of an agent round', async () => {
-    await render(agentGraph);
+  it('shows extension summaries on event group frames and collapsed boxes', async () => {
+    const ext = {
+      id: 'summary-ext',
+      matches: (s: WorkflowGraphResponse['nodes'][number]) =>
+        s.name === 'invokeModel',
+      renderNode: ({
+        step,
+        onSelect,
+      }: {
+        step: WorkflowGraphResponse['nodes'][number];
+        onSelect: (id: string) => void;
+      }) => (
+        <button
+          type="button"
+          data-testid={`step-${step.id}`}
+          aria-label={`Custom step ${step.id}`}
+          onClick={() => onSelect(step.id)}
+        >
+          custom:{step.id}
+        </button>
+      ),
+      eventGroupSummary: (g: { key: string }) => {
+        if (g.key === 'label:loop:agent') return 'total summary';
+        if (g.key === 'label:loop:agent:1') return 'round 1 summary';
+        return undefined;
+      },
+    };
+    const api = groupApi(agentGraph);
+    await renderInTestApp(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, api],
+          [permissionApiRef, mockApis.permission()],
+        ]}
+      >
+        <EntityProvider entity={entity}>
+          <EntityTemporalContentPage stepExtensions={[ext]} />
+        </EntityProvider>
+      </TestApiProvider>,
+      { routeEntries: [PATH] },
+    );
     const loop = await screen.findByTestId('group-frame-label:loop:agent');
     expect(within(loop).getByTestId('group-facts')).toHaveTextContent(
-      /Completed · .* · 1\.3k in · 180 out$/,
+      /Completed · .* · total summary$/,
     );
     const round = screen.getByTestId('group-label:loop:agent:1');
-    expect(round).toHaveTextContent('643 in · 90 out');
+    expect(round).toHaveTextContent('round 1 summary');
     fireEvent.click(round);
     const frame = await screen.findByTestId('group-frame-label:loop:agent:1');
-    expect(frame).toHaveTextContent('6');
-    // Model calls and tool calls are in the round.
+    expect(frame).toHaveTextContent('round 1 summary');
     expect(
       screen
         .getAllByRole('button')
-        .filter(b => /^Model call/.test(b.getAttribute('aria-label') ?? '')),
+        .filter(b => /^Custom step/.test(b.getAttribute('aria-label') ?? '')),
     ).toHaveLength(3);
-    // A model call without a name has the model as its title, once.
-    expect(
-      screen.getByTestId('step-activity-11').textContent?.match(/fake-model/g),
-    ).toHaveLength(1);
   });
 
   it('labels the steps of groups that share steps with another frame', async () => {
@@ -536,17 +570,31 @@ describe('event groups on the workflow page', () => {
     expect(Number(end[1]) - Number(before[1])).toBeGreaterThan(20);
     unmount();
 
-    // Tool calls in an open round keep their own style.
+    // Extension-supplied edges in an open round keep their own style.
+    const customExt = {
+      id: 'test-links',
+      matches: () => false,
+      extraEdges: (nodes: typeof agentGraph.nodes) =>
+        nodes
+          .filter(n => n.id === 'activity-17')
+          .map(n => ({
+            id: `activity-11->${n.id}`,
+            source: 'activity-11',
+            target: n.id,
+            className: 'custom-extra-edge',
+          })),
+    };
     await renderInTestApp(
       <WorkflowGraph
         graph={agentGraph}
         onSelect={() => {}}
         groupViews={{ 'label:loop:agent:1': true }}
+        stepExtensions={[customExt]}
       />,
     );
-    const tool = document.querySelector('.temporal-llm-tool-edge')!;
-    expect(tool).toHaveClass('react-flow__edge-frameEdge');
-    expect(tool.getAttribute('class')).toMatch(/tp-edge-tool/);
+    const customEdge = document.querySelector('.custom-extra-edge')!;
+    expect(customEdge).toHaveClass('react-flow__edge-frameEdge');
+    expect(customEdge.getAttribute('class')).toMatch(/tp-edge-custom/);
   });
 
   it('colors arrows by the kind of the step they lead to', async () => {

@@ -61,21 +61,8 @@ export {
 } from './geometry';
 export type { NodeSize, StepGraphLayout, StepLayout } from './geometry';
 export type { LayoutFrame } from './stackLayout';
-/** A model call: three lines (name, model, tokens and tools). */
-export const LLM_NODE_WIDTH = 240;
-export const LLM_NODE_HEIGHT = 86;
-/** A tool call of a model call: a smaller box. */
-const TOOL_NODE_WIDTH = 180;
-const TOOL_NODE_HEIGHT = 52;
 /** Widest box, for the columns of a wrapped graph. */
-const MAX_NODE_WIDTH = LLM_NODE_WIDTH;
-
-/** Size of the box of a step: model calls are larger, tool calls smaller. */
-export function stepSize(node: { llm?: unknown; tool?: unknown }): NodeSize {
-  if (node.llm) return { width: LLM_NODE_WIDTH, height: LLM_NODE_HEIGHT };
-  if (node.tool) return { width: TOOL_NODE_WIDTH, height: TOOL_NODE_HEIGHT };
-  return { width: NODE_WIDTH, height: NODE_HEIGHT };
-}
+const MAX_NODE_WIDTH = 240;
 /** Space between the columns, between the steps of a column, and around. */
 const COLUMN_GAP = 56;
 const ROW_GAP = 24;

@@ -32,4 +32,9 @@ export type {
   TemporalScheduleActionProps,
   TemporalScheduleActionDef,
   TemporalWorkflowSectionDef,
+  TemporalStepExtraEdge,
+  TemporalStepNodeProps,
+  TemporalStepDrawerProps,
+  TemporalEventGroupColumn,
+  TemporalStepExtensionDef,
 } from './extensions';

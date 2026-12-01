@@ -18,6 +18,7 @@ import { createBackendFeatureLoader } from '@backstage/backend-plugin-api';
 import { temporalAccessServiceFactory } from './access/temporalAccessServiceFactory';
 import { catalogModuleTemporalWorkflowKind } from './catalog';
 import { temporalPlugin } from './plugin';
+import { temporalHistoryStepsServiceFactory } from './temporalHistoryStepsServiceFactory';
 
 /**
  * Unofficial Backstage backend plugin for Temporal workflows.
@@ -25,9 +26,9 @@ import { temporalPlugin } from './plugin';
  * The default export installs everything with one `backend.add()`: the
  * plugin (the routes that read workflows and, unless
  * `temporal.control.enabled` is false, the routes that change them), the
- * default factory of its access service and the catalog module with the
- * `TemporalWorkflow` kind. The named exports are the same features one by
- * one, for a backend that leaves some out.
+ * default factories of its access and history-steps services and the catalog
+ * module with the `TemporalWorkflow` kind. The named exports are the same
+ * features one by one, for a backend that leaves some out.
  *
  * Backend modules import the Temporal connection service and the extension
  * points from `@kwkevinchan/backstage-plugin-temporal-node` (`.` and
@@ -42,8 +43,9 @@ export { temporalPlugin } from './plugin';
 export { catalogModuleTemporalWorkflowKind } from './catalog';
 
 /**
- * The Temporal backend plugin, the default factory of its access service
- * (`temporalAccessServiceRef`) and the catalog module with the
+ * The Temporal backend plugin, the default factories of its access service
+ * (`temporalAccessServiceRef`) and history steps service
+ * (`temporalHistoryStepsServiceRef`), and the catalog module with the
  * `TemporalWorkflow` kind.
  *
  * @public
@@ -53,6 +55,7 @@ export default createBackendFeatureLoader({
     return [
       temporalPlugin,
       temporalAccessServiceFactory,
+      temporalHistoryStepsServiceFactory,
       catalogModuleTemporalWorkflowKind,
     ];
   },

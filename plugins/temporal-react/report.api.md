@@ -13,10 +13,11 @@ import type { TemporalScheduleListResponse } from '@kwkevinchan/backstage-plugin
 import type { TemporalScheduleNoteRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalScheduleOperation } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowHistoryResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { WorkflowMessageDefinitionsResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowMessageResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowProgressResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -36,14 +37,6 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
-  // @alpha
-  getLlmCall(
-    ref: WorkflowRunRef,
-    nodeId: string,
-    options?: {
-      entityRef?: string;
-    },
-  ): Promise<WorkflowLlmCallResponse>;
   getWorkflow(
     ref: WorkflowRunRef,
     options?: {
@@ -206,6 +199,20 @@ export interface TemporalApi {
 export const temporalApiRef: ApiRef<TemporalApi>;
 
 // @public
+export interface TemporalEventGroupColumn {
+  // (undocumented)
+  cellText(group: WorkflowEventGroup): string;
+  // (undocumented)
+  cellTitle?(group: WorkflowEventGroup): string | undefined;
+  // (undocumented)
+  hasValue(groups: WorkflowEventGroup[]): boolean;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  title: string;
+}
+
+// @public
 export interface TemporalScheduleActionDef {
   // (undocumented)
   component: ComponentType<TemporalScheduleActionProps>;
@@ -220,6 +227,80 @@ export interface TemporalScheduleActionProps {
   reload(): void;
   // (undocumented)
   schedule: TemporalSchedule;
+}
+
+// @public
+export interface TemporalStepDrawerProps {
+  // (undocumented)
+  entityRef?: string;
+  // (undocumented)
+  nodes: WorkflowGraphNode[];
+  // (undocumented)
+  onSelectStep(id: string): void;
+  // (undocumented)
+  step: WorkflowGraphNode;
+  // (undocumented)
+  workflowRef: WorkflowRunRef;
+}
+
+// @public
+export interface TemporalStepExtensionDef {
+  drawerDataAttributes?(
+    step: WorkflowGraphNode,
+  ): Record<string, string | boolean | undefined>;
+  // @alpha
+  eventGroupColumns?: TemporalEventGroupColumn[];
+  // @alpha
+  eventGroupSummary?(group: WorkflowEventGroup): string | undefined;
+  extraEdges?(nodes: WorkflowGraphNode[]): TemporalStepExtraEdge[];
+  hidesDefaultPayloads?(step: WorkflowGraphNode): boolean;
+  // (undocumented)
+  id: string;
+  kindLabel?(step: WorkflowGraphNode): string | undefined;
+  matches(step: WorkflowGraphNode): boolean;
+  nodeSize?(step: WorkflowGraphNode):
+    | {
+        width: number;
+        height: number;
+      }
+    | undefined;
+  renderDrawerSection?: ComponentType<TemporalStepDrawerProps>;
+  renderNode?: ComponentType<TemporalStepNodeProps>;
+  renderTimelineIcon?: ComponentType<{
+    step: WorkflowGraphNode;
+  }>;
+  stepTitle?(step: WorkflowGraphNode): string | undefined;
+  timelineBarAttributes?(
+    step: WorkflowGraphNode,
+  ): Record<string, string | boolean | undefined>;
+}
+
+// @public
+export interface TemporalStepExtraEdge {
+  // (undocumented)
+  className?: string;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  source: string;
+  // (undocumented)
+  target: string;
+}
+
+// @public
+export interface TemporalStepNodeProps {
+  // (undocumented)
+  active: boolean;
+  // (undocumented)
+  badge?: string;
+  // (undocumented)
+  now: number;
+  // (undocumented)
+  onSelect(id: string): void;
+  // (undocumented)
+  selected: boolean;
+  // (undocumented)
+  step: WorkflowGraphNode;
 }
 
 // @public

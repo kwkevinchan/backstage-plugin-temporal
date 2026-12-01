@@ -34,6 +34,10 @@ describe('entry points of temporal-node', () => {
   it('exports the expected runtime symbols and ids from ./alpha', () => {
     expect(alpha.temporalAccessServiceRef.id).toBe('temporal.access');
     expect(alpha.temporalControlExtensionPoint.id).toBe('temporal.control');
+    expect(alpha.temporalGraphExtensionPoint.id).toBe('temporal.graph');
+    expect(alpha.temporalHistoryStepsServiceRef.id).toBe(
+      'temporal.historySteps',
+    );
     expect(alpha.temporalWorkflowPermissionResourceRef.resourceType).toBe(
       'temporal-workflow',
     );
@@ -42,6 +46,8 @@ describe('entry points of temporal-node', () => {
       'quote',
       'temporalAccessServiceRef',
       'temporalControlExtensionPoint',
+      'temporalGraphExtensionPoint',
+      'temporalHistoryStepsServiceRef',
       'temporalWorkflowPermissionResourceRef',
     ]);
   });

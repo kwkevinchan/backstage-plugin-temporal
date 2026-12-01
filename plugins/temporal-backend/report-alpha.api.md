@@ -11,6 +11,7 @@ import { PermissionRule } from '@backstage/plugin-permission-node';
 import { ResourcePermission } from '@backstage/plugin-permission-common';
 import { ServiceFactory } from '@backstage/backend-plugin-api';
 import { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import { TemporalHistoryStepsService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { TemporalWorkflowFilter } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { WorkflowSummary } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -23,6 +24,13 @@ export const createTemporalWorkflowConditionalDecision: (
 // @alpha
 export const temporalAccessServiceFactory: ServiceFactory<
   TemporalAccessService,
+  'plugin',
+  'singleton'
+>;
+
+// @alpha
+export const temporalHistoryStepsServiceFactory: ServiceFactory<
+  TemporalHistoryStepsService,
   'plugin',
   'singleton'
 >;

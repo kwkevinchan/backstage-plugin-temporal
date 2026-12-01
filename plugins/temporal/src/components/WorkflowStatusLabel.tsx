@@ -66,7 +66,11 @@ function StatusIcon(props: { status: AnyStatus; size?: number }) {
   }
 }
 
-/** Status with an icon in the status color; every list and page uses it. */
+/**
+ * Status with an icon in the status color; every list and page uses it.
+ *
+ * @alpha
+ */
 export function WorkflowStatusLabel(props: { status: AnyStatus }) {
   const label = statusLabel(props.status);
   if (props.status === 'Running') {

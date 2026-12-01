@@ -24,8 +24,10 @@ import { temporalPermissions } from '@kwkevinchan/backstage-plugin-temporal-comm
 import { temporalServiceRef } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   TemporalControlAction,
+  TemporalGraphEnricher,
   temporalAccessServiceRef,
   temporalControlExtensionPoint,
+  temporalGraphExtensionPoint,
   temporalWorkflowPermissionResourceRef,
 } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { isValidControlActionId } from './routes/params';
@@ -38,7 +40,6 @@ import { createControlRouter } from './routes/controlRoutes';
 import express from 'express';
 import { createRouter } from './routes/router';
 import { unexpectedErrorHandler } from './routes/unexpectedErrors';
-import { AiWorkflowQueries } from './services/AiWorkflowQueries';
 import { CatalogWorkflowQueries } from './services/CatalogWorkflowQueries';
 import { EntityWorkflowSources } from './services/EntityWorkflowSources';
 import { ScheduleOwnership } from './services/ScheduleOwnership';
@@ -74,6 +75,19 @@ export const temporalPlugin = createBackendPlugin({
           throw new Error(`Duplicate control action id: ${action.id}`);
         }
         actions.push(action);
+      },
+    });
+
+    const graphEnrichers: TemporalGraphEnricher[] = [];
+    env.registerExtensionPoint(temporalGraphExtensionPoint, {
+      addGraphEnricher(enricher) {
+        if (!isValidControlActionId(enricher.id)) {
+          throw new Error(`Invalid graph enricher id: ${enricher.id}`);
+        }
+        if (graphEnrichers.some(e => e.id === enricher.id)) {
+          throw new Error(`Duplicate graph enricher id: ${enricher.id}`);
+        }
+        graphEnrichers.push(enricher);
       },
     });
 
@@ -166,6 +180,7 @@ export const temporalPlugin = createBackendPlugin({
           sources,
           temporalReads,
           historyReader,
+          graphEnrichers,
         );
         const overviewRatePerSecond = config.getOptionalNumber(
           'temporal.overview.maxVisibilityCallsPerSecond',
@@ -215,7 +230,6 @@ export const temporalPlugin = createBackendPlugin({
               lists,
               logger,
             ),
-            ai: new AiWorkflowQueries(historyReader),
           }),
         );
         // After every route, so that it sees the errors of all of them.

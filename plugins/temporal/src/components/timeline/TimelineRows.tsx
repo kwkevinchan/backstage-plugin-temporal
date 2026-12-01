@@ -15,19 +15,14 @@
  */
 
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import {
-  RiArrowDownSLine,
-  RiArrowRightSLine,
-  RiSparkling2Line,
-  RiToolsLine,
-} from '@remixicon/react';
+import { RiArrowDownSLine, RiArrowRightSLine } from '@remixicon/react';
 import {
   groupCountBadge,
   groupDuration,
-  groupTokens,
   UNREADABLE_LABEL_TEXT,
 } from '../groupText';
 import type { GroupHue } from '../graph/eventGroups';
+import { useStepExtensions } from '../StepExtensionsContext';
 import { kindLabel } from '../steps';
 import { statusLabel } from '../status';
 import { tp } from '../styles';
@@ -43,12 +38,6 @@ import { retryText, rowLabel, rowName } from './timelineText';
 /** Indent of each level of event groups in the label column. */
 const GROUP_INDENT = 16;
 
-/** `call` for a model call, `tool` for a tool call. */
-function llmKind(row: TimelineRow): 'call' | 'tool' | undefined {
-  if (row.node.llm) return 'call';
-  return row.node.tool ? 'tool' : undefined;
-}
-
 /** The bar of a step on its track, or the point of a signal or an update. */
 export function Bar(props: {
   row: TimelineRow;
@@ -59,8 +48,16 @@ export function Bar(props: {
   onLeave(): void;
 }) {
   const { row, win } = props;
+  const extensions = useStepExtensions();
+  const extAttrs = extensions.reduce<
+    Record<string, string | boolean | undefined>
+  >((acc, ext) => {
+    if (!ext.matches(row.node)) return acc;
+    const attrs = ext.timelineBarAttributes?.(row.node);
+    return attrs ? { ...acc, ...attrs } : acc;
+  }, {});
   const common = {
-    'aria-label': rowLabel(row),
+    'aria-label': rowLabel(row, extensions),
     'aria-pressed': props.selected,
     'data-testid': `timeline-bar-${row.id}`,
     'data-selected': props.selected,
@@ -68,7 +65,7 @@ export function Bar(props: {
     'data-dashed': row.dashed,
     'data-tone': row.tone,
     'data-shape': row.shape,
-    'data-llm': llmKind(row),
+    ...extAttrs,
     onClick: () => props.onSelect(row.id),
     onMouseEnter: (e: ReactMouseEvent) =>
       props.onHover(row, e.currentTarget, e),
@@ -137,7 +134,11 @@ export function RowLabel(props: {
   onSelect(id: string): void;
 }) {
   const { row } = props;
-  const name = rowName(row);
+  const extensions = useStepExtensions();
+  const Icon = extensions.find(
+    ext => ext.matches(row.node) && ext.renderTimelineIcon,
+  )?.renderTimelineIcon;
+  const name = rowName(row, extensions);
   return (
     // The bar is the button; a click on the name selects the step too.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
@@ -152,21 +153,7 @@ export function RowLabel(props: {
       onClick={() => props.onSelect(row.id)}
       title={`${name} · ${kindLabel(row.node.kind)}`}
     >
-      {row.node.llm && (
-        <RiSparkling2Line
-          size={14}
-          aria-label="Model call"
-          className={tp('tp-llm-icon')}
-          data-testid={`timeline-llm-${row.id}`}
-        />
-      )}
-      {row.node.tool && (
-        <RiToolsLine
-          size={14}
-          aria-label="Tool call"
-          className={tp('tp-llm-icon')}
-        />
-      )}
+      {Icon && <Icon step={row.node} />}
       <span className={tp('tp-tl-name')}>{name}</span>
       {row.retries > 0 && (
         <span
@@ -257,12 +244,16 @@ export function EventGroupHeader(props: {
   onToggle(): void;
 }) {
   const { group } = props;
+  const extensions = useStepExtensions();
   const count = groupCountBadge(group.group);
   const label = [group.group.name, count].filter(Boolean).join(' ');
+  const extras = extensions
+    .map(ext => ext.eventGroupSummary?.(group.group))
+    .filter((text): text is string => Boolean(text));
   const facts = [
     statusLabel(group.group.status),
     groupDuration(group.group),
-    groupTokens(group.group),
+    ...extras,
   ].filter(Boolean);
   return (
     <GroupRow

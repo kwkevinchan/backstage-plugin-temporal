@@ -20,7 +20,6 @@ import type {
   WorkflowEventGroupKind,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { formatDuration } from './format';
-import { tokensText } from './llm/llmText';
 
 /* Texts of the Temporal event groups, shared by the graph, the timeline
    and the Event Groups tab. */
@@ -72,11 +71,6 @@ export function groupSteps(
 
 export function stepsText(count: number): string {
   return count === 1 ? '1 step' : `${count} steps`;
-}
-
-/** Tokens of the model calls in the group, like `1.2k in · 180 out`. */
-export function groupTokens(group: WorkflowEventGroup): string {
-  return tokensText(group.usage);
 }
 
 /** Why the name of a group is its ID. */

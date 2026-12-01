@@ -35,6 +35,7 @@
     "@backstage/plugin-permission-node": "backstage:^",
     "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-backend-module-actions": "workspace:^",
+    "@kwkevinchan/backstage-plugin-temporal-backend-module-llm": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-node": "workspace:^",

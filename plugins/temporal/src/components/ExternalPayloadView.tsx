@@ -40,6 +40,8 @@ export function formatBytes(bytes: number): string {
  * (`s3://bucket/key`) and its SHA-256, with copy buttons. The data is not
  * shown. With `temporal.externalStorage.objectUrl` set, an Open link goes
  * to the object.
+ *
+ * @alpha
  */
 export function ExternalPayloadView(props: { external: ExternalPayload }) {
   const { external } = props;

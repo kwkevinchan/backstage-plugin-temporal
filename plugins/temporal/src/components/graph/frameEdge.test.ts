@@ -36,9 +36,9 @@ import {
   layoutGraph,
   NodeSize,
   StepGraphLayout,
-  stepSize,
   visibleSteps,
 } from './layout';
+import { stepSize } from './__testUtils__/nodeSize';
 import { agentGraph } from '../../testGraphs/agentGraph';
 import { loopGraph } from '../../testGraphs/loopGraph';
 import { parallelGraph } from '../../testGraphs/parallelGraph';

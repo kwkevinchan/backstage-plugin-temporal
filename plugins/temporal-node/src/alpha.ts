@@ -16,8 +16,10 @@
 
 /**
  * Alpha API of `@kwkevinchan/backstage-plugin-temporal-node`: the access
- * service ref (`temporalAccessServiceRef`), the control extension point
- * (`temporalControlExtensionPoint`), the `temporal-workflow` permission
+ * service ref (`temporalAccessServiceRef`), the history steps service ref
+ * (`temporalHistoryStepsServiceRef`), the control extension point
+ * (`temporalControlExtensionPoint`), the graph extension point
+ * (`temporalGraphExtensionPoint`), the `temporal-workflow` permission
  * resource ref (`temporalWorkflowPermissionResourceRef`), and visibility
  * query helpers (`inCondition`, `quote`).
  *
@@ -39,9 +41,11 @@ import type { Client } from '@temporalio/client';
 import {
   RESOURCE_TYPE_TEMPORAL_WORKFLOW,
   WorkflowDetail,
+  WorkflowGraphNode,
   WorkflowRunRef,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
  * What a permission rule of the `temporal-workflow` resource type turns
@@ -310,4 +314,136 @@ export interface TemporalControlExtensionPoint {
 export const temporalControlExtensionPoint =
   createExtensionPoint<TemporalControlExtensionPoint>({
     id: 'temporal.control',
+  });
+
+/**
+ * One activity step passed to a {@link TemporalGraphEnricher}, together with
+ * its event range and raw Temporal protobuf JSON payloads.
+ *
+ * @alpha
+ */
+export interface TemporalGraphEnricherStep {
+  node: WorkflowGraphNode;
+  /** Event ID of the first event of the step. */
+  firstEventId: number;
+  /** Event ID of the closing event of the step, when closed. */
+  lastEventId?: number;
+  /** Activity metadata from the scheduled event. */
+  activity: {
+    activityType: string;
+    activityId?: string;
+    summary?: string;
+  };
+  /** Raw Temporal `{ payloads }` object of the input, when present. */
+  input?: unknown;
+  /** Raw Temporal `{ payloads }` object of the result, when completed. */
+  result?: unknown;
+  /** Raw Temporal failure objects of failed attempts, newest first. */
+  failures: unknown[];
+}
+
+/**
+ * Context passed to {@link TemporalGraphEnricher.enrichSteps}.
+ *
+ * @alpha
+ */
+export interface TemporalGraphStepEnricherContext {
+  steps: TemporalGraphEnricherStep[];
+  /** Decodes a Temporal `{ payloads }` object into `{ encoding, value }`, `{ external }` or `{ undecodable }`. */
+  decodePayloads(payloads: unknown): unknown;
+}
+
+/**
+ * Context passed to {@link TemporalGraphEnricher.enrichEventGroups}.
+ *
+ * @alpha
+ */
+export interface TemporalGraphEventGroupEnricherContext
+  extends TemporalGraphStepEnricherContext {
+  nodes: WorkflowGraphNode[];
+  eventGroups: WorkflowEventGroup[];
+}
+
+/**
+ * Enriches workflow graph steps and event groups with module-specific data
+ * stored under `node.extensions[id]` and `group.extensions[id]`.
+ *
+ * @alpha
+ */
+export interface TemporalGraphEnricher {
+  /** Unique identifier of the enricher (also used as extension namespace). */
+  id: string;
+  /** Runs after steps are read and before event groups are built. */
+  enrichSteps?(context: TemporalGraphStepEnricherContext): void;
+  /** Runs after event groups are built. */
+  enrichEventGroups?(context: TemporalGraphEventGroupEnricherContext): void;
+}
+
+/**
+ * Extension point for backend modules that attach structured metadata to
+ * workflow graph steps and event groups.
+ *
+ * @alpha
+ */
+export interface TemporalGraphExtensionPoint {
+  addGraphEnricher(enricher: TemporalGraphEnricher): void;
+}
+
+/**
+ * Extension point for graph step and event-group enrichers.
+ *
+ * @alpha
+ */
+export const temporalGraphExtensionPoint =
+  createExtensionPoint<TemporalGraphExtensionPoint>({
+    id: 'temporal.graph',
+  });
+
+/**
+ * Parsed activity steps and raw history events of one workflow run, for
+ * backend modules that serve step-level detail routes.
+ *
+ * @alpha
+ */
+export interface TemporalWorkflowHistorySteps {
+  steps: TemporalGraphEnricherStep[];
+  nodes: WorkflowGraphNode[];
+  events: unknown[];
+  truncated: boolean;
+  maxEvents: number;
+  decodePayloads(payloads: unknown): unknown;
+}
+
+/**
+ * Reads a workflow run's history events and parses its step entries with
+ * the backend plugin's history limits and payload decoder.
+ *
+ * Callers must pass a `workflow` loaded via
+ * {@link TemporalAccessService.loadWorkflow} so namespace allowlist,
+ * catalog ownership and permission checks have already run.
+ *
+ * @alpha
+ */
+export interface TemporalHistoryStepsService {
+  /**
+   * Reads and parses history steps for a workflow already authorized by
+   * {@link TemporalAccessService.loadWorkflow}.
+   */
+  readWorkflowSteps(
+    workflow: WorkflowDetail,
+  ): Promise<TemporalWorkflowHistorySteps>;
+}
+
+/**
+ * Plugin-scoped service for backend modules that inspect a workflow run's
+ * parsed steps and raw payloads. The default export of
+ * `@kwkevinchan/backstage-plugin-temporal-backend` installs its default
+ * factory (`temporalHistoryStepsServiceFactory`).
+ *
+ * @alpha
+ */
+export const temporalHistoryStepsServiceRef =
+  createServiceRef<TemporalHistoryStepsService>({
+    id: 'temporal.historySteps',
+    scope: 'plugin',
   });

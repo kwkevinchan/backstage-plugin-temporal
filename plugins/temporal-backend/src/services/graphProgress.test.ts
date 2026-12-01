@@ -24,14 +24,6 @@ jest.mock('./convert', () => {
     toDisplayJson: jest.fn(actual.toDisplayJson),
   };
 });
-jest.mock('./llm/llm', () => {
-  const actual = jest.requireActual('./llm/llm');
-  return {
-    __esModule: true,
-    ...actual,
-    readLlmSteps: jest.fn(actual.readLlmSteps),
-  };
-});
 
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -47,14 +39,10 @@ import {
 import { decodePayloads, summaryOf, toDisplayJson } from './convert';
 import { buildWorkflowGraph } from './graph';
 import { buildWorkflowProgress, ProgressOptions } from './graphProgress';
-import { readLlmSteps } from './llm/llm';
 
-const detailReads = [
-  decodePayloads,
-  summaryOf,
-  toDisplayJson,
-  readLlmSteps,
-].map(fn => fn as unknown as jest.Mock);
+const detailReads = [decodePayloads, summaryOf, toDisplayJson].map(
+  fn => fn as unknown as jest.Mock,
+);
 
 /** The progress of a run as its graph tells it. */
 function progressOfGraph(
@@ -395,5 +383,34 @@ describe('buildWorkflowProgress', () => {
       truncated: false,
     });
     for (const read of detailReads) expect(read).toHaveBeenCalled();
+  });
+
+  it('isolates throwing graph enrichers and still returns the core graph', () => {
+    const errors: string[] = [];
+    const secondRan = jest.fn();
+    const graph = buildWorkflowGraph(
+      structuredClone([...everyKind, failedClose]),
+      {
+        ...base,
+        status: 'Failed',
+        truncated: false,
+        enrichers: [
+          {
+            id: 'broken',
+            enrichSteps() {
+              throw new Error('bad payload');
+            },
+          },
+          {
+            id: 'healthy',
+            enrichSteps: secondRan,
+          },
+        ],
+        onEnricherError: id => errors.push(id),
+      },
+    );
+    expect(errors).toEqual(['broken']);
+    expect(secondRan).toHaveBeenCalledTimes(1);
+    expect(graph.nodes.length).toBeGreaterThan(0);
   });
 });

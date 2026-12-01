@@ -91,7 +91,11 @@ function summary(value: JsonValue): string {
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 }
 
-/** JSON that can be folded and copied. Objects start folded unless `open`. */
+/**
+ * JSON that can be folded and copied. Objects start folded unless `open`.
+ *
+ * @alpha
+ */
 export function JsonView(props: { value: JsonValue; open?: boolean }) {
   const { value } = props;
   const text = JSON.stringify(value, null, 2);
@@ -113,8 +117,12 @@ export function JsonView(props: { value: JsonValue; open?: boolean }) {
   );
 }
 
-/** A step `input` or `result`, which may be a shell the memo does not use. */
-type StepPayload = NonNullable<
+/**
+ * A step `input` or `result`, which may be a shell the memo does not use.
+ *
+ * @alpha
+ */
+export type StepPayload = NonNullable<
   WorkflowGraphNode['input'] | WorkflowGraphNode['result']
 >;
 
@@ -158,6 +166,8 @@ function One(props: { payload: JsonValue | StepPayload; open?: boolean }) {
  * A decoded payload, or an array of them (several arguments). Payloads that
  * could not be decoded show their kind, encoding, size and metadata;
  * payloads stored in External Storage show where they are stored.
+ *
+ * @alpha
  */
 export function PayloadView(props: {
   payload?: JsonValue | StepPayload;

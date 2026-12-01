@@ -30,6 +30,7 @@ import type {
   TemporalWorkflowExtensionProps,
   TemporalScheduleActionDef,
   TemporalScheduleActionProps,
+  TemporalStepExtensionDef,
   TemporalWorkflowListActionDef,
   TemporalWorkflowListActionProps,
   TemporalWorkflowSectionDef,
@@ -73,6 +74,16 @@ export const temporalScheduleActionDataRef =
 export const temporalWorkflowSectionDataRef =
   createExtensionDataRef<TemporalWorkflowSectionDef>().with({
     id: 'temporal.workflow-section',
+  });
+
+/**
+ * Extension data with a workflow step renderer / decorator extension.
+ *
+ * @alpha
+ */
+export const temporalStepExtensionDataRef =
+  createExtensionDataRef<TemporalStepExtensionDef>().with({
+    id: 'temporal.step-extension',
   });
 
 /**
@@ -243,6 +254,31 @@ export const TemporalWorkflowSectionBlueprint = createExtensionBlueprint({
       title: params.title,
       component: lazyComponent(node, params.loader),
       filter: params.filter,
+    });
+  },
+});
+
+/**
+ * Registers a {@link TemporalStepExtensionDef} with the Temporal frontend
+ * plugin to customize graph nodes, step drawer sections, timeline bars and
+ * event group summaries for enriched workflow steps.
+ *
+ * @alpha
+ */
+export const TemporalStepExtensionBlueprint = createExtensionBlueprint({
+  kind: 'temporal-step-extension',
+  attachTo: { id: ATTACH_ID, input: 'stepExtensions' },
+  output: [temporalStepExtensionDataRef],
+  dataRefs: { stepExtension: temporalStepExtensionDataRef },
+  *factory(
+    params: {
+      extension: TemporalStepExtensionDef;
+    },
+    { node },
+  ) {
+    yield temporalStepExtensionDataRef({
+      ...params.extension,
+      id: params.extension.id || node.spec.id,
     });
   },
 });

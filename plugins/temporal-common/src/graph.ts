@@ -16,7 +16,6 @@
 
 import type { JsonObject } from '@backstage/types';
 import type { WorkflowEventGroup } from './eventGroups';
-import type { WorkflowLlmSummary, WorkflowLlmToolLink } from './llm';
 import type { DecodedPayload, WorkflowFailure, WorkflowStatus } from './types';
 
 /**
@@ -185,19 +184,12 @@ export interface WorkflowGraphNode {
   /** Other details, for example the timer duration or a signal's sender. */
   details?: JsonObject;
   /**
-   * A model call, recognized by an LLM adapter: model, tokens and tool
-   * calls. Experimental: the shape changes before the first stable release.
+   * Structured data attached to this step by backend modules, keyed by
+   * module namespace (for example `llm`).
    *
    * @alpha
    */
-  llm?: WorkflowLlmSummary;
-  /**
-   * A tool call of a model call. Experimental: the shape changes before
-   * the first stable release.
-   *
-   * @alpha
-   */
-  tool?: WorkflowLlmToolLink;
+  extensions?: Record<string, JsonObject>;
   /**
    * Keys of the Temporal event groups of the step, outer groups first, as
    * the history lists them (see `WorkflowGraphResponse.eventGroups`).

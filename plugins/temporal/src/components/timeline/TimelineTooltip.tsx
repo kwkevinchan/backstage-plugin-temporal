@@ -16,6 +16,7 @@
 
 import type { ReactNode } from 'react';
 import { formatTime } from '../format';
+import { useStepExtensions } from '../StepExtensionsContext';
 import { kindLabel } from '../steps';
 import { statusLabel } from '../status';
 import { tp } from '../styles';
@@ -31,6 +32,7 @@ export function TimelineTooltip(props: {
 }) {
   const { row } = props;
   const { node } = row;
+  const extensions = useStepExtensions();
   const items: [string, ReactNode][] = [
     ['Status', statusLabel(node.status)],
     ['Waiting for', node.waitingFor],
@@ -80,7 +82,9 @@ export function TimelineTooltip(props: {
       role="tooltip"
       data-testid="timeline-tooltip"
     >
-      <div className={tp('tp-tl-tooltip-title')}>{rowName(row)}</div>
+      <div className={tp('tp-tl-tooltip-title')}>
+        {rowName(row, extensions)}
+      </div>
       <div className={tp('tp-muted')}>{kindLabel(node.kind)}</div>
       <dl className={tp('tp-dl')}>
         {items

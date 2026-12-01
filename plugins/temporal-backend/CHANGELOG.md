@@ -18,13 +18,16 @@
     runs of `TemporalWorkflow` entities (`POST /workflow-types/overview`).
     Every route is checked with the permission framework.
   - The operations that change workflows: start, signal, update, cancel,
-    terminate, rerun, custom actions of backend modules, and pause, unpause
-    and trigger of schedules, each checked with its permission and recorded
-    with the auditor. They are on by default; with
-    `temporal.control.enabled: false` their routes do not exist.
+    terminate, rerun, optional workflow pause and unpause
+    (`temporal.control.pauseEnabled`, Temporal Server 1.30+), custom actions of
+    backend modules, and pause, unpause and trigger of schedules, each checked
+    with its permission and recorded with the auditor. They are on by default;
+    with `temporal.control.enabled: false` their routes do not exist.
     `temporal.control.allowedSignals` and `allowedUpdates` limit the names
     that may be sent. Queries (`temporal.workflow.query`) do not depend on
     `temporal.control.enabled`.
+  - Low-cardinality Temporal call and limiter metrics recorded through
+    Backstage's `metricsServiceRef` when registered.
   - The `TemporalWorkflow` kind (`temporal.io/v1alpha1`), validated with its
     schema, with the relations of its owner, system and `spec.dependsOn`. A
     backend without the catalog plugin skips it.
@@ -35,15 +38,17 @@
   - Payloads that workers store with Temporal External Storage are shown by
     their location; the backend never reads the bucket.
   - `./alpha` exports `temporalAccessServiceFactory`,
-    `temporalWorkflowPermissionRules`, `temporalWorkflowConditions` and
+    `temporalHistoryStepsServiceFactory`, `temporalWorkflowPermissionRules`,
+    `temporalWorkflowConditions` and
     `createTemporalWorkflowConditionalDecision` for permission policies. The
     shared Temporal client (`temporalServiceRef`), `TemporalPluginClient`,
-    `temporalAccessServiceRef` and `temporalControlExtensionPoint` are in
+    `temporalAccessServiceRef`, `temporalHistoryStepsServiceRef`,
+    `temporalControlExtensionPoint` and `temporalGraphExtensionPoint` are in
     `@kwkevinchan/backstage-plugin-temporal-node`; shared permissions, API
     types and paths, and annotation constants are in
     `@kwkevinchan/backstage-plugin-temporal-common`.
   - The OpenAPI 3.1 spec of the HTTP API, `src/schema/openapi.yaml`,
     published with the package.
-  - Experimental, no compatibility promise: the model calls and tool calls of
-    the official Temporal AI integrations (Vercel AI SDK and OpenAI Agents
-    SDK) and Temporal Event Groups in the step graph.
+  - Experimental, no compatibility promise: Temporal Event Groups in the step
+    graph and `temporalGraphExtensionPoint` for companion modules such as
+    `@kwkevinchan/backstage-plugin-temporal-backend-module-llm`.

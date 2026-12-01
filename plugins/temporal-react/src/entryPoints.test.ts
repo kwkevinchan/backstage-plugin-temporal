@@ -42,14 +42,19 @@ describe('entry points of temporal-react', () => {
     expect(alpha.temporalWorkflowSectionDataRef.id).toBe(
       'temporal.workflow-section',
     );
+    expect(alpha.temporalStepExtensionDataRef.id).toBe(
+      'temporal.step-extension',
+    );
     expect(Object.keys(alpha).sort()).toEqual([
       'TEMPORAL_WORKFLOW_EXTENSIONS_API_ID',
       'TemporalScheduleActionBlueprint',
+      'TemporalStepExtensionBlueprint',
       'TemporalWorkflowActionBlueprint',
       'TemporalWorkflowListActionBlueprint',
       'TemporalWorkflowSectionBlueprint',
       'lazyComponent',
       'temporalScheduleActionDataRef',
+      'temporalStepExtensionDataRef',
       'temporalWorkflowActionDataRef',
       'temporalWorkflowExtensionsApiRef',
       'temporalWorkflowListActionDataRef',

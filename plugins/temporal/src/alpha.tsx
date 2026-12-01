@@ -43,6 +43,7 @@ import {
   temporalWorkflowExtensionsApiRef,
   temporalWorkflowListActionDataRef,
   temporalScheduleActionDataRef,
+  temporalStepExtensionDataRef,
   temporalWorkflowSectionDataRef,
 } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { TemporalClient } from './api';
@@ -60,10 +61,10 @@ import {
  * `TemporalControlActionBlueprint` for buttons of custom backend actions.
  * The other frontend extension blueprints (`TemporalWorkflowActionBlueprint`,
  * `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
- * `TemporalWorkflowSectionBlueprint`) live in
- * `@kwkevinchan/backstage-plugin-temporal-react/alpha`. The extensions of the
- * plugin are not exported by name; an app reaches them with `getExtension()`
- * and `withOverrides()` of the plugin.
+ * `TemporalWorkflowSectionBlueprint`, `TemporalStepExtensionBlueprint`) live
+ * in `@kwkevinchan/backstage-plugin-temporal-react/alpha`. The extensions of
+ * the plugin are not exported by name; an app reaches them with
+ * `getExtension()` and `withOverrides()` of the plugin.
  *
  * @packageDocumentation
  */
@@ -81,10 +82,11 @@ const temporalApi = ApiBlueprint.make({
 });
 
 /**
- * Shared mount point of workflow actions, list actions and sections
- * (`api:temporal/workflow-extensions`). Extensions of
- * `TemporalWorkflowActionBlueprint`, `TemporalWorkflowListActionBlueprint`,
- * `TemporalScheduleActionBlueprint` and `TemporalWorkflowSectionBlueprint`
+ * Shared mount point of workflow actions, list actions, schedule actions,
+ * sections and step extensions (`api:temporal/workflow-extensions`).
+ * Extensions of `TemporalWorkflowActionBlueprint`,
+ * `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
+ * `TemporalWorkflowSectionBlueprint` and `TemporalStepExtensionBlueprint`
  * attach to its inputs; the entity tab and the Temporal page both show
  * them.
  */
@@ -95,6 +97,7 @@ const temporalWorkflowExtensionsApi = ApiBlueprint.makeWithOverrides({
     sections: createExtensionInput([temporalWorkflowSectionDataRef]),
     listActions: createExtensionInput([temporalWorkflowListActionDataRef]),
     scheduleActions: createExtensionInput([temporalScheduleActionDataRef]),
+    stepExtensions: createExtensionInput([temporalStepExtensionDataRef]),
   },
   factory(originalFactory, { inputs }) {
     const actions = inputs.actions.map(i =>
@@ -109,6 +112,9 @@ const temporalWorkflowExtensionsApi = ApiBlueprint.makeWithOverrides({
     const scheduleActions = inputs.scheduleActions.map(i =>
       i.get(temporalScheduleActionDataRef),
     );
+    const stepExtensions = inputs.stepExtensions.map(i =>
+      i.get(temporalStepExtensionDataRef),
+    );
     return originalFactory(defineParams =>
       defineParams({
         api: temporalWorkflowExtensionsApiRef,
@@ -118,6 +124,7 @@ const temporalWorkflowExtensionsApi = ApiBlueprint.makeWithOverrides({
           getSections: () => sections,
           getListActions: () => listActions,
           getScheduleActions: () => scheduleActions,
+          getStepExtensions: () => stepExtensions,
         }),
       }),
     );
@@ -196,6 +203,11 @@ const temporalRelatedWorkflowsCard = EntityCardBlueprint.make({
  */
 export default createFrontendPlugin({
   pluginId: 'temporal',
+  title: 'Temporal',
+  icon: <RiFlowChart size="1em" />,
+  info: {
+    packageJson: () => import('../package.json'),
+  },
   extensions: [
     temporalApi,
     temporalWorkflowExtensionsApi,

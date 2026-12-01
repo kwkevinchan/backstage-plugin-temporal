@@ -40,6 +40,7 @@ describe('entry points of temporal-backend', () => {
       expect(Object.keys(alpha).sort()).toEqual([
         'createTemporalWorkflowConditionalDecision',
         'temporalAccessServiceFactory',
+        'temporalHistoryStepsServiceFactory',
         'temporalWorkflowConditions',
         'temporalWorkflowPermissionRules',
       ]);

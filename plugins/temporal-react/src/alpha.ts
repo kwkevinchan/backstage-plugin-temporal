@@ -26,12 +26,21 @@
  */
 
 export { temporalWorkflowExtensionsApiRef } from './api';
-export type { TemporalWorkflowExtensionsApi } from './extensions';
+export type {
+  TemporalEventGroupColumn,
+  TemporalStepDrawerProps,
+  TemporalStepExtensionDef,
+  TemporalStepExtraEdge,
+  TemporalStepNodeProps,
+  TemporalWorkflowExtensionsApi,
+} from './extensions';
 export {
   lazyComponent,
   TEMPORAL_WORKFLOW_EXTENSIONS_API_ID,
   temporalScheduleActionDataRef,
   TemporalScheduleActionBlueprint,
+  temporalStepExtensionDataRef,
+  TemporalStepExtensionBlueprint,
   temporalWorkflowActionDataRef,
   TemporalWorkflowActionBlueprint,
   temporalWorkflowListActionDataRef,

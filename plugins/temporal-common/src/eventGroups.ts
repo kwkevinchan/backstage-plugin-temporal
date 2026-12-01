@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
+import type { JsonObject } from '@backstage/types';
 import type { WorkflowNodeStatus } from './graph';
-import type { WorkflowLlmUsage } from './llm';
 
 /*
  * Temporal Event Groups (an experimental feature of Temporal: server 1.32,
@@ -105,8 +105,11 @@ export interface WorkflowEventGroup {
    * (left out when the history does not reach it).
    */
   endTime?: string;
-  /** Tokens of the model calls in the group; left out without any. */
-  usage?: WorkflowLlmUsage;
-  /** Model calls in the group; left out without any. */
-  llmCalls?: number;
+  /**
+   * Structured summary data attached to this event group by backend
+   * modules, keyed by module namespace (for example `llm`).
+   *
+   * @alpha
+   */
+  extensions?: Record<string, JsonObject>;
 }

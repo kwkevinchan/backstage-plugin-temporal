@@ -14,7 +14,11 @@ and the new frontend system of Backstage 1.56. The **Definition** tab for
 workflows written in YAML (Zigflow) is a separate package,
 [`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-zigflow/README.md).
 Model calls and tool calls of the official Temporal AI integrations are shown
-in the graph with an LLM panel (experimental shape). The buttons that start, signal, update, cancel, terminate and
+in the graph with an LLM panel when you install the separate
+[`@kwkevinchan/backstage-plugin-temporal-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-llm/README.md)
+and
+[`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md)
+packages (experimental shape). The buttons that start, signal, update, cancel, terminate and
 rerun workflows, run custom backend actions, and pause, resume and run
 schedules come with the plugin; they show nothing when
 `temporal.control.enabled` is false (the backend then serves none of those
@@ -50,9 +54,9 @@ are not exported by name; to change one, use
 `plugin.withOverrides(...)` (see
 [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending)
 in the repository README). Besides the plugin, `./alpha` exports `TemporalControlActionBlueprint`. The
-other four blueprints (`TemporalWorkflowActionBlueprint`,
+other five blueprints (`TemporalWorkflowActionBlueprint`,
 `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
-`TemporalWorkflowSectionBlueprint`) live in
+`TemporalWorkflowSectionBlueprint`, `TemporalStepExtensionBlueprint`) live in
 [`@kwkevinchan/backstage-plugin-temporal-react/alpha`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
 
 The legacy system uses the main entry point (`.`) and the new one `./alpha`.
@@ -86,9 +90,10 @@ operations first; the `workflowActions`, `workflowListActions` and
 The frontend API ref (`temporalApiRef`, `TemporalApi`), the legacy extension
 definition and prop types (`TemporalWorkflowActionDef`,
 `TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`,
-`TemporalScheduleActionDef`, `TemporalWorkflowExtensionProps`,
-`TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`), and the four
-workflow/schedule blueprints (`./alpha`) live in
+`TemporalScheduleActionDef`, `TemporalStepExtensionDef`,
+`TemporalWorkflowExtensionProps`, `TemporalWorkflowListActionProps`,
+`TemporalScheduleActionProps`), and the five workflow/schedule/step blueprints
+(`./alpha`) live in
 [`@kwkevinchan/backstage-plugin-temporal-react`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
 Because `temporal-react` is a `web-library` package, any frontend plugin can
 import it without triggering `@backstage/no-mixed-plugin-imports`.

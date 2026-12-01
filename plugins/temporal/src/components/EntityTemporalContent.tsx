@@ -30,6 +30,7 @@ import type {
   TemporalWorkflowListActionDef,
   TemporalWorkflowSectionDef,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { Flex, Grid } from '@backstage/ui';
 import { SchedulesCard } from './SchedulesCard';
 import { TemporalRelatedWorkflowsCard } from './TemporalRelatedWorkflowsCard';
@@ -54,6 +55,13 @@ export interface EntityTemporalContentProps {
   workflowListActions?: TemporalWorkflowListActionDef[];
   /** Controls on each schedule, such as "Pause". */
   scheduleActions?: TemporalScheduleActionDef[];
+  /**
+   * Optional step rendering extensions (for example `temporalLlmStepExtension`
+   * from `@kwkevinchan/backstage-plugin-temporal-module-llm`).
+   *
+   * @alpha
+   */
+  stepExtensions?: TemporalStepExtensionDef[];
 }
 
 /**
@@ -120,6 +128,7 @@ export function EntityTemporalContentPage(props: EntityTemporalContentProps) {
     <EntityWorkflowDetailPage
       workflowActions={props.workflowActions}
       workflowSections={props.workflowSections}
+      stepExtensions={props.stepExtensions}
     />
   );
   return (

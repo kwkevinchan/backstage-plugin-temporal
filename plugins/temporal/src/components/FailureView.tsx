@@ -28,7 +28,11 @@ function flatten(failure: WorkflowFailure): WorkflowFailure[] {
   return chain;
 }
 
-/** A failure and its cause chain, outermost first. */
+/**
+ * A failure and its cause chain, outermost first.
+ *
+ * @alpha
+ */
 export function FailureView(props: { failure: WorkflowFailure }) {
   const chain = flatten(props.failure);
   return (

@@ -91,6 +91,7 @@ function renderEntity(
   api: ReturnType<typeof mockTemporalApi>,
   path: string,
   workflowSections?: TemporalWorkflowSectionDef[],
+  stepExtensions?: import('@kwkevinchan/backstage-plugin-temporal-react/alpha').TemporalStepExtensionDef[],
 ) {
   return renderInTestApp(
     <TestApiProvider
@@ -100,7 +101,10 @@ function renderEntity(
       ]}
     >
       <EntityProvider entity={entity}>
-        <EntityTemporalContentPage workflowSections={workflowSections} />
+        <EntityTemporalContentPage
+          workflowSections={workflowSections}
+          stepExtensions={stepExtensions}
+        />
       </EntityProvider>
       <Location />
     </TestApiProvider>,
@@ -357,9 +361,26 @@ describe('WorkflowDetailPage URL query state', () => {
   it('does not select or reveal in the graph a step picked in the timeline', async () => {
     const api = mockTemporalApi();
     api.getWorkflowGraph.mockResolvedValue(agentGraph);
+    const jumpExt = {
+      id: 'jump',
+      matches: (s: WorkflowGraphNode) => s.id === 'activity-17',
+      stepTitle: (s: WorkflowGraphNode) =>
+        s.id === 'activity-17' ? 'search_docs' : undefined,
+      renderDrawerSection: ({
+        onSelectStep,
+      }: {
+        onSelectStep: (id: string) => void;
+      }) => (
+        <button type="button" onClick={() => onSelectStep('activity-11')}>
+          Jump to parent step
+        </button>
+      ),
+    };
     await renderEntity(
       api,
       '/namespaces/default/workflows/payment-1/runs/run-2?tab=timeline',
+      undefined,
+      [jumpExt],
     );
     const timeline = await screen.findByTestId('workflow-timeline');
     const round = screen.getByTestId('group-label:loop:agent:1');
@@ -369,7 +390,7 @@ describe('WorkflowDetailPage URL query state', () => {
       within(timeline).getByRole('button', { name: 'Expand groups' }),
     );
 
-    // A tool call in a collapsed round of the graph.
+    // A step in a collapsed round of the graph.
     // The first one is in round 1.
     fireEvent.click(
       within(timeline).getAllByTitle('search_docs · Activity')[0],
@@ -382,9 +403,9 @@ describe('WorkflowDetailPage URL query state', () => {
     expect(screen.getAllByTestId('step-drawer')).toHaveLength(1);
     expect(round).toHaveAttribute('data-selected', 'false');
 
-    // Its model call, picked from the timeline drawer.
+    // Another step picked from the timeline drawer.
     await userEvent.click(
-      within(drawer).getByRole('button', { name: /^Model call/ }),
+      within(drawer).getByRole('button', { name: 'Jump to parent step' }),
     );
     expect(location()).toBe(
       '/namespaces/default/workflows/payment-1/runs/run-2?tab=timeline&step=activity-11',

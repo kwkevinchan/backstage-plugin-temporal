@@ -257,28 +257,32 @@ export const agentGraph: WorkflowGraphResponse = {
           },
         },
       },
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        toolCalls: [
-          {
-            name: 'search_docs',
-            id: 'call_r1_search',
-            nodeId: 'activity-17',
-            status: 'Completed',
-            inferred: true,
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            toolCalls: [
+              {
+                name: 'search_docs',
+                id: 'call_r1_search',
+                nodeId: 'activity-17',
+                status: 'Completed',
+                inferred: true,
+              },
+            ],
+            reasoning: true,
+            durationMs: 10,
+            model: 'fake-model-2026-11',
+            usage: {
+              inputTokens: 121,
+              outputTokens: 30,
+              reasoningTokens: 12,
+              cacheReadInputTokens: 20,
+            },
+            finishReasons: ['tool-calls'],
           },
-        ],
-        reasoning: true,
-        durationMs: 10,
-        model: 'fake-model-2026-11',
-        usage: {
-          inputTokens: 121,
-          outputTokens: 30,
-          reasoningTokens: 12,
-          cacheReadInputTokens: 20,
         },
-        finishReasons: ['tool-calls'],
       },
     },
     {
@@ -357,11 +361,15 @@ export const agentGraph: WorkflowGraphResponse = {
           ],
         },
       },
-      tool: {
-        toolCallId: 'call_r1_search',
-        llmNodeId: 'activity-11',
-        name: 'search_docs',
-        inferred: true,
+      extensions: {
+        llm: {
+          tool: {
+            toolCallId: 'call_r1_search',
+            llmNodeId: 'activity-11',
+            name: 'search_docs',
+            inferred: true,
+          },
+        },
       },
     },
     {
@@ -527,27 +535,31 @@ export const agentGraph: WorkflowGraphResponse = {
           },
         },
       },
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        toolCalls: [
-          {
-            name: 'read_file',
-            id: 'call_r1_read',
-            nodeId: 'activity-29',
-            status: 'Completed',
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            toolCalls: [
+              {
+                name: 'read_file',
+                id: 'call_r1_read',
+                nodeId: 'activity-29',
+                status: 'Completed',
+              },
+            ],
+            reasoning: false,
+            durationMs: 9,
+            model: 'fake-model-2026-11',
+            usage: {
+              inputTokens: 201,
+              outputTokens: 18,
+              reasoningTokens: 0,
+              cacheReadInputTokens: 20,
+            },
+            finishReasons: ['tool-calls'],
           },
-        ],
-        reasoning: false,
-        durationMs: 9,
-        model: 'fake-model-2026-11',
-        usage: {
-          inputTokens: 201,
-          outputTokens: 18,
-          reasoningTokens: 0,
-          cacheReadInputTokens: 20,
         },
-        finishReasons: ['tool-calls'],
       },
     },
     {
@@ -678,10 +690,14 @@ export const agentGraph: WorkflowGraphResponse = {
             '# docs/temporal-primer/README.md\n\nEvent Groups 是實驗性功能。',
         },
       },
-      tool: {
-        toolCallId: 'call_r1_read',
-        llmNodeId: 'activity-23',
-        name: 'read_file',
+      extensions: {
+        llm: {
+          tool: {
+            toolCallId: 'call_r1_read',
+            llmNodeId: 'activity-23',
+            name: 'read_file',
+          },
+        },
       },
     },
     {
@@ -874,20 +890,24 @@ export const agentGraph: WorkflowGraphResponse = {
           },
         },
       },
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        toolCalls: [],
-        reasoning: false,
-        durationMs: 8,
-        model: 'fake-model-2026-11',
-        usage: {
-          inputTokens: 321,
-          outputTokens: 42,
-          reasoningTokens: 0,
-          cacheReadInputTokens: 20,
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            toolCalls: [],
+            reasoning: false,
+            durationMs: 8,
+            model: 'fake-model-2026-11',
+            usage: {
+              inputTokens: 321,
+              outputTokens: 42,
+              reasoningTokens: 0,
+              cacheReadInputTokens: 20,
+            },
+            finishReasons: ['stop'],
+          },
         },
-        finishReasons: ['stop'],
       },
     },
     {
@@ -1104,28 +1124,32 @@ export const agentGraph: WorkflowGraphResponse = {
           },
         },
       },
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        toolCalls: [
-          {
-            name: 'search_docs',
-            id: 'call_r2_search',
-            nodeId: 'activity-53',
-            status: 'Completed',
-            inferred: true,
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            toolCalls: [
+              {
+                name: 'search_docs',
+                id: 'call_r2_search',
+                nodeId: 'activity-53',
+                status: 'Completed',
+                inferred: true,
+              },
+            ],
+            reasoning: true,
+            durationMs: 8,
+            model: 'fake-model-2026-11',
+            usage: {
+              inputTokens: 122,
+              outputTokens: 30,
+              reasoningTokens: 12,
+              cacheReadInputTokens: 20,
+            },
+            finishReasons: ['tool-calls'],
           },
-        ],
-        reasoning: true,
-        durationMs: 8,
-        model: 'fake-model-2026-11',
-        usage: {
-          inputTokens: 122,
-          outputTokens: 30,
-          reasoningTokens: 12,
-          cacheReadInputTokens: 20,
         },
-        finishReasons: ['tool-calls'],
       },
     },
     {
@@ -1204,11 +1228,15 @@ export const agentGraph: WorkflowGraphResponse = {
           ],
         },
       },
-      tool: {
-        toolCallId: 'call_r2_search',
-        llmNodeId: 'activity-47',
-        name: 'search_docs',
-        inferred: true,
+      extensions: {
+        llm: {
+          tool: {
+            toolCallId: 'call_r2_search',
+            llmNodeId: 'activity-47',
+            name: 'search_docs',
+            inferred: true,
+          },
+        },
       },
     },
     {
@@ -1374,27 +1402,31 @@ export const agentGraph: WorkflowGraphResponse = {
           },
         },
       },
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        toolCalls: [
-          {
-            name: 'read_file',
-            id: 'call_r2_read',
-            nodeId: 'activity-65',
-            status: 'Completed',
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            toolCalls: [
+              {
+                name: 'read_file',
+                id: 'call_r2_read',
+                nodeId: 'activity-65',
+                status: 'Completed',
+              },
+            ],
+            reasoning: false,
+            durationMs: 8,
+            model: 'fake-model-2026-11',
+            usage: {
+              inputTokens: 202,
+              outputTokens: 18,
+              reasoningTokens: 0,
+              cacheReadInputTokens: 20,
+            },
+            finishReasons: ['tool-calls'],
           },
-        ],
-        reasoning: false,
-        durationMs: 8,
-        model: 'fake-model-2026-11',
-        usage: {
-          inputTokens: 202,
-          outputTokens: 18,
-          reasoningTokens: 0,
-          cacheReadInputTokens: 20,
         },
-        finishReasons: ['tool-calls'],
       },
     },
     {
@@ -1525,10 +1557,14 @@ export const agentGraph: WorkflowGraphResponse = {
             '# docs/temporal-primer/README.md\n\nEvent Groups 是實驗性功能。',
         },
       },
-      tool: {
-        toolCallId: 'call_r2_read',
-        llmNodeId: 'activity-59',
-        name: 'read_file',
+      extensions: {
+        llm: {
+          tool: {
+            toolCallId: 'call_r2_read',
+            llmNodeId: 'activity-59',
+            name: 'read_file',
+          },
+        },
       },
     },
     {
@@ -1721,20 +1757,24 @@ export const agentGraph: WorkflowGraphResponse = {
           },
         },
       },
-      llm: {
-        framework: 'vercel-ai-sdk',
-        record: 'available',
-        toolCalls: [],
-        reasoning: false,
-        durationMs: 8,
-        model: 'fake-model-2026-11',
-        usage: {
-          inputTokens: 322,
-          outputTokens: 42,
-          reasoningTokens: 0,
-          cacheReadInputTokens: 20,
+      extensions: {
+        llm: {
+          call: {
+            framework: 'vercel-ai-sdk',
+            record: 'available',
+            toolCalls: [],
+            reasoning: false,
+            durationMs: 8,
+            model: 'fake-model-2026-11',
+            usage: {
+              inputTokens: 322,
+              outputTokens: 42,
+              reasoningTokens: 0,
+              cacheReadInputTokens: 20,
+            },
+            finishReasons: ['stop'],
+          },
         },
-        finishReasons: ['stop'],
       },
     },
     {
@@ -1895,13 +1935,17 @@ export const agentGraph: WorkflowGraphResponse = {
       status: 'Completed',
       startTime: '2026-11-14T06:34:18.939Z',
       endTime: '2026-11-14T06:34:21.320Z',
-      usage: {
-        inputTokens: 1289,
-        outputTokens: 180,
-        reasoningTokens: 24,
-        cacheReadInputTokens: 120,
+      extensions: {
+        llm: {
+          usage: {
+            inputTokens: 1289,
+            outputTokens: 180,
+            reasoningTokens: 24,
+            cacheReadInputTokens: 120,
+          },
+          llmCalls: 6,
+        },
       },
-      llmCalls: 6,
     },
     {
       key: 'label:loop:agent:1',
@@ -1921,13 +1965,17 @@ export const agentGraph: WorkflowGraphResponse = {
       status: 'Completed',
       startTime: '2026-11-14T06:34:18.939Z',
       endTime: '2026-11-14T06:34:20.130Z',
-      usage: {
-        inputTokens: 643,
-        outputTokens: 90,
-        reasoningTokens: 12,
-        cacheReadInputTokens: 60,
+      extensions: {
+        llm: {
+          usage: {
+            inputTokens: 643,
+            outputTokens: 90,
+            reasoningTokens: 12,
+            cacheReadInputTokens: 60,
+          },
+          llmCalls: 3,
+        },
       },
-      llmCalls: 3,
     },
     {
       key: 'label:loop:agent:2',
@@ -1947,13 +1995,17 @@ export const agentGraph: WorkflowGraphResponse = {
       status: 'Completed',
       startTime: '2026-11-14T06:34:20.150Z',
       endTime: '2026-11-14T06:34:21.320Z',
-      usage: {
-        inputTokens: 646,
-        outputTokens: 90,
-        reasoningTokens: 12,
-        cacheReadInputTokens: 60,
+      extensions: {
+        llm: {
+          usage: {
+            inputTokens: 646,
+            outputTokens: 90,
+            reasoningTokens: 12,
+            cacheReadInputTokens: 60,
+          },
+          llmCalls: 3,
+        },
       },
-      llmCalls: 3,
     },
   ],
 };

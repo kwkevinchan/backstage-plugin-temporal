@@ -24,38 +24,41 @@ discuss larger changes before sending a pull request.
 ## Releasing
 
 Releases are cut by the maintainer from `main`, with
-[changesets](https://github.com/changesets/changesets). The ten published
+[changesets](https://github.com/changesets/changesets). The twelve published
 packages have one version: `.changeset/config.json` puts
 `@kwkevinchan/backstage-plugin-temporal-common`, `-temporal-node`,
 `-temporal-react`, `-temporal-backend`, `-temporal`,
+`-temporal-backend-module-llm`, `-temporal-module-llm`,
 `-temporal-backend-module-zigflow`, `-temporal-module-zigflow`,
 `-temporal-backend-module-actions`, `-scaffolder-backend-module-temporal` and
 `-scaffolder-module-temporal` (all under `@kwkevinchan/backstage-plugin-`) in
-one `fixed` group, so a changeset for one of them raises all ten to the same
+one `fixed` group, so a changeset for one of them raises all twelve to the same
 version.
 
-The first release is `0.1.0`. The packages already have that version and
-its changelog, and there are no changesets to apply: start at step 2.
+The first release is `0.1.0`. The packages already have that version and its
+changelog, and there are no pending changesets to apply: start at step 2.
 
 1. `yarn changeset version`: bumps the versions, updates the internal
    dependency ranges and writes the changelogs. Then `yarn install` (not
    `--immutable`: the workspace versions are in `yarn.lock`). Review and
    commit both in a pull request.
-2. On the merged `main`: `yarn install --immutable`, then
-   `yarn tsc:full && yarn lint:all && yarn test && yarn build:all`.
-3. Check what each package will contain:
-   `yarn workspace <package> pack --dry-run` lists the files: `dist/`, its
-   `README.md`, `LICENSE`, `CHANGELOG.md`, where it has one,
-   `config.schema.json`, and for the backend plugin `src/schema/openapi.yaml`. Then
-   `yarn workspace <package> pack` and look at the `package.json` inside the
-   tarball: `main`/`types` (and `exports`) point at `dist/`, and the
-   `workspace:^` and `backstage:^` ranges are replaced by version ranges.
-4. Publish with Yarn, which replaces the `workspace:` ranges (plain
-   `npm publish` does not). Yarn does not read `~/.npmrc`: log in with
-   `yarn npm login` (or set `npmAuthToken` in `~/.yarnrc.yml`), then run
-   `yarn workspaces foreach --all --no-private --topological npm publish --access public --tolerate-republish`
-   (with two-factor authentication, add `--otp <code>` after
-   `npm publish`), then `yarn changeset tag` and `git push --follow-tags`.
+2. On the merged `main`, run the **Release** GitHub Actions workflow
+   (`.github/workflows/release.yml`) with `dry_run: true` first to verify the
+   full build, tests, API reports, and `pack --dry-run` output for all twelve
+   packages on a clean `ubuntu-latest` runner.
+3. Run the **Release** workflow from `main` with `dry_run: false`. The workflow
+   runs in the `npm-release` GitHub environment with `id-token: write`, installs
+   without restoring a package-manager cache, runs the full verification suite,
+   and publishes in topological order with
+   `yarn workspaces foreach --all --no-private --topological npm publish --access public --provenance --tolerate-republish`.
+   - With npm Trusted Publishing configured on each package for
+     `.github/workflows/release.yml` (environment `npm-release`), Yarn exchanges
+     the GitHub OIDC token directly without a stored `NPM_TOKEN` secret.
+   - For the initial publish of a brand-new package (before Trusted Publishing
+     can be registered on npmjs.com), set a short-lived granular `NPM_TOKEN`
+     secret in the `npm-release` environment, publish once with `--provenance`,
+     register Trusted Publishing on all twelve packages, and delete the token.
+4. Tag the release commit with `yarn changeset tag` and `git push --follow-tags`.
 
 Private packages (`"private": true`) are not published. The development
 packages in `packages/` (`app`, `app-next`, `backend`, `example-worker`)
@@ -77,9 +80,11 @@ packages are the plugin; backend modules build on `temporal-common` and
 | `temporal-react`                     | `temporal-common`                               |
 | `temporal-backend`                   | `temporal-common`, `temporal-node`              |
 | `temporal`                           | `temporal-common`, `temporal-react`             |
+| `temporal-backend-module-llm`        | `temporal-common`, `temporal-node`              |
 | `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-node`              |
 | `temporal-backend-module-actions`    | `temporal-common`, `temporal-node`              |
 | `scaffolder-backend-module-temporal` | `temporal-common`, `temporal-node`              |
+| `temporal-module-llm`                | `temporal-common`, `temporal-react`, `temporal` |
 | `temporal-module-zigflow`            | `temporal-common`, `temporal-react`, `temporal` |
 | `scaffolder-module-temporal`         | `temporal-common`, `temporal-react`             |
 
@@ -156,25 +161,26 @@ The query classes in `services/` each cover one kind of read:
 | `WorkflowHistoryReader`  | The events of one run, for the classes that build on them                                                                                                           |
 | `WorkflowListQueries`    | The workflows of an entity and of a namespace, statistics, the overview of workflow types, schedules and the progress of runs in a list                             |
 | `WorkflowQueries`        | One workflow: details, membership of an entity, history, graph, result, queries and message definitions                                                             |
-| `AiWorkflowQueries`      | The records of a run's model calls                                                                                                                                  |
 | `CatalogWorkflowQueries` | What joins workflows with catalog entities: the entity links of a run, the message definitions of its entity, the overview of entities, the runs of one workflow ID |
 
 `EntityWorkflowSources` is used by `WorkflowHistoryReader`, `WorkflowQueries`
-and `WorkflowListQueries`, and `WorkflowHistoryReader` by `WorkflowQueries`,
-`WorkflowListQueries` and `AiWorkflowQueries`;
+and `WorkflowListQueries`, and `WorkflowHistoryReader` by `WorkflowQueries`
+and `WorkflowListQueries`;
 `CatalogWorkflowQueries` uses `WorkflowQueries` and `WorkflowListQueries`.
 None of them depends on a class that uses it. The access service uses
 `EntityWorkflowSources` and `WorkflowQueries`; `CatalogWorkflowQueries` and
 `ScheduleOwnership` (which schedules a caller may operate) are the two
 classes that call the access service, and the router uses all of them. The
-LLM adapters (model calls and tool calls) and their views are in
-`services/llm/` (backend) and `components/llm/` (frontend).
+optional LLM inspection adapters and views live in the companion modules
+`plugins/temporal-backend-module-llm` (backend) and `plugins/temporal-module-llm`
+(frontend).
 
 The graph of a run is built in three files of `services/`: `graphSteps.ts`
 groups the events into steps, `graphProgress.ts` reads where the run is
 (the counts and the current step) and `graph.ts` adds the arrows, the event
-groups and the model calls. The progress of a run in a list reads the first
-two only (`buildWorkflowProgress`), without payloads.
+groups and any registered `TemporalGraphEnricher` extensions. The progress of
+a run in a list reads the first two only (`buildWorkflowProgress`), without
+payloads.
 
 The classes are plain; there are no repository interfaces or DI container
 inside the plugin. `plugin.ts` creates them and wires them together, and
@@ -183,16 +189,18 @@ mounts the routes that change workflows (`createControlRouter`) unless
 `repositories/`: `services/` are given the repositories and import only
 their types.
 
-The one interface is `TemporalAccessService` in
-`plugins/temporal-node/src/alpha.ts`: the contract between the plugin and its
-modules (`temporalAccessServiceRef`).
+The module contracts live in `plugins/temporal-node/src/alpha.ts`:
+`TemporalAccessService` (`temporalAccessServiceRef`),
+`TemporalHistoryStepsService` (`temporalHistoryStepsServiceRef`), and
+`TemporalGraphExtensionPoint` (`temporalGraphExtensionPoint`).
 
 ## HTTP API spec
 
 `plugins/temporal-backend/src/schema/openapi.yaml` (OpenAPI 3.1, where the
-Backstage tooling looks for it) describes every route under
-`/api/temporal`, including the definition route of the Zigflow backend
-module. Change it together with the routes and the types in `plugins/temporal-common`:
+Backstage tooling looks for it) describes every route under `/api/temporal`,
+including the definition route of the Zigflow backend module and the model-call
+route of the LLM backend module. Change it together with the routes and the
+types in `plugins/temporal-common`:
 
 - `yarn lint:openapi` lints it with the Backstage rules
   (`backstage-repo-tools repo schema openapi lint --strict`) and validates it

@@ -18,6 +18,7 @@ import type { TemporalScheduleActionDef } from '@kwkevinchan/backstage-plugin-te
 import { TemporalScheduleListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalScheduleNoteRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalScheduleOperation } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import type { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type { TemporalWorkflowListActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type { TemporalWorkflowSectionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
@@ -25,7 +26,6 @@ import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowHistoryResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { WorkflowMessageDefinitionsResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowMessageResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowProgressResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -53,6 +53,8 @@ export const EntityTemporalContent: (
 // @public
 export interface EntityTemporalContentProps {
   scheduleActions?: TemporalScheduleActionDef[];
+  // @alpha
+  stepExtensions?: TemporalStepExtensionDef[];
   workflowActions?: TemporalWorkflowActionDef[];
   workflowListActions?: TemporalWorkflowListActionDef[];
   workflowSections?: TemporalWorkflowSectionDef[];
@@ -80,14 +82,6 @@ export class TemporalClient implements TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
-  // (undocumented)
-  getLlmCall(
-    ref: WorkflowRunRef,
-    nodeId: string,
-    options?: {
-      entityRef?: string;
-    },
-  ): Promise<WorkflowLlmCallResponse>;
   // (undocumented)
   getWorkflow(
     ref: WorkflowRunRef,
@@ -281,6 +275,8 @@ export const TemporalPage: (props: TemporalPageProps) => JSX.Element;
 // @public
 export interface TemporalPageProps {
   scheduleActions?: TemporalScheduleActionDef[];
+  // @alpha
+  stepExtensions?: TemporalStepExtensionDef[];
   workflowActions?: TemporalWorkflowActionDef[];
   workflowListActions?: TemporalWorkflowListActionDef[];
   workflowSections?: TemporalWorkflowSectionDef[];

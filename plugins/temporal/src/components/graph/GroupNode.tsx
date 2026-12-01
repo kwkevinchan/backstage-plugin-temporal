@@ -27,14 +27,15 @@ import {
   RiStackLine,
 } from '@remixicon/react';
 import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import type { GroupBox, GroupHue } from './eventGroups';
 import {
   groupCountBadge,
   groupDuration,
-  groupTokens,
   stepsText,
   UNREADABLE_LABEL_TEXT,
 } from '../groupText';
+import { useStepExtensions } from '../StepExtensionsContext';
 import { statusLabel, statusTone } from '../status';
 import { tp } from '../styles';
 
@@ -71,19 +72,29 @@ function GroupName(props: { group: WorkflowEventGroup }) {
   );
 }
 
-/** Status, duration, steps and tokens of a group, as a list of texts. */
-function groupFacts(box: GroupBox, withSteps: boolean): string[] {
+/** Status, duration, steps and extension summaries of a group. */
+function groupFacts(
+  box: GroupBox,
+  withSteps: boolean,
+  extensions: TemporalStepExtensionDef[],
+): string[] {
   const { group } = box;
+  const extras = extensions
+    .map(ext => ext.eventGroupSummary?.(group))
+    .filter((text): text is string => Boolean(text));
   return [
     statusLabel(group.status),
     groupDuration(group),
     withSteps ? stepsText(box.stepIds.length) : '',
-    groupTokens(group),
+    ...extras,
   ].filter(Boolean);
 }
 
 /** Text of a group for screen readers. */
-function groupAria(box: GroupBox): string {
+function groupAria(
+  box: GroupBox,
+  extensions: TemporalStepExtensionDef[],
+): string {
   const kind =
     box.group.kind === 'label'
       ? 'Event group'
@@ -94,7 +105,7 @@ function groupAria(box: GroupBox): string {
   return [
     `${kind} ${box.group.name}`,
     count ? `${box.group.children.length} groups` : '',
-    ...groupFacts(box, true).map(t => t.toLocaleLowerCase('en-US')),
+    ...groupFacts(box, true, extensions).map(t => t.toLocaleLowerCase('en-US')),
     box.expanded ? 'expanded' : 'collapsed',
   ]
     .filter(Boolean)
@@ -136,10 +147,11 @@ export const GroupFrameNode = memo(function GroupFrameView(
     props.data;
   const { sourceKind } = props.data;
   const { group } = box;
+  const extensions = useStepExtensions();
   const count = groupCountBadge(group);
   const tone =
     group.status === 'Completed' ? 'neutral' : statusTone(group.status);
-  const facts = groupFacts(box, false);
+  const facts = groupFacts(box, false, extensions);
   // The start of the run can start an event group too.
   const source =
     sourceKind === 'signal' || sourceKind === 'update' ? sourceKind : 'event';
@@ -165,7 +177,7 @@ export const GroupFrameNode = memo(function GroupFrameView(
           type="button"
           className={tp('tp-group-toggle')}
           aria-expanded
-          aria-label={`Collapse ${groupAria(box)}${
+          aria-label={`Collapse ${groupAria(box, extensions)}${
             standsFor ? `. The next button shows the ${source}` : ''
           }`}
           title={
@@ -235,7 +247,9 @@ export const GroupNode = memo(function GroupNodeView(
 ) {
   const { box, active, focused, selected, onToggle } = props.data;
   const { group } = box;
+  const extensions = useStepExtensions();
   const count = groupCountBadge(group);
+  const facts = groupFacts(box, true, extensions);
   return (
     <>
       <Handle
@@ -261,10 +275,10 @@ export const GroupNode = memo(function GroupNodeView(
         data-status={group.status}
         data-testid={`group-${group.key}`}
         aria-expanded={false}
-        aria-label={`${groupAria(box)}${
+        aria-label={`${groupAria(box, extensions)}${
           selected ? ', has the selected step' : ''
         }`}
-        title={`${group.name}: ${groupFacts(box, true).join(' · ')}. Expand`}
+        title={`${group.name}: ${facts.join(' · ')}. Expand`}
         onClick={() => onToggle(group.key)}
       >
         <span className={tp('tp-node-title')}>
@@ -277,9 +291,7 @@ export const GroupNode = memo(function GroupNodeView(
           <GroupName group={group} />
           {count && <span className={tp('tp-badge')}>{count}</span>}
         </span>
-        <span className={tp('tp-node-sub')}>
-          {groupFacts(box, true).join(' · ')}
-        </span>
+        <span className={tp('tp-node-sub')}>{facts.join(' · ')}</span>
       </button>
       <Handle
         type="source"

@@ -17,18 +17,12 @@
 import { performance } from 'node:perf_hooks';
 import type { WorkflowGraphEdge } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
-  agentInferredToolsHistory,
-  agentToolCallIdHistory,
   largePayloadFewStepsHistory,
   largePayloadManyEventsHistory,
   localActivitiesHistory,
   plainParallelBatchHistory,
 } from '../__testUtils__/syntheticHistory';
-import {
-  buildWorkflowGraph,
-  buildWorkflowGraphWithLlm,
-  MAX_GRAPH_EDGES,
-} from './graph';
+import { buildWorkflowGraph, MAX_GRAPH_EDGES } from './graph';
 
 const b64 = (s: string) => Buffer.from(s).toString('base64');
 const enc = (v: unknown) => ({
@@ -197,40 +191,6 @@ describe('graph building performance and edge/linking equivalence', () => {
   // Generous CI-safe ceiling (~1.5s vs ~30-40ms typical local runtime) to
   // catch quadratic regressions without flapping on shared runners.
   const CI_BUDGET_MS = 1500;
-
-  it('links large ~5,000-event toolCallId and inferred OpenAI agent histories within budget', () => {
-    const idEvents = agentToolCallIdHistory();
-    const t0 = performance.now();
-    const idResult = buildWorkflowGraphWithLlm(idEvents, {
-      namespace: 'default',
-      workflowId: 'perf-tool-id',
-      status: 'Completed',
-      truncated: false,
-    });
-    const idMs = performance.now() - t0;
-    expect(idMs).toBeLessThan(CI_BUDGET_MS);
-    expect(idResult.graph.nodes.filter(n => n.llm)).toHaveLength(235);
-    expect(
-      idResult.graph.nodes.filter(n => n.tool?.llmNodeId && !n.tool.inferred),
-    ).toHaveLength(940);
-
-    const inferredEvents = agentInferredToolsHistory();
-    const t1 = performance.now();
-    const inferredResult = buildWorkflowGraphWithLlm(inferredEvents, {
-      namespace: 'default',
-      workflowId: 'perf-inferred',
-      status: 'Completed',
-      truncated: false,
-    });
-    const inferredMs = performance.now() - t1;
-    expect(inferredMs).toBeLessThan(CI_BUDGET_MS);
-    expect(inferredResult.graph.nodes.filter(n => n.llm)).toHaveLength(235);
-    expect(
-      inferredResult.graph.nodes.filter(
-        n => n.tool?.llmNodeId && n.tool.inferred,
-      ),
-    ).toHaveLength(940);
-  });
 
   it('builds edges for 4,400 local activities (~5,000 events) within budget', () => {
     const events = localActivitiesHistory();

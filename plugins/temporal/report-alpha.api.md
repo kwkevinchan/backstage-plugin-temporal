@@ -26,6 +26,7 @@ import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalScheduleActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalScheduleActionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalWorkflowListActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
@@ -101,6 +102,18 @@ const _default: OverridableFrontendPlugin<
           ConfigurableExtensionDataRef<
             TemporalScheduleActionDef,
             'temporal.schedule-action',
+            {}
+          >,
+          {
+            singleton: false;
+            optional: false;
+            internal: false;
+          }
+        >;
+        stepExtensions: ExtensionInput<
+          ConfigurableExtensionDataRef<
+            TemporalStepExtensionDef,
+            'temporal.step-extension',
             {}
           >,
           {

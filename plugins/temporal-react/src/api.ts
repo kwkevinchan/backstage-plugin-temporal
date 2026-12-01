@@ -35,7 +35,6 @@ import type {
   TemporalScheduleNoteRequest,
   TemporalScheduleOperation,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import type { WorkflowLlmCallResponse } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalWorkflowExtensionsApi } from './extensions';
 
 /**
@@ -145,21 +144,6 @@ export interface TemporalApi {
     ref: WorkflowRunRef,
     options?: { entityRef?: string },
   ): Promise<WorkflowGraphResponse>;
-
-  /**
-   * Gets the full record of one model call (a step with `llm`): messages,
-   * reasoning, output, tool calls and tokens. `nodeId` is the ID of the
-   * step in the graph.
-   *
-   * Experimental: the shape changes before the first stable release.
-   *
-   * @alpha
-   */
-  getLlmCall(
-    ref: WorkflowRunRef,
-    nodeId: string,
-    options?: { entityRef?: string },
-  ): Promise<WorkflowLlmCallResponse>;
 
   /** Gets the completed steps and the current step of a run, for lists. */
   getWorkflowProgress(
