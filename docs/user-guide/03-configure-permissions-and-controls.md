@@ -87,6 +87,8 @@ Configure Backstage permission policies and `temporal.control` options to contro
 
 <!-- screenshot-id: ug-03-controls-permissions -->
 
+![Details page of a running approvalWorkflow. Number 8 and the orange outline mark the Pause, Signal…, Update…, Cancel, Terminate, and Query… buttons.](../images/user-guide/ug-03-controls-permissions.excalidraw.svg)
+
 ## Result
 
 - When `temporal.control.enabled` is `false`, mutation routes return HTTP 404 and write buttons hide, while **Query…** stays available.

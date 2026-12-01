@@ -17,17 +17,23 @@ Interact with a running workflow or complete a human approval from the details p
 
 1. Open the running workflow details page. Workflows awaiting approval usually show `Waiting for approval` in the progress bar.
 
-2. **Send a Signal**: Select **Signal…**, choose or enter a name (such as `comment`), enter arguments, and submit.
+2. **Send a Signal**: Select **Signal…**, choose or enter a name (such as `addNote`), enter arguments, and select **Send signal**.
 
 <!-- screenshot-id: ug-10-signal-dialog -->
 
-3. **Send an Update**: Select **Update…**, choose a name, enter form or JSON arguments, add an optional `updateId`, and submit.
+![Send a signal dialog of ticketWorkflow. Number 2 marks the dialog with addNote selected, the Note field filled in, and the Send signal button.](../images/user-guide/ug-10-signal-dialog.excalidraw.svg)
+
+3. **Send an Update**: Select **Update…**, choose a name, enter form or JSON arguments, add an optional `updateId`, and select **Send update**.
 
 <!-- screenshot-id: ug-10-update-dialog -->
 
-4. **Run a Query**: Select **Query…**, choose a name (such as `state`), enter arguments, and submit to inspect the result.
+![Send an update dialog of ticketWorkflow. Number 3 marks the dialog with setPriority selected, JSON arguments filled in, and the Send update button.](../images/user-guide/ug-10-update-dialog.excalidraw.svg)
+
+4. **Run a Query**: Select **Query…**, choose a name (such as `state`), enter arguments, and select **Run query** to inspect the result.
 
 <!-- screenshot-id: ug-10-query-dialog -->
+
+![Query the workflow dialog of ticketWorkflow. Number 4 marks the dialog with state selected, the arguments, and the Run query button.](../images/user-guide/ug-10-query-dialog.excalidraw.svg)
 
 5. Check the dialog response and verify the step graph updates.
 

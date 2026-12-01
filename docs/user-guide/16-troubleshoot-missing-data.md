@@ -26,6 +26,8 @@ Diagnose why a page shows an empty list, a permission error, an undecodable payl
 
 <!-- screenshot-id: ug-16-undecodable-payload -->
 
+![Step panel of a Start step whose payload the plugin cannot decode. Number 2 marks the Encrypted (binary/encrypted) encoding, the size in bytes, and encryption-key-id.](../images/user-guide/ug-16-undecodable-payload.excalidraw.svg)
+
 3. **Case C: `Stored in External Storage`**
 
    - Select the step node to inspect the size, object location (such as `s3://bucket/key`), and SHA-256 hash.
@@ -34,7 +36,7 @@ Diagnose why a page shows an empty list, a permission error, an undecodable payl
 
 <!-- screenshot-id: ug-16-external-storage -->
 
-![Step panel for buildReport showing Stored in External Storage, size, s3:// location, SHA-256 hash, copy buttons, and Open link.](../images/external-storage.png)
+![Step panel of buildReport. Number 3 marks Stored in External Storage, the size, the s3:// location, SHA-256, the copy buttons, and the Open link.](../images/user-guide/ug-16-external-storage.excalidraw.svg)
 
 ## Result
 

@@ -100,6 +100,8 @@ Install the core Temporal backend and frontend plugins in Backstage and connect 
 
 <!-- screenshot-id: ug-01-temporal-page -->
 
+![Workflows tab of the sidebar Temporal page, listing TemporalWorkflow entities and their run counts. Number 8 marks the Temporal link in the sidebar.](../images/user-guide/ug-01-temporal-page.excalidraw.svg)
+
 ## Result
 
 - The backend serves read, Query, and operation routes under `/api/temporal` and registers the `TemporalWorkflow` catalog kind.

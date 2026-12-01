@@ -16,7 +16,7 @@ Run a Backstage Software Template with Temporal actions from **Create** to pick 
 
 1. Open **Create** in the Backstage sidebar and select **Choose** on a Software Template that uses Temporal actions.
 
-2. Select the target `TemporalWorkflow` entity in **TemporalWorkflowPicker** to fill in Namespace, Task Queue, and Workflow Type.
+2. Select the target workflow in **TemporalWorkflowPicker**. The field value is the Workflow ID, which later `temporal:workflow:signal`, `temporal:workflow:update`, or `temporal:workflow:wait` steps use.
 
 <!-- screenshot-id: ug-14-scaffolder-picker -->
 

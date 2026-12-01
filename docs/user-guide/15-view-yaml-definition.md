@@ -21,7 +21,7 @@ View a Serverless Workflow YAML definition beside its flow diagram on the **Defi
 
 <!-- screenshot-id: ug-15-definition -->
 
-![Definition tab showing the YAML workflow definition on the left and the synchronized flow diagram on the right.](../images/definition.png)
+![Definition tab of Example YAML order workflow. Number 2 marks the YAML on the left; number 3 marks the flow diagram on the right.](../images/user-guide/ug-15-definition.excalidraw.svg)
 
 3. Select a node in the diagram to scroll and highlight its YAML block. Select a YAML line to highlight the innermost task.
 
@@ -29,7 +29,7 @@ View a Serverless Workflow YAML definition beside its flow diagram on the **Defi
 
 <!-- screenshot-id: ug-15-definition-run -->
 
-![Definition tab with run status overlaid: task nodes are colored by outcome and show attempt counts.](../images/definition-run.png)
+![The same tab with a Completed run on top. Number 4 marks the Show a run menu; number 5 marks Open the run. Task nodes are colored by outcome and show attempt counts.](../images/user-guide/ug-15-definition-run.excalidraw.svg)
 
 5. Review each task node's status color and attempt count. Select **Open the run** to jump to that execution's details page.
 

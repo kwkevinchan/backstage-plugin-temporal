@@ -4,7 +4,7 @@ English | [繁體中文](../zh-TW/user-guide/12-manage-schedules.md)
 
 ## Goal
 
-View Temporal Schedules for an entity or Namespace, and run **Pause**, **Unpause**, or **Run now**.
+View Temporal Schedules for an entity or Namespace, and run **Pause**, **Resume**, or **Run now**.
 
 ## Prerequisites
 
@@ -20,17 +20,21 @@ View Temporal Schedules for an entity or Namespace, and run **Pause**, **Unpause
 
 <!-- screenshot-id: ug-12-schedules-list -->
 
-3. **Pause a Schedule**: Select **Pause** on the target row, enter an optional note, and confirm.
+![Schedules section on the entity Temporal tab. Number 2 marks the Schedule ID, state, Next run, and the Resume and Run now actions.](../images/user-guide/ug-12-schedules-list.excalidraw.svg)
 
-4. **Unpause a Schedule**: Select **Unpause** on a paused row, enter an optional note, and confirm to resume firing.
+3. **Pause a Schedule**: Select **Pause** on the target row, enter an optional reason, and confirm.
+
+4. **Resume a Schedule**: Select **Resume** on a paused row, enter an optional reason, and confirm to resume firing.
 
 5. **Trigger one run now**: Select **Run now** on the target row and confirm. Temporal applies the Schedule's overlap policy.
 
 <!-- screenshot-id: ug-12-schedule-actions -->
 
+![Resume this schedule? dialog of a paused Schedule. Number 4 marks the optional Reason and the Resume button.](../images/user-guide/ug-12-schedule-actions.excalidraw.svg)
+
 ## Result
 
-- Pausing or unpausing updates the Schedule status and note, and writes a Backstage auditor event.
+- Pausing or resuming updates the Schedule status and note, and writes a Backstage auditor event.
 - Selecting **Run now** starts a new Workflow Execution that appears in the matching **Workflow executions** list.
 
 ## Troubleshooting

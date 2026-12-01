@@ -20,7 +20,7 @@ Inspect model calls, prompts, reasoning, tool calls, and token usage for officia
 
 <!-- screenshot-id: ug-13-llm-graph -->
 
-![Vercel AI SDK model call graph showing model cards with token counts and duration, and dashed edges to tool call nodes.](../images/llm-graph.png)
+![Step graph of agentWorkflow. Number 2 marks a model call node with tokens and duration; number 3 marks a tool call node linked by a dashed edge.](../images/user-guide/ug-13-llm-graph.excalidraw.svg)
 
 3. Check the link badge on tool nodes. Tool calls matched without a recorded tool call ID show **Inferred link**.
 
@@ -28,7 +28,7 @@ Inspect model calls, prompts, reasoning, tool calls, and token usage for officia
 
 <!-- screenshot-id: ug-13-llm-panel -->
 
-![LLM panel for a model call showing Input, expanded Thinking, Output, Tool calls, and token Usage.](../images/llm-panel.png)
+![LLM panel of a model call. Number 4 marks Input, the expanded Thinking, Output, and Tool calls in the right panel.](../images/user-guide/ug-13-llm-panel.excalidraw.svg)
 
 5. Select **Go to step →** in **Tool calls** to jump to that tool node. Use the tool panel link to return.
 

@@ -19,7 +19,7 @@ Expand and collapse nested groups and loop iterations in the step graph, the **E
 
 <!-- screenshot-id: ug-09-event-groups -->
 
-![Step graph with three stacked loop iteration sub-groups and a nested signal group below the main lane in iteration 2.](../images/event-groups.png)
+![Step graph of groupLoop. Number 2 marks the Loop draft-review frame with three draft-review round sub-groups.](../images/user-guide/ug-09-event-groups.excalidraw.svg)
 
 3. Select a group header bar to collapse or expand its steps and nested groups.
 
@@ -28,6 +28,8 @@ Expand and collapse nested groups and loop iterations in the step graph, the **E
 5. Open the **Event Groups** tab to view each group's name, status, step count, duration, and **Tokens** (with LLM modules).
 
 <!-- screenshot-id: ug-09-event-groups-tab -->
+
+![Event Groups tab of the same run. Number 5 marks the Event Groups tab; the orange outline marks the group names, status, step counts, and durations.](../images/user-guide/ug-09-event-groups-tab.excalidraw.svg)
 
 6. Open the **Timeline** tab and select **Expand groups** or **Collapse groups** to inspect duration by group.
 

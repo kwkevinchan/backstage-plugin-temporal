@@ -16,17 +16,19 @@ Locate a target Workflow Execution using status filters, Workflow ID prefixes, N
 
 1. Open the target entity's **Temporal** tab, or open **Executions** on the sidebar **Temporal** page.
 
-2. On the cross-entity **Executions** tab, select a **Namespace**, then enter a **Workflow type** or **Workflow ID prefix**.
+2. On the cross-entity **Executions** tab, enter a **Workflow type** or **Workflow ID starts with** if needed.
 
 3. Select a status in the **Status** filter (`Running`, `Paused`, `Failed`, `Completed`, `Canceled`, `Terminated`, `TimedOut`, or `ContinuedAsNew`).
 
 4. Turn on **Show all runs** to include older runs that ended with Continue-As-New.
 
-5. If your workflow sets a custom Bool Search Attribute (such as `ApprovalPending`), select its filter to find pending runs.
+5. Select **Search** to apply **Workflow ID starts with** and **Workflow type**.
 
 6. Select the **Workflow ID** in the matching row to open its details page.
 
 <!-- screenshot-id: ug-06-find-workflow -->
+
+![Executions tab of the Temporal page filtered by example-payment- and paymentWorkflow. Number 2 marks Workflow ID starts with; number 3 marks Status; number 4 marks Show all runs; number 6 marks the target row.](../images/user-guide/ug-06-find-workflow.excalidraw.svg)
 
 ## Result
 

@@ -79,6 +79,8 @@ Connect Temporal workflows to Backstage catalog entities using `TemporalWorkflow
 
 <!-- screenshot-id: ug-02-entity-mapping -->
 
+![Temporal tab of Example checkout service. Number 7 marks the Temporal tab; the orange outline marks the Workflow types card merged through dependsOn.](../images/user-guide/ug-02-entity-mapping.excalidraw.svg)
+
 ## Result
 
 - A `TemporalWorkflow` entity shows the **Workflow type** card, the **Temporal** tab, and execution statistics.

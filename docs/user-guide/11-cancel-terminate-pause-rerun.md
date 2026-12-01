@@ -20,15 +20,19 @@ Control a workflow lifecycle from the details page with **Cancel**, **Terminate*
 
 <!-- screenshot-id: ug-11-terminate-dialog -->
 
-![Terminate confirmation dialog for a running deployment workflow.](../images/controls.png)
+![Terminate this workflow? dialog of a running ticketWorkflow. Number 2 marks the required Reason and the Terminate button.](../images/user-guide/ug-11-terminate-dialog.excalidraw.svg)
 
 3. **Pause and unpause**: Select **Pause** on a running workflow with an optional reason to stop new task dispatch. Select **Unpause** to resume.
 
 <!-- screenshot-id: ug-11-pause-unpause -->
 
-4. **Rerun with the same inputs**: Open a **closed** workflow, select **Rerun**, keep or edit the new Workflow ID, and confirm.
+![Pause this workflow? dialog of a running ticketWorkflow. Number 3 marks the optional Reason and the Pause button.](../images/user-guide/ug-11-pause-unpause.excalidraw.svg)
+
+4. **Rerun with the same inputs**: Open a **closed** workflow, select **Rerun**, and select **Rerun** in the dialog to confirm.
 
 <!-- screenshot-id: ug-11-rerun-dialog -->
+
+![Run this workflow again? dialog of a closed orderWorkflow. Number 4 marks the Rerun confirm button.](../images/user-guide/ug-11-rerun-dialog.excalidraw.svg)
 
 ## Result
 

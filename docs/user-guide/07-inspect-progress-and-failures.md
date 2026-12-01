@@ -21,7 +21,7 @@ Open a workflow details page and use the step graph, step panel, and **Details**
 
 <!-- screenshot-id: ug-07-details-graph -->
 
-![Details page of a failed execution: the failed step appears in red and the right panel shows failure type, message, and inputs.](../images/details-graph.png)
+![Details page of a failed paymentWorkflow. Number 2 marks Failed at chargeCard in the summary row; number 3 marks the red failed step; number 4 marks the error and input in the step panel.](../images/user-guide/ug-07-details-graph.excalidraw.svg)
 
 4. Inspect the failure type, error message, attempt count (such as `×3`), inputs, and result in the right panel.
 

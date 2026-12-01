@@ -19,7 +19,7 @@ Use the **Timeline** tab to inspect queue wait time, retry backoff, and executio
 
 <!-- screenshot-id: ug-08-timeline -->
 
-![Timeline tab showing group rows, step duration bars, and Expand groups and Collapse groups buttons.](../images/timeline.png)
+![Timeline tab of paymentWorkflow. Number 1 marks the Timeline tab; number 2 and the orange outline mark the step bars: light for time in the queue, solid for the last attempt.](../images/user-guide/ug-08-timeline.excalidraw.svg)
 
 3. Hover over a bar to view scheduled time, start and end times, attempt count, and total duration.
 

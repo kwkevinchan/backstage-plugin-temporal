@@ -17,21 +17,25 @@ Learn the four main plugin surfaces in Backstage so you know where to start each
 
 <!-- screenshot-id: ug-05-entity-tab -->
 
-![Temporal tab on a component showing the Workflow executions list and progress.](../images/entity-tab.png)
+![Workflow executions list on the Temporal tab of a component. Number 1 marks the Temporal tab; the orange outline marks the execution list.](../images/user-guide/ug-05-entity-tab.excalidraw.svg)
 
 2. **`TemporalWorkflow` entity page**: Open any `TemporalWorkflow` entity to view the **Workflow type** card, stats, and **Open in Temporal UI**.
 
 <!-- screenshot-id: ug-05-workflow-entity -->
 
+![Overview of the Example order workflow entity. Number 2 and the orange outline mark the Workflow type card with Namespace, Task Queue, Workflow Type, and Open in Temporal UI.](../images/user-guide/ug-05-workflow-entity.excalidraw.svg)
+
 3. **Standalone Temporal page**: Select **Temporal** (`/temporal`) in the sidebar to view **Workflows** and cross-entity **Executions**.
 
 <!-- screenshot-id: ug-05-temporal-page -->
+
+![Executions tab of the standalone Temporal page, with the Workflows and Executions tabs on top. Number 3 marks Temporal in the sidebar.](../images/user-guide/ug-05-temporal-page.excalidraw.svg)
 
 4. **Workflow details page**: Select any Workflow Execution to open **Steps**, **Timeline**, **Events**, **Event Groups**, and **Details**.
 
 <!-- screenshot-id: ug-05-workflow-detail -->
 
-![Details page of a failed execution: header and controls on top, step graph on the left, step panel on the right.](../images/details-graph.png)
+![Details page of a failed paymentWorkflow. Number 1 marks the summary row; number 2 marks the step graph.](../images/user-guide/ug-05-workflow-detail.excalidraw.svg)
 
 ## Result
 

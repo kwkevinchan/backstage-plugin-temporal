@@ -61,7 +61,7 @@ Start a local Temporal dev server, the Backstage dev app, and the example Worker
 
 <!-- screenshot-id: ug-00-entity-tab -->
 
-![Temporal tab on a component: the Workflow executions table shows status, Workflow ID, Run ID, type, progress, and time.](../images/entity-tab.png)
+![Temporal tab of Example orders service. Number 8 marks the Temporal tab; the orange outline marks the Workflow executions list.](../images/user-guide/ug-00-entity-tab.excalidraw.svg)
 
 9. Press `Ctrl+C` in each terminal when you finish.
 
