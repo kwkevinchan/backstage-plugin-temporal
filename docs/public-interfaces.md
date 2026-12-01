@@ -38,11 +38,11 @@ links to it instead of repeating it. For the layers behind the interfaces see
 Every exported name carries a release tag in its doc comment, and the
 [API reports](#keeping-this-guide-true) show it on each line:
 
-| Tag          | Meaning                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@public`    | Part of the supported API. Until `1.0.0` a minor version may still change it, and the changelog says so ([README](../README.md)).                                                                                                                                                                                                         |
-| `@alpha`     | Usable, with no compatibility promise between versions. The `./alpha` entry points hold only these (including `temporal-common/alpha`, which holds the experimental LLM and Event Groups types plus internal helpers shared by packages of this plugin); so does `./ui` (it breaks only in a minor version, see [`temporal`](#temporal)). |
-| Experimental | The model call types and Event Groups. They can change in a minor version; see [Experimental](#experimental-model-calls-and-event-groups). Do not build on them.                                                                                                                                                                          |
+| Tag          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@public`    | Part of the supported API. Until `1.0.0` a minor version may still change it, and the changelog says so ([README](../README.md)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `@alpha`     | Usable, with no compatibility promise between versions. The `./alpha` entry points hold only these (including `temporal-common/alpha`, which holds the experimental LLM and Event Groups types plus internal helpers shared by packages of this plugin); so does `./ui`. Because sibling packages of this plugin depend on `temporal-common/alpha`, `temporal-node/alpha`, `temporal-react/alpha`, and `temporal/ui` with `^` ranges (for example `^0.1.0`), breaking changes to those entry points land only in a version a `^` range does not accept (a minor version while the plugin is `0.x`; see [`temporal`](#temporal)). |
+| Experimental | The model call types and Event Groups. They can change in a minor version; see [Experimental](#experimental-model-calls-and-event-groups). Do not build on them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 The HTTP API, the permissions, the configuration keys, the annotations, the
 kind and the search attributes have no tag of their own: they follow the
@@ -51,7 +51,7 @@ experimental routes and key.
 
 ## Where the interfaces are
 
-![Where the interfaces of the plugin are. In the Backstage app, your app and plugins use the npm entry points of temporal and temporal-react (1) and the frontend extensions: blueprints, props and temporalApiRef in temporal-react (2). The browser, other backend plugins, the Scaffolder module and the actions module call the HTTP API under /api/temporal (3). In the Backstage backend, your modules use the extension points and service refs of temporal-node (4), your permission policy uses the permissions in temporal-common and conditions in temporal-backend/alpha (5), the catalog gets the TemporalWorkflow kind, and the plugin reads that kind and the annotations of entities (6), and app-config holds the temporal keys (7). The backend reaches Temporal with @temporalio/client and writes search attributes, the identity and audit events (8). Workers run your workflow code.](images/interfaces-overview.svg)
+![Where the interfaces of the plugin are. In the Backstage app, your app and plugins use the npm entry points of temporal and temporal-react (1) and the frontend extensions: blueprints, props and temporalApiRef in temporal-react (2). The browser, other backend plugins, the Scaffolder module and the actions module call the HTTP API under /api/temporal (3). In the Backstage backend, your modules use the extension points and service refs of temporal-node (4), your permission policy uses the permissions in temporal-common and conditions in temporal-backend/alpha (5), the catalog gets the TemporalWorkflow kind, and the plugin reads that kind and the annotations of entities (6), and app-config holds the temporal keys (7). The backend reaches Temporal with @temporalio/client and writes search attributes, the identity and audit events (8). Workers run your workflow code.](images/interfaces-overview.excalidraw.svg)
 
 Each number is one kind of interface; the sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
@@ -72,7 +72,7 @@ what crosses a process boundary (HTTP, Temporal).
 
 ## npm entry points
 
-![The ten published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-common: . 99 public (report.api.md), ./alpha 39 alpha (report-alpha.api.md). temporal-node: . 12 public (report.api.md), ./alpha 13 alpha (report-alpha.api.md). temporal-react: . 9 public (report.api.md), ./alpha 12 alpha (report-alpha.api.md). temporal-backend: . 3 public (report.api.md), ./alpha 4 alpha (report-alpha.api.md). temporal: . 13 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md), ./ui 26 alpha, for companion packages only (report-ui.api.md). temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 2 public, ./alpha 2 alpha.](images/entry-points.svg)
+![The twelve published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-common: . 99 public (report.api.md), ./alpha 44 alpha (report-alpha.api.md). temporal-node: . 12 public (report.api.md), ./alpha 22 alpha (report-alpha.api.md). temporal-react: . 14 public (report.api.md), ./alpha 19 alpha (report-alpha.api.md). temporal-backend: . 3 public (report.api.md), ./alpha 5 alpha (report-alpha.api.md). temporal: . 13 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md), ./ui 37 alpha, for companion packages only (report-ui.api.md). temporal-backend-module-llm: . 2 public. temporal-module-llm: . 1 public, ./alpha 2 alpha. temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 2 public, ./alpha 2 alpha.](images/entry-points.excalidraw.svg)
 
 All package names start with `@kwkevinchan/backstage-plugin-`. The full,
 generated list of each entry point is its API report (the last column);
@@ -211,7 +211,7 @@ should not use it.
 
 | Package                              | Name                                                                      | Entry     | What it is                                                                                       |
 | ------------------------------------ | ------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------ |
-| `temporal-backend-module-llm`        | `default`, `temporalLlmGraphEnricher`                                     | `.`       | Backend module `temporal` / `llm`: graph enrichment and `GET .../llm-calls/:eventId` (exp.)      |
+| `temporal-backend-module-llm`        | `default`, `temporalModuleLlm`                                            | `.`       | Backend module `temporal` / `llm`: graph enrichment and `GET .../llm-calls/:eventId` (exp.)      |
 | `temporal-module-llm`                | `temporalLlmStepExtension`                                                | `.`       | Legacy step extension for model and tool calls (exp.)                                            |
 |                                      | `default`, `temporalLlmStepExtensionFeature`                              | `./alpha` | Frontend module of `temporal` with `temporal-step-extension:temporal/llm` (exp.)                 |
 | `temporal-backend-module-zigflow`    | `default`                                                                 | `.`       | Backend module `temporal` / `zigflow`: the definition route                                      |
@@ -224,7 +224,7 @@ should not use it.
 
 ## Backend extension
 
-![Inside temporal-backend a request goes down four layers: routes (router.ts for reads and Query; controlRoutes.ts for the operations, mounted only when temporal.control.enabled is true), access (TemporalAccessService, the ref temporalAccessServiceRef, with the permission framework and the catalog), services (WorkflowQueries and the other query classes, WorkflowCommands) and TemporalService (temporalServiceRef, root scope) to Temporal. On the left, the modules of the plugin: temporalControlExtensionPoint adds actions to the operation routes, your own routes use temporalAccessServiceRef, and the Zigflow module adds a route under /api/temporal and checks the read permission through temporalAccessServiceRef. On the right, other backend code: the Scaffolder module calls the HTTP API as the user, your other plugin depends on temporalServiceRef, and your own factories for temporalAccessServiceRef or temporalServiceRef replace the default ones.](images/backend-interfaces.svg)
+![Inside temporal-backend a request goes down four layers: routes (router.ts for reads and Query; controlRoutes.ts for the operations, mounted only when temporal.control.enabled is true), access (TemporalAccessService, the ref temporalAccessServiceRef, with the permission framework and the catalog), services (WorkflowQueries and the other query classes, WorkflowCommands) and TemporalService (temporalServiceRef, root scope) to Temporal. On the left, the modules of the plugin: temporalControlExtensionPoint adds actions to the operation routes, your own routes use temporalAccessServiceRef, the LLM module adds a graph enricher through temporalGraphExtensionPoint, reads history steps through temporalHistoryStepsServiceRef and adds a route for model calls, and the Zigflow module adds a route under /api/temporal and checks the read permission through temporalAccessServiceRef. On the right, other backend code: the Scaffolder module calls the HTTP API as the user, your other plugin depends on temporalServiceRef, and your own factories for temporalAccessServiceRef or temporalServiceRef replace the default ones.](images/backend-interfaces.excalidraw.svg)
 
 Six interfaces (`temporalServiceRef`, `temporalAccessServiceRef`, `temporalControlExtensionPoint`, `temporalHistoryStepsServiceRef`, `temporalGraphExtensionPoint`, plus the catalog module). The plugin creates the rest of the classes itself; they are not exported (see [Not public](#not-public)).
 
@@ -342,7 +342,7 @@ the catalog. Without it the catalog rejects `TemporalWorkflow` entities.
 
 ## Frontend extension
 
-![Where frontend extensions appear. On the right, the pages of the entity tab and of the Temporal page: above a workflow list the list actions (Start workflow, then yours), on each schedule the schedule actions, on the details page of a run the actions in the action bar (Signal, Cancel and the other operations, then yours, before Query and Refresh) and the sections as tabs after Steps, Timeline, Events and Details. On the left, the new frontend system: the four blueprints from @kwkevinchan/backstage-plugin-temporal-react/alpha and TemporalControlActionBlueprint from @kwkevinchan/backstage-plugin-temporal/alpha attach to the inputs actions, sections, listActions and scheduleActions of api:temporal/workflow-extensions (internal to the frontend plugin, in temporal-react/alpha); the legacy system: the props workflowActions, workflowSections, workflowListActions and scheduleActions of EntityTemporalContent and TemporalPage, and createTemporalControlActionDef. Both meet at the same places, props first, one entry per id. Components get TemporalWorkflowExtensionProps and call the backend with temporalApiRef (api:temporal, TemporalClient).](images/frontend-mounts.svg)
+![Where frontend extensions appear. Below, the pages of the entity tab and of the Temporal page: above a workflow list the list actions (Start workflow, then yours), on each schedule the schedule actions, on the details page of a run the actions in the action bar (Signal, Cancel and the other operations, then yours, before Query and Refresh), the sections as tabs after Steps, Timeline, Events and Details, and the step extensions on the steps of the step graph. Above, side by side, the new frontend system: the five blueprints from @kwkevinchan/backstage-plugin-temporal-react/alpha and TemporalControlActionBlueprint from @kwkevinchan/backstage-plugin-temporal/alpha attach to the inputs actions, sections, listActions, scheduleActions and stepExtensions of api:temporal/workflow-extensions (internal to the frontend plugin, in temporal-react/alpha); the legacy system: the props workflowActions, workflowSections, workflowListActions, scheduleActions and stepExtensions of EntityTemporalContent and TemporalPage, and createTemporalControlActionDef. Both meet at the same places, props first, one entry per id. Components get TemporalWorkflowExtensionProps and call the backend with temporalApiRef (api:temporal, TemporalClient).](images/frontend-mounts.excalidraw.svg)
 
 ### Blueprints and props
 
@@ -667,7 +667,7 @@ paths by hand. From the browser, use `temporalApiRef` instead.
 
 ### One custom action, from the button to Temporal
 
-![One custom action in nine steps. In the browser: (1) the button of TemporalControlActionBlueprint, with your params label, confirm, body, permission (disables the button) and filter (shows it); (2) TemporalApi.runWorkflowAction(); (3) POST /api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/actions/:actionId. In the backend: (4) the route exists only when temporal.control.enabled is true, and the actionId must be registered, else 404; (5) loadWorkflow() checks the namespace and the read level on the entity; (6) authorizeOn() checks the action’s permission, else 403; (7) the action’s filter, else 409; (8) the auditor records workflow-action; (9) action.handle() runs with the entity, workflow, credentials and Temporal client and calls Temporal. Its value comes back as { result } and the button shows it. Your code runs at steps 1, 7 and 9.](images/action-flow.svg)
+![One custom action in nine steps. In the browser: (1) the button of TemporalControlActionBlueprint, with your params label, confirm, body, permission (disables the button) and filter (shows it); (2) TemporalApi.runWorkflowAction(); (3) POST /api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/actions/:actionId. In the backend: (4) the route exists only when temporal.control.enabled is true, and the actionId must be registered, else 404; (5) loadWorkflow() checks the namespace and the read level on the entity; (6) authorizeOn() checks the action’s permission, else 403; (7) the action’s filter, else 409; (8) the auditor records workflow-action; (9) action.handle() runs with the entity, workflow, credentials and Temporal client and calls Temporal. Its value comes back as { result } and the button shows it. Your code runs at steps 1, 7 and 9.](images/action-flow.excalidraw.svg)
 
 The same order holds for the built-in operations, with their own
 permission and without your code. For `update`, `cancel` and `terminate`,
@@ -835,7 +835,7 @@ Other systems can read these, so they are interfaces too:
   `scope: 'chain'` (`scope: 'run'` without `firstRunId` when the Temporal server
   does not report the chain ID). Their severity is
   `medium`, except `workflow-terminate`, which is `high` because a
-  terminate cannot be undone. An event is created before the permission and the request are checked, so a refused or invalid attempt is recorded too, as a failure with the target of the request (namespace, workflow, run, `entityRef`). URL values that fail format validation or exceed the length limit are recorded as the placeholder `'<invalid>'` instead of the raw value.
+  terminate cannot be undone. An event is created before the permission and the request are checked, so a refused or invalid attempt that reaches a Temporal plugin route is recorded too, as a failure with the target of the request (namespace, workflow, run, `entityRef`). Rejections before reaching those routes — such as module-layer `allowServiceWrites: false` checks in the Actions or Scaffolder modules, token delegation failures, or unmounted control/pause routes — are not recorded under plugin `temporal`. URL values that fail format validation or exceed the length limit are recorded as the placeholder `'<invalid>'` instead of the raw value.
 
   Backstage's default mapping sends `low` to `debug`, and `medium`, `high`
   and `critical` to `info`. The backend logs `info` and above by default, so
@@ -854,16 +854,22 @@ Other systems can read these, so they are interfaces too:
           level: debug
   ```
 
-- **Logs** (logger service, plugin `temporal`). Messages are fixed
-  strings; what varies is in fields, so a log can be filtered by field
-  (`logger.child({ ... }).warn('Fixed message')`), also for a workflow ID,
-  which is free text. The fields are:
-  `namespace`, `workflowId`, `runId`, `firstRunId`, `workflowType`, `taskQueue`,
-  `entityRef`, `scheduleId` (the names the audit events use), and
+- **Logs** (logger service, plugin `temporal`). Backend logs from
+  `temporal-backend`, `temporal-node`, and `temporal-backend-module-zigflow`
+  use fixed message strings with variable data in structured fields
+  (`logger.child({ ... }).warn('Fixed message')`), so logs can be filtered by
+  field even for free-text workflow IDs. (Scaffolder task logs written to
+  `ctx.logger` by `scaffolder-backend-module-temporal` use interpolated task
+  progress strings instead.) The structured fields emitted by the backend
+  packages are:
+  `namespace`, `workflowId`, `runId`, `firstRunId`, `entityRef`,
   `temporalCall` (the category of a call to Temporal, such as
   `describeWorkflowExecution` or `schedule.list`), `grpcCode`, `grpcStatus`,
   `durationMs`, `timeoutMs`, `permission`, `updateId`, `messageName`
-  (the name of a signal, update or query) and `errorName`. They avoid the
+  (the name of a signal, update or query), `errorName`, `errorMessage`,
+  `actionId`, `total`, `queried`, `entities`, `queueTimeouts`, `maxEdges`,
+  `field`, `method`, `path`, `address`, `tls`, `authType`, `host`, and
+  `targetType`. They avoid the
   names Backstage's logger already uses (`plugin`, `service`, `type`,
   `status`, `level`, `message`, `stack`).
 

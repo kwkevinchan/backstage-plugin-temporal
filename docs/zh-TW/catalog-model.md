@@ -24,7 +24,7 @@ catalog 放長期存在的東西：component、system、Workflow Type。執行�
 
 catalog 放的是 Workflow Type。執行和 run 留在 Temporal。
 
-![catalog 裡的實體數量固定：一個帶 Temporal 標註的 component，和 TemporalWorkflow 實體（一個 Workflow Type 一個）。Temporal 存放流程的執行和它們的 run，數量一直增加。後端在每次請求時把執行對到實體，結果不存。](images/catalog-model.svg)
+![catalog 裡的實體數量固定：一個帶 Temporal 標註的 component，和 TemporalWorkflow 實體（一個 Workflow Type 一個）。Temporal 存放流程的執行和它們的 run，數量一直增加。後端在每次請求時把執行對到實體，結果不存。](images/catalog-model.excalidraw.svg)
 
 | 在 catalog 裡                                            | 不在 catalog 裡                   |
 | -------------------------------------------------------- | --------------------------------- |
@@ -56,7 +56,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 ## 權限查哪個實體
 
-比對的結果決定讀取和操作權限查哪個實體。完整規則在[公開接口](public-interfaces.md#流程在哪個實體上檢查權限)的「流程在哪個實體上檢查權限」一節。簡單說，頁面透過一個實體打開流程時：
+比對的結果決定讀取和操作權限查哪個實體。完整規則在[公開介面](public-interfaces.md#流程在哪個實體上檢查權限)的「流程在哪個實體上檢查權限」一節。簡單說，頁面透過一個實體打開流程時：
 
 - 實體自己的標註、spec 或 Search Attribute 比中（流程本身或它的祖先），只查這個實體。
 - 透過打開的實體所依賴的 `TemporalWorkflow` 實體比中，**兩個**實體都查：打開的實體，和比中的 `TemporalWorkflow` 實體。所以別的團隊的 component 透過 `dependsOn` 顯示這些執行時，Workflow Type 實體上的政策照樣生效。

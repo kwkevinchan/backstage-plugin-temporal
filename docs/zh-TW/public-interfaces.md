@@ -1,13 +1,13 @@
-# 公開接口
+# 公開介面
 
 [English](../public-interfaces.md) | 繁體中文
 
-這篇回答：這個版本庫以外的程式可以依賴什麼？每一部分接在哪裡？它列出所有別的安裝會依賴、改了就會弄壞別人的接口：npm 入口、後端和前端的擴充點、HTTP API、權限、設定鍵、catalog 標註和 kind、外掛寫進 Temporal 的資料，以及 Scaffolder 和 Zigflow 模組。每一類都附一個可以照抄的短範例。
+這篇回答：這個版本庫以外的程式可以依賴什麼？每一部分接在哪裡？它列出所有別的安裝會依賴、改了就會弄壞別人的介面：npm 入口、後端和前端的擴充點、HTTP API、權限、設定鍵、catalog 標註和 kind、外掛寫進 Temporal 的資料，以及 Scaffolder 和 Zigflow 模組。每一類都附一個可以照抄的短範例。
 
-要在自己的 Backstage 裝這套外掛、寫模組擴充它、或從別的程式呼叫它時讀這篇。安裝步驟和每個設定的意思以 [README](../../README.md)（英文）為準，這篇用連結指過去，不重複。接口背後的分層見[架構](architecture.md)和[運作方式](how-it-works.md)。
+要在自己的 Backstage 裝這套外掛、寫模組擴充它、或從別的程式呼叫它時讀這篇。安裝步驟和每個設定的意思以 [README](../../README.md)（英文）為準，這篇用連結指過去，不重複。介面背後的分層見[架構](architecture.md)和[運作方式](how-it-works.md)。
 
 - [穩定度](#穩定度)
-- [接口在哪裡](#接口在哪裡)
+- [介面在哪裡](#介面在哪裡)
 - [npm 入口](#npm-入口)
 - [後端擴充](#後端擴充)
 - [前端擴充](#前端擴充)
@@ -27,19 +27,19 @@
 
 每個匯出的名稱在文件註解裡都有 release tag，[API report](#讓這篇保持正確) 的每一行也會標出來：
 
-| 標記      | 意思                                                                                                                                                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@public` | 正式支援的 API。`1.0.0` 之前，minor 版本仍可能改動它，changelog 會寫出來（[README](../../README.md)）。                                                                                                       |
-| `@alpha`  | 可以用，但版本之間不保證相容。`./alpha` 入口只有這一種（包含 `temporal-common/alpha` 的實驗性型別與本外掛各套件內部共用的輔助函式），`./ui` 也是（它只在 minor 版本才會不相容，見 [`temporal`](#temporal)）。 |
-| 實驗性    | 模型呼叫的型別和 Event Groups。minor 版本可能改動，見[實驗性](#實驗性模型呼叫和-event-groups)。不要依賴它們。                                                                                                 |
+| 標記      | 意思                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@public` | 正式支援的 API。`1.0.0` 之前，minor 版本仍可能改動它，changelog 會寫出來（[README](../../README.md)）。                                                                                                                                                                                                                                                                                              |
+| `@alpha`  | 可以用，但版本之間不保證相容。`./alpha` 入口只有這一種（包含 `temporal-common/alpha` 的實驗性型別與本外掛各套件內部共用的輔助函式），`./ui` 也是。由於本外掛各套件彼此以 `^` 範圍（例如 `^0.1.0`）依賴 `temporal-common/alpha`、`temporal-node/alpha`、`temporal-react/alpha` 與 `temporal/ui`，這些入口的不相容改動只出在 `^` 不會接受的版本（`0.x` 時為 minor 版本，見 [`temporal`](#temporal)）。 |
+| 實驗性    | 模型呼叫的型別和 Event Groups。minor 版本可能改動，見[實驗性](#實驗性模型呼叫和-event-groups)。不要依賴它們。                                                                                                                                                                                                                                                                                        |
 
 HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己的標記：它們跟著提供或讀取它們的套件（`temporal-backend`，`@public`），實驗性的路由和設定鍵除外。
 
-## 接口在哪裡
+## 介面在哪裡
 
-![外掛的接口在哪裡。Backstage app 裡，你的 app 和外掛使用 temporal 和 temporal-react 的 npm 入口（1）與前端擴充：temporal-react 的 blueprint、props、temporalApiRef（2）。瀏覽器、其他後端外掛、Scaffolder 模組和 actions 模組呼叫 /api/temporal 底下的 HTTP API（3）。Backstage 後端裡，你的模組使用 temporal-node 的擴充點和 service ref（4），你的權限政策使用 temporal-common 的權限和 temporal-backend/alpha 的條件（5），catalog 多了 TemporalWorkflow kind，外掛讀取這個 kind 和實體上的標註（6），app-config 放 temporal 設定鍵（7）。後端用 @temporalio/client 連到 Temporal，並寫入 search attribute、identity 和稽核事件（8）。Worker 執行你的流程程式。](images/interfaces-overview.svg)
+![外掛的介面在哪裡。Backstage app 裡，你的 app 和外掛使用 temporal 和 temporal-react 的 npm 入口（1）與前端擴充：temporal-react 的 blueprint、props、temporalApiRef（2）。瀏覽器、其他後端外掛、Scaffolder 模組和 actions 模組呼叫 /api/temporal 底下的 HTTP API（3）。Backstage 後端裡，你的模組使用 temporal-node 的擴充點和 service ref（4），你的權限政策使用 temporal-common 的權限和 temporal-backend/alpha 的條件（5），catalog 多了 TemporalWorkflow kind，外掛讀取這個 kind 和實體上的標註（6），app-config 放 temporal 設定鍵（7）。後端用 @temporalio/client 連到 Temporal，並寫入 search attribute、identity 和稽核事件（8）。Worker 執行你的流程程式。](images/interfaces-overview.excalidraw.svg)
 
-每個數字是一類接口，下面各節照這個順序。青綠色是前端用的，橘色是後端程式用的，紫色是跨過程序邊界的（HTTP、Temporal）。
+每個數字是一類介面，下面各節照這個順序。青綠色是前端用的，橘色是後端程式用的，紫色是跨過程序邊界的（HTTP、Temporal）。
 
 1. **npm 入口**：十二個套件的入口（[npm 入口](#npm-入口)）。
 2. **前端擴充**：blueprint、舊系統的 props 和 `temporalApiRef`（[前端擴充](#前端擴充)）。
@@ -52,7 +52,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## npm 入口
 
-![十個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 99 個 public（report.api.md），./alpha 39 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 13 個 alpha（report-alpha.api.md）。temporal-react：. 9 個 public（report.api.md），./alpha 12 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 4 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 26 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.svg)
+![十二個發佈套件和它們的入口，每格是名稱數、release tag 和 API report 檔。temporal-common：. 99 個 public（report.api.md），./alpha 44 個 alpha（report-alpha.api.md）。temporal-node：. 12 個 public（report.api.md），./alpha 22 個 alpha（report-alpha.api.md）。temporal-react：. 14 個 public（report.api.md），./alpha 19 個 alpha（report-alpha.api.md）。temporal-backend：. 3 個 public（report.api.md），./alpha 5 個 alpha（report-alpha.api.md）。temporal：. 13 個 public（report.api.md），./alpha 2 個 alpha（report-alpha.api.md），./ui 37 個 alpha，只給同捆套件用（report-ui.api.md）。temporal-backend-module-llm：. 2 個 public。temporal-module-llm：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-zigflow：. 1 個 public。temporal-module-zigflow：. 1 個 public，./alpha 2 個 alpha。temporal-backend-module-actions：. 1 個 public。scaffolder-backend-module-temporal：. 1 個 public。scaffolder-module-temporal：. 2 個 public，./alpha 2 個 alpha。](images/entry-points.excalidraw.svg)
 
 套件名稱都以 `@kwkevinchan/backstage-plugin-` 開頭。每個入口完整、自動產生的清單是它的 API report（最後一欄）；下面的表格說明每個名稱的用途。
 
@@ -164,7 +164,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 | 套件                                 | 名稱                                                                      | 入口      | 是什麼                                                                                  |
 | ------------------------------------ | ------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
-| `temporal-backend-module-llm`        | `default`、`temporalLlmGraphEnricher`                                     | `.`       | 後端模組 `temporal` / `llm`：步驟圖豐富化與 `GET .../llm-calls/:eventId`（實驗性）      |
+| `temporal-backend-module-llm`        | `default`、`temporalModuleLlm`                                            | `.`       | 後端模組 `temporal` / `llm`：步驟圖豐富化與 `GET .../llm-calls/:eventId`（實驗性）      |
 | `temporal-module-llm`                | `temporalLlmStepExtension`                                                | `.`       | 舊系統的模型與工具呼叫步驟擴充（實驗性）                                                |
 |                                      | `default`、`temporalLlmStepExtensionFeature`                              | `./alpha` | `temporal` 的前端模組，含 `temporal-step-extension:temporal/llm`（實驗性）              |
 | `temporal-backend-module-zigflow`    | `default`                                                                 | `.`       | 後端模組 `temporal` / `zigflow`：定義檔的路由                                           |
@@ -177,9 +177,9 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 後端擴充
 
-![temporal-backend 內部，請求往下經過四層：routes（router.ts 是讀取和 Query；controlRoutes.ts 是操作，只在 temporal.control.enabled 為 true 時掛上）、access（TemporalAccessService，ref 是 temporalAccessServiceRef，搭配權限框架和 catalog）、services（WorkflowQueries 等查詢類別、WorkflowCommands），再經 TemporalService（temporalServiceRef，root scope）到 Temporal。左邊是外掛的模組：temporalControlExtensionPoint 把自訂操作接到操作路由，你自己的路由使用 temporalAccessServiceRef，Zigflow 模組在 /api/temporal 下加一條路由，並經由 temporalAccessServiceRef 檢查讀取權限。右邊是其他後端程式：Scaffolder 模組以使用者身分呼叫 HTTP API，你的其他外掛依賴 temporalServiceRef，你為 temporalAccessServiceRef 或 temporalServiceRef 提供的 factory 會取代預設的。](images/backend-interfaces.svg)
+![temporal-backend 內部，請求往下經過四層：routes（router.ts 是讀取和 Query；controlRoutes.ts 是操作，只在 temporal.control.enabled 為 true 時掛上）、access（TemporalAccessService，ref 是 temporalAccessServiceRef，搭配權限框架和 catalog）、services（WorkflowQueries 等查詢類別、WorkflowCommands），再經 TemporalService（temporalServiceRef，root scope）到 Temporal。左邊是外掛的模組：temporalControlExtensionPoint 把自訂操作接到操作路由，你自己的路由使用 temporalAccessServiceRef，LLM 模組經由 temporalGraphExtensionPoint 加上 graph enricher、經由 temporalHistoryStepsServiceRef 讀取歷史步驟，並加一條讀取模型呼叫的路由，Zigflow 模組在 /api/temporal 下加一條路由，並經由 temporalAccessServiceRef 檢查讀取權限。右邊是其他後端程式：Scaffolder 模組以使用者身分呼叫 HTTP API，你的其他外掛依賴 temporalServiceRef，你為 temporalAccessServiceRef 或 temporalServiceRef 提供的 factory 會取代預設的。](images/backend-interfaces.excalidraw.svg)
 
-六個接口（`temporalServiceRef`、`temporalAccessServiceRef`、`temporalControlExtensionPoint`、`temporalHistoryStepsServiceRef`、`temporalGraphExtensionPoint`，加上 catalog 模組）。其餘的類別由外掛自己建立，不匯出（見[不公開的部分](#不公開的部分)）。
+六個介面（`temporalServiceRef`、`temporalAccessServiceRef`、`temporalControlExtensionPoint`、`temporalHistoryStepsServiceRef`、`temporalGraphExtensionPoint`，加上 catalog 模組）。其餘的類別由外掛自己建立，不匯出（見[不公開的部分](#不公開的部分)）。
 
 ### `temporalServiceRef`
 
@@ -239,7 +239,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ## 前端擴充
 
-![前端擴充出現在哪裡。右邊是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁。左邊是新前端系統：@kwkevinchan/backstage-plugin-temporal-react/alpha 的四個 blueprint 和 @kwkevinchan/backstage-plugin-temporal/alpha 的 TemporalControlActionBlueprint 接到 api:temporal/workflow-extensions（內部用，在 temporal-react/alpha）的 actions、sections、listActions、scheduleActions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.svg)
+![前端擴充出現在哪裡。下方是實體分頁和 Temporal 頁：流程列表上方是 list action（先是 Start workflow，再來是你的），每個排程上是 schedule action，一次執行的詳細頁上，動作列放 action（Signal、Cancel 等操作，再來是你的，然後是 Query 和 Refresh），section 是 Steps、Timeline、Events、Details 後面的分頁，step extension 加在步驟圖的步驟上。上方並排的是新前端系統：@kwkevinchan/backstage-plugin-temporal-react/alpha 的五個 blueprint 和 @kwkevinchan/backstage-plugin-temporal/alpha 的 TemporalControlActionBlueprint 接到 api:temporal/workflow-extensions（內部用，在 temporal-react/alpha）的 actions、sections、listActions、scheduleActions、stepExtensions 輸入；舊前端系統：EntityTemporalContent 和 TemporalPage 的 workflowActions、workflowSections、workflowListActions、scheduleActions、stepExtensions props，以及 createTemporalControlActionDef。兩條路徑到同一個位置，props 在前，同一個 id 只留一個。元件拿到 TemporalWorkflowExtensionProps，並透過 temporalApiRef（api:temporal，TemporalClient）呼叫後端。](images/frontend-mounts.excalidraw.svg)
 
 ### Blueprint 和 props
 
@@ -393,7 +393,7 @@ Zigflow 後端模組另外加上 `GET /entities/:kind/:namespace/:name/definitio
 
 ### 一次自訂操作，從按鈕到 Temporal
 
-![一次自訂操作的九個步驟。瀏覽器裡：（1）TemporalControlActionBlueprint 的按鈕，你給的參數有 label、confirm、body、permission（讓按鈕停用）和 filter（決定是否顯示）；（2）TemporalApi.runWorkflowAction()；（3）POST /api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/actions/:actionId。後端裡：（4）只有 temporal.control.enabled 為 true 時這條路由才存在，actionId 也必須已註冊，否則 404；（5）loadWorkflow() 檢查 namespace 和實體上的讀取權限；（6）authorizeOn() 檢查這個操作的權限，否則 403；（7）操作的 filter，否則 409；（8）稽核記錄 workflow-action；（9）action.handle() 拿到實體、流程、身分和 Temporal client 並呼叫 Temporal。回傳值以 { result } 送回，按鈕顯示結果。你的程式在第 1、7、9 步執行。](images/action-flow.svg)
+![一次自訂操作的九個步驟。瀏覽器裡：（1）TemporalControlActionBlueprint 的按鈕，你給的參數有 label、confirm、body、permission（讓按鈕停用）和 filter（決定是否顯示）；（2）TemporalApi.runWorkflowAction()；（3）POST /api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/actions/:actionId。後端裡：（4）只有 temporal.control.enabled 為 true 時這條路由才存在，actionId 也必須已註冊，否則 404；（5）loadWorkflow() 檢查 namespace 和實體上的讀取權限；（6）authorizeOn() 檢查這個操作的權限，否則 403；（7）操作的 filter，否則 409；（8）稽核記錄 workflow-action；（9）action.handle() 拿到實體、流程、身分和 Temporal client 並呼叫 Temporal。回傳值以 { result } 送回，按鈕顯示結果。你的程式在第 1、7、9 步執行。](images/action-flow.excalidraw.svg)
 
 內建的操作也是同樣的順序，只是權限不同、中間沒有你的程式。`update`、`cancel`、`terminate` 的權限和實體歸屬是對畫面上打開的那個 run 檢查的，實際執行時透過 `firstExecutionRunId`（不帶 `runId`）作用在同一條執行鏈上目前在跑的 run（並確保不會誤傷後來重用同一個 workflow ID 的別條鏈）。外掛假設同一條執行鏈上的所有 run 屬於同一個實體：workflow ID 在一條鏈裡不會變，且 `continueAsNew` 未指定 search attribute 時 Temporal 會保留前一個 run 的值，但流程程式在 Continue-As-New 時仍可換掉 workflow type、task queue 或 search attribute；依這些欄位決定實體歸屬或下權限條件的環境，接續後的 run 有可能歸到另一個實體，設定政策時需自行留意。Query 在讀取路由下用同樣方式執行，所以操作關閉時 Query 仍然在。
 
@@ -480,14 +480,14 @@ Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`Temporal
 
 ## 外掛寫出的資料
 
-其他系統會讀這些，所以它們也是接口：
+其他系統會讀這些，所以它們也是介面：
 
 - **Search attribute。** 從 Backstage（頁面、API、Scaffolder）啟動或重跑的流程，在設定了對應鍵時，`temporal.searchAttributes.entityRef` 會寫入實體 reference（從實體啟動時），`temporal.searchAttributes.initiator` 會寫入使用者。兩者都必須是 Temporal 裡註冊好的 `Keyword` 屬性。重跑保留原本那次執行的屬性（Temporal 自己設定、名稱以 `Temporal` 開頭的除外），並設定 initiator。
 
   外掛對**每個**流程都會讀這兩個屬性，不管是誰寫的：實體 reference 會把流程加進那個實體的列表，並決定權限在哪個實體上檢查；initiator 是 `IS_INITIATOR` 規則比對的對象。這兩個屬性的可信度等同於能在對應 Temporal namespace 啟動流程或寫入 search attribute 的呼叫端，請限制 namespace 的寫入權限，或在外部寫入者不應影響歸屬與 `IS_INITIATOR` 時不要設定這兩個鍵。
 
 - **Identity。** 操作以 `backstage:<使用者實體 reference>`（或 `backstage:<服務 subject>`）作為 Temporal identity，會顯示在歷史裡。
-- **稽核事件**（auditor 服務，外掛 `temporal`）：`workflow-start`、`workflow-signal`、`workflow-update`、`workflow-query`、`workflow-cancel`、`workflow-terminate`、`workflow-pause`、`workflow-unpause`、`workflow-rerun`、`workflow-action`、`schedule-pause`、`schedule-unpause`、`schedule-trigger`，metadata 裡有 namespace、流程和實體；`workflow-update`、`workflow-cancel`、`workflow-terminate` 還會附上打開的 `runId`、`firstRunId` 和 `scope: 'chain'`。severity 是 `medium`，只有 `workflow-terminate` 是 `high`，因為終止無法復原。事件在檢查權限和請求之前就建立，所以被拒絕或不合法的嘗試也會記成失敗，附上請求的目標（namespace、流程、run、`entityRef`）；網址上的值格式不合或過長時，初始稽核內容會寫成固定佔位值 `'<invalid>'`，不記錄原值。
+- **稽核事件**（auditor 服務，外掛 `temporal`）：`workflow-start`、`workflow-signal`、`workflow-update`、`workflow-query`、`workflow-cancel`、`workflow-terminate`、`workflow-pause`、`workflow-unpause`、`workflow-rerun`、`workflow-action`、`schedule-pause`、`schedule-unpause`、`schedule-trigger`，metadata 裡有 namespace、流程和實體；`workflow-update`、`workflow-cancel`、`workflow-terminate` 還會附上打開的 `runId`、`firstRunId` 和 `scope: 'chain'`（伺服器未回傳鏈 ID 時為 `scope: 'run'` 且不含 `firstRunId`）。severity 是 `medium`，只有 `workflow-terminate` 是 `high`，因為終止無法復原。事件在檢查權限和請求之前就建立，所以打到 Temporal 外掛路由的被拒或不合法嘗試也會記成失敗，附上請求的目標（namespace、流程、run、`entityRef`）；未抵達這些路由即被擋下的請求（例如 Actions 或 Scaffolder 模組層的 `allowServiceWrites: false` 前置拒絕、token 委派失敗，或未掛載的控制／暫停路由）不會記在 `temporal` 外掛的稽核事件中。網址上的值格式不合或過長時，初始稽核內容會寫成固定佔位值 `'<invalid>'`，不記錄原值。
 
   Backstage 預設的對應是 `low` 送到 `debug`，`medium`、`high`、`critical` 送到 `info`。後端預設只輸出 `info` 以上，所以 `low` 的事件不會出現在 log 裡。若要看到 `low` 的事件，可以把 `backend.auditor.severityLogLevelMappings.low` 設成 `info`（這是全域設定，會連 catalog 的讀取事件一起打開），或只用 logger override 提高這個外掛的稽核事件：
 
@@ -501,7 +501,7 @@ Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`Temporal
           level: debug
   ```
 
-- **Log**（logger 服務，外掛 `temporal`）。訊息是固定字串，會變動的值放在欄位裡，所以可以用欄位篩選 log（`logger.child({ ... }).warn('固定訊息')`），流程 ID 是自由文字也一樣。欄位有：`namespace`、`workflowId`、`runId`、`firstRunId`、`workflowType`、`taskQueue`、`entityRef`、`scheduleId`（和稽核事件用的名稱一致），以及 `temporalCall`（對 Temporal 的呼叫類別，例如 `describeWorkflowExecution`、`schedule.list`）、`grpcCode`、`grpcStatus`、`durationMs`、`timeoutMs`、`permission`、`updateId`、`messageName`（signal、update 或 query 的名稱）、`errorName`。欄位名稱避開 Backstage 的 logger 已經在用的（`plugin`、`service`、`type`、`status`、`level`、`message`、`stack`）。
+- **Log**（logger 服務，外掛 `temporal`）。`temporal-backend`、`temporal-node` 與 `temporal-backend-module-zigflow` 的後端日誌使用固定字串訊息，變動值放在結構化欄位裡，因此可用欄位篩選 log（`logger.child({ ... }).warn('固定訊息')`），流程 ID 是自由文字也一樣（`scaffolder-backend-module-temporal` 寫入 `ctx.logger` 的任務進度日誌則採動態插值字串）。後端套件實際輸出的結構化欄位為：`namespace`、`workflowId`、`runId`、`firstRunId`、`entityRef`、`temporalCall`（對 Temporal 的呼叫類別，例如 `describeWorkflowExecution`、`schedule.list`）、`grpcCode`、`grpcStatus`、`durationMs`、`timeoutMs`、`permission`、`updateId`、`messageName`（signal、update 或 query 的名稱）、`errorName`、`errorMessage`、`actionId`、`total`、`queried`、`entities`、`queueTimeouts`、`maxEdges`、`field`、`method`、`path`、`address`、`tls`、`authType`、`host` 與 `targetType`。欄位名稱避開 Backstage 的 logger 已經在用的（`plugin`、`service`、`type`、`status`、`level`、`message`、`stack`）。
 
   每個對 Temporal 的呼叫都會以 `debug` 記下類別、namespace 和耗時。呼叫失敗時會帶 gRPC 狀態：伺服端或後端自己的憑證出問題時記 `warn`（`UNAVAILABLE`、`RESOURCE_EXHAUSTED`、`PERMISSION_DENIED`、`UNAUTHENTICATED`、`INTERNAL`、`UNKNOWN`、`UNIMPLEMENTED`，以及 query 以外的呼叫超過期限），請求本身造成的記 `debug`（`NOT_FOUND`、`INVALID_ARGUMENT`、`ALREADY_EXISTS`、`FAILED_PRECONDITION`、不存在的排程或 namespace、沒有 worker 回答的 query）。其他的 `warn`：外掛套不上的權限條件（這是政策的問題，呼叫者只看到被拒絕）、spec 不合法的 `TemporalWorkflow` 實體、開不起來的連線、輪詢結束時還沒完成的 update，以及失敗的定義檔。
 
@@ -833,7 +833,7 @@ export async function listRunningWorkflows(
 yarn build:api-reports   # 型別檢查，再寫出 report
 ```
 
-把改過的 report 和程式一起提交。公開接口有變動時，pull request 裡就會出現 report 的 diff。HTTP API 另有自己的合約：[OpenAPI 規格](../../plugins/temporal-backend/src/schema/openapi.yaml)，改路由時一起改它；路由的測試、對帳測試和 `yarn lint:openapi` 會檢查它。如果變動新增、移除或改名了這篇列出的名稱，在同一個 pull request 更新這篇。
+把改過的 report 和程式一起提交。公開介面有變動時，pull request 裡就會出現 report 的 diff。HTTP API 另有自己的合約：[OpenAPI 規格](../../plugins/temporal-backend/src/schema/openapi.yaml)，改路由時一起改它；路由的測試、對帳測試和 `yarn lint:openapi` 會檢查它。如果變動新增、移除或改名了這篇列出的名稱，在同一個 pull request 更新這篇。
 
 有些 report 帶著 API Extractor 寫進去的警告（`// Warning: ...`），`temporal-common` 和 `temporal` 允許這些警告（`--allow-warnings`）；新增的警告仍然會出現在 report 的 diff 裡。這些警告全都是一個入口的型別引用了同一套件另一個入口的型別（例如 `WorkflowGraphResponse` 引用了 `temporal-common/alpha` 的 `@alpha` 型別），這個版本庫不會重複匯出。步驟圖型別上的實驗性欄位（`WorkflowGraphNode.extensions`、`.groups`、`WorkflowEventGroup.extensions`，以及 `WorkflowGraphResponse.eventGroups`、`.eventGroupsTruncated`）標成 `@alpha`：它們可能在 minor 版本改變。
 

@@ -33,6 +33,8 @@
     "start:next": "backstage-cli repo start packages/app-next packages/backend",
     "boundaries": "node scripts/check-boundaries.mjs",
     "boundaries:selftest": "node scripts/check-boundaries.test.mjs",
+    "check:docs": "node scripts/check-code-tour-refs.mjs",
+    "check:docs:selftest": "node scripts/check-code-tour-refs.test.mjs",
     "sync:test-graphs": "node scripts/event-group-graphs.mjs",
     "sync:test-graphs:check": "node scripts/event-group-graphs.mjs --check",
     "changeset": "changeset",

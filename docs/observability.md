@@ -32,9 +32,11 @@ used as attributes.
 | `temporal.definition.reads` | counter   |      | `result`: `ok`, `rate_limited`, `too_large`, `not_found`, or `error`. Recorded by the Zigflow backend module when it reads a `TemporalWorkflow` definition file.                                                                                             |
 
 `temporal.call.duration` is recorded for every Temporal RPC that goes through
-the plugin, including a connection that cannot be opened.
+the plugin, including a connection that cannot be opened. The plugin does not
+record its own HTTP server metrics; HTTP request metrics come from Backstage
+and OpenTelemetry auto-instrumentation when enabled.
 
-## Tracing
+## Tracing and error logs
 
 The plugin does not create its own spans. Enable OpenTelemetry
 auto-instrumentation at the app layer, following the official Backstage
@@ -51,3 +53,10 @@ Backstage readiness (`/.backstage/health/v1/readiness`) does not reflect
 whether the plugin can reach the Temporal server. A Temporal connection
 failure is returned on the route that needed the call, not as a failed
 readiness check.
+
+When the plugin returns HTTP `503` (for example, Temporal unreachable, call
+deadline exceeded, rate-limited, invalid backend credentials, or a workflow
+query with no worker polling), the plugin itself logs the call failure at
+`warn` or `debug`, and Backstage's default root HTTP error middleware logs
+every `statusCode >= 500` response at `level=error` (`Request failed with
+status 503`).

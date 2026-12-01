@@ -37,7 +37,9 @@ The plugin uses the Temporal terms:
 | Workflow Execution Chain | The runs of a workflow that continued as new, oldest first. They share the Workflow ID.                         |
 
 A `TemporalWorkflow` catalog entity stands for one workflow type and its
-workflow definition.
+workflow definition. See the [Glossary](docs/glossary.md)
+([繁體中文](docs/zh-TW/glossary.md)) for the full list of Temporal, Backstage,
+plugin, and codebase terms.
 
 ## Features
 

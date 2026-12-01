@@ -8,13 +8,13 @@
 
 ## 流程清單
 
-![並排的兩張線框圖。左邊是 Temporal Web UI 的 Workflows 頁：Namespace 選擇器、對所有流程的篩選列、狀態、ID、類型和時間的表格、批次操作和其他頁面。右邊是外掛在實體上的 Temporal 分頁：只列出這個實體的流程，有進度欄，並有 Schedule 操作；Start workflow 在 TemporalWorkflow 實體和 Temporal 頁。](images/compare-list.svg)
+![並排的兩張線框圖。左邊是 Temporal Web UI 的 Workflows 頁：Namespace 選擇器、對所有流程的篩選列、狀態、ID、類型和時間的表格、批次操作和其他頁面。右邊是外掛在實體上的 Temporal 分頁：只列出這個實體的流程，有進度欄，並有 Schedule 操作；Start workflow 在 TemporalWorkflow 實體和 Temporal 頁。](images/compare-list.excalidraw.svg)
 
 左邊：Temporal Web UI 列出一個 Namespace 的所有流程，有查詢列，周圍是叢集的其他區域。右邊：外掛列出屬於目前這個實體的流程，多一個進度欄（目前的步驟，或失敗的步驟），並提供你的政策允許的操作。你有權列出所有流程時，**Temporal** 頁會列出整個 Namespace。
 
 ## 單一流程
 
-![並排的兩張單一流程線框圖。左邊是 Temporal Web UI：有操作的標頭、含輸入與結果的摘要、事件紀錄，以及 workers、pending activities、queries 等其他分頁。右邊是外掛：有 Run 位置和操作的標頭、步驟流程圖和步驟面板，以及 timeline、events、details 分頁。](images/compare-detail.svg)
+![並排的兩張單一流程線框圖。左邊是 Temporal Web UI：有操作的標頭、含輸入與結果的摘要、事件紀錄，以及 workers、pending activities、queries 等其他分頁。右邊是外掛：有 Run 位置和操作的標頭、步驟流程圖和步驟面板，以及 timeline、events、details 分頁。](images/compare-detail.excalidraw.svg)
 
 左邊：Temporal Web UI 一個事件一個事件地顯示事件紀錄。右邊：外掛把步驟畫成流程圖，選一個方塊就開啟有輸入、輸出、錯誤和嘗試次數的面板；時間軸和原始事件是分頁。事件紀錄是同一份，外掛把它分組成步驟。
 

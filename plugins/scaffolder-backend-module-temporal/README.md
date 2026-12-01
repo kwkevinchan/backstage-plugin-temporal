@@ -51,6 +51,16 @@ temporal:
 The setting defaults to `false`. It affects only these Scaffolder actions, not
 the routes of the Temporal backend plugin.
 
+When `allowServiceWrites` is `true` and a service principal runs a write action,
+Backstage's `auth.getPluginRequestToken` exchanges the initiator's credentials
+for a plugin token issued as `plugin:scaffolder` (not the original static
+token's subject). The Temporal backend's audit log therefore records
+`actorId: "plugin:scaffolder"`, Temporal history records identity
+`backstage:plugin:scaffolder`, and the `initiator` search attribute (when
+configured) stores `plugin:scaffolder`. Static `externalAccess` tokens scoped
+with `permission` or `permissionAttribute` restrictions cannot be delegated to
+another plugin and fail with `NotAllowedError`.
+
 ## Actions
 
 | Action                     | Input                                                                                                                                                                                                                                                                                                                                               | Output                                            |
