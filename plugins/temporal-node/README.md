@@ -11,5 +11,5 @@ unofficial Backstage Temporal plugin:
   `temporalAccessServiceRef`, `temporalControlExtensionPoint`,
   `temporalWorkflowPermissionResourceRef`, `inCondition`, and `quote`.
 
-See the [repository README](../../README.md) and
-[public interfaces](../../docs/public-interfaces.md) for usage.
+See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) and
+[public interfaces](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) for usage.

@@ -22,7 +22,7 @@ Docker, it says so and is optional.
 - [4. Operate running workflows](#4-operate-running-workflows)
 - [5. Long workflows, child workflows, large data](#5-long-workflows-child-workflows-large-data)
 - [6. Workflow definitions in YAML (optional)](#6-workflow-definitions-in-yaml-optional)
-- [7. AI workflows (experimental)](#7-ai-workflows-experimental)
+- [7. AI workflows (experimental shape)](#7-ai-workflows-experimental-shape)
 - [8. The Temporal side](#8-the-temporal-side)
 - [9. Automated checks and clean-up](#9-automated-checks-and-clean-up)
 - [What you should be able to do afterwards](#what-you-should-be-able-to-do-afterwards)
