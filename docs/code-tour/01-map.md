@@ -2,7 +2,14 @@
 
 English | [繁體中文](../zh-TW/code-tour/01-map.md)
 
-- **Covered paths**: `yarn.config.cjs`, `.dependency-cruiser.cjs`, `plugins/*/src/index.ts`, `plugins/*/src/alpha.ts`, `plugins/temporal-backend/src/plugin.ts`, `packages/backend/src/index.ts`, `packages/app-next/src/App.tsx`
+- **Covered paths**:
+  - `yarn.config.cjs`
+  - `.dependency-cruiser.cjs`
+  - `plugins/*/src/index.ts`
+  - `plugins/*/src/alpha.ts`
+  - `plugins/temporal-backend/src/plugin.ts`
+  - `packages/backend/src/index.ts`
+  - `packages/app-next/src/App.tsx`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 

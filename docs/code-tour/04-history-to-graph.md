@@ -2,7 +2,17 @@
 
 English | [繁體中文](../zh-TW/code-tour/04-history-to-graph.md)
 
-- **Covered paths**: `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts`, `plugins/temporal-backend/src/services/graphSteps.ts`, `plugins/temporal-backend/src/services/graphProgress.ts`, `plugins/temporal-backend/src/services/graph.ts`, `plugins/temporal-backend/src/services/eventGroups.ts`, `plugins/temporal-backend/src/services/stepStatus.ts`, `plugins/temporal-backend-module-llm/src/service/`, `plugins/temporal-backend/src/services/convert.ts`, `plugins/temporal-backend/src/lib/payloads.ts`, `plugins/temporal-backend/src/lib/storageReference.ts`
+- **Covered paths**:
+  - `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts`
+  - `plugins/temporal-backend/src/services/graphSteps.ts`
+  - `plugins/temporal-backend/src/services/graphProgress.ts`
+  - `plugins/temporal-backend/src/services/graph.ts`
+  - `plugins/temporal-backend/src/services/eventGroups.ts`
+  - `plugins/temporal-backend/src/services/stepStatus.ts`
+  - `plugins/temporal-backend-module-llm/src/service/`
+  - `plugins/temporal-backend/src/services/convert.ts`
+  - `plugins/temporal-backend/src/lib/payloads.ts`
+  - `plugins/temporal-backend/src/lib/storageReference.ts`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 

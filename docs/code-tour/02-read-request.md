@@ -2,7 +2,18 @@
 
 English | [繁體中文](../zh-TW/code-tour/02-read-request.md)
 
-- **Covered paths**: `plugins/temporal-backend/src/routes/router.ts`, `plugins/temporal-backend/src/routes/params.ts`, `plugins/temporal-backend/src/routes/shared.ts`, `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`, `plugins/temporal-backend/src/services/WorkflowQueries.ts`, `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`, `plugins/temporal-backend/src/services/WorkflowListQueries.ts`, `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts`, `plugins/temporal-backend/src/repositories/temporalCall.ts`, `plugins/temporal-backend/src/repositories/errors.ts`, `plugins/temporal-node/src/TemporalService.ts`
+- **Covered paths**:
+  - `plugins/temporal-backend/src/routes/router.ts`
+  - `plugins/temporal-backend/src/routes/params.ts`
+  - `plugins/temporal-backend/src/routes/shared.ts`
+  - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
+  - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
+  - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
+  - `plugins/temporal-backend/src/services/WorkflowListQueries.ts`
+  - `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts`
+  - `plugins/temporal-backend/src/repositories/temporalCall.ts`
+  - `plugins/temporal-backend/src/repositories/errors.ts`
+  - `plugins/temporal-node/src/TemporalService.ts`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 

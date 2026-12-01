@@ -2,7 +2,17 @@
 
 English | [繁體中文](../zh-TW/code-tour/06-frontend-data.md)
 
-- **Covered paths**: `plugins/temporal/src/alpha.tsx`, `plugins/temporal/src/plugin.ts`, `plugins/temporal/src/api/TemporalClient.ts`, `plugins/temporal-react/src/api.ts`, `plugins/temporal/src/components/useWorkflowData.ts`, `plugins/temporal/src/components/feedback.tsx`, `plugins/temporal/src/components/detailState.ts`, `plugins/temporal/src/components/listState.ts`, `plugins/temporal/src/components/TemporalPage.tsx`, `plugins/temporal/src/components/WorkflowDetailPage.tsx`
+- **Covered paths**:
+  - `plugins/temporal/src/alpha.tsx`
+  - `plugins/temporal/src/plugin.ts`
+  - `plugins/temporal/src/api/TemporalClient.ts`
+  - `plugins/temporal-react/src/api.ts`
+  - `plugins/temporal/src/components/useWorkflowData.ts`
+  - `plugins/temporal/src/components/feedback.tsx`
+  - `plugins/temporal/src/components/detailState.ts`
+  - `plugins/temporal/src/components/listState.ts`
+  - `plugins/temporal/src/components/TemporalPage.tsx`
+  - `plugins/temporal/src/components/WorkflowDetailPage.tsx`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 

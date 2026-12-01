@@ -2,7 +2,19 @@
 
 English | [繁體中文](../zh-TW/code-tour/10-tests-and-ci.md)
 
-- **Covered paths**: `.github/workflows/ci.yml`, `yarn.config.cjs`, `.dependency-cruiser.cjs`, `scripts/check-boundaries.mjs`, `scripts/check-code-tour-refs.mjs`, `scripts/pin-backstage-release.mjs`, `scripts/event-group-graphs.mjs`, `plugins/temporal-backend/src/schema/openapi.test.ts`, `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts`, `plugins/temporal-backend/src/__testUtils__/openapi.ts`, `playwright.config.ts`, `e2e-tests/`
+- **Covered paths**:
+  - `.github/workflows/ci.yml`
+  - `yarn.config.cjs`
+  - `.dependency-cruiser.cjs`
+  - `scripts/check-boundaries.mjs`
+  - `scripts/check-code-tour-refs.mjs`
+  - `scripts/pin-backstage-release.mjs`
+  - `scripts/event-group-graphs.mjs`
+  - `plugins/temporal-backend/src/schema/openapi.test.ts`
+  - `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts`
+  - `plugins/temporal-backend/src/__testUtils__/openapi.ts`
+  - `playwright.config.ts`
+  - `e2e-tests/`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 

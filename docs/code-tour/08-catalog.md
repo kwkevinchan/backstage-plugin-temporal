@@ -2,7 +2,16 @@
 
 English | [繁體中文](../zh-TW/code-tour/08-catalog.md)
 
-- **Covered paths**: `plugins/temporal-backend/src/catalog/`, `plugins/temporal-common/src/workflowEntity.ts`, `plugins/temporal-common/src/annotations.ts`, `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`, `plugins/temporal-backend/src/services/EntityWorkflowSources.ts`, `plugins/temporal-backend/src/services/visibilityQuery.ts`, `plugins/temporal-backend/src/services/WorkflowQueries.ts`, `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`, `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
+- **Covered paths**:
+  - `plugins/temporal-backend/src/catalog/`
+  - `plugins/temporal-common/src/workflowEntity.ts`
+  - `plugins/temporal-common/src/annotations.ts`
+  - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
+  - `plugins/temporal-backend/src/services/EntityWorkflowSources.ts`
+  - `plugins/temporal-backend/src/services/visibilityQuery.ts`
+  - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
+  - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`
+  - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 
