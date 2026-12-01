@@ -39,31 +39,54 @@
 1. **過濾可見步驟並套用步驟擴充。**
    - **做什麼**：`WorkflowGraph` 呼叫 `visibleSteps`（經 `hideSteps`）移除內部步驟與隱藏標記，橋接 `A → X → B` 且不產生多餘捷徑。接著向每個已註冊的 `TemporalStepExtensionDef` 取得可見步驟之間的 `extraEdges`，並以 `nodeSize` 取得自訂節點尺寸。核心本身不加 LLM 箭頭：裝了選用的 `temporal-module-llm` 時，`temporalLlmStepExtension` 會把每個模型呼叫連到它的工具呼叫（以 `temporal-llm-tool-edge` 畫成虛線），並放大模型呼叫與工具呼叫方塊。
    - **為什麼**：保持圖面簡潔，同時保留真實執行順序，也讓模組專屬的箭頭與尺寸不進核心排版程式。
-   - **在哪裡**：`plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`、`plugins/temporal/src/components/graph/layout.ts#visibleSteps`、`plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`、`plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`
+     - `plugins/temporal/src/components/graph/layout.ts#visibleSteps`
+     - `plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`
+     - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
 2. **在預算內規劃巢狀 Event Group。**
    - **做什麼**：`layoutGroupedSteps` 建立 `groupTree`，經 `planGroups` 套用深度上限（5 層，3 層以上預設收合）、`FRAME_LIMIT`（300）與 `FRAME_BUDGET`（200）。若 `nodes × (2 × depth + 1) > 1000`（`COMPOUND_LIMIT`），則全部降級成標籤。
    - **為什麼**：避免過深或過大的迴圈產生無法閱讀的複合外框。
-   - **在哪裡**：`plugins/temporal/src/components/graph/eventGroups.ts#layoutGroupedSteps`、`plugins/temporal/src/components/graph/eventGroups.ts#planGroups`、`plugins/temporal/src/components/graph/eventGroups.ts#FRAME_LIMIT`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/eventGroups.ts#layoutGroupedSteps`
+     - `plugins/temporal/src/components/graph/eventGroups.ts#planGroups`
+     - `plugins/temporal/src/components/graph/eventGroups.ts#FRAME_LIMIT`
 3. **收合已關群組並辨識堆疊外框。**
    - **做什麼**：將收合群組折成單一摘要節點，並丟棄回邊以維持 DAG。同時隱藏已顯示於外框標題的 `framableSource` Signal，將含多個子群組的外框標為垂直堆疊。
    - **為什麼**：把多輪迴圈排成緊湊易讀的縱向帶狀區塊。
-   - **在哪裡**：`plugins/temporal/src/components/graph/eventGroups.ts#framableSource`、`plugins/temporal/src/components/graph/stackLayout.ts#layoutStacked`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/eventGroups.ts#framableSource`
+     - `plugins/temporal/src/components/graph/stackLayout.ts#layoutStacked`
 4. **檢查 dagre 安全上限並計算座標。**
    - **做什麼**：LR 模式下，`layoutGraph` 對堆疊外框呼叫 `layoutStacked`，並在進入 dagre 前檢查 `CHAIN_LAYOUT_LIMIT`（1,200）與 `ARROW_LAYOUT_LIMIT`（2,400）。超限拋出 `RangeError`，`WorkflowGraph` 改顯示提示引導使用者看 Steps 分頁。
    - **為什麼**：防範長鏈撐爆 V8 呼叫堆疊，也避免密集平行批次讓瀏覽器卡住數秒。
-   - **在哪裡**：`plugins/temporal/src/components/graph/layout.ts#layoutGraph`、`plugins/temporal/src/components/graph/layout.ts#CHAIN_LAYOUT_LIMIT`、`plugins/temporal/src/components/graph/layout.ts#ARROW_LAYOUT_LIMIT`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/layout.ts#layoutGraph`
+     - `plugins/temporal/src/components/graph/layout.ts#CHAIN_LAYOUT_LIMIT`
+     - `plugins/temporal/src/components/graph/layout.ts#ARROW_LAYOUT_LIMIT`
 5. **過寬換列並執行重疊防呆。**
    - **做什麼**：dagre 完成後對齊列、放置外框（`FRAME_PADDING`、`FRAME_TOP`），再用 `wrapColumns` 替過寬的 LR 圖換列（不切斷最外層外框）。若偵測到外框遮住無關節點，最多降級重試兩次，否則退回無框排版。
    - **為什麼**：確保縮放比例易讀，且絕不畫出互相蓋住的破圖。
-   - **在哪裡**：`plugins/temporal/src/components/graph/layout.ts#wrapColumns`、`plugins/temporal/src/components/graph/layout.ts#clearArrowsThrough`、`plugins/temporal/src/components/graph/geometry.ts#FRAME_TOP`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/layout.ts#wrapColumns`
+     - `plugins/temporal/src/components/graph/layout.ts#clearArrowsThrough`
+     - `plugins/temporal/src/components/graph/geometry.ts#FRAME_TOP`
 6. **轉成 React Flow 節點並規劃避框箭頭。**
    - **做什麼**：依序疊放 `GroupFrameNode`、`StepNode`／`GroupNode`、`GroupTagNode`，以 `endpointKindTint` 上色並加上 `frameInsets`（外框外 `FRAME_GAP = 20`）。再由 `routeRowGaps` 讓跨列箭頭共用水平中線，堆疊側邊通道按 `EDGE_LANE_GAP`（10）分散。
    - **為什麼**：確保箭頭垂直進出外框且側邊回流線不重疊。
-   - **在哪裡**：`plugins/temporal/src/components/graph/frameEdge.ts#frameInsets`、`plugins/temporal/src/components/graph/frameEdge.ts#routeRowGaps`、`plugins/temporal/src/components/graph/frameEdge.ts#frameEdgePath`、`plugins/temporal/src/components/graph/edgeKind.ts#endpointKindTint`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/frameEdge.ts#frameInsets`
+     - `plugins/temporal/src/components/graph/frameEdge.ts#routeRowGaps`
+     - `plugins/temporal/src/components/graph/frameEdge.ts#frameEdgePath`
+     - `plugins/temporal/src/components/graph/edgeKind.ts#endpointKindTint`
 7. **在隔離堆疊上下文內渲染畫布。**
    - **做什麼**：`GraphCanvas` 在 `.tp-graph`（`isolation: isolate`）內繪製 React Flow，依 `initialViewport` 與 `useSettledWidth` 定位視口；`StepNode` 只在 `graph.status === 'Running'` 且步驟進行中時閃動。
    - **為什麼**：避免 React Flow 內部 z-index 蓋住 Backstage 對話框，並讓已結束或暫停流程停止閃動。
-   - **在哪裡**：`plugins/temporal/src/components/graph/GraphCanvas.tsx#GraphCanvas`、`plugins/temporal/src/components/graph/StepNode.tsx#StepNode`、`plugins/temporal/src/components/graph/GroupNode.tsx#GroupFrameNode`、`plugins/temporal/src/components/styles/graph.module.css#tp-graph`
+   - **在哪裡**：
+     - `plugins/temporal/src/components/graph/GraphCanvas.tsx#GraphCanvas`
+     - `plugins/temporal/src/components/graph/StepNode.tsx#StepNode`
+     - `plugins/temporal/src/components/graph/GroupNode.tsx#GroupFrameNode`
+     - `plugins/temporal/src/components/styles/graph.module.css#tp-graph`
 
 ## 規則表
 

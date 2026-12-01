@@ -50,7 +50,11 @@ Finally, the audit event closes as succeeded and the route returns HTTP 202.
 1. **Open the audit event first.**
    - **What**: `audited` calls `auditor.createEvent` with `requestWorkflowMeta(req)` before loading the workflow or parsing the body. Invalid or overly long URL segments log as `<invalid>` (`INVALID_AUDIT_VALUE`).
    - **Why**: Denied attempts and malformed requests still produce a clean, non-injectable audit trail.
-   - **Where**: `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`, `plugins/temporal-backend/src/routes/shared.ts#audited`, `plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`, and `plugins/temporal-backend/src/routes/shared.ts#INVALID_AUDIT_VALUE`
+   - **Where**:
+     - `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
+     - `plugins/temporal-backend/src/routes/shared.ts#audited`
+     - `plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`
+     - `plugins/temporal-backend/src/routes/shared.ts#INVALID_AUDIT_VALUE`
 2. **Load the workflow and confirm read access.**
    - **What**: Calls `loadRequestWorkflow` to authenticate the caller, validate path IDs, check read/list access, and describe the run (obtaining `workflow.firstRunId`).
    - **Why**: Every operation begins with the same ownership and namespace checks as reads, and never reveals whether a custom action ID exists before access passes.
@@ -62,15 +66,24 @@ Finally, the audit event closes as succeeded and the route returns HTTP 202.
 4. **Resolve the execution chain target and enrich audit metadata.**
    - **What**: Builds a `WorkflowChainRef` with `firstExecutionRunId: workflow.firstRunId` (falling back to `runId` if absent) and updates audit metadata with `workflowMeta` (`workflowType`, `scope`, `firstRunId`).
    - **Why**: Cancel, Terminate, and Update reach the live Run even after Continue-As-New, without hitting a newer unrelated execution sharing the same Workflow ID.
-   - **Where**: `plugins/temporal-backend/src/routes/shared.ts#workflowMeta` and `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#WorkflowChainRef`
+   - **Where**:
+     - `plugins/temporal-backend/src/routes/shared.ts#workflowMeta`
+     - `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#WorkflowChainRef`
 5. **Apply route state guards and dispatch through `WorkflowCommands`.**
    - **What**: `routes/controlRoutes.ts` enforces state preconditions (`assertCanReceiveSignal`, `assertAcceptsUpdate`, `assertClosed`, plus Pause/Unpause state guards). `WorkflowCommands` checks `checkSignal` and `checkUpdate` allowlists, then calls `WorkflowCommands.cancel` with caller identity (`backstage:<principal>`).
    - **Why**: Rejects invalid states before dispatch while keeping allowlists, update polling (`MAX_UPDATE_POLLS`), and schedule checks (`ScheduleOwnership.operable`) in services.
-   - **Where**: `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`, `plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`, and `plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
+   - **Where**:
+     - `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
+     - `plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`
+     - `plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
 6. **Send the Temporal write RPC and map errors.**
    - **What**: `TemporalWriteRepository.cancel` executes `requestCancelWorkflowExecution` under `TEMPORAL_DEADLINES.operation` (10 seconds) via `callTemporal`. Chain operations map gRPC `NOT_FOUND` via `mapChainCommandError` to HTTP 409; Pause/Unpause map `UNIMPLEMENTED` or disabled-feature errors via `mapPauseError` to HTTP 501.
    - **Why**: Distinguishes already-ended or replaced chains (`409`) and unsupported pause flags (`501`) from missing workflows (`404`).
-   - **Where**: `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#TemporalWriteRepository`, `plugins/temporal-backend/src/repositories/errors.ts#mapChainCommandError`, `plugins/temporal-backend/src/repositories/errors.ts#mapPauseError`, and `plugins/temporal-backend/src/repositories/errors.ts#mapCommandError`
+   - **Where**:
+     - `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#TemporalWriteRepository`
+     - `plugins/temporal-backend/src/repositories/errors.ts#mapChainCommandError`
+     - `plugins/temporal-backend/src/repositories/errors.ts#mapPauseError`
+     - `plugins/temporal-backend/src/repositories/errors.ts#mapCommandError`
 7. **Finalize the audit event and send the response.**
    - **What**: On success, `audited` calls `event.success()` with resolved metadata (including `newWorkflowId`/`newRunId` for Rerun and `workflowId`/`runId` for Start) and returns `202 {}`. On any error, it calls `event.fail()` and rethrows.
    - **Why**: Guarantees every started audit event closes with its final outcome.

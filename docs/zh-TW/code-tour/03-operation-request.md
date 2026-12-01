@@ -34,7 +34,11 @@
 1. **最先建立稽核事件。**
    - **做什麼**：`audited` 在載入流程與解析 body 前，先用 `requestWorkflowMeta(req)` 建立稽核事件。無效或過長參數改記為 `<invalid>`（`INVALID_AUDIT_VALUE`）。
    - **為什麼**：被拒或格式錯誤的請求仍會留下乾淨、不受注入的稽核紀錄。
-   - **在哪裡**：`plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`、`plugins/temporal-backend/src/routes/shared.ts#audited`、`plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`、`plugins/temporal-backend/src/routes/shared.ts#INVALID_AUDIT_VALUE`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
+     - `plugins/temporal-backend/src/routes/shared.ts#audited`
+     - `plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`
+     - `plugins/temporal-backend/src/routes/shared.ts#INVALID_AUDIT_VALUE`
 2. **載入流程並確認讀取權限。**
    - **做什麼**：呼叫 `loadRequestWorkflow` 驗證呼叫者身分、檢查路徑 ID、執行讀取／清單授權並取得流程詳情與 `workflow.firstRunId`。
    - **為什麼**：與讀取共用同一套歸屬與 Namespace 檢查，也在授權通過前不洩漏自訂操作 ID 是否存在。
@@ -46,15 +50,24 @@
 4. **定位執行鏈並補齊稽核中繼資料。**
    - **做什麼**：有 `firstRunId` 時組出含 `firstExecutionRunId` 的 `WorkflowChainRef`（否則退回單一 `runId`），再用 `workflowMeta` 補上 `workflowType`、`scope` 與 `firstRunId`。
    - **為什麼**：即使流程已 Continue-As-New，Cancel、Terminate 與 Update 仍會打中同一條執行鏈的現行 Run，不會誤打新鏈。
-   - **在哪裡**：`plugins/temporal-backend/src/routes/shared.ts#workflowMeta`、`plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#WorkflowChainRef`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/routes/shared.ts#workflowMeta`
+     - `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#WorkflowChainRef`
 5. **執行路由狀態檢查與 `WorkflowCommands` 分派。**
    - **做什麼**：`routes/controlRoutes.ts` 先檢查狀態（`assertCanReceiveSignal`、`assertAcceptsUpdate`、`assertClosed` 及 Pause／Unpause 守衛）。`WorkflowCommands` 再查白名單（`checkSignal`、`checkUpdate`），並以 `backstage:<主體>` 呼叫 `WorkflowCommands.cancel`。
    - **為什麼**：在分派前擋下不合法狀態，並把白名單、Update 輪詢上限與排程歸屬檢查（`ScheduleOwnership.operable`）留在 service 層。
-   - **在哪裡**：`plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`、`plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`、`plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
+     - `plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`
+     - `plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
 6. **發出 Temporal 寫入 RPC 並轉換錯誤。**
    - **做什麼**：`TemporalWriteRepository.cancel` 透過 `callTemporal` 在 `TEMPORAL_DEADLINES.operation`（10 秒）內送出取消請求。執行鏈操作用 `mapChainCommandError` 將 `NOT_FOUND` 轉為 409；Pause／Unpause 用 `mapPauseError` 將 `UNIMPLEMENTED` 或未開功能轉為 501。
    - **為什麼**：把執行鏈已結束或換鏈（409）、伺服器不支援暫停（501）與流程不存在（404）明確分開。
-   - **在哪裡**：`plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#TemporalWriteRepository`、`plugins/temporal-backend/src/repositories/errors.ts#mapChainCommandError`、`plugins/temporal-backend/src/repositories/errors.ts#mapPauseError`、`plugins/temporal-backend/src/repositories/errors.ts#mapCommandError`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#TemporalWriteRepository`
+     - `plugins/temporal-backend/src/repositories/errors.ts#mapChainCommandError`
+     - `plugins/temporal-backend/src/repositories/errors.ts#mapPauseError`
+     - `plugins/temporal-backend/src/repositories/errors.ts#mapCommandError`
 7. **關閉稽核事件並回傳回應。**
    - **做什麼**：成功時 `audited` 呼叫 `event.success()`（Rerun 補上 `newWorkflowId`／`newRunId`，Start 補上 `workflowId`／`runId`）並回傳 `202 {}`；失敗時呼叫 `event.fail()` 並重拋錯誤。
    - **為什麼**：確保每一筆開啟的稽核事件都記錄最終結果。

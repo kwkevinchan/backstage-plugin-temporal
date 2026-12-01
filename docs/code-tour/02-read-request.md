@@ -53,11 +53,15 @@ returned workflow belongs to the entity, the backend attaches any matching
 1. **Match the HTTP route.**
    - **What**: Express matches `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId` and invokes `loadRequestWorkflow`.
    - **Why**: All single-run routes share one entry helper so auth and validation stay uniform.
-   - **Where**: `plugins/temporal-backend/src/routes/router.ts#createRouter` and `plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`
+   - **Where**:
+     - `plugins/temporal-backend/src/routes/router.ts#createRouter`
+     - `plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`
 2. **Authenticate and validate parameters.**
    - **What**: Extracts caller credentials, rejects invalid path IDs (`.`, `..`, empty, or over 1,000 characters), and normalizes `entityRef`.
    - **Why**: Stops malformed identifiers before any catalog or Temporal call.
-   - **Where**: `plugins/temporal-backend/src/routes/params.ts#workflowRunRefFromParams` and `plugins/temporal-backend/src/routes/params.ts#parseEntityRefParam`
+   - **Where**:
+     - `plugins/temporal-backend/src/routes/params.ts#workflowRunRefFromParams`
+     - `plugins/temporal-backend/src/routes/params.ts#parseEntityRefParam`
 3. **Check permission and load the entity context.**
    - **What**: Calls `authorizeOn(temporalWorkflowReadPermission, entityRef)` before reading the catalog and loading up to 20 related `TemporalWorkflow` entities.
    - **Why**: Denied callers receive `403` without learning whether an entity or namespace exists.
@@ -69,11 +73,18 @@ returned workflow belongs to the entity, the backend attaches any matching
 5. **Describe the workflow execution.**
    - **What**: Calls `TemporalReadRepository.describeExecution` and converts protobuf JSON to `WorkflowDetail`. For failed or continued runs, fetches and caches the close event via `keepCloseEvent`.
    - **Why**: Describes each run once per request. `WorkflowHistoryReader.readStepEvents` reuses the cached close event for `/graph` on truncated failed runs.
-   - **Where**: `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries` and `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries`
+     - `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
 6. **Execute the gRPC call with deadline, metrics, and error mapping.**
    - **What**: `callTemporal` acquires the lazy gRPC connection from `DefaultTemporalService`, applies `TEMPORAL_DEADLINES.read` (10 seconds), records `temporal.call.duration`, logs outcome, and maps gRPC errors to fixed HTTP errors.
    - **Why**: Prevents hanging calls and stops raw Temporal errors from leaking to browsers.
-   - **Where**: `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts#TemporalReadRepository`, `plugins/temporal-backend/src/repositories/temporalCall.ts#callTemporal`, `plugins/temporal-backend/src/lib/deadlines.ts#TEMPORAL_DEADLINES`, `plugins/temporal-backend/src/lib/metrics.ts#TemporalMetrics`, and `plugins/temporal-node/src/TemporalService.ts#DefaultTemporalService`
+   - **Where**:
+     - `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts#TemporalReadRepository`
+     - `plugins/temporal-backend/src/repositories/temporalCall.ts#callTemporal`
+     - `plugins/temporal-backend/src/lib/deadlines.ts#TEMPORAL_DEADLINES`
+     - `plugins/temporal-backend/src/lib/metrics.ts#TemporalMetrics`
+     - `plugins/temporal-node/src/TemporalService.ts#DefaultTemporalService`
 7. **Verify workflow ownership.**
    - **What**: Confirms the workflow belongs to the authorized entity or an ancestor up to 3 parent levels. Collapses mismatches into a uniform `404`.
    - **Why**: Prevents existence probing across teams sharing one Temporal Namespace.
@@ -81,7 +92,9 @@ returned workflow belongs to the entity, the backend attaches any matching
 8. **Attach catalog links and respond.**
    - **What**: `CatalogWorkflowQueries.detail` attaches `workflowEntityRef` or `workflowTypeEntityRef` via `WorkflowTypeEntities.link` and sends JSON.
    - **Why**: Separates catalog link decoration from pure Temporal query logic.
-   - **Where**: `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries` and `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`
+   - **Where**:
+     - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries`
+     - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`
 
 ## Rules
 
