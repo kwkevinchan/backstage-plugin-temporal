@@ -2,7 +2,14 @@
 
 [English](../../code-tour/01-map.md) | 繁體中文
 
-- **涵蓋路徑**：`yarn.config.cjs`、`.dependency-cruiser.cjs`、`plugins/*/src/index.ts`、`plugins/*/src/alpha.ts`、`plugins/temporal-backend/src/plugin.ts`、`packages/backend/src/index.ts`、`packages/app-next/src/App.tsx`
+- **涵蓋路徑**：
+  - `yarn.config.cjs`
+  - `.dependency-cruiser.cjs`
+  - `plugins/*/src/index.ts`
+  - `plugins/*/src/alpha.ts`
+  - `plugins/temporal-backend/src/plugin.ts`
+  - `packages/backend/src/index.ts`
+  - `packages/app-next/src/App.tsx`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
@@ -39,15 +46,25 @@
 4. **提供共用的授權與 history steps 服務。**
    - **做什麼**：`temporalAccessServiceFactory` 為 `temporalAccessServiceRef` 建立 `DefaultTemporalAccessService`。`temporalHistoryStepsServiceFactory` 提供 `temporalHistoryStepsServiceRef`，以外掛的事件上限與解碼器讀取一個 Run 的歷史並回傳解析好的步驟。
    - **為什麼**：Zigflow 與 LLM 模組可透過 `temporal-node/alpha` 做授權、讀取解析後的步驟，不必匯入 `temporal-backend`。
-   - **在哪裡**：`plugins/temporal-backend/src/access/temporalAccessServiceFactory.ts#temporalAccessServiceFactory`、`plugins/temporal-node/src/alpha.ts#temporalAccessServiceRef`、`plugins/temporal-backend/src/temporalHistoryStepsServiceFactory.ts#temporalHistoryStepsServiceFactory`、`plugins/temporal-node/src/alpha.ts#temporalHistoryStepsServiceRef`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/access/temporalAccessServiceFactory.ts#temporalAccessServiceFactory`
+     - `plugins/temporal-node/src/alpha.ts#temporalAccessServiceRef`
+     - `plugins/temporal-backend/src/temporalHistoryStepsServiceFactory.ts#temporalHistoryStepsServiceFactory`
+     - `plugins/temporal-node/src/alpha.ts#temporalHistoryStepsServiceRef`
 5. **註冊控制操作與流程圖擴充點。**
    - **做什麼**：`temporalPlugin` 在 `register()` 階段註冊 `temporalControlExtensionPoint` 與 `temporalGraphExtensionPoint`，並驗證自訂操作與 graph enricher 的 ID。
    - **為什麼**：外部模組可在路由掛載前註冊自訂操作與 graph enricher（例如 LLM 模組的）。
-   - **在哪裡**：`plugins/temporal-backend/src/plugin.ts#temporalPlugin`、`plugins/temporal-node/src/alpha.ts#temporalControlExtensionPoint`、`plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal-node/src/alpha.ts#temporalControlExtensionPoint`
+     - `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
 6. **建立各層物件並掛載路由。**
    - **做什麼**：`temporalPlugin` 初始化指標、註冊 `temporalPermissions`、建立 repository 與 service、掛載 `createRouter`，並在未關閉時掛載 `createControlRouter`。
    - **為什麼**：全部接線集中在單一 composition root，不引入額外 DI 容器。
-   - **在哪裡**：`plugins/temporal-backend/src/plugin.ts#temporalPlugin`、`plugins/temporal-backend/src/routes/router.ts#createRouter`、`plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal-backend/src/routes/router.ts#createRouter`
+     - `plugins/temporal-backend/src/routes/controlRoutes.ts#createControlRouter`
 7. **在路由尾端掛上非預期錯誤處理器。**
    - **做什麼**：外掛在自己的 Express router 最後掛上 `unexpectedErrorHandler`。
    - **為什麼**：未捕捉 5xx 錯誤轉固定訊息（保留狀態碼或預設 500），不影響其他模組路由。

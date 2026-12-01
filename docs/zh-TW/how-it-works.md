@@ -28,6 +28,28 @@
 
 打開 Temporal 頁的 **Workflows** 分頁時，後端會分批授權、快取並節流 Visibility 呼叫，避免單頁載入打爆 Temporal 伺服器：
 
+<!-- diagram-slot: workflows-overview -->
+
+```mermaid
+flowchart LR
+    UI["Workflows 分頁<br/>最多 25 個實體<br/>POST /workflow-types/overview"]
+    AUTH["批次權限檢查<br/>loadWorkflowEntities()<br/>過濾無 read 權限實體"]
+    CACHE{"快取命中?<br/>60 秒 TTL<br/>(Namespace + 查詢)"}
+    RET["直接回傳結果"]
+    QUEUE["每 Namespace 佇列<br/>並行 ≤ 4｜速率 ≤ 5/s<br/>最早期限優先"]
+    TO["超過 15 秒未開始<br/>該列回傳逾時錯誤<br/>(未呼叫 Temporal)"]
+    VIS["Visibility 呼叫 (每實體)<br/>1. 分組 Count (不支援→3 次 Count)<br/>2. 最近 50 筆清單<br/>3. 補查上次失敗 (若 50 筆內無)"]
+    RL["遇到 Temporal 限流<br/>該列直接回錯 (不重試)"]
+
+    UI --> AUTH --> CACHE
+    CACHE -- 命中 --> RET
+    CACHE -- 未命中 --> QUEUE
+    QUEUE -- "> 15s" --> TO
+    QUEUE -- 輪到執行 --> VIS
+    VIS -- 正常 --> RET
+    VIS -- 限流 --> RL
+```
+
 1. **批次檢查權限**：頁面從 catalog 讀出一頁的列（最多 25 個 `TemporalWorkflow` 實體），送到 `POST /workflow-types/overview`。`TemporalAccessService.loadWorkflowEntities()` 用一次權限請求檢查全部實體的 read 權限，過濾掉使用者讀不到的實體。
 2. **查詢快取（60 秒）**：結果依 Namespace 與 visibility 查詢快取 60 秒；很多人同時開頁時，對 Temporal 的負載不會跟著倍增。
 3. **每個實體的 Visibility 呼叫**：快取未命中時，`WorkflowListQueries.overview()` 最多發出三次呼叫：

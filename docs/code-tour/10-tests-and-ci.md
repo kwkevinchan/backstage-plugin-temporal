@@ -2,7 +2,19 @@
 
 English | [繁體中文](../zh-TW/code-tour/10-tests-and-ci.md)
 
-- **Covered paths**: `.github/workflows/ci.yml`, `yarn.config.cjs`, `.dependency-cruiser.cjs`, `scripts/check-boundaries.mjs`, `scripts/check-code-tour-refs.mjs`, `scripts/pin-backstage-release.mjs`, `scripts/event-group-graphs.mjs`, `plugins/temporal-backend/src/schema/openapi.test.ts`, `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts`, `plugins/temporal-backend/src/__testUtils__/openapi.ts`, `playwright.config.ts`, `e2e-tests/`
+- **Covered paths**:
+  - `.github/workflows/ci.yml`
+  - `yarn.config.cjs`
+  - `.dependency-cruiser.cjs`
+  - `scripts/check-boundaries.mjs`
+  - `scripts/check-code-tour-refs.mjs`
+  - `scripts/pin-backstage-release.mjs`
+  - `scripts/event-group-graphs.mjs`
+  - `plugins/temporal-backend/src/schema/openapi.test.ts`
+  - `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts`
+  - `plugins/temporal-backend/src/__testUtils__/openapi.ts`
+  - `playwright.config.ts`
+  - `e2e-tests/`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 
@@ -12,27 +24,30 @@ What gets checked on a pull request?
 
 ## Summary
 
-Pull requests run local git hooks and four parallel CI jobs: **Boundaries and
-secrets**, **Verify (Backstage 1.56)**, **Smoke (app)**, and **Smoke
-(app-next)**. The boundary job scans tracked files, diffs, commit messages, and
-noreply emails before running gitleaks. **Verify** checks dependency
-constraints, release pinning, schemas, formatting, docs refs, test graphs,
-OpenAPI, TypeScript, API reports, ESLint, layer rules, Jest tests, and builds.
-Backend route tests also validate every response against `openapi.yaml` and
-reconcile invalid request handling between spec and Express routers. Finally,
-both Smoke jobs start real Temporal, RustFS, and Zigflow containers and execute
-9 main Playwright specs, plus `no-read-policy.test.ts` on `app` (10 specs total).
+Pull requests run local git hooks and GitHub Actions CI starting with
+**Boundaries and secrets** and **Detect changes** (`changes`). For docs-only
+changes (`docs/**`, root `*.md`, `plugins/*/README.md`), **Verify (Backstage
+1.56)** runs only formatting and documentation reference checks while **Smoke
+(app)** and **Smoke (app-next)** are skipped. For any code or config change,
+**Verify** checks dependency constraints, release pinning, schemas, formatting,
+docs refs, test graphs, OpenAPI, TypeScript, API reports, ESLint, layer rules,
+Jest tests, and builds. Backend route tests also validate every response against
+`openapi.yaml` and reconcile invalid request handling between spec and Express
+routers. Both Smoke jobs start real Temporal, RustFS, and Zigflow containers and
+execute 9 main Playwright specs, plus `no-read-policy.test.ts` on `app` (10
+specs total).
 
 ## Narrative
 
 A contributor edits a backend file, commits it, and pushes a pull request.
 Before the commit leaves the laptop, Husky hooks scan the staged diff and
-commit message for local paths, tokens, and personal emails. On GitHub, four
-jobs start in parallel. **Boundaries and secrets** scans the diff and history.
-**Verify** runs static checks, OpenAPI reconciliation, API report diffs, layer
-linting, Jest tests, and builds for all 12 packages. Meanwhile, **Smoke (app)**
-and **Smoke (app-next)** start Temporal, RustFS, Zigflow, and Playwright to
-test the Legacy and New Frontend System apps.
+commit message for local paths, tokens, and personal emails. On GitHub,
+**Boundaries and secrets** and **Detect changes** start in parallel. Because a
+code file changed, **Detect changes** sets `docs_only=false` and fans out to
+**Verify**, **Smoke (app)**, and **Smoke (app-next)**. **Verify** runs static
+checks, OpenAPI reconciliation, API report diffs, layer linting, Jest tests, and
+builds for all 12 packages, while both Smoke jobs start Temporal, RustFS,
+Zigflow, and Playwright to test the Legacy and New Frontend System apps.
 
 ## Diagram
 
@@ -47,11 +62,16 @@ test the Legacy and New Frontend System apps.
 2. **Run Job 1: `Boundaries and secrets`.**
    - **What**: Runs `check-boundaries.test.mjs`, fixture sanitizer self-tests, `check-boundaries.mjs --tracked`, `check-boundaries.mjs --range BASE..HEAD`, and SHA-pinned `gitleaks-action`.
    - **Why**: Enforces public-repository hygiene independently of local hooks.
-   - **Where**: `.github/workflows/ci.yml#boundaries` and `scripts/check-boundaries.mjs#parseDenylist`
+   - **Where**:
+     - `.github/workflows/ci.yml#boundaries`
+     - `scripts/check-boundaries.mjs#parseDenylist`
 3. **Run Job 2 static gates: constraints, schemas, formatting, and docs refs.**
    - **What**: Runs `yarn install --immutable`, `yarn constraints` (12-package layering), `pin-backstage-release.mjs --check`, `repo fix --check --publish`, `config:check --lax`, `prettier:check`, `yarn check:docs:selftest && yarn check:docs`, and `sync:test-graphs:check`.
    - **Why**: Catches broken dependency layers, stale fixtures, formatting drift, and dead documentation `path#symbol` references early.
-   - **Where**: `.github/workflows/ci.yml#verify`, `yarn.config.cjs#constraints`, and `scripts/check-code-tour-refs.mjs#checkDocsRefs`
+   - **Where**:
+     - `.github/workflows/ci.yml#verify`
+     - `yarn.config.cjs#constraints`
+     - `scripts/check-code-tour-refs.mjs#checkDocsRefs`
 4. **Run Job 2 contract gates: OpenAPI, TypeScript, API reports, and layers.**
    - **What**: Runs `yarn lint:openapi` (strict lint + validate), `yarn tsc:full`, `yarn build:api-reports:only --ci` across all 12 packages, `repo lint`, and `yarn lint:deps` (13 dependency-cruiser rules).
    - **Why**: Guarantees public TypeScript exports, HTTP contracts, and clean-architecture boundaries never drift silently.
@@ -59,7 +79,10 @@ test the Legacy and New Frontend System apps.
 5. **Run Job 2 Jest tests with live OpenAPI validation.**
    - **What**: Runs `repo test --since origin/$BASE_REF --coverage` on scoped PRs (or full `repo test --coverage` when shared fixtures or config change). Backend route tests wrap requests in `withOpenApiValidation`, while `openapi.test.ts` checks route-to-spec parity and `openapiReconciliation.test.ts` compares spec rejection against Express validation.
    - **Why**: Proves runtime responses and invalid-input behavior match `openapi.yaml` and golden layout baselines.
-   - **Where**: `plugins/temporal-backend/src/__testUtils__/openapi.ts#withOpenApiValidation`, `plugins/temporal-backend/src/schema/openapi.test.ts#routesOf`, and `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts#createSpecApp`
+   - **Where**:
+     - `plugins/temporal-backend/src/__testUtils__/openapi.ts#withOpenApiValidation`
+     - `plugins/temporal-backend/src/schema/openapi.test.ts#routesOf`
+     - `plugins/temporal-backend/src/schema/openapiReconciliation.test.ts#createSpecApp`
 6. **Build all packages and require a clean working tree.**
    - **What**: Runs `yarn backstage-cli repo build --all` and fails if `git status --porcelain` is non-empty.
    - **Why**: Confirms every publishable package builds cleanly without leaving uncommitted generated files.
@@ -67,7 +90,9 @@ test the Legacy and New Frontend System apps.
 7. **Run Jobs 3 and 4: `Smoke (app)` and `Smoke (app-next)`.**
    - **What**: Starts SHA-256-verified Temporal CLI `1.10.1` (3 search attributes), a RustFS S3 container, Zigflow `0.18.0-core`, and `example-worker`. Runs 9 main Playwright specs on both Legacy and New Frontend System apps. On `app`, runs the 10th spec (`e2e-tests/no-read-policy.test.ts`) under `TEMPORAL_E2E_POLICY=no-read`.
    - **Why**: Proves real end-to-end integration against Temporal, External Storage, Zigflow, and strict deny policies.
-   - **Where**: `.github/workflows/ci.yml#e2e` and `playwright.config.ts#default`
+   - **Where**:
+     - `.github/workflows/ci.yml#e2e`
+     - `playwright.config.ts#default`
 
 ## Rules
 

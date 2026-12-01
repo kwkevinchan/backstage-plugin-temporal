@@ -2,7 +2,16 @@
 
 [English](../../code-tour/09-modules.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal-node/src/client.ts`、`plugins/temporal-backend-module-zigflow/src/`、`plugins/temporal-module-zigflow/src/`、`plugins/scaffolder-backend-module-temporal/src/`、`plugins/scaffolder-module-temporal/src/`、`plugins/temporal-backend-module-actions/src/`、`plugins/temporal-backend-module-llm/src/`、`plugins/temporal-module-llm/src/`、`plugins/temporal/src/ui.ts`
+- **涵蓋路徑**：
+  - `plugins/temporal-node/src/client.ts`
+  - `plugins/temporal-backend-module-zigflow/src/`
+  - `plugins/temporal-module-zigflow/src/`
+  - `plugins/scaffolder-backend-module-temporal/src/`
+  - `plugins/scaffolder-module-temporal/src/`
+  - `plugins/temporal-backend-module-actions/src/`
+  - `plugins/temporal-backend-module-llm/src/`
+  - `plugins/temporal-module-llm/src/`
+  - `plugins/temporal/src/ui.ts`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`line-by-line`（逐行讀）
 
@@ -27,35 +36,63 @@ Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 1. **挑選流程並執行 Scaffolder 啟動動作。**
    - **做什麼**：`TemporalWorkflowPicker` 以目前登入者身分透過 `temporalApiRef` 列出流程。執行 `createTemporalWorkflowStartAction`（`temporal:workflow:start`）時，除非 `temporal.scaffolder.allowServiceWrites` 為 `true`，否則拒絕非使用者主體。通過後在 `ctx.checkpoint` 內以確定性 Workflow ID 與 `REJECT_DUPLICATE` 啟動流程。
    - **為什麼**：防止 service token 繞過使用者政策，並避免範本重試時重複啟動兩筆流程。
-   - **在哪裡**：`plugins/scaffolder-module-temporal/src/components/TemporalWorkflowPicker.tsx#TemporalWorkflowPicker`、`plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`、`plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowStartAction`
+   - **在哪裡**：
+     - `plugins/scaffolder-module-temporal/src/components/TemporalWorkflowPicker.tsx#TemporalWorkflowPicker`
+     - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
+     - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowStartAction`
 2. **代表原呼叫者轉發 HTTP 請求。**
    - **做什麼**：`TemporalPluginClient` 呼叫 `auth.getPluginRequestToken({ onBehalfOf, targetPluginId: 'temporal' })` 換發目標外掛 token，再送 HTTP 請求至 `/api/temporal/...`。若控制路由未掛載，會將 404 轉成 `CONTROL_DISABLED_MESSAGE`。
    - **為什麼**：讓所有權限、Namespace 白名單、Search Attribute 與稽核集中在 `temporal-backend`。
-   - **在哪裡**：`plugins/temporal-node/src/client.ts#TemporalPluginClient`、`plugins/temporal-node/src/client.ts#CONTROL_DISABLED_MESSAGE`
+   - **在哪裡**：
+     - `plugins/temporal-node/src/client.ts#TemporalPluginClient`
+     - `plugins/temporal-node/src/client.ts#CONTROL_DISABLED_MESSAGE`
 3. **等待完成或 Search Attribute 並送出核准。**
    - **做什麼**：`createTemporalWorkflowWaitAction`（`temporal:workflow:wait`）用 `resolveWorkflowNamespace` 解析 Namespace，並以指數退避（5 秒至 30 秒，最長 3,600 秒）輪詢。輪詢會跟隨 `ContinuedAsNew` 鏈、對 `Paused` 保持等待，並將 `true` 與 `[true]` 都視為布林屬性成立。`temporal:workflow:signal` 與 `temporal:workflow:update` 套用相同的 `allowServiceWrites` 檢查。
    - **為什麼**：相容未定型 TypeScript SDK 寫入的 `[true]` 屬性，並妥善支援長時間人工核准。
-   - **在哪裡**：`plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowWaitAction`、`plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowSignalAction`、`plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowUpdateAction`、`plugins/temporal-node/src/workflowNamespace.ts#resolveWorkflowNamespace`
+   - **在哪裡**：
+     - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowWaitAction`
+     - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowSignalAction`
+     - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowUpdateAction`
+     - `plugins/temporal-node/src/workflowNamespace.ts#resolveWorkflowNamespace`
 4. **透過 Backstage actions registry 開放 AI／MCP 動作。**
    - **做什麼**：`temporalActionsModule` 經由 `registerTemporalActions` 註冊 5 個動作（`list-workflows`、`get-workflow`、`start-workflow`、`signal-workflow`、`update-workflow`）。預設擋下非使用者寫入，`get-workflow` 過濾 Payload 與 stack trace，並對代理程式隱藏 5xx 內部細節。
    - **為什麼**：讓 AI agent 與 MCP client 走跟人類完全一致的授權與稽核管線。
-   - **在哪裡**：`plugins/temporal-backend-module-actions/src/module.ts#temporalActionsModule`、`plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
+   - **在哪裡**：
+     - `plugins/temporal-backend-module-actions/src/module.ts#temporalActionsModule`
+     - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
 5. **以沙盒安全讀取 Zigflow YAML 定義檔。**
    - **做什麼**：`temporalModuleZigflow` 掛載 `GET /entities/:kind/:namespace/:name/definition`，透過 `temporalAccessServiceRef` 檢查 `temporal.workflow.read`。接著用 `resolveDefinitionTarget` 驗證目標（拒絕控制字元與 `%3f`／`%23`），並套用 `temporal.definitions.allow`、`readFileLimited`（`realpath` + `O_NOFOLLOW`）、快取、限流與 `parseDefinition`（`MAX_ALIAS_COUNT = 20`）。
    - **為什麼**：在不耦合 `temporal-backend` 內部實作的前提下，阻擋 SSRF、符號連結競態與 YAML 炸彈。
-   - **在哪裡**：`plugins/temporal-backend-module-zigflow/src/module.ts#temporalModuleZigflow`、`plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`、`plugins/temporal-backend-module-zigflow/src/service/definitionTarget.ts#resolveDefinitionTarget`、`plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
+   - **在哪裡**：
+     - `plugins/temporal-backend-module-zigflow/src/module.ts#temporalModuleZigflow`
+     - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
+     - `plugins/temporal-backend-module-zigflow/src/service/definitionTarget.ts#resolveDefinitionTarget`
+     - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
 6. **建立並排版 Zigflow 定義圖。**
    - **做什麼**：`EntityTemporalDefinitionContentPage` 將 `DefinitionClient` 作為 `DefinitionSource` 注入 `DefinitionContent`。`buildDefinitionGraph` 將 Serverless Workflow 任務轉成節點與邊，`DefinitionGraph` 呼叫 `temporal/ui` 的 `layoutSteps`（TB 方向）與 `GraphCanvas`，捕捉 `RangeError` 以維持 YAML 檢視可用。
    - **為什麼**：重用核心畫布元件，同時讓顯示元件與傳輸層解耦。
-   - **在哪裡**：`plugins/temporal-module-zigflow/src/components/definition/DefinitionContentPage.tsx#EntityTemporalDefinitionContentPage`、`plugins/temporal-module-zigflow/src/components/definition/dslGraph.ts#buildDefinitionGraph`、`plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.tsx#DefinitionGraph`、`plugins/temporal/src/ui.ts#layoutSteps`
+   - **在哪裡**：
+     - `plugins/temporal-module-zigflow/src/components/definition/DefinitionContentPage.tsx#EntityTemporalDefinitionContentPage`
+     - `plugins/temporal-module-zigflow/src/components/definition/dslGraph.ts#buildDefinitionGraph`
+     - `plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.tsx#DefinitionGraph`
+     - `plugins/temporal/src/ui.ts#layoutSteps`
 7. **把即時執行狀態疊加到定義圖。**
    - **做什麼**：`DefinitionContent` 透過 `temporalApiRef` 抓取近期執行與選定 Run 的流程圖，並用 `taskIdentities` 建立確定性任務對應（略過同名歧義）。再以 `overlayRun` 為節點上色，歷史截斷時將未對應任務標成 `Unknown`。
    - **為什麼**：讓靜態 YAML 定義直接對映實際的 Temporal 執行進度。
-   - **在哪裡**：`plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.tsx#DefinitionContent`、`plugins/temporal-module-zigflow/src/components/definition/overlay.ts#taskIdentities`、`plugins/temporal-module-zigflow/src/components/definition/overlay.ts#overlayRun`
+   - **在哪裡**：
+     - `plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.tsx#DefinitionContent`
+     - `plugins/temporal-module-zigflow/src/components/definition/overlay.ts#taskIdentities`
+     - `plugins/temporal-module-zigflow/src/components/definition/overlay.ts#overlayRun`
 8. **辨識並檢視 LLM 模型與工具呼叫。**
    - **做什麼**：`temporalModuleLlm` 透過 `temporalGraphExtensionPoint` 加入 `createLlmGraphEnricher`，讓流程圖的模型呼叫、工具呼叫步驟與 Event Group 帶上 `extensions.llm`。它也掛上 `GET .../runs/:runId/llm-calls/:eventId`，以 `temporalAccessServiceRef.loadWorkflow` 授權，並在 `LlmWorkflowQueries.llmCall` 中經 `temporalHistoryStepsServiceRef` 讀取解析好的步驟。前端的 `temporalLlmStepExtension`（舊系統用 `stepExtensions` prop，新前端系統用 `temporalLlmStepExtensionBlueprint`）負責畫模型呼叫方塊、工具呼叫虛線箭頭、時間軸圖示與 token 欄位，`LlmPanel` 則透過 `LlmCallClient` 取得完整紀錄。
    - **為什麼**：沒有 AI 流程的 app 兩個套件都不必裝；兩個模組只透過 `temporal-node/alpha` 與 `temporal-react` 的介面運作，只裝前端模組時會顯示明確的 `LLM_MODULE_MISSING_MESSAGE`。
-   - **在哪裡**：`plugins/temporal-backend-module-llm/src/module.ts#temporalModuleLlm`、`plugins/temporal-backend-module-llm/src/router.ts#createRouter`、`plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`、`plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`、`plugins/temporal-module-llm/src/components/LlmPanel.tsx#LlmPanel`、`plugins/temporal-module-llm/src/api.ts#LlmCallClient`
+   - **在哪裡**：
+     - `plugins/temporal-backend-module-llm/src/module.ts#temporalModuleLlm`
+     - `plugins/temporal-backend-module-llm/src/router.ts#createRouter`
+     - `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`
+     - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
+     - `plugins/temporal-module-llm/src/components/LlmPanel.tsx#LlmPanel`
+     - `plugins/temporal-module-llm/src/api.ts#LlmCallClient`
 
 ## 規則表
 

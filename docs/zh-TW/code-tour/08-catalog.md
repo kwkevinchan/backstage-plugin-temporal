@@ -2,7 +2,16 @@
 
 [English](../../code-tour/08-catalog.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal-backend/src/catalog/`、`plugins/temporal-common/src/workflowEntity.ts`、`plugins/temporal-common/src/annotations.ts`、`plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`、`plugins/temporal-backend/src/services/EntityWorkflowSources.ts`、`plugins/temporal-backend/src/services/visibilityQuery.ts`、`plugins/temporal-backend/src/services/WorkflowQueries.ts`、`plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
+- **涵蓋路徑**：
+  - `plugins/temporal-backend/src/catalog/`
+  - `plugins/temporal-common/src/workflowEntity.ts`
+  - `plugins/temporal-common/src/annotations.ts`
+  - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
+  - `plugins/temporal-backend/src/services/EntityWorkflowSources.ts`
+  - `plugins/temporal-backend/src/services/visibilityQuery.ts`
+  - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
+  - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`
+  - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
@@ -27,15 +36,23 @@
 1. **在 catalog 匯入時驗證 `TemporalWorkflow` 實體。**
    - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體，並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。
    - **為什麼**：不合法的規格在匯入階段即攔截，並融入 Backstage 原生關聯圖。
-   - **在哪裡**：`plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`、`plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.ts#TemporalWorkflowEntityProcessor`、`plugins/temporal-backend/src/catalog/temporalWorkflowEntitySchema.ts#temporalWorkflowEntityV1alpha1Schema`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
+     - `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.ts#TemporalWorkflowEntityProcessor`
+     - `plugins/temporal-backend/src/catalog/temporalWorkflowEntitySchema.ts#temporalWorkflowEntityV1alpha1Schema`
 2. **授權主實體並單層展開 `dependsOn`。**
    - **做什麼**：`DefaultTemporalAccessService.loadEntity` 先查主實體權限，並用 `getDependsOnTemporalWorkflowRefs` 取出 `TemporalWorkflow` 參照。清單截斷至 `MAX_RELATED_WORKFLOW_ENTITIES`（20），批次授權並靜默排除無權限實體。
    - **為什麼**：限制 catalog 與 Visibility 查詢擴散量，也不洩漏無權讀取的實體流程。
-   - **在哪裡**：`plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts#MAX_RELATED_WORKFLOW_ENTITIES`、`plugins/temporal-common/src/annotations.ts#getDependsOnTemporalWorkflowRefs`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts#MAX_RELATED_WORKFLOW_ENTITIES`
+     - `plugins/temporal-common/src/annotations.ts#getDependsOnTemporalWorkflowRefs`
 3. **彙整同 Namespace 的流程來源。**
    - **做什麼**：`EntityWorkflowSources.filterOf` 讀取直接標註（`parseTemporalAnnotations`）或 `TemporalWorkflow` 規格（`getTemporalWorkflowSource`）。會跳過跨 Namespace 或規格無效的相關實體，並加入已設定的 `entityRef` Search Attribute。
    - **為什麼**：Temporal Visibility 每次只查單一 Namespace，不能混入其他 Namespace 的來源。
-   - **在哪裡**：`plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources`、`plugins/temporal-common/src/annotations.ts#parseTemporalAnnotations`、`plugins/temporal-common/src/workflowEntity.ts#getTemporalWorkflowSource`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources`
+     - `plugins/temporal-common/src/annotations.ts#parseTemporalAnnotations`
+     - `plugins/temporal-common/src/workflowEntity.ts#getTemporalWorkflowSource`
 4. **組出實體的 visibility 查詢。**
    - **做什麼**：`buildEntityVisibilityQuery` 以 `OR` 串起主實體的 `(TaskQueue AND WorkflowType)`、每個相關 `TemporalWorkflow` 條件與 `entityRef` 屬性條件，再補上狀態與搜尋篩選。
    - **為什麼**：用單一分頁 Visibility 查詢一次列出服務與其相依流程的執行紀錄。
@@ -43,11 +60,16 @@
 5. **驗證單筆歸屬並向上追溯父流程。**
    - **做什麼**：`WorkflowQueries.assertBelongs` 確認 `workflow.namespace === context.namespace`，再依序呼叫 `matchedWorkflowEntity`。優先序為：（1）`entityRef` 屬性吻合主實體、（2）主實體標註吻合、（3）相關 `TemporalWorkflow` 吻合。未吻合時最多沿 `parent` 追 `MAX_PARENT_DEPTH`（3）層，否則回 `404`。
    - **為什麼**：讓開發者開啟自家服務啟動的子流程，不必開放全 Namespace 清單權限。
-   - **在哪裡**：`plugins/temporal-backend/src/services/WorkflowQueries.ts#MAX_PARENT_DEPTH`、`plugins/temporal-backend/src/services/WorkflowQueries.ts#assertBelongs`、`plugins/temporal-backend/src/services/visibilityQuery.ts#matchedWorkflowEntity`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/services/WorkflowQueries.ts#MAX_PARENT_DEPTH`
+     - `plugins/temporal-backend/src/services/WorkflowQueries.ts#assertBelongs`
+     - `plugins/temporal-backend/src/services/visibilityQuery.ts#matchedWorkflowEntity`
 6. **區分 `matchedEntityRef`、`workflowEntityRef` 與 `workflowTypeEntityRef`。**
    - **做什麼**：`matchedEntityRef` 驅動後端雙重實體授權，`workflowEntityRef` 帶在 API 回應供前端預檢相關實體權限。`WorkflowTypeEntities.link` 產生純顯示用 `workflowTypeEntityRef`（精確 `taskQueue` 勝過萬用，平手回傳 `undefined`）。
    - **為什麼**：避免純顯示連結意外擴大授權範圍，或在多個實體撞名時亂挑一個。
-   - **在哪裡**：`plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`
+     - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries`
 7. **合併實體 `spec.messages` 與 Worker 訊息定義。**
    - **做什麼**：`CatalogWorkflowQueries.messageDefinitions` 將 `TemporalWorkflow` 實體的 `spec.messages`（說明、JSON Schema、範例）疊加到 Worker 回報的定義上。若檢視不同類型的子流程，則不套用父流程實體的 `spec.messages`。
    - **為什麼**：提供正確的 Signal／Update／Query 對話框提示，不把父流程參數格式誤套到子流程。

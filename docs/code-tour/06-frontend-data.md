@@ -2,7 +2,17 @@
 
 English | [繁體中文](../zh-TW/code-tour/06-frontend-data.md)
 
-- **Covered paths**: `plugins/temporal/src/alpha.tsx`, `plugins/temporal/src/plugin.ts`, `plugins/temporal/src/api/TemporalClient.ts`, `plugins/temporal-react/src/api.ts`, `plugins/temporal/src/components/useWorkflowData.ts`, `plugins/temporal/src/components/feedback.tsx`, `plugins/temporal/src/components/detailState.ts`, `plugins/temporal/src/components/listState.ts`, `plugins/temporal/src/components/TemporalPage.tsx`, `plugins/temporal/src/components/WorkflowDetailPage.tsx`
+- **Covered paths**:
+  - `plugins/temporal/src/alpha.tsx`
+  - `plugins/temporal/src/plugin.ts`
+  - `plugins/temporal/src/api/TemporalClient.ts`
+  - `plugins/temporal-react/src/api.ts`
+  - `plugins/temporal/src/components/useWorkflowData.ts`
+  - `plugins/temporal/src/components/feedback.tsx`
+  - `plugins/temporal/src/components/detailState.ts`
+  - `plugins/temporal/src/components/listState.ts`
+  - `plugins/temporal/src/components/TemporalPage.tsx`
+  - `plugins/temporal/src/components/WorkflowDetailPage.tsx`
 - **Reference commit**: `f120ea7`
 - **Reading depth**: `structure`
 
@@ -44,31 +54,53 @@ closes.
 1. **Mount the shared page under either frontend system.**
    - **What**: `alpha.tsx` registers `temporalApi`, `temporalPage`, and `temporalWorkflowExtensionsApi` via New Frontend System blueprints; `plugin.ts` wires `temporalApiRef` and wraps `TemporalPageWithHeader` with `withControls`. Both render `TemporalPageContent`.
    - **Why**: Both frontend architectures share identical data fetching, control actions, and error handling.
-   - **Where**: `plugins/temporal/src/alpha.tsx#TemporalControlActionBlueprint`, `plugins/temporal/src/plugin.ts#temporalPlugin`, and `plugins/temporal/src/components/TemporalPage.tsx#TemporalPageContent`
+   - **Where**:
+     - `plugins/temporal/src/alpha.tsx#TemporalControlActionBlueprint`
+     - `plugins/temporal/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal/src/components/TemporalPage.tsx#TemporalPageContent`
 2. **Resolve the tab and URL/session state.**
    - **What**: `TemporalPageContent` routes `/` to `WorkflowTypesList` (default) or `?tab=executions` (`AllWorkflowsList` + `SchedulesCard`), and detail URLs to `WorkflowDetailPage`. `useWorkflowListState` syncs validated filters to URL search params (`replace: true`) and stores opaque `nextPageToken` values in `sessionStorage`.
    - **Why**: Keeps URLs shareable and back-button friendly without exposing long opaque page tokens in links.
-   - **Where**: `plugins/temporal/src/components/listState.ts#useWorkflowListState`, `plugins/temporal/src/components/WorkflowTypesList.tsx#WorkflowTypesList`, and `plugins/temporal/src/components/AllWorkflowsList.tsx#AllWorkflowsList`
+   - **Where**:
+     - `plugins/temporal/src/components/listState.ts#useWorkflowListState`
+     - `plugins/temporal/src/components/WorkflowTypesList.tsx#WorkflowTypesList`
+     - `plugins/temporal/src/components/AllWorkflowsList.tsx#AllWorkflowsList`
 3. **Send HTTP requests through `TemporalClient`.**
    - **What**: `TemporalClient` resolves the backend base URL from `discoveryApi` (`'temporal'`) and calls `fetchApi.fetch` with encoded paths from `temporal-common`.
    - **Why**: Centralizes auth token injection, URL encoding, and response error normalization.
-   - **Where**: `plugins/temporal-react/src/api.ts#temporalApiRef` and `plugins/temporal/src/api/TemporalClient.ts#TemporalClient`
+   - **Where**:
+     - `plugins/temporal-react/src/api.ts#temporalApiRef`
+     - `plugins/temporal/src/api/TemporalClient.ts#TemporalClient`
 4. **Classify HTTP 503 and missing-backend 404 responses.**
    - **What**: On non-2xx responses, `TemporalClient` checks `hasErrorBody` on 404 to surface `BACKEND_MISSING_MESSAGE` or `OPERATION_NOT_SERVED_MESSAGE`. For HTTP 503 and structured plugin errors (400, 403, 404, 409, 501), it throws `ResponseError.fromResponse`.
    - **Why**: Tells operators clearly when the backend plugin or control routes are unmounted versus when Temporal is down.
-   - **Where**: `plugins/temporal/src/api/TemporalClient.ts#BACKEND_MISSING_MESSAGE`, `plugins/temporal/src/api/TemporalClient.ts#OPERATION_NOT_SERVED_MESSAGE`, and `plugins/temporal-common/src/errorBody.ts#hasErrorBody`
+   - **Where**:
+     - `plugins/temporal/src/api/TemporalClient.ts#BACKEND_MISSING_MESSAGE`
+     - `plugins/temporal/src/api/TemporalClient.ts#OPERATION_NOT_SERVED_MESSAGE`
+     - `plugins/temporal-common/src/errorBody.ts#hasErrorBody`
 5. **Render errors without discarding healthy UI.**
    - **What**: `ErrorAlert` extracts the backend's structured cause message. `WorkflowTypesList` keeps catalog rows visible under the error banner, `AllWorkflowsList` renders `ErrorAlert`, and `SchedulesCard` hides on 403. `WorkflowProgress` caps row fetches at 4 concurrent requests and shows `—` on failure.
    - **Why**: Keeps degraded pages informative and avoids overwhelming the backend with row requests.
-   - **Where**: `plugins/temporal/src/components/feedback.tsx#ErrorAlert`, `plugins/temporal/src/components/WorkflowProgress.tsx#WorkflowProgress`, and `plugins/temporal/src/components/workflowTypes/useWorkflowTypeNumbers.ts#useWorkflowTypeNumbers`
+   - **Where**:
+     - `plugins/temporal/src/components/feedback.tsx#ErrorAlert`
+     - `plugins/temporal/src/components/WorkflowProgress.tsx#WorkflowProgress`
+     - `plugins/temporal/src/components/workflowTypes/useWorkflowTypeNumbers.ts#useWorkflowTypeNumbers`
 6. **Fetch detail page data with stale-response protection.**
    - **What**: `useWorkflowData` increments a generation ref on each load, fetches `getWorkflow` first, discards outdated responses, then fetches `getWorkflowGraph`. `useDetailSelection` syncs `?tab=` and linkable `?step=` via `detailState.ts`. Refresh errors preserve loaded data; graph-only errors keep the Details tab and controls usable.
    - **Why**: Prevents out-of-order responses after rapid refreshes or run switches from overwriting newer state.
-   - **Where**: `plugins/temporal/src/components/WorkflowDetailPage.tsx#WorkflowDetailPage`, `plugins/temporal/src/components/useWorkflowData.ts#useWorkflowData`, `plugins/temporal/src/components/detail/useDetailSelection.ts#useDetailSelection`, and `plugins/temporal/src/components/detailState.ts#resolveDetailTab`
+   - **Where**:
+     - `plugins/temporal/src/components/WorkflowDetailPage.tsx#WorkflowDetailPage`
+     - `plugins/temporal/src/components/useWorkflowData.ts#useWorkflowData`
+     - `plugins/temporal/src/components/detail/useDetailSelection.ts#useDetailSelection`
+     - `plugins/temporal/src/components/detailState.ts#resolveDetailTab`
 7. **Auto-refresh open runs and preview control permissions.**
    - **What**: `useWorkflowData` polls every `AUTO_REFRESH_MS` (10 seconds) for `Running` and `Paused` runs while `usePageVisible` is `true`. When status, `historyLength`, and pending activities match, it reuses the cached graph for up to `GRAPH_MAX_AGE_MS` (60 seconds). Control buttons check dual entity permissions via `useControlPermission` and render `ControlErrorAlert` on failure.
    - **Why**: Saves bandwidth on background tabs and unchanged runs while showing operators why a button is disabled.
-   - **Where**: `plugins/temporal/src/components/useWorkflowData.ts#AUTO_REFRESH_MS`, `plugins/temporal/src/components/useWorkflowData.ts#GRAPH_MAX_AGE_MS`, `plugins/temporal/src/components/messages/shared.tsx#useControlPermission`, and `plugins/temporal/src/components/messages/shared.tsx#ControlErrorAlert`
+   - **Where**:
+     - `plugins/temporal/src/components/useWorkflowData.ts#AUTO_REFRESH_MS`
+     - `plugins/temporal/src/components/useWorkflowData.ts#GRAPH_MAX_AGE_MS`
+     - `plugins/temporal/src/components/messages/shared.tsx#useControlPermission`
+     - `plugins/temporal/src/components/messages/shared.tsx#ControlErrorAlert`
 
 ## Rules
 

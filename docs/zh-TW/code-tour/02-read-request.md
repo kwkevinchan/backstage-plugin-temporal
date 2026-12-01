@@ -2,7 +2,18 @@
 
 [English](../../code-tour/02-read-request.md) | 繁體中文
 
-- **涵蓋路徑**：`plugins/temporal-backend/src/routes/router.ts`、`plugins/temporal-backend/src/routes/params.ts`、`plugins/temporal-backend/src/routes/shared.ts`、`plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`、`plugins/temporal-backend/src/services/WorkflowQueries.ts`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`、`plugins/temporal-backend/src/services/WorkflowListQueries.ts`、`plugins/temporal-backend/src/repositories/TemporalReadRepository.ts`、`plugins/temporal-backend/src/repositories/temporalCall.ts`、`plugins/temporal-backend/src/repositories/errors.ts`、`plugins/temporal-node/src/TemporalService.ts`
+- **涵蓋路徑**：
+  - `plugins/temporal-backend/src/routes/router.ts`
+  - `plugins/temporal-backend/src/routes/params.ts`
+  - `plugins/temporal-backend/src/routes/shared.ts`
+  - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
+  - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
+  - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
+  - `plugins/temporal-backend/src/services/WorkflowListQueries.ts`
+  - `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts`
+  - `plugins/temporal-backend/src/repositories/temporalCall.ts`
+  - `plugins/temporal-backend/src/repositories/errors.ts`
+  - `plugins/temporal-node/src/TemporalService.ts`
 - **對照 commit**：`f120ea7`
 - **讀法等級**：`structure`（讀結構）
 
@@ -27,11 +38,15 @@
 1. **比對 HTTP 路由。**
    - **做什麼**：Express 比對 `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId`，呼叫 `loadRequestWorkflow`。
    - **為什麼**：全部單一 Run 讀取路由共用同一個載入入口，維持驗證一致。
-   - **在哪裡**：`plugins/temporal-backend/src/routes/router.ts#createRouter`、`plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/routes/router.ts#createRouter`
+     - `plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`
 2. **驗證身分與網址參數。**
    - **做什麼**：取出呼叫者身分，拒絕無效路徑 ID（`.`、`..`、空字串或超過 1,000 字元），並正規化 `entityRef`。
    - **為什麼**：在任何 catalog 或 Temporal 呼叫前擋下不合法輸入。
-   - **在哪裡**：`plugins/temporal-backend/src/routes/params.ts#workflowRunRefFromParams`、`plugins/temporal-backend/src/routes/params.ts#parseEntityRefParam`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/routes/params.ts#workflowRunRefFromParams`
+     - `plugins/temporal-backend/src/routes/params.ts#parseEntityRefParam`
 3. **檢查權限並載入 entity context。**
    - **做什麼**：先執行 `authorizeOn(temporalWorkflowReadPermission, entityRef)`，再讀 catalog 並載入最多 20 個相關 `TemporalWorkflow` 實體。
    - **為什麼**：無權限者直接收到 `403`，無法藉錯誤訊息探測實體或 Namespace。
@@ -43,11 +58,18 @@
 5. **向 Temporal 讀取流程詳情。**
    - **做什麼**：呼叫 `TemporalReadRepository.describeExecution` 並轉成 `WorkflowDetail`。若為失敗或 `ContinuedAsNew` 狀態，同時讀最後一筆結束事件並透過 `keepCloseEvent` 快取。
    - **為什麼**：每次請求只 `describe` 一次。截斷的失敗流程查詢 `/graph` 時，`WorkflowHistoryReader.readStepEvents` 會重用快取的結束事件。
-   - **在哪裡**：`plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries`、`plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries`
+     - `plugins/temporal-backend/src/services/WorkflowHistoryReader.ts#keepCloseEvent`
 6. **透過共用呼叫器執行 gRPC、期限、指標與錯誤轉換。**
    - **做什麼**：`callTemporal` 向 `DefaultTemporalService` 取得共用連線，套用 `TEMPORAL_DEADLINES.read`（10 秒），記錄 `temporal.call.duration` 與 log，並將 gRPC 錯誤轉成固定訊息 HTTP 錯誤。
    - **為什麼**：避免請求無限期掛住，也防止原始伺服器錯誤外洩到瀏覽器。
-   - **在哪裡**：`plugins/temporal-backend/src/repositories/TemporalReadRepository.ts#TemporalReadRepository`、`plugins/temporal-backend/src/repositories/temporalCall.ts#callTemporal`、`plugins/temporal-backend/src/lib/deadlines.ts#TEMPORAL_DEADLINES`、`plugins/temporal-backend/src/lib/metrics.ts#TemporalMetrics`、`plugins/temporal-node/src/TemporalService.ts#DefaultTemporalService`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/repositories/TemporalReadRepository.ts#TemporalReadRepository`
+     - `plugins/temporal-backend/src/repositories/temporalCall.ts#callTemporal`
+     - `plugins/temporal-backend/src/lib/deadlines.ts#TEMPORAL_DEADLINES`
+     - `plugins/temporal-backend/src/lib/metrics.ts#TemporalMetrics`
+     - `plugins/temporal-node/src/TemporalService.ts#DefaultTemporalService`
 7. **確認流程歸屬該實體。**
    - **做什麼**：驗證流程屬於已授權的實體（必要時往上追最多 3 層父流程），不符時一律回傳統一的 `404`。
    - **為什麼**：防止共用同一個 Namespace 的團隊互探彼此的流程存在。
@@ -55,7 +77,9 @@
 8. **補上 catalog 連結並回傳 JSON。**
    - **做什麼**：`CatalogWorkflowQueries.detail` 透過 `WorkflowTypeEntities.link` 補上 `workflowEntityRef` 或 `workflowTypeEntityRef` 後回傳 JSON。
    - **為什麼**：把 catalog 連結組裝與純 Temporal 查詢分開。
-   - **在哪裡**：`plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries`、`plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts#CatalogWorkflowQueries`
+     - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`
 
 ## 規則表
 
