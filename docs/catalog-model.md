@@ -5,7 +5,7 @@ English | [繁體中文](zh-TW/catalog-model.md)
 This guide explains why the catalog holds workflow types but not workflow
 executions, how the plugin decides which entity a workflow belongs to, and who
 can declare that. The settings themselves are in the
-[README](../README.md#workflow-entities); this guide explains the design
+[README](reference/configuration.md#workflow-entities); this guide explains the design
 behind them.
 
 - [What is in the catalog](#what-is-in-the-catalog)
@@ -174,5 +174,5 @@ applied:
   ownership.
 
 The plugin cannot check these claims against each other; it shows what the
-catalog and Temporal declare. The [Security](../README.md#security) section of
+catalog and Temporal declare. The [Security](reference/security.md) section of
 the README lists all trust boundaries of the plugin.

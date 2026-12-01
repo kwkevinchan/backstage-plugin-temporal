@@ -45,7 +45,7 @@
 
 代價：
 
-- **操作預設開著。** 外掛一裝好就能改動流程；誰能做由權限政策決定，或用設定鍵整個關掉（見 [Security](../../README.md#security)）。
+- **操作預設開著。** 外掛一裝好就能改動流程；誰能做由權限政策決定，或用設定鍵整個關掉（見 [Security](../reference/security.md)）。
 
 ## 各層
 
@@ -83,25 +83,25 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 
 ## 擴充點
 
-不用改外掛就能擴充它。用法和範例在 [Extending](../../README.md#extending)；下表列出有哪些。
+不用改外掛就能擴充它。用法和範例在 [Extending](public-interfaces.md)；下表列出有哪些。
 
-| 你想要                         | 使用                                                                                                                                               | 位置                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| 在詳細頁加按鈕                 | `TemporalWorkflowActionBlueprint`（新前端系統）或 `workflowActions`（舊系統）                                                                      | `temporal-react/alpha`、`temporal`         |
-| 在詳細頁加分頁                 | `TemporalWorkflowSectionBlueprint` 或 `workflowSections`                                                                                           | `temporal-react/alpha`、`temporal`         |
-| 在流程清單上方加控制項         | `TemporalWorkflowListActionBlueprint` 或 `workflowListActions`                                                                                     | `temporal-react/alpha`、`temporal`         |
-| 自訂步驟圖／時間軸／面板呈現   | `TemporalStepExtensionBlueprint` 或 `stepExtensions`                                                                                               | `temporal-react/alpha`、`temporal`         |
-| 從別的外掛呼叫這個外掛         | `temporalApiRef`                                                                                                                                   | `temporal-react`                           |
-| 從其他後端程式呼叫 Temporal    | `temporalServiceRef`（`getClient()`）                                                                                                              | `temporal-node`                            |
-| 加一個會改動流程的後端 action  | `temporalControlExtensionPoint.addControlAction()`；以 `POST …/actions/:actionId` 提供，走同樣的授權檢查、它自己的權限、選用的 `filter` 和稽核紀錄 | `temporal-node/alpha`                      |
-| 為步驟圖加上自訂資料           | `temporalGraphExtensionPoint.addGraphEnricher()`（搭配 `temporalHistoryStepsServiceRef` 讀取歷史步驟）                                             | `temporal-node/alpha`                      |
-| 把後端 action 顯示成按鈕       | `TemporalControlActionBlueprint` 或 `createTemporalControlActionDef()`                                                                             | `temporal`（`/alpha`）                     |
-| 在自己的路由重用外掛的存取檢查 | `temporalAccessServiceRef`（`loadWorkflow()`、`authorizeOn()`）                                                                                    | `temporal-node/alpha`                      |
-| 用別的方式決定存取             | 為 `temporalAccessServiceRef` 加自己的 factory；預設的 factory 就會被略過                                                                          | 後端                                       |
-| 為流程加權限規則               | 用 `temporalWorkflowPermissionResourceRef` 呼叫 `permissionsRegistry.addPermissionRules`                                                           | `temporal-node/alpha`                      |
-| 限制誰能做什麼                 | 用外掛的權限和條件寫 Backstage 權限政策                                                                                                            | [Permissions](../../README.md#permissions) |
+| 你想要                         | 使用                                                                                                                                               | 位置                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 在詳細頁加按鈕                 | `TemporalWorkflowActionBlueprint`（新前端系統）或 `workflowActions`（舊系統）                                                                      | `temporal-react/alpha`、`temporal`                     |
+| 在詳細頁加分頁                 | `TemporalWorkflowSectionBlueprint` 或 `workflowSections`                                                                                           | `temporal-react/alpha`、`temporal`                     |
+| 在流程清單上方加控制項         | `TemporalWorkflowListActionBlueprint` 或 `workflowListActions`                                                                                     | `temporal-react/alpha`、`temporal`                     |
+| 自訂步驟圖／時間軸／面板呈現   | `TemporalStepExtensionBlueprint` 或 `stepExtensions`                                                                                               | `temporal-react/alpha`、`temporal`                     |
+| 從別的外掛呼叫這個外掛         | `temporalApiRef`                                                                                                                                   | `temporal-react`                                       |
+| 從其他後端程式呼叫 Temporal    | `temporalServiceRef`（`getClient()`）                                                                                                              | `temporal-node`                                        |
+| 加一個會改動流程的後端 action  | `temporalControlExtensionPoint.addControlAction()`；以 `POST …/actions/:actionId` 提供，走同樣的授權檢查、它自己的權限、選用的 `filter` 和稽核紀錄 | `temporal-node/alpha`                                  |
+| 為步驟圖加上自訂資料           | `temporalGraphExtensionPoint.addGraphEnricher()`（搭配 `temporalHistoryStepsServiceRef` 讀取歷史步驟）                                             | `temporal-node/alpha`                                  |
+| 把後端 action 顯示成按鈕       | `TemporalControlActionBlueprint` 或 `createTemporalControlActionDef()`                                                                             | `temporal`（`/alpha`）                                 |
+| 在自己的路由重用外掛的存取檢查 | `temporalAccessServiceRef`（`loadWorkflow()`、`authorizeOn()`）                                                                                    | `temporal-node/alpha`                                  |
+| 用別的方式決定存取             | 為 `temporalAccessServiceRef` 加自己的 factory；預設的 factory 就會被略過                                                                          | 後端                                                   |
+| 為流程加權限規則               | 用 `temporalWorkflowPermissionResourceRef` 呼叫 `permissionsRegistry.addPermissionRules`                                                           | `temporal-node/alpha`                                  |
+| 限制誰能做什麼                 | 用外掛的權限和條件寫 Backstage 權限政策                                                                                                            | [Permissions](../reference/permissions.md#permissions) |
 
-自訂 action 拿到的 Temporal client 帶著後端的連線和憑證：可以碰到 Namespace 裡的每一個流程，以及這些憑證能到的其他 Namespace，但權限只檢查了這次請求的那個流程。會動到其他流程的 action 必須自己檢查那些流程的權限；見 [Extending](../../README.md#extending)。
+自訂 action 拿到的 Temporal client 帶著後端的連線和憑證：可以碰到 Namespace 裡的每一個流程，以及這些憑證能到的其他 Namespace，但權限只檢查了這次請求的那個流程。會動到其他流程的 action 必須自己檢查那些流程的權限；見 [Extending](public-interfaces.md)。
 
 ## 設計決定
 
@@ -112,9 +112,9 @@ Temporal 的 client 不會替呼叫設期限：伺服器不回應時，呼叫會
 - **共用定義放在 `temporal-common`。** 前端和後端必須對型別、權限名稱和路徑有一致的看法。`plugins/temporal-common` 是唯一的來源，用一份 fixture 測試，前後端都直接匯入它。
 - **外掛沒有資料庫。** Temporal 本來就是記錄系統。外掛每次都向它查詢，只保留小的記憶體快取（已結束 Run 的進度），所以沒有需要搬移或維持一致的資料。
 - **流程屬於哪個實體，靠比對而不是登記。** 實體的流程是：流程類型相同且在它的 Task Queue 上（標註或 `TemporalWorkflow` spec），或在 Search Attribute 裡帶著它的參照。catalog 裡不會為每次執行存任何東西。
-- **一個 `TemporalWorkflow` 實體就是一個 Workflow Type，元件用 `dependsOn` 連過去。** `dependsOn` 的語意正好符合這個關係（「需要它才能運作」），catalog 圖和 about 卡片本來就會顯示它，而且不需要為其他 kind 另外寫 processor（[README](../../README.md#workflow-entities)）。
+- **一個 `TemporalWorkflow` 實體就是一個 Workflow Type，元件用 `dependsOn` 連過去。** `dependsOn` 的語意正好符合這個關係（「需要它才能運作」），catalog 圖和 about 卡片本來就會顯示它，而且不需要為其他 kind 另外寫 processor（[README](../reference/configuration.md#workflow-entities)）。
 - **流程是一種權限資源。** `temporal.workflow.list` 是 `temporal-workflow` 上的資源權限，規則（流程類型、Task Queue、Namespace、啟動者）由後端轉成清單用的 Temporal visibility 查詢。實體權限則留在 catalog 實體上，所以 catalog 的規則（例如 `isEntityOwner`）可以用。
-- **外掛不讀 External Storage 裡的 Payload。** 要讀就得在外掛裡放 AWS 憑證和 SDK，還要有一個放著客戶資料的 bucket 的讀取權限，而外掛只是用來看流程的。它只顯示 Payload 存在哪裡，並可選用一個連到你自己主控台的連結，誰能讀物件由那個主控台的權限決定（[Large payloads](../../README.md#large-payloads-external-storage)）。
+- **外掛不讀 External Storage 裡的 Payload。** 要讀就得在外掛裡放 AWS 憑證和 SDK，還要有一個放著客戶資料的 bucket 的讀取權限，而外掛只是用來看流程的。它只顯示 Payload 存在哪裡，並可選用一個連到你自己主控台的連結，誰能讀物件由那個主控台的權限決定（[Large payloads](../reference/configuration.md#large-payloads-external-storage)）。
 - **一般的類別，不事先做抽象。** 沒有 repository interface，也沒有容器：各層就是資料夾，由 `plugin.ts` 把物件互相傳進去。
 - **在 dagre 之上自寫幾何排版，而不是改用 ELK。** 平面步驟圖原本就在 `@xyflow/react` 中以 `@dagrejs/dagre`（MIT）同步計算排版；在 dagre 之上漸進加上 event group 外框、最小可讀縮放下的折行、迴圈／分組堆疊與正交邊分道，可維持同步排版、讓沒有外框的圖保留完全相同的座標（由 `layoutBaseline.ts` 驗證），也避免引入體積較大且採非同步／worker 模型的 `elkjs`。至於事前是否曾針對這些需求正式評測或原型驗證過 ELK，由於版本庫中沒有相關紀錄，屬未確認事項。
 - **在上限內維持同步排版（`CHAIN_LAYOUT_LIMIT`、`ARROW_LAYOUT_LIMIT` 與 `COMPOUND_LIMIT`）。** 以合成資料於 Chromium V8（與 Node 24）量測 1,000 步稀疏流程的純排版耗時：一般 1,000 步（1,776 條邊）為 `171.8 ms`（Node `286.4 ms`，`edgeKindTint` 掃描全部 1,776 條邊僅 `0.7 ms`）、1,000 步／100 個群組為 `80.1 ms`（Node `169.4 ms`）、無群組 1,000 步長鏈為 `124.7 ms`（Node `208.0 ms`），獨立生產組態 `WorkflowGraph` 首次繪製為 `326–840 ms`。因稀疏的 1,000 步排版遠低於 1 秒門檻，維持同步排版、原有節點繪製（不開啟 `onlyRenderVisibleElements`）與既有查找實作不動，不搬至 Web Worker。密集平行圖會產生大量箭頭並拖慢 dagre 的交叉最小化，因此另設 `ARROW_LAYOUT_LIMIT`（`2400`）在進入 dagre 前攔截過密箭頭並引導改用 Steps 分頁。針對 dagre 遞迴 DFS 在無群組長鏈會於 Node `1,755` 步（Chromium `1,772` 步）用完呼叫堆疊的問題，除以 `COMPOUND_LIMIT`（`1000`）節制複合群組外框，另以 `CHAIN_LAYOUT_LIMIT`（`1200`）在進入 dagre 前先行攔截過深長鏈並引導改用 Steps 分頁。

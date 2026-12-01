@@ -3,12 +3,14 @@
 English | [繁體中文](zh-TW/README.md)
 
 These guides explain what the plugin does and why it is built the way it is.
-The [main README](../README.md) is the reference: installation, every
-configuration key, the permission table and the extension APIs. The guides
-link to it instead of repeating it.
+The [reference pages](reference/README.md) hold every configuration key, the
+permission table, workflow controls, security boundaries, and screen details.
+The [main README](../README.md) gives the overview, package table, and quick
+installation.
 
 | Guide                                                            | Read it when                                                                                                                                                   | For                                                 |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [Reference](reference/README.md)                                 | You need configuration keys, permissions, workflow controls, security notes, or screen details.                                                                | Platform engineers, everyone                        |
 | [Glossary](glossary.md)                                          | You want the canonical term and definition for any Temporal, Backstage, plugin, or codebase concept.                                                           | Everyone                                            |
 | [Temporal primer](temporal-primer.md)                            | You have not used Temporal, or want the vocabulary before you open the plugin.                                                                                 | Anyone new to Temporal                              |
 | [From Temporal concepts to the plugin](concepts-to-plugin.md)    | You know a Temporal concept and want to find it on a screen or in the configuration, or want to know what the plugin adds.                                     | Everyone                                            |

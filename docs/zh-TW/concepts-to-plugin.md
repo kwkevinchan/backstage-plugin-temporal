@@ -19,14 +19,14 @@
 
 ## 逐個概念對照
 
-「操作」指改動流程的各項操作：預設開著，設 `temporal.control.enabled: false` 就對所有人關掉（見 [Workflow controls](../../README.md#workflow-controls)）。最右欄寫明哪些功能沒有。
+「操作」指改動流程的各項操作：預設開著，設 `temporal.control.enabled: false` 就對所有人關掉（見 [Workflow controls](../reference/permissions.md#workflow-controls)）。最右欄寫明哪些功能沒有。
 
 ### 連線與範圍
 
-| Temporal 概念  | 外掛裡的對應                                                                                                          | 備註                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Namespace      | `temporal.connection.namespaces` 和 `defaultNamespace`；實體用 `temporal.io/namespace` 標註或 `spec.namespace` 指定。 | 外掛只讀取 Namespace，不建立或修改。請求清單以外的 Namespace 會被拒絕。                           |
-| Authentication | `temporal.connection.auth`（`none` 或 `bearer`）和 `connection.tls`。                                                 | 權杖只留在後端。尚不支援用戶端憑證（mTLS）。見 [Authentication](../../README.md#authentication)。 |
+| Temporal 概念  | 外掛裡的對應                                                                                                          | 備註                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Namespace      | `temporal.connection.namespaces` 和 `defaultNamespace`；實體用 `temporal.io/namespace` 標註或 `spec.namespace` 指定。 | 外掛只讀取 Namespace，不建立或修改。請求清單以外的 Namespace 會被拒絕。                                         |
+| Authentication | `temporal.connection.auth`（`none` 或 `bearer`）和 `connection.tls`。                                                 | 權杖只留在後端。尚不支援用戶端憑證（mTLS）。見 [Authentication](../reference/configuration.md#authentication)。 |
 
 ### 流程與執行
 
@@ -49,9 +49,9 @@
 
 ### 紀錄
 
-| Temporal 概念 | 外掛裡的對應                                                                                                                                     | 備註                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Event History | **Events** 分頁（依步驟分組，或原始清單）；流程圖、**Timeline**、**Steps** 都從它算出來。Workflow Task 事件預設隱藏（**Show workflow tasks**）。 | 流程圖只讀有限數量的事件；更長的紀錄會顯示開頭並說明（[細節](../../README.md#workflow-details)）。 |
+| Temporal 概念 | 外掛裡的對應                                                                                                                                     | 備註                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Event History | **Events** 分頁（依步驟分組，或原始清單）；流程圖、**Timeline**、**Steps** 都從它算出來。Workflow Task 事件預設隱藏（**Show workflow tasks**）。 | 流程圖只讀有限數量的事件；更長的紀錄會顯示開頭並說明（[細節](../reference/screens-and-features.md#workflow-details)）。 |
 
 ### 操作
 
@@ -82,7 +82,7 @@
 | Memo                    | **Details** 分頁。                                                                                                                                                       |                                                                                                                 |
 | Payload、Data Converter | 照預設 Data Converter 的方式解碼，以 JSON 顯示。                                                                                                                         | 看得到流程的人都看得到；輸入和結果可能含個人資料。                                                              |
 | Codec、Codec Server     | 沒有。                                                                                                                                                                   | 解不開的 Payload 顯示種類（加密、二進位、Protobuf、壞掉的 JSON、自訂編碼）、編碼、大小和 metadata；外掛不解密。 |
-| External Storage        | 認得官方 S3 驅動留下的參照，顯示它的位置（`s3://bucket/key`）、SHA-256 和大小，附複製按鈕；外掛不讀 bucket。選用的 `temporal.externalStorage.objectUrl` 範本可加上連結。 | 只支援 S3 驅動。見 [Large payloads](../../README.md#large-payloads-external-storage)。                          |
+| External Storage        | 認得官方 S3 驅動留下的參照，顯示它的位置（`s3://bucket/key`）、SHA-256 和大小，附複製按鈕；外掛不讀 bucket。選用的 `temporal.externalStorage.objectUrl` 範本可加上連結。 | 只支援 S3 驅動。見 [Large payloads](../reference/configuration.md#large-payloads-external-storage)。            |
 
 ### Worker 與佇列
 
@@ -104,11 +104,11 @@
 
 ### `TemporalWorkflow` 實體
 
-catalog 裡的一個 kind，**一個實體代表一個 Workflow Type** 和它的定義。有了它，流程類型就有 owner、所屬系統、相依關係，也出現在 catalog 關係圖裡。`temporal.io/v1alpha1` 這個 API 版本是這個外掛自己訂的，不是 Temporal 定義的。使用某個流程的元件，用標準的 `spec.dependsOn` 列出它，元件的 Temporal 分頁就會列出它相依的流程類型和它們的執行。合併清單最多包含 20 個流程類型（照實體 reference 的順序取前 20 個）；超過時畫面上會提示，其餘從上方的 **Workflow types** 點進去看。只看一層：不追 `dependsOn` 的 `dependsOn`，頁面本身是 `TemporalWorkflow` 時也不追。為什麼用 `dependsOn`，見 [README](../../README.md#workflow-entities)。後端外掛的預設匯出就帶這個 kind（`catalogModuleTemporalWorkflowKind`）。為什麼 execution 不是 catalog 實體、流程怎麼對到實體，見[流程和 catalog 的對應](catalog-model.md)。
+catalog 裡的一個 kind，**一個實體代表一個 Workflow Type** 和它的定義。有了它，流程類型就有 owner、所屬系統、相依關係，也出現在 catalog 關係圖裡。`temporal.io/v1alpha1` 這個 API 版本是這個外掛自己訂的，不是 Temporal 定義的。使用某個流程的元件，用標準的 `spec.dependsOn` 列出它，元件的 Temporal 分頁就會列出它相依的流程類型和它們的執行。合併清單最多包含 20 個流程類型（照實體 reference 的順序取前 20 個）；超過時畫面上會提示，其餘從上方的 **Workflow types** 點進去看。只看一層：不追 `dependsOn` 的 `dependsOn`，頁面本身是 `TemporalWorkflow` 時也不追。為什麼用 `dependsOn`，見 [README](../reference/configuration.md#workflow-entities)。後端外掛的預設匯出就帶這個 kind（`catalogModuleTemporalWorkflowKind`）。為什麼 execution 不是 catalog 實體、流程怎麼對到實體，見[流程和 catalog 的對應](catalog-model.md)。
 
 ### 標註（annotations）
 
-不新增任何實體，也可以在既有實體上加三個標註，讓它的流程出現：`temporal.io/namespace`、`temporal.io/task-queue`、`temporal.io/workflow-type`。實體的流程是符合 Task Queue 而且是其中一種流程類型的執行，或在設定的 `entityRef` Search Attribute 裡帶著這個實體參照的執行。見 [Annotations](../../README.md#annotations)。
+不新增任何實體，也可以在既有實體上加三個標註，讓它的流程出現：`temporal.io/namespace`、`temporal.io/task-queue`、`temporal.io/workflow-type`。實體的流程是符合 Task Queue 而且是其中一種流程類型的執行，或在設定的 `entityRef` Search Attribute 裡帶著這個實體參照的執行。見 [Annotations](../reference/configuration.md#annotations)。
 
 ### Pending Search Attribute 的約定
 
@@ -139,15 +139,15 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### 權限與稽核
 
-每個請求都經過 Backstage 權限框架，每個操作都記進 auditor。大部分權限是掛在 catalog 實體上的資源權限，所以政策可以重用 catalog 的規則（「只有元件的 owner 能 Terminate」）；另外 list 權限是針對流程本身，有自己的規則。Temporal 的事件紀錄會記下是誰操作的（`backstage:user:default/jane`）。權限表、政策範例和條件都在 [Permissions](../../README.md#permissions) 和 [Workflow controls](../../README.md#workflow-controls)。沒有政策、或用 allow-all 政策時，登入的人什麼都能看、什麼都能做；要給不該有這些權限的人使用前，請先寫政策。檢查怎麼分層，見[運作方式](how-it-works.md)。
+每個請求都經過 Backstage 權限框架，每個操作都記進 auditor。大部分權限是掛在 catalog 實體上的資源權限，所以政策可以重用 catalog 的規則（「只有元件的 owner 能 Terminate」）；另外 list 權限是針對流程本身，有自己的規則。Temporal 的事件紀錄會記下是誰操作的（`backstage:user:default/jane`）。權限表、政策範例和條件都在 [Permissions](../reference/permissions.md#permissions) 和 [Workflow controls](../reference/permissions.md#workflow-controls)。沒有政策、或用 allow-all 政策時，登入的人什麼都能看、什麼都能做；要給不該有這些權限的人使用前，請先寫政策。檢查怎麼分層，見[運作方式](how-it-works.md)。
 
 ### 操作、Schedule 與範本
 
-操作有 Start、Signal、Update、Cancel、Terminate、Pause、Unpause、Rerun，以及 Schedule 的暫停、恢復、立即執行（[Workflow controls](../../README.md#workflow-controls)、[Schedules](../../README.md#schedules)）。Scaffolder 模組加上 `temporal:workflow:start`、`temporal:workflow:wait`、`temporal:workflow:signal`（送 Signal）、`temporal:workflow:update`（送 Update）四個 action，以及 `TemporalWorkflowPicker` 欄位（[Templates](../../README.md#templates-scaffolder)）。這些 action 以執行範本的使用者的身分執行。
+操作有 Start、Signal、Update、Cancel、Terminate、Pause、Unpause、Rerun，以及 Schedule 的暫停、恢復、立即執行（[Workflow controls](../reference/permissions.md#workflow-controls)、[Schedules](../reference/screens-and-features.md#schedules)）。Scaffolder 模組加上 `temporal:workflow:start`、`temporal:workflow:wait`、`temporal:workflow:signal`（送 Signal）、`temporal:workflow:update`（送 Update）四個 action，以及 `TemporalWorkflowPicker` 欄位（[Templates](../reference/screens-and-features.md#templates-scaffolder)）。這些 action 以執行範本的使用者的身分執行。
 
 ### 訊息說明
 
-`TemporalWorkflow` 實體可以在 `spec.messages` 描述流程的 Signal、Update 和 Query（說明、範例，以及參數的 JSON Schema），讓對話框顯示表單而不是 JSON 欄位。見 [Workflow controls](../../README.md#workflow-controls)。
+`TemporalWorkflow` 實體可以在 `spec.messages` 描述流程的 Signal、Update 和 Query（說明、範例，以及參數的 JSON Schema），讓對話框顯示表單而不是 JSON 欄位。見 [Workflow controls](../reference/permissions.md#workflow-controls)。
 
 ### 擴充點
 
@@ -155,9 +155,9 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### AI 流程（實驗性形狀）
 
-迴圈（產生、檢查、修改）和 LLM agent 在 Temporal 裡只是一長串 Activity。外掛會把 Temporal 官方 AI 整合的模型呼叫畫成方塊、工具掛在旁邊，還有顯示 prompt、輸出和 token 用量的面板，不需要任何設定。見 [Model calls and tool calls](../../README.md#model-calls-and-tool-calls)。
+迴圈（產生、檢查、修改）和 LLM agent 在 Temporal 裡只是一長串 Activity。外掛會把 Temporal 官方 AI 整合的模型呼叫畫成方塊、工具掛在旁邊，還有顯示 prompt、輸出和 token 用量的面板，不需要任何設定。見 [Model calls and tool calls](../reference/screens-and-features.md#model-calls-and-tool-calls)。
 
-流程也可以自己用 Temporal 的 Event Groups 把步驟分組（Temporal 的實驗性功能；server 1.32、TypeScript SDK 1.23 以上）。Temporal Web UI 可以依群組篩選事件紀錄；外掛把每個群組畫成框住它的步驟的箱子，可以巢狀、可以收合，底下有三個群組時標 `×3`，並多一個 **Event Groups** 分頁，不需要任何設定。見 [Event groups](../../README.md#event-groups)。
+流程也可以自己用 Temporal 的 Event Groups 把步驟分組（Temporal 的實驗性功能；server 1.32、TypeScript SDK 1.23 以上）。Temporal Web UI 可以依群組篩選事件紀錄；外掛把每個群組畫成框住它的步驟的箱子，可以巢狀、可以收合，底下有三個群組時標 `×3`，並多一個 **Event Groups** 分頁，不需要任何設定。見 [Event groups](../reference/screens-and-features.md#event-groups)。
 
 ## 外掛不做的事
 

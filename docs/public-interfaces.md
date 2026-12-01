@@ -385,6 +385,38 @@ legacy system) is a ready-made action: a button that calls
 `permission?`) plus `filter?`. With `permission` the
 button is disabled for users who lack it.
 
+### Entry points and the two frontend systems
+
+The frontend plugin (`@kwkevinchan/backstage-plugin-temporal`) has one entry
+point for each frontend system, and `@kwkevinchan/backstage-plugin-temporal-react`
+holds the shared API ref, legacy extension types, and five workflow/schedule/step
+blueprints:
+
+- `.` of `temporal` is the legacy frontend system: `temporalPlugin`, the page
+  components (`EntityTemporalContent`, `TemporalPage`, the cards) and
+  `createTemporalControlActionDef()`. The definitions you pass as props
+  (`TemporalWorkflowActionDef` and the others) and `temporalApiRef` are in `.`
+  of `temporal-react`.
+- `./alpha` of `temporal` is the new frontend system: the plugin as the default
+  export and `TemporalControlActionBlueprint`; `./alpha` of `temporal-react`
+  exports the five workflow/schedule/step blueprints. Both are `@alpha`, so their
+  shape can change before a stable release.
+
+Both entry points show the same pages, and both read the same shared
+extensions, so an action or tab from either system appears on the entity tab
+and on the Temporal page. The two systems differ in five ways:
+
+| Topic                      | Legacy (`.`)                                                                                                                                                                    | New (`./alpha`)                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Extension ID               | `id` is a string you choose. When two definitions have the same `id`, the first one is used; yours come before the shared ones.                                                 | The ID is the extension ID that Backstage makes from the kind, the namespace and the name (`temporal-workflow-action:my-plugin/approve`), and it is unique in the app.          |
+| Error and loading handling | The component renders as it is. An error in it is not caught here.                                                                                                              | The blueprint wraps the component in `ExtensionBoundary` and `Suspense` (with no fallback). An error stays in the extension, and the loader runs lazily.                        |
+| Section title              | `title` is not checked; an empty `title` gives a tab with no name.                                                                                                              | `TemporalWorkflowSectionBlueprint` throws an error for an empty `title`.                                                                                                        |
+| Page frame                 | `TemporalPage` draws its own page and a `Temporal` header.                                                                                                                      | The page shows inside the app's page, under the header that the app draws from the plugin title.                                                                                |
+| Order and custom ID        | The buttons of the operations come first, then your definitions in the order of the prop. `createTemporalControlActionDef({ id })` sets the `id`; it defaults to the action ID. | The order is the one in which Backstage gives the extensions attached to the mount point. `TemporalControlActionBlueprint` has no `id` option; the extension name gives the ID. |
+
+When you move an app from the legacy system to the new one, check these five
+points for each extension you wrote.
+
 ### `TemporalWorkflowExtensionProps`
 
 What actions and sections receive as props. To test a component, render it
@@ -687,7 +719,7 @@ when the operations are off.
 
 The plugin registers 10 permissions (`temporalPermissions` in `temporal-common`;
 `temporalControlPermissions` are the seven that change workflows). Write
-policies with these objects or names; the [README](../README.md#permissions)
+policies with these objects or names; the [README](reference/permissions.md#permissions)
 explains each one and has policy examples.
 
 | Permission                    | Export                                | Resource type       | Turned off with the operations |
@@ -745,7 +777,7 @@ keys below), [`temporal`](../plugins/temporal/config.d.ts)
 (`definitions.*`) and
 [`temporal-backend-module-actions`](../plugins/temporal-backend-module-actions/config.d.ts)
 (`actions.allowServiceWrites`).
-Defaults and meanings are in the [README](../README.md#configuration).
+Defaults and meanings are in the [README](reference/configuration.md#configuration).
 
 | Key                                                                                                                             | Read by                                                                                                                                                | Visible in the browser |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
@@ -799,7 +831,7 @@ Other entities link to a workflow entity with the standard `spec.dependsOn`
 (`temporalworkflow:default/order-workflow`). These mappings (annotations, `spec`,
 and `spec.dependsOn`) are declared by catalog entity authors; restrict catalog
 write/registration access to control who defines them. The
-[README](../README.md#workflow-entities) has the details and examples;
+[README](reference/configuration.md#workflow-entities) has the details and examples;
 [How workflows map to the catalog](catalog-model.md) explains the design.
 
 ## What the plugin writes
@@ -1006,7 +1038,7 @@ released together and the route is for the tab only.
 - the event groups: always on, read from the history. The names of
   `eventGroups.ts` in `temporal-common/alpha`, the field `groups` of `WorkflowGraphNode`
   and the fields `eventGroups` and `eventGroupsTruncated` of
-  `WorkflowGraphResponse` ([README](../README.md#event-groups)). They need
+  `WorkflowGraphResponse` ([README](reference/screens-and-features.md#event-groups)). They need
   Temporal server 1.32 or later and an SDK that writes Event Groups
   (TypeScript SDK 1.23 or later); without them the fields are left out.
   Event Groups are experimental in Temporal, so the shape follows it.
@@ -1181,7 +1213,7 @@ link with that path.
 `api:temporal` takes its params as a callback; give it your own
 `TemporalApi` with
 `params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`
-([README](../README.md#extending)).
+([README](public-interfaces.md)).
 
 ### Own `temporalServiceRef`
 
@@ -1268,7 +1300,7 @@ makes its client on `getConnection({ namespace })`.
 
 To only use the connection from your own plugin, depend on
 `temporalServiceRef` instead
-([README](../README.md#extending)).
+([README](public-interfaces.md)).
 
 ### Call the HTTP API from another backend
 

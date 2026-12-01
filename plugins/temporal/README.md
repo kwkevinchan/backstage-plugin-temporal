@@ -52,7 +52,7 @@ set `temporal.control.enabled: false`. Disable the three button extensions in
 are not exported by name; to change one, use
 `plugin.getExtension('page:temporal').override(...)` with
 `plugin.withOverrides(...)` (see
-[Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending)
+[Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md)
 in the repository README). Besides the plugin, `./alpha` exports `TemporalControlActionBlueprint`. The
 other five blueprints (`TemporalWorkflowActionBlueprint`,
 `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
@@ -65,7 +65,7 @@ in the extension ID and how duplicates are handled, in the error and loading
 boundary of an extension, in the check of a section title, in the frame of the
 Temporal page, and in the order and the custom `id` of actions. See [Entry
 points and the two frontend
-systems](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#entry-points-and-the-two-frontend-systems)
+systems](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md#entry-points-and-the-two-frontend-systems)
 in the repository README.
 
 Legacy frontend system:
@@ -109,5 +109,5 @@ has building blocks of the pages for companion packages such as the Zigflow
 module (alpha: a change that breaks them comes in a minor version while the
 plugin is `0.x`, never in a patch).
 
-See [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending) in the repository README for
+See [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) in the repository README for
 examples.

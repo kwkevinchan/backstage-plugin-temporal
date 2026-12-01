@@ -22,7 +22,7 @@
 
 花大約 20 分鐘讀完 [Temporal 入門](temporal-primer.md)到「核心概念」。你只需要分得出 Workflow Type、Workflow Execution、Event History、Activity、Signal、Query、Update 的差別；其他的邊做邊懂。[從 Temporal 概念到外掛](concepts-to-plugin.md)是可以一直開著的對照表。
 
-你需要 Node.js 22 或 24、透過 Corepack 的 Yarn 4，以及 [Temporal CLI](https://docs.temporal.io/cli)（在本機開 Temporal 伺服器；也可以用 Docker，見 [README 的 Development 一節](../../README.md#development)）。整套環境是一個 Temporal 開發用伺服器、Backstage 的後端和前端，加上一個 Worker；筆電跑得動，但不要和很重的建置同時進行。
+你需要 Node.js 22 或 24、透過 Corepack 的 Yarn 4，以及 [Temporal CLI](https://docs.temporal.io/cli)（在本機開 Temporal 伺服器；也可以用 Docker，見 [README 的 Development 一節](../../CONTRIBUTING.md#development)）。整套環境是一個 Temporal 開發用伺服器、Backstage 的後端和前端，加上一個 Worker；筆電跑得動，但不要和很重的建置同時進行。
 
 ## 1. 啟動環境
 
@@ -120,13 +120,13 @@
 
 ![Terminate 對話框。](../images/controls.png)
 
-**為什麼：** Signal、Update、Cancel、Terminate 會寫進事件紀錄，Query 不會。正式環境要寫權限政策，因為開發用後端什麼都允許；見 [Permissions](../../README.md#permissions) 和[運作方式](how-it-works.md#圖一一個請求經過各層)。
+**為什麼：** Signal、Update、Cancel、Terminate 會寫進事件紀錄，Query 不會。正式環境要寫權限政策，因為開發用後端什麼都允許；見 [Permissions](../reference/permissions.md#permissions) 和[運作方式](how-it-works.md#圖一一個請求經過各層)。
 
 ## 5. 長流程、子流程、大型資料
 
 1. **Continue-As-New。** 範例 Worker 會啟動 `pollWorkflow`，它會 Continue-As-New 三次。打開它那一列：標頭寫 `Run 4 of 4`，旁邊的 ⓘ 有說明，**← Run 3** 連結會到前一個 Run。前面幾個 Run 的狀態是 **Continued as new**；在清單打開 **Show all runs** 就能看到四筆。
 2. **子流程。** 在 `example-fulfillment-…` 裡，點子流程方塊（`notifyCustomerWorkflow`）：步驟面板會顯示它的輸入和輸出，面板裡的 **Workflow** 欄位連到子流程自己的詳細頁。
-3. **大型 Payload（選用，需要 Docker）。** Temporal 可以把大的 Payload 存在 S3，紀錄裡只留一個參照。外掛不讀 bucket，所以只有 Worker 需要 S3 的設定；app 和後端可以繼續跑。README 的 [Development 一節](../../README.md#development)有同樣的指令；這裡逐步編號：
+3. **大型 Payload（選用，需要 Docker）。** Temporal 可以把大的 Payload 存在 S3，紀錄裡只留一個參照。外掛不讀 bucket，所以只有 Worker 需要 S3 的設定；app 和後端可以繼續跑。README 的 [Development 一節](../../CONTRIBUTING.md#development)有同樣的指令；這裡逐步編號：
 
    1. 停掉 1.5 的 Worker（Ctrl+C）。Temporal 開發用伺服器和 `yarn start` 留著。
    2. 在 Worker 用的終端機，先設好本機 RustFS 的變數：
@@ -139,7 +139,7 @@
    3. 啟動 RustFS：`docker compose -f examples/docker-compose.rustfs.yaml up -d`。
    4. 用同樣的變數執行 `yarn workspace example-worker start`。它會建立 bucket，啟動一批新的流程（這次包含 `reportWorkflow`），並把超過 128 KiB 的 Payload 存進 S3。它結束後，如果還想操作流程，再用同樣的變數執行 `yarn workspace example-worker serve`。
 
-   打開 `example-report-…`，選 `buildReport`、`summarizeReport` 和 `renderChart`。輸出會顯示 **Stored in External Storage**、大小、位置（`s3://temporal-payloads/…`）和 SHA-256，各有複製按鈕，沒有內容：外掛不讀這些物件。想在位置旁邊加上 **Open** 連結，就設定 `temporal.externalStorage.objectUrl`（見 README 的 [Large payloads](../../README.md#large-payloads-external-storage)），並重新啟動後端。做完請停掉 RustFS（設好變數後執行 `docker compose -f examples/docker-compose.rustfs.yaml down -v`）。
+   打開 `example-report-…`，選 `buildReport`、`summarizeReport` 和 `renderChart`。輸出會顯示 **Stored in External Storage**、大小、位置（`s3://temporal-payloads/…`）和 SHA-256，各有複製按鈕，沒有內容：外掛不讀這些物件。想在位置旁邊加上 **Open** 連結，就設定 `temporal.externalStorage.objectUrl`（見 README 的 [Large payloads](../reference/configuration.md#large-payloads-external-storage)），並重新啟動後端。做完請停掉 RustFS（設好變數後執行 `docker compose -f examples/docker-compose.rustfs.yaml down -v`）。
 
    ![buildReport 的步驟面板：輸出顯示 Stored in External Storage、大小、s3:// 位置、SHA-256、複製按鈕和 Open 連結。外掛不顯示儲存的內容。](../images/external-storage.png)
 
@@ -147,7 +147,7 @@
 
 ## 6. 用 YAML 寫的流程定義（選用）
 
-YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 Docker。照 README 的 [Development 一節](../../README.md#development)啟動 Zigflow 容器，再執行 `yarn workspace example-worker zigflow`（它會啟動兩筆 YAML 流程：一筆成功，一筆因為沒人送 `paymentReceived` 而失敗）。然後打開 **Example YAML order workflow** 實體的 **Definition** 分頁。YAML 上方寫著 `./workflows/order-fulfillment.yaml`、檔案大小和 task 數量：
+YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 Docker。照 README 的 [Development 一節](../../CONTRIBUTING.md#development)啟動 Zigflow 容器，再執行 `yarn workspace example-worker zigflow`（它會啟動兩筆 YAML 流程：一筆成功，一筆因為沒人送 `paymentReceived` 而失敗）。然後打開 **Example YAML order workflow** 實體的 **Definition** 分頁。YAML 上方寫著 `./workflows/order-fulfillment.yaml`、檔案大小和 task 數量：
 
 1. YAML（`examples/workflows/order-fulfillment.yaml`）在左邊，流程圖在右邊。點一個方塊，對應的行會標出並捲到；點一行，會選到最內層的 task。
 2. **Show a run** 是一個選單，一開始是 `No run`，列出最近的執行（`Completed · example-yaml-order-…`、`Failed · example-yaml-unpaid-…`）。選一筆：每個方塊依實際發生的事上色（跑過不只一次的 task 會標次數），**Open the run** 會到那次執行的詳細頁。
@@ -155,7 +155,7 @@ YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 
 
 ![Definition 分頁：YAML 和它的流程圖並排。](../images/definition.png)
 
-這個分頁屬於兩個選用的套件；見 [Workflow definitions](../../README.md#workflow-definitions)。
+這個分頁屬於兩個選用的套件；見 [Workflow definitions](../reference/screens-and-features.md#workflow-definitions)。
 
 ## 7. AI 流程（實驗性形狀）
 
@@ -167,9 +167,9 @@ YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 
 
 ![模型呼叫的 LLM 面板：輸入、展開的 thinking、輸出、工具呼叫和 token 用量。](../images/llm-panel.png)
 
-**為什麼：** Temporal 只看到一串 Activity。官方 AI 整合寫出已知的 payload 形狀，外掛的轉接器讀它。見 [LLM steps](../../README.md#model-calls-and-tool-calls)。
+**為什麼：** Temporal 只看到一串 Activity。官方 AI 整合寫出已知的 payload 形狀，外掛的轉接器讀它。見 [LLM steps](../reference/screens-and-features.md#model-calls-and-tool-calls)。
 
-用 Temporal Event Groups 分組步驟的流程（server 1.32 以上）則是一個群組一個箱子，不需要設定：流程圖把箱子巢狀排好，展開時迴圈的每一輪上下疊。某一輪收到的 signal 會畫在那一輪的框裡、主線步驟下方。**Event Groups** 分頁和時間軸會列出群組（時間軸有 **Expand groups**／**Collapse groups**）。範例 Worker 還沒有用到 Event Groups。見 [Event groups](../../README.md#event-groups)。
+用 Temporal Event Groups 分組步驟的流程（server 1.32 以上）則是一個群組一個箱子，不需要設定：流程圖把箱子巢狀排好，展開時迴圈的每一輪上下疊。某一輪收到的 signal 會畫在那一輪的框裡、主線步驟下方。**Event Groups** 分頁和時間軸會列出群組（時間軸有 **Expand groups**／**Collapse groups**）。範例 Worker 還沒有用到 Event Groups。見 [Event groups](../reference/screens-and-features.md#event-groups)。
 
 ![步驟流程圖：迴圈裡三個子群組上下疊；第 2 輪的框裡、主線步驟下方有 hint signal 群組和 notify。](../images/event-groups.png)
 
@@ -189,7 +189,7 @@ temporal workflow show --workflow-id <第 1 步印出的某個 workflow ID>
 
 ## 9. 自動化檢查與收尾
 
-版本庫的 Playwright smoke test 會走過這裡的許多畫面，並替每一步截圖（`yarn test:e2e`；新前端系統的 app 用 `yarn test:e2e:next`；見 README 的 [Development 一節](../../README.md#development)）。需要先執行 `npx playwright install chromium`。
+版本庫的 Playwright smoke test 會走過這裡的許多畫面，並替每一步截圖（`yarn test:e2e`；新前端系統的 app 用 `yarn test:e2e:next`；見 README 的 [Development 一節](../../CONTRIBUTING.md#development)）。需要先執行 `npx playwright install chromium`。
 
 收尾時，用 Ctrl+C 停掉每個行程。如果你有啟動 Zigflow 容器（`docker rm -f zigflow`）和 RustFS 的 compose 專案，也要停掉（設好 `PAYLOAD_S3_*` 變數後執行 `docker compose -f examples/docker-compose.rustfs.yaml down -v`）。除非你給了資料庫檔案，否則開發用的 Temporal 伺服器把資料放在記憶體裡，停掉它就會忘記這些流程。
 

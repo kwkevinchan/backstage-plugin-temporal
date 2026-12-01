@@ -32,15 +32,15 @@ error, input and output; and the tabs below the graph: **Steps** (a table of the
 
 "An operation" means one of the operations that change workflows: on by
 default, off for everyone with `temporal.control.enabled: false` (see
-[Workflow controls](../README.md#workflow-controls)). The right-hand column
+[Workflow controls](reference/permissions.md#workflow-controls)). The right-hand column
 names what is not available.
 
 ### Connection and scope
 
-| Temporal concept | In the plugin                                                                                                                                   | Notes                                                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Namespace        | `temporal.connection.namespaces` and `defaultNamespace`; an entity chooses one with the `temporal.io/namespace` annotation or `spec.namespace`. | The plugin reads namespaces; it never creates or changes one. Requests for a namespace outside the list are rejected.                |
-| Authentication   | `temporal.connection.auth` (`none` or `bearer`) and `connection.tls`.                                                                           | The token stays in the backend. Client certificates (mTLS) are not supported yet. See [Authentication](../README.md#authentication). |
+| Temporal concept | In the plugin                                                                                                                                   | Notes                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Namespace        | `temporal.connection.namespaces` and `defaultNamespace`; an entity chooses one with the `temporal.io/namespace` annotation or `spec.namespace`. | The plugin reads namespaces; it never creates or changes one. Requests for a namespace outside the list are rejected.                              |
+| Authentication   | `temporal.connection.auth` (`none` or `bearer`) and `connection.tls`.                                                                           | The token stays in the backend. Client certificates (mTLS) are not supported yet. See [Authentication](reference/configuration.md#authentication). |
 
 ### Workflows and executions
 
@@ -63,9 +63,9 @@ names what is not available.
 
 ### The record
 
-| Temporal concept | In the plugin                                                                                                                                                                            | Notes                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Event History    | The **Events** tab (grouped by step, or the raw list); the graph, **Timeline** and **Steps** are computed from it. Workflow task events are hidden by default (**Show workflow tasks**). | The graph reads a bounded number of events; a longer history shows its start and says so ([details](../README.md#workflow-details)). |
+| Temporal concept | In the plugin                                                                                                                                                                            | Notes                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Event History    | The **Events** tab (grouped by step, or the raw list); the graph, **Timeline** and **Steps** are computed from it. Workflow task events are hidden by default (**Show workflow tasks**). | The graph reads a bounded number of events; a longer history shows its start and says so ([details](reference/screens-and-features.md#workflow-details)). |
 
 ### Operations
 
@@ -96,7 +96,7 @@ names what is not available.
 | Memo                    | **Details** tab.                                                                                                                                                                                                                                  |                                                                                                                                                    |
 | Payload, Data Converter | Decoded like the default Data Converter and shown as JSON.                                                                                                                                                                                        | Shown to whoever may read the workflow; inputs and results may hold personal data.                                                                 |
 | Codec, Codec Server     | Not available.                                                                                                                                                                                                                                    | A payload it cannot decode shows its kind (encrypted, binary, protobuf, invalid JSON or custom), encoding, size and metadata; it does not decrypt. |
-| External Storage        | References left by the official S3 driver are shown by their location (`s3://bucket/key`, the SHA-256 and the size), with copy buttons; the plugin never reads the bucket. An optional `temporal.externalStorage.objectUrl` template adds a link. | S3 driver only. See [Large payloads](../README.md#large-payloads-external-storage).                                                                |
+| External Storage        | References left by the official S3 driver are shown by their location (`s3://bucket/key`, the SHA-256 and the size), with copy buttons; the plugin never reads the bucket. An optional `temporal.externalStorage.objectUrl` template adds a link. | S3 driver only. See [Large payloads](reference/configuration.md#large-payloads-external-storage).                                                  |
 
 ### Workers and queues
 
@@ -130,7 +130,7 @@ when there are more, the tab says so, and the rest are opened from **Workflow
 types** above. Only one level is followed: `dependsOn` of a `TemporalWorkflow`
 entity is not followed, and a TemporalWorkflow entity's own tab lists only that
 type. The reasons for using
-`dependsOn` are in the [README](../README.md#workflow-entities). The default export of the backend plugin brings the kind
+`dependsOn` are in the [README](reference/configuration.md#workflow-entities). The default export of the backend plugin brings the kind
 (`catalogModuleTemporalWorkflowKind`).
 Why executions are not catalog entities, and how a workflow is matched to an
 entity, is in [How workflows map to the catalog](catalog-model.md).
@@ -142,7 +142,7 @@ workflows appear: `temporal.io/namespace`, `temporal.io/task-queue` and
 `temporal.io/workflow-type`. The entity's workflows are those that match the
 task queue and one of the workflow types, or that carry the entity's reference in
 the configured `entityRef` search attribute. See
-[Annotations](../README.md#annotations).
+[Annotations](reference/configuration.md#annotations).
 
 ### The Pending search attribute convention
 
@@ -188,8 +188,8 @@ catalog entity, so a policy can reuse catalog rules ("only the owners of the
 component may terminate"); the list permission applies to workflows themselves,
 with rules of its own. The Temporal history records who acted
 (`backstage:user:default/jane`). The permission table, policy examples and
-conditions are in [Permissions](../README.md#permissions) and
-[Workflow controls](../README.md#workflow-controls). With no policy, or the
+conditions are in [Permissions](reference/permissions.md#permissions) and
+[Workflow controls](reference/permissions.md#workflow-controls). With no policy, or the
 allow-all policy, everyone who is signed in can read and operate everything;
 write a policy before you enable the plugin for people who should not. How the
 checks are layered is in [How it works](how-it-works.md).
@@ -197,11 +197,11 @@ checks are layered is in [How it works](how-it-works.md).
 ### Controls, schedules and templates
 
 The operations are Start, Signal, Update, Cancel, Terminate, Pause, Unpause
-and Rerun, and pause, resume or trigger of schedules ([Workflow controls](../README.md#workflow-controls),
-[Schedules](../README.md#schedules)). The Scaffolder modules add the actions
+and Rerun, and pause, resume or trigger of schedules ([Workflow controls](reference/permissions.md#workflow-controls),
+[Schedules](reference/screens-and-features.md#schedules)). The Scaffolder modules add the actions
 `temporal:workflow:start`, `temporal:workflow:wait`, `temporal:workflow:signal`
 and `temporal:workflow:update` and the `TemporalWorkflowPicker` field
-([Templates](../README.md#templates-scaffolder)). The actions run as the user who
+([Templates](reference/screens-and-features.md#templates-scaffolder)). The actions run as the user who
 runs the template.
 
 ### Message descriptions
@@ -209,7 +209,7 @@ runs the template.
 A `TemporalWorkflow` entity can describe its signals, updates and queries in
 `spec.messages` (a description, an example and a JSON Schema for the argument),
 so the dialogs show a form instead of a JSON field. See
-[Workflow controls](../README.md#workflow-controls).
+[Workflow controls](reference/permissions.md#workflow-controls).
 
 ### Extension points
 
@@ -223,14 +223,14 @@ Loops (generate, check, revise) and LLM agents appear in Temporal only as a long
 series of activities. The plugin draws the model calls of the official Temporal
 AI integrations with their tool calls and a panel for the prompt, output and
 token usage, without a setting. See
-[Model calls and tool calls](../README.md#model-calls-and-tool-calls).
+[Model calls and tool calls](reference/screens-and-features.md#model-calls-and-tool-calls).
 
 Workflows can group their steps themselves with Temporal Event Groups
 (experimental in Temporal; server 1.32, TypeScript SDK 1.23 or later). The
 Temporal Web UI filters the history by group; the plugin draws each group
 as a box around its steps, nested and collapsible, with `×3` for three
 groups inside, and adds an **Event Groups** tab, without a setting. See
-[Event groups](../README.md#event-groups).
+[Event groups](reference/screens-and-features.md#event-groups).
 
 ## What the plugin does not do
 

@@ -87,7 +87,7 @@ The cost:
 
 - **Operating is on by default.** The plugin can change workflows as soon as
   it is installed; who may do so is decided by the permission policy, or the
-  key turns it off (see [Security](../README.md#security)).
+  key turns it off (see [Security](reference/security.md)).
 
 ## The layers
 
@@ -165,29 +165,29 @@ render nothing when it is false, in both frontend systems. The screens use
 ## Extension points
 
 You can extend the plugin without changing it. The usage and examples are in
-[Extending](../README.md#extending); this table lists what exists.
+[Extending](public-interfaces.md); this table lists what exists.
 
-| You want to                                           | Use                                                                                                                                                                           | Where                                   |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Add a button to the details page                      | `TemporalWorkflowActionBlueprint` (new frontend system) or `workflowActions` (legacy)                                                                                         | `temporal-react/alpha`, `temporal`      |
-| Add a tab to the details page                         | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal-react/alpha`, `temporal`      |
-| Add a control above the workflow lists                | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal-react/alpha`, `temporal`      |
-| Customize graph, timeline, or drawer rendering        | `TemporalStepExtensionBlueprint` or `stepExtensions`                                                                                                                          | `temporal-react/alpha`, `temporal`      |
-| Call the plugin from another plugin                   | `temporalApiRef`                                                                                                                                                              | `temporal-react`                        |
-| Call Temporal from other backend code                 | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-node`                         |
-| Add a backend action that changes a workflow          | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-node/alpha`                   |
-| Enrich workflow graphs with custom step or group data | `temporalGraphExtensionPoint.addGraphEnricher()` (with `temporalHistoryStepsServiceRef` for reading history steps)                                                            | `temporal-node/alpha`                   |
-| Show a backend action as a button                     | `TemporalControlActionBlueprint` or `createTemporalControlActionDef()`                                                                                                        | `temporal` (`/alpha`)                   |
-| Reuse the plugin's access checks in your own routes   | `temporalAccessServiceRef` (`loadWorkflow()`, `authorizeOn()`)                                                                                                                | `temporal-node/alpha`                   |
-| Decide access in another way                          | Add your own factory for `temporalAccessServiceRef`; the default factory is then skipped                                                                                      | backend                                 |
-| Add permission rules for workflows                    | `permissionsRegistry.addPermissionRules` with `temporalWorkflowPermissionResourceRef`                                                                                         | `temporal-node/alpha`                   |
-| Restrict who may do what                              | A Backstage permission policy using the permissions and conditions of the plugin                                                                                              | [Permissions](../README.md#permissions) |
+| You want to                                           | Use                                                                                                                                                                           | Where                                               |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Add a button to the details page                      | `TemporalWorkflowActionBlueprint` (new frontend system) or `workflowActions` (legacy)                                                                                         | `temporal-react/alpha`, `temporal`                  |
+| Add a tab to the details page                         | `TemporalWorkflowSectionBlueprint` or `workflowSections`                                                                                                                      | `temporal-react/alpha`, `temporal`                  |
+| Add a control above the workflow lists                | `TemporalWorkflowListActionBlueprint` or `workflowListActions`                                                                                                                | `temporal-react/alpha`, `temporal`                  |
+| Customize graph, timeline, or drawer rendering        | `TemporalStepExtensionBlueprint` or `stepExtensions`                                                                                                                          | `temporal-react/alpha`, `temporal`                  |
+| Call the plugin from another plugin                   | `temporalApiRef`                                                                                                                                                              | `temporal-react`                                    |
+| Call Temporal from other backend code                 | `temporalServiceRef` (`getClient()`)                                                                                                                                          | `temporal-node`                                     |
+| Add a backend action that changes a workflow          | `temporalControlExtensionPoint.addControlAction()`; served as `POST …/actions/:actionId` with the same access check, its permission, an optional `filter` and an audit record | `temporal-node/alpha`                               |
+| Enrich workflow graphs with custom step or group data | `temporalGraphExtensionPoint.addGraphEnricher()` (with `temporalHistoryStepsServiceRef` for reading history steps)                                                            | `temporal-node/alpha`                               |
+| Show a backend action as a button                     | `TemporalControlActionBlueprint` or `createTemporalControlActionDef()`                                                                                                        | `temporal` (`/alpha`)                               |
+| Reuse the plugin's access checks in your own routes   | `temporalAccessServiceRef` (`loadWorkflow()`, `authorizeOn()`)                                                                                                                | `temporal-node/alpha`                               |
+| Decide access in another way                          | Add your own factory for `temporalAccessServiceRef`; the default factory is then skipped                                                                                      | backend                                             |
+| Add permission rules for workflows                    | `permissionsRegistry.addPermissionRules` with `temporalWorkflowPermissionResourceRef`                                                                                         | `temporal-node/alpha`                               |
+| Restrict who may do what                              | A Backstage permission policy using the permissions and conditions of the plugin                                                                                              | [Permissions](reference/permissions.md#permissions) |
 
 A custom action receives a Temporal client that carries the backend's connection
 and its credentials: it reaches every workflow of the namespace, and any other
 namespace those credentials can reach, while the permission was only checked for
 the workflow of the request. An action that touches other workflows must check
-permissions for those itself; see [Extending](../README.md#extending).
+permissions for those itself; see [Extending](public-interfaces.md).
 
 ## Design decisions
 
@@ -216,7 +216,7 @@ false` removes the routes that change workflows (404, not 403) and their
 - **One `TemporalWorkflow` entity is one Workflow Type, and components link with
   `dependsOn`.** It means what the link means ("needs this to work"), the catalog
   graph and the about card already show it, and it needs no processor for other
-  kinds ([README](../README.md#workflow-entities)).
+  kinds ([README](reference/configuration.md#workflow-entities)).
 - **Workflows are a permission resource.** `temporal.workflow.list` is a
   resource permission on `temporal-workflow` with rules (workflow type, task queue, namespace, initiator) that the backend
   turns into a Temporal visibility query for lists. Entity permissions stay on
@@ -226,7 +226,7 @@ false` removes the routes that change workflows (404, not 403) and their
   holds customer data, for a plugin that only shows workflows. It shows where a
   payload is stored, with an optional link to your own console, whose permissions
   decide who can read the object
-  ([Large payloads](../README.md#large-payloads-external-storage)).
+  ([Large payloads](reference/configuration.md#large-payloads-external-storage)).
 - **Plain classes, no abstraction in advance.** No repository interfaces and no
   container: the layers are folders, and `plugin.ts` passes the objects to each
   other.

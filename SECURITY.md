@@ -25,16 +25,12 @@ In scope: the published packages in `plugins/` (the Backstage plugins and
 their modules). The development packages in `packages/` are examples and
 are not published.
 
-Before you report: the operations that change workflows are on by default
-(`temporal.control.enabled`). Without a permission policy (the allow-all
-policy), every signed-in user may start, cancel and terminate workflows, and
-`temporal.control.allowedSignals` and `allowedUpdates` only limit the names
-of signals and updates. That is the documented default, not a
-vulnerability; restrict the operations with a permission policy or turn
-them off with `temporal.control.enabled: false`. Pause and unpause are
-off unless `temporal.control.pauseEnabled` is true, and also need
-Temporal Server 1.30 or newer with `frontend.WorkflowPauseEnabled`.
+Before you report: workflow mutation controls are enabled by default
+(`temporal.control.enabled`). Without a permission policy, every signed-in
+user can start, cancel, and terminate workflows. That is the documented
+default, not a vulnerability; see [Security](docs/reference/security.md) and
+[Permissions and workflow controls](docs/reference/permissions.md) for safe
+deployment settings.
 
-Problems in Temporal, Backstage or other dependencies should be reported to
-those projects. See the [security notes](README.md#security) in the README
-for how to run the plugin safely.
+Problems in Temporal, Backstage, or other dependencies should be reported to
+those projects.

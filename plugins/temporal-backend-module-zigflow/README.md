@@ -43,4 +43,4 @@ valid definitions (a file with a parse error is answered without its content),
 `file:` targets must be
 regular files in the folder of the entity file after symlinks are resolved,
 and HTTP redirects follow Backstage's
-`UrlReader` rules (see the [Security section](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#security)).
+`UrlReader` rules (see the [Security section](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/security.md)).

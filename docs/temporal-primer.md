@@ -99,7 +99,7 @@ visibility (the orange dashed line), so it needs a Temporal server with
 [advanced visibility](https://docs.temporal.io/self-hosted-guide/visibility)
 (a SQL database that supports it, or Elasticsearch/OpenSearch), and the custom
 search attributes named in
-[`temporal.searchAttributes`](../README.md#configuration) registered. With
+[`temporal.searchAttributes`](reference/configuration.md#configuration) registered. With
 Elasticsearch, a workflow that has just started can take a moment to appear in
 a list.
 
@@ -291,7 +291,7 @@ encrypts, what lands in S3 is already encrypted.
   [External Storage](https://docs.temporal.io/external-storage) for the
   thresholds and versions. Screen: the plugin does not read the bucket; the step panel shows where the
   payload is stored (`s3://bucket/key` and the SHA-256)
-  ([setup](../README.md#large-payloads-external-storage)).
+  ([setup](reference/configuration.md#large-payloads-external-storage)).
 
 ## A minimal example in TypeScript
 
