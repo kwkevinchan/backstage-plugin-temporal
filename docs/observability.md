@@ -83,7 +83,9 @@ status 503`).
 ### Warning and error logs
 
 Every `warn` and `error` log emitted by the plugin packages is listed below.
-Structured fields never include secrets, tokens, or raw workflow payloads.
+The fields that the plugin adds hold names, references, and counts, not tokens
+or workflow payloads. Some of these logs also carry the error that caused them,
+with its message and stack trace as the failing call or library produced them.
 
 #### Startup and configuration
 

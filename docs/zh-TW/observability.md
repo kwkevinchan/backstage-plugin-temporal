@@ -56,7 +56,7 @@ Backstage 的 readiness（`/.backstage/health/v1/readiness`）不反映此外掛
 
 ### Warning 與 Error 日誌清單
 
-下表列出本外掛所有套件會輸出的 `warn` 與 `error` 日誌。結構化欄位絕不包含密鑰、token 或原始流程 payload。
+下表列出本外掛所有套件會輸出的 `warn` 與 `error` 日誌。外掛加上的欄位只有名稱、參照和計數，不含 token 或流程 payload。部分日誌也會附上造成它的錯誤，錯誤訊息和堆疊照原本的呼叫或函式庫產生的內容輸出。
 
 #### 啟動與設定警告
 
