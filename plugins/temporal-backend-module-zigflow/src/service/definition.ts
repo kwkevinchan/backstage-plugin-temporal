@@ -196,7 +196,7 @@ export class DefinitionReader {
         logger
           ?.child({ host: rule.rawHost })
           .warn(
-            'temporal.definitions.allow allows every path on an integration-backed host; set paths for this entry (see the Security / Zigflow definition reading section in the README)',
+            'temporal.definitions.allow allows every path on an integration-backed host; set paths for this entry (see the Zigflow definition reading item in docs/reference/security.md)',
           );
       }
     }
