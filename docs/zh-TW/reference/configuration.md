@@ -6,7 +6,7 @@
 
 ## `app-config.yaml` 完整設定鍵
 
-唯一必填的鍵只有 `temporal.connection.address`。其中 `definitions.*` 屬於選用的 Zigflow 後端模組，`actions.allowServiceWrites` 屬於選用的 Actions registry 後端模組，`scaffolder.allowServiceWrites` 屬於選用的 Scaffolder 後端模組。
+唯一必填的鍵只有 `temporal.connection.address`。其中 `definitions.*` 屬於選用的 Zigflow 後端模組，`actions.allowServiceWrites` 屬於選用的 actions registry 後端模組，`scaffolder.allowServiceWrites` 屬於選用的 Scaffolder 後端模組。
 
 ```yaml
 temporal:
@@ -58,10 +58,10 @@ temporal:
     #   - host: raw.githubusercontent.com
     #     paths:
     #       - /my-org/my-workflows/
-  # 選用（Actions registry 後端模組）：是否允許非使用者服務主體呼叫寫入動作。預設：false。
+  # 選用（actions registry 後端模組）：是否允許service 主體呼叫寫入動作。預設：false。
   actions:
     allowServiceWrites: false
-  # 選用（Scaffolder 後端模組）：是否允許非使用者服務主體呼叫寫入範本動作。預設：false。
+  # 選用（Scaffolder 後端模組）：是否允許service 主體呼叫寫入範本動作。預設：false。
   scaffolder:
     allowServiceWrites: false
   # 選用：前端掛載 Temporal 頁的路徑，供 Scaffolder 與 Actions 回傳 workflowUrl 使用。預設：/temporal。
@@ -96,8 +96,8 @@ temporal:
 | `definitions.maxConcurrentReads`       | 後端（Zigflow）    | `4`                  | 單一後端 process 同時讀取遠端定義檔的並行上限。                                                                                                                                                           |
 | `definitions.maxReadsPerMinute`        | 後端（Zigflow）    | `120`                | 單一後端 process 每分鐘最多啟動的定義檔讀取次數（不含快取命中）。                                                                                                                                         |
 | `definitions.readFileLocations`        | 後端（Zigflow）    | `false`              | 是否允許從 `file:` location 讀取與實體檔同資料夾的本機定義檔（開發環境用）。                                                                                                                              |
-| `actions.allowServiceWrites`           | 後端（Actions）    | `false`              | 是否允許非使用者服務主體（如 `backend.auth.externalAccess` 靜態 token）呼叫寫入動作（`start-workflow`、`signal-workflow`、`update-workflow`）。讀取動作不受此限制。                                       |
-| `scaffolder.allowServiceWrites`        | 後端（Scaffolder） | `false`              | 是否允許非使用者服務主體呼叫寫入範本動作（`temporal:workflow:start`、`temporal:workflow:signal`、`temporal:workflow:update`）。`temporal:workflow:wait` 不受此限制。                                      |
+| `actions.allowServiceWrites`           | 後端（Actions）    | `false`              | 是否允許 service 主體（如 `backend.auth.externalAccess` 靜態 token）呼叫寫入動作（`start-workflow`、`signal-workflow`、`update-workflow`）。讀取動作不受此限制。                                          |
+| `scaffolder.allowServiceWrites`        | 後端（Scaffolder） | `false`              | 是否允許 service 主體呼叫寫入範本動作（`temporal:workflow:start`、`temporal:workflow:signal`、`temporal:workflow:update`）。`temporal:workflow:wait` 不受此限制。                                         |
 | `pagePath`                             | 後端               | `/temporal`          | 前端掛載 Temporal 頁的路徑，供 Scaffolder 與 Actions 回傳流程連結（`workflowUrl`）時組裝網址。                                                                                                            |
 
 ## 認證
