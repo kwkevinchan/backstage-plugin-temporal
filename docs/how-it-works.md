@@ -64,27 +64,7 @@ When you open the **Workflows** tab on the Temporal page, the backend batches
 and throttles Temporal Visibility calls so one page load cannot overwhelm the
 server:
 
-<!-- diagram-slot: workflows-overview -->
-
-```mermaid
-flowchart LR
-    UI["Workflows tab<br/>At most 25 entities<br/>POST /workflow-types/overview"]
-    AUTH["Batch permission check<br/>loadWorkflowEntities()<br/>Drops unreadable entities"]
-    CACHE{"Cache hit?<br/>60 s TTL<br/>(Namespace + query)"}
-    RET["Return row data"]
-    QUEUE["Per-Namespace queue<br/>At most 4 in flight<br/>Default 5 starts/s<br/>Earliest deadline first"]
-    TO["Wait > 15 s<br/>Row timeout error<br/>(No call to Temporal)"]
-    VIS["Visibility calls (per entity)<br/>1. Grouped Count (fallback: 3 Counts)<br/>2. 50 most recent runs<br/>3. Last failure (if not in 50)"]
-    RL["Temporal rate limit<br/>Row error (no retry)"]
-
-    UI --> AUTH --> CACHE
-    CACHE -- Hit --> RET
-    CACHE -- Miss --> QUEUE
-    QUEUE -- "> 15 s" --> TO
-    QUEUE -- Dispatched --> VIS
-    VIS -- OK --> RET
-    VIS -- Rate limited --> RL
-```
+![Workflows tab overview flow: batch permission check, 60 s cache, per-Namespace queue with 4 in-flight and 5 starts/s limits, 15 s queue timeout, and up to 3 or 6 Visibility calls per entity.](images/workflows-overview.excalidraw.svg)
 
 1. **Batch permission check.** The page reads one page of rows from the catalog
    (at most 25 `TemporalWorkflow` entities) and sends their entity refs to
