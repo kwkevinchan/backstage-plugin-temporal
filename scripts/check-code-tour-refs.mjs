@@ -48,7 +48,9 @@ function listIfExists(dir, predicate) {
 function collectFiles(rootDir) {
   const mdFiles = [];
   const fixedMd = [
+    'README.md',
     'CONTRIBUTING.md',
+    'SECURITY.md',
     'docs/glossary.md',
     'docs/zh-TW/glossary.md',
   ];
@@ -57,6 +59,9 @@ function collectFiles(rootDir) {
     if (fs.existsSync(full)) mdFiles.push(full);
   }
   mdFiles.push(
+    ...listIfExists(path.join(rootDir, 'docs/reference'), n =>
+      n.endsWith('.md'),
+    ),
     ...listIfExists(path.join(rootDir, 'docs/code-tour'), n =>
       n.endsWith('.md'),
     ),

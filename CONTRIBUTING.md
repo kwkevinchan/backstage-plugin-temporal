@@ -21,6 +21,129 @@ discuss larger changes before sending a pull request.
    `yarn changeset` and describe the change for users.
 6. Open a pull request against `main`.
 
+## Development
+
+Requirements: Node.js 22 or 24, Yarn 4 through Corepack, and Docker or the
+Temporal CLI for a local Temporal server.
+
+```sh
+corepack enable
+yarn install
+
+yarn start        # legacy frontend app + backend
+yarn start:next   # new frontend system app + backend
+
+yarn tsc          # type check
+yarn lint:all     # lint
+yarn test         # unit tests
+yarn build:all    # build every package
+yarn constraints  # dependency rules (yarn.config.cjs)
+yarn boundaries   # boundary scan of tracked files
+```
+
+The frontend runs on <http://localhost:3000> and the backend on
+<http://localhost:7007>. Put local overrides in `app-config.local.yaml`, which is
+ignored by git.
+
+The development backend expects a Temporal server on `localhost:7233` (for
+example `temporal server start-dev --search-attribute BackstageEntityRef=Keyword --search-attribute BackstageInitiator=Keyword --search-attribute ApprovalPending=Bool`).
+Start the example workflows for the `example-orders` component with:
+
+```sh
+yarn workspace example-worker start
+```
+
+Large payloads: the example worker needs a local RustFS (an S3-compatible
+store) on port 9100 and the `PAYLOAD_S3_*` variables. The worker then uses
+Temporal External Storage (threshold 128 KiB) and also runs `reportWorkflow`,
+with about 1 MB of JSON, 180 KiB of JSON and a PNG as outputs. The backend
+needs no S3 settings: it shows where the payloads are. To try the **Open**
+link, set a template (Playwright reads the same variable). Stop a running
+example worker first (Ctrl+C in its terminal; the old worker has no S3
+configuration). Keep the Temporal server. The compose file refuses to start
+without the access key and the secret key:
+
+```sh
+export PAYLOAD_S3_ENDPOINT=http://localhost:9100 PAYLOAD_S3_BUCKET=temporal-payloads
+export PAYLOAD_S3_ACCESS_KEY=dev-access PAYLOAD_S3_SECRET_KEY=dev-secret-key
+export APP_CONFIG_temporal_externalStorage_objectUrl='https://s3-console.example.test/{bucket}?prefix={key}'
+docker compose -f examples/docker-compose.rustfs.yaml up -d
+
+# Frontend and backend. Use start:next for the new frontend system app.
+yarn start
+
+# In another terminal, with the same variables exported:
+yarn workspace example-worker start
+```
+
+`yarn workspace example-worker start` creates the bucket when it is missing,
+runs the example workflows until the finished ones complete, and then exits;
+the approval and deployment workflows stay open. When it has exited, the
+External Storage smoke test, which only reads the history and needs no worker,
+runs with `SMOKE_S3=1 yarn test:e2e e2e-tests/payloads.test.ts`. To operate workflows from
+Backstage afterwards, run `yarn workspace example-worker serve` with the same
+variables. When you are done, stop `yarn start` and the worker, and stop
+RustFS with the variables set (`-v` also deletes the stored objects):
+
+```sh
+docker compose -f examples/docker-compose.rustfs.yaml down -v
+```
+
+The example worker also runs two generate/check/revise workflows:
+`draftReviewWorkflow` (draft, review, revise until the score is high
+enough; done in round 4 of 5) and `longRefineWorkflow` (25 rounds that
+continue as new every 10 rounds), and two fake LLM agents without a model:
+`agentWorkflow` (four rounds of model call and tools, a retried tool, and a
+long answer stored in S3 when the worker uses it) and
+`mixedAgentWorkflow` (ordinary activities, model calls, two tools in
+parallel and a child workflow). Model calls use the activity type and
+payload shape of the Vercel AI SDK integration.
+
+The YAML example workflows (`examples/workflows`, shown on the Definition
+tab of `example-yaml-order-workflow`) run in Zigflow. Start a Zigflow worker
+with the files, then the runs (the command also runs the worker of their
+activities until the runs are done):
+
+```sh
+docker run -d --name zigflow --network host \
+  -e TEMPORAL_ADDRESS=localhost:7233 -e DISABLE_TELEMETRY=true \
+  -e CONVERT_FAILURE_DATA=false -e WORKFLOW_FILE= \
+  -e WORKFLOW_DIRECTORY=/app/workflows \
+  -v "$PWD/examples/workflows:/app/workflows:ro" \
+  ghcr.io/zigflow/zigflow:0.18.0-core \
+  run --health-listen-address 127.0.0.1:3901 --metrics-listen-address 127.0.0.1:9901
+yarn workspace example-worker zigflow
+SMOKE_ZIGFLOW=1 yarn test:e2e   # adds the run on the Definition tab
+```
+
+Signals, updates, queries and workflows started from Backstage need a running
+worker; this one keeps polling until Ctrl+C:
+
+```sh
+yarn workspace example-worker serve
+```
+
+Smoke tests sign in as the guest user, open the Temporal tab, open a failed
+workflow, select the failed step in the graph and check its input and error,
+switch to the grouped events, open a running workflow, a `TemporalWorkflow`
+entity and its runs, a component that depends on workflow entities, and the
+Temporal page from the sidebar, and save a screenshot of every step. A
+second test takes the details page in the dark theme. The control tests
+(`e2e-tests/workflow-controls.test.ts`, with `example-worker serve` running) start a
+ticket workflow, signal, query and update it, run the custom Escalate
+action, cancel it, rerun it and terminate the rerun, in both themes. The
+LLM tests (`e2e-tests/llm.test.ts`) open the fake agent and mixed agent
+runs, the LLM panel and the timeline:
+
+```sh
+npx playwright install chromium
+yarn test:e2e        # legacy frontend app
+yarn test:e2e:next   # new frontend system app
+```
+
+Dependency versions of `@backstage/*` packages use the `backstage:^` range,
+resolved from the release in `backstage.json` by the Backstage Yarn plugin.
+
 ## Releasing
 
 Releases are cut by the maintainer from `main`, with

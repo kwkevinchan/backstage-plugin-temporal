@@ -2,7 +2,7 @@
 
 [English](../catalog-model.md) | 繁體中文
 
-這篇說明：為什麼 catalog 裡有 Workflow Type、卻沒有 workflow execution；外掛怎麼判斷一個流程屬於哪個實體；誰可以宣告這件事。設定方法在 [README](../../README.md#workflow-entities)（英文），這裡說明背後的設計。
+這篇說明：為什麼 catalog 裡有 Workflow Type、卻沒有 workflow execution；外掛怎麼判斷一個流程屬於哪個實體；誰可以宣告這件事。設定方法在 [README](../reference/configuration.md#workflow-entities)（英文），這裡說明背後的設計。
 
 - [catalog 裡有什麼](#catalog-裡有什麼)
 - [流程怎麼對到實體](#流程怎麼對到實體)
@@ -99,4 +99,4 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 - **catalog 的作者。** 標註、`TemporalWorkflow` 的 spec 和 `spec.dependsOn` 都寫在 catalog 的 YAML 檔裡。能註冊或編輯實體的人，就能把它指到允許的 namespace 裡任何一個 Workflow Type，然後讀到那些執行，包括輸入和結果。請限制誰能註冊、編輯實體（catalog rules、審查 catalog 檔案）。
 - **能啟動流程或設定 Search Attribute 的人。** `entityRef` Search Attribute 的可信程度和這些呼叫者一樣。請限制 Temporal namespace 的寫入權限；不希望其他寫入者決定歸屬時，不要設定 `temporal.searchAttributes.entityRef`。
 
-外掛無法交叉驗證這些宣告，它顯示 catalog 和 Temporal 宣告的內容。外掛所有的信任邊界列在 README 的 [Security](../../README.md#security) 一節。
+外掛無法交叉驗證這些宣告，它顯示 catalog 和 Temporal 宣告的內容。外掛所有的信任邊界列在 README 的 [Security](../reference/security.md) 一節。

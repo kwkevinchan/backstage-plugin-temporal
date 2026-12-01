@@ -136,7 +136,7 @@ saves that read and cannot differ from where the workflow runs. Because
 true) `result` to Scaffolder task outputs, access to those outputs depends on
 Scaffolder task permissions rather than Temporal's
 `temporal.workflow.read` permission (see the
-[Security section](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#security)). Starting,
+[Security section](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/security.md)). Starting,
 signals and updates are kept in a checkpoint, so a retried task does not start
 or send them again. When `workflowId` is omitted on `temporal:workflow:start`,
 the action builds a default ID from the workflow type (or entity name), the

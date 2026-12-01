@@ -267,6 +267,25 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 `TemporalControlActionBlueprint`（舊系統是 `createTemporalControlActionDef`）是做好的 action：一個按鈕，替後端的操作呼叫 `runWorkflowAction()`。參數是 `TemporalControlActionButtonOptions`（`actionId`、`label`、`confirm?`、`permission?`）加上 `filter?`。給了 `permission`，沒有這個權限的使用者看到的按鈕會停用。
 
+### 入口點與兩套前端系統
+
+前端外掛（`@kwkevinchan/backstage-plugin-temporal`）對兩套前端系統各有一個入口，共用 API ref、舊版擴充型別和五個 workflow／schedule／step blueprint 在 `@kwkevinchan/backstage-plugin-temporal-react`：
+
+- `temporal` 的 `.` 是舊前端系統：`temporalPlugin`、頁面元件（`EntityTemporalContent`、`TemporalPage`、卡片）與 `createTemporalControlActionDef()`。以 prop 傳入的定義（`TemporalWorkflowActionDef` 等）和 `temporalApiRef` 在 `temporal-react` 的 `.`。
+- `temporal` 的 `./alpha` 是新前端系統：預設匯出外掛本身與 `TemporalControlActionBlueprint`；`temporal-react` 的 `./alpha` 匯出五個 workflow／schedule／step blueprint。兩者皆為 `@alpha`，在穩定版前形狀可能會變。
+
+兩套入口畫出相同的頁面，也讀取相同的共用擴充，因此任一系統寫的動作或分頁都會出現在實體分頁和 Temporal 頁。兩套系統在五處不同：
+
+| 主題           | 舊系統（`.`）                                                                                                           | 新系統（`./alpha`）                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 擴充 ID        | 由你自訂字串 `id`。重複時保留第一個；你傳入的排在共用擴充前面。                                                         | 由 Backstage 依 kind、namespace 與 name 組合（例如 `temporal-workflow-action:my-plugin/approve`），全 app 唯一。    |
+| 錯誤與載入處理 | 元件直接渲染，此處不捕捉元件內部錯誤。                                                                                  | blueprint 以 `ExtensionBoundary` 和 `Suspense`（無 fallback）包住元件；錯誤留在該擴充內，loader 延遲載入。          |
+| 分頁標題       | 不檢查 `title`；空字串會產生沒有名字的分頁。                                                                            | `TemporalWorkflowSectionBlueprint` 收到空的 `title` 會拋出錯誤。                                                    |
+| 頁面外框       | `TemporalPage` 自己畫頁面與 `Temporal` 標頭。                                                                           | 頁面顯示在 app 的頁面外框內，沿用 app 依外掛標題畫出的標頭。                                                        |
+| 順序與自訂 ID  | 內建操作按鈕排在前面，後面依 prop 順序放你的定義。`createTemporalControlActionDef({ id })` 可指定 `id`，預設取動作 ID。 | 順序取決於 Backstage 提供掛載點擴充的順序。`TemporalControlActionBlueprint` 沒有 `id` 選項，以擴充 `name` 作為 ID。 |
+
+從舊前端系統移轉到新前端系統時，請對自己寫的每個擴充逐一確認這五點。
+
 ### `TemporalWorkflowExtensionProps`
 
 action 和 section 收到的 props。測試元件時，用這些 props 渲染它：
@@ -399,7 +418,7 @@ Zigflow 後端模組另外加上 `GET /entities/:kind/:namespace/:name/definitio
 
 ## 權限
 
-外掛註冊 10 個權限（`temporal-common` 的 `temporalPermissions`；其中會改動流程的七個是 `temporalControlPermissions`）。寫政策時用這些物件或名稱；每個權限的意思和政策範例在 [README](../../README.md#permissions)。
+外掛註冊 10 個權限（`temporal-common` 的 `temporalPermissions`；其中會改動流程的七個是 `temporalControlPermissions`）。寫政策時用這些物件或名稱；每個權限的意思和政策範例在 [README](../reference/permissions.md#permissions)。
 
 | 權限                          | 匯出名稱                              | Resource type       | 隨操作一起關閉          |
 | ----------------------------- | ------------------------------------- | ------------------- | ----------------------- |
@@ -429,7 +448,7 @@ Zigflow 後端模組另外加上 `GET /entities/:kind/:namespace/:name/definitio
 
 ## 設定鍵
 
-所有鍵都在 `temporal` 底下。schema 是四個套件的 `config.d.ts`：[`temporal-backend`](../../plugins/temporal-backend/config.d.ts)（下表核心設定）、[`temporal`](../../plugins/temporal/config.d.ts)（瀏覽器看得到的鍵）、[`temporal-backend-module-zigflow`](../../plugins/temporal-backend-module-zigflow/config.d.ts)（`definitions.*`）和 [`temporal-backend-module-actions`](../../plugins/temporal-backend-module-actions/config.d.ts)（`actions.allowServiceWrites`）。預設值和意思見 [README](../../README.md#configuration)。
+所有鍵都在 `temporal` 底下。schema 是四個套件的 `config.d.ts`：[`temporal-backend`](../../plugins/temporal-backend/config.d.ts)（下表核心設定）、[`temporal`](../../plugins/temporal/config.d.ts)（瀏覽器看得到的鍵）、[`temporal-backend-module-zigflow`](../../plugins/temporal-backend-module-zigflow/config.d.ts)（`definitions.*`）和 [`temporal-backend-module-actions`](../../plugins/temporal-backend-module-actions/config.d.ts)（`actions.allowServiceWrites`）。預設值和意思見 [README](../reference/configuration.md#configuration)。
 
 | 鍵                                                                                                                              | 誰讀                                                                                                                                | 瀏覽器看得到 |
 | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -476,7 +495,7 @@ Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`Temporal
 | `messages`     |      | `signals`、`updates`、`queries`：`name`、`description`、`inputSchema`、`example`、`userField` |
 | `definition`   |      | `format`（`serverless-workflow`）、`target`（Definition 分頁）                                |
 
-其他實體用標準的 `spec.dependsOn` 連到流程實體（`temporalworkflow:default/order-workflow`）。這些對應關係（標註、`spec` 與 `spec.dependsOn`）由 catalog 實體的作者宣告，管理員應透過限制 catalog 的新增與編輯權限來控管邊界。細節和範例見 [README](../../README.md#workflow-entities)；設計的理由見[流程和 catalog 的對應](catalog-model.md)。
+其他實體用標準的 `spec.dependsOn` 連到流程實體（`temporalworkflow:default/order-workflow`）。這些對應關係（標註、`spec` 與 `spec.dependsOn`）由 catalog 實體的作者宣告，管理員應透過限制 catalog 的新增與編輯權限來控管邊界。細節和範例見 [README](../reference/configuration.md#workflow-entities)；設計的理由見[流程和 catalog 的對應](catalog-model.md)。
 
 ## 外掛寫出的資料
 
@@ -536,7 +555,7 @@ Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`Temporal
 > **實驗性。minor 版本可能改動，不要依賴。**
 
 - 模型呼叫和 tool call：由選用的 `temporal-backend-module-llm` 與 `temporal-module-llm` 模組提供。路由 `GET /:wf/llm-calls/:eventId`（由 `temporal-backend-module-llm` 提供）、`temporal-module-llm` 的 `LlmCallClient` 與 `temporalLlmStepExtension`、`temporal-common/alpha` 裡 `llm.ts` 的名稱，以及 `WorkflowGraphNode.extensions` 與 `WorkflowEventGroup.extensions` 底下的 `llm` 欄位。
-- Event Groups：一律開啟，從事件紀錄讀出來。`temporal-common/alpha` 裡 `eventGroups.ts` 的名稱、`WorkflowGraphNode` 的 `groups` 欄位，以及 `WorkflowGraphResponse` 的 `eventGroups`、`eventGroupsTruncated` 欄位（[README](../../README.md#event-groups)）。需要 Temporal server 1.32 以上和會寫 Event Groups 的 SDK（TypeScript SDK 1.23 以上）；版本不夠時這些欄位不會出現。Event Groups 在 Temporal 是實驗性功能，形狀跟著它變。
+- Event Groups：一律開啟，從事件紀錄讀出來。`temporal-common/alpha` 裡 `eventGroups.ts` 的名稱、`WorkflowGraphNode` 的 `groups` 欄位，以及 `WorkflowGraphResponse` 的 `eventGroups`、`eventGroupsTruncated` 欄位（[README](../reference/screens-and-features.md#event-groups)）。需要 Temporal server 1.32 以上和會寫 Event Groups 的 SDK（TypeScript SDK 1.23 以上）；版本不夠時這些欄位不會出現。Event Groups 在 Temporal 是實驗性功能，形狀跟著它變。
 
 ## 範例
 
@@ -693,7 +712,7 @@ export default createApp({
 
 Scaffolder action 和 actions registry 模組輸出的 `workflowUrl` 預設指向 `/temporal`。頁面掛在別的路徑時，設定 `temporal.pagePath`（例如 `/pipelines`），兩個模組就會用這個路徑組連結。
 
-`api:temporal` 的參數要用 callback 給；換成你自己的 `TemporalApi` 時寫 `params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`（[README](../../README.md#extending)）。
+`api:temporal` 的參數要用 callback 給；換成你自己的 `TemporalApi` 時寫 `params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`（[README](public-interfaces.md)）。
 
 ### 自己提供 `temporalServiceRef`
 
@@ -770,7 +789,7 @@ export const mtlsTemporalServiceFactory = createServiceFactory({
 
 不用這個類別、自己實作 `TemporalService` 時，要守 [`temporalServiceRef`](#temporalserviceref) 的規則：`getClient({ namespace })` 的 client 要建立在 `getConnection({ namespace })` 上。
 
-如果只是要在你自己的外掛裡用這條連線，依賴 `temporalServiceRef` 就好（[README](../../README.md#extending)）。
+如果只是要在你自己的外掛裡用這條連線，依賴 `temporalServiceRef` 就好（[README](public-interfaces.md)）。
 
 ### 從其他後端呼叫 HTTP API
 

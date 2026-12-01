@@ -34,8 +34,8 @@ without the frontend.
 >     enabled: false
 > ```
 >
-> See [Permissions](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#permissions)
-> and [Workflow controls](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#workflow-controls).
+> See [Permissions](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/permissions.md#permissions)
+> and [Workflow controls](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/permissions.md#workflow-controls).
 
 ## Installation
 
@@ -80,7 +80,7 @@ For backend modules and other backend code:
   HTTP API types and paths.
 
 `./alpha` does not load the plugin itself. See
-[Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md#extending)
+[Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md)
 in the repository README for examples.
 
 ## API

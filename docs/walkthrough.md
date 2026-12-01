@@ -37,7 +37,7 @@ reference to keep open.
 
 You need Node.js 22 or 24, Yarn 4 through Corepack, and the
 [Temporal CLI](https://docs.temporal.io/cli) for a local Temporal server (or
-Docker; see the [README's Development section](../README.md#development)). The
+Docker; see the [README's Development section](../CONTRIBUTING.md#development)). The
 whole setup is a Temporal development server, a Backstage backend and frontend,
 and a worker; it is light enough for a laptop, but do not run it next to heavy
 builds.
@@ -244,7 +244,7 @@ priority of this ticket to high?` and then sets the priority to high.
 **Why:** Signal, Update, Cancel and Terminate are written to the event history;
 Query is not. In production you write a permission policy, because the
 development backend allows everything; see
-[Permissions](../README.md#permissions) and
+[Permissions](reference/permissions.md#permissions) and
 [How it works](how-it-works.md#figure-1-one-request-through-the-layers).
 
 ## 5. Long workflows, child workflows, large data
@@ -260,7 +260,7 @@ development backend allows everything; see
 3. **Large payloads (optional, needs Docker).** Temporal can store large payloads
    in S3 and keep only a reference in the history. The plugin does not read the
    bucket, so only the worker needs the S3 settings; the app and the backend keep
-   running. The README's [Development section](../README.md#development) lists the
+   running. The README's [Development section](../CONTRIBUTING.md#development) lists the
    same commands; here they are numbered:
 
    1. Stop the worker from step 1.5 (Ctrl+C). Keep the Temporal development
@@ -285,7 +285,7 @@ development backend allows everything; see
    location (`s3://temporal-payloads/…`) and the SHA-256, each with a copy button,
    and no content: the plugin does not read the objects. To get an **Open** link
    next to the location, set `temporal.externalStorage.objectUrl` (see the
-   README's [Large payloads](../README.md#large-payloads-external-storage)) and
+   README's [Large payloads](reference/configuration.md#large-payloads-external-storage)) and
    restart the backend. Stop RustFS when you are done
    (`docker compose -f examples/docker-compose.rustfs.yaml down -v`, with the
    variables set).
@@ -299,7 +299,7 @@ big payloads go outside. See the primer's
 ## 6. Workflow definitions in YAML (optional)
 
 The YAML examples run in [Zigflow](https://github.com/zigflow/zigflow), which needs
-Docker. Follow the README's [Development section](../README.md#development) to
+Docker. Follow the README's [Development section](../CONTRIBUTING.md#development) to
 start the Zigflow container and run `yarn workspace example-worker zigflow` (it
 starts two runs of the YAML workflow: one completes, one fails because nobody sends
 `paymentReceived`). Then open the **Example YAML order workflow** entity and its
@@ -320,7 +320,7 @@ its size and the number of tasks:
 ![The Definition tab: the YAML next to its graph.](images/definition.png)
 
 The tab belongs to two optional packages; see
-[Workflow definitions](../README.md#workflow-definitions).
+[Workflow definitions](reference/screens-and-features.md#workflow-definitions).
 
 ## 7. AI workflows (experimental shape)
 
@@ -342,7 +342,7 @@ integration, so the plugin shows them without a setting.
 
 **Why:** Temporal only sees a series of activities. The official AI
 integrations write a known payload shape; the plugin's adapters read it.
-See [LLM steps](../README.md#model-calls-and-tool-calls).
+See [LLM steps](reference/screens-and-features.md#model-calls-and-tool-calls).
 
 Workflows that group their steps with Temporal Event Groups (server 1.32 or
 later) get a box per group, without a setting: the graph nests the
@@ -350,7 +350,7 @@ boxes and can stack the rounds of a loop when they are expanded. A signal
 received in a round is drawn inside that round's frame, under the main
 steps. The **Event Groups** tab and the timeline list the groups (the
 timeline has **Expand groups** and **Collapse groups**). The example worker
-does not use Event Groups yet. See [Event groups](../README.md#event-groups).
+does not use Event Groups yet. See [Event groups](reference/screens-and-features.md#event-groups).
 
 ![A step graph with a loop of three stacked child groups; in round 2 a hint signal group with notify sits inside the round frame, under the main steps.](images/event-groups.png)
 
@@ -382,7 +382,7 @@ numbers also grow with every batch you started and every ticket you ran.
 The repository's Playwright smoke tests walk many of these screens and save a
 screenshot of each step (`yarn test:e2e`, or `yarn test:e2e:next` for the new
 frontend system app; see the README's
-[Development section](../README.md#development)). They need
+[Development section](../CONTRIBUTING.md#development)). They need
 `npx playwright install chromium`.
 
 To clean up, stop each process with Ctrl+C. If you started them, stop the Zigflow

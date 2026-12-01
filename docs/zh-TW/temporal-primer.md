@@ -42,7 +42,7 @@ Service 是同一個程式依角色分成四種，可以各自擴充：**Fronten
 
 由左邊讀起。所有連進來的（Client、CLI、輪詢中的你的 Worker、外掛的後端）都只和 Frontend 說話。Frontend 做 authorization、限流和驗證，再把流程相關的請求轉給 History，把輪詢轉給 Matching。History 管每個執行的狀態；執行分散在固定數量的 history shard 上，shard 數在建立叢集時決定，之後不能改。流程可以往前走時，History 把任務放進 Matching，由 Matching 配對給正在輪詢的 Worker（細節見下面）。內部 Worker 不是你的 Worker，它做的是 Temporal 自己的背景工作。
 
-圖的右邊是後面的兩個儲存：**persistence**（流程狀態和紀錄；Matching 沒人拿的任務也存在這裡）和 **visibility**（清單和搜尋，由 History 寫入）。外掛靠查詢 visibility（橘色虛線）來列出流程，所以需要支援[進階 visibility](https://docs.temporal.io/self-hosted-guide/visibility) 的 Temporal（支援的 SQL 資料庫，或 Elasticsearch／OpenSearch），並且要先註冊 [`temporal.searchAttributes`](../../README.md#configuration) 裡寫的自訂 Search Attribute。用 Elasticsearch 時，剛啟動的流程可能要過一下才出現在清單裡。
+圖的右邊是後面的兩個儲存：**persistence**（流程狀態和紀錄；Matching 沒人拿的任務也存在這裡）和 **visibility**（清單和搜尋，由 History 寫入）。外掛靠查詢 visibility（橘色虛線）來列出流程，所以需要支援[進階 visibility](https://docs.temporal.io/self-hosted-guide/visibility) 的 Temporal（支援的 SQL 資料庫，或 Elasticsearch／OpenSearch），並且要先註冊 [`temporal.searchAttributes`](../reference/configuration.md#configuration) 裡寫的自訂 Search Attribute。用 Elasticsearch 時，剛啟動的流程可能要過一下才出現在清單裡。
 
 ### Task Queue 怎麼運作
 
@@ -115,7 +115,7 @@ Task Queue 不用事先建立；第一次有 Worker 或 Client 用到某個名�
 - **Search Attributes。** 掛在執行上、可以搜尋和篩選的欄位；型別要先在伺服器上註冊。**Memo** 則是不能搜尋的附註。外掛用 Search Attribute 判斷流程屬於哪個實體（`BackstageEntityRef`）和誰啟動的（`BackstageInitiator`）。畫面：**Details** 分頁的 **Search attributes** 和 **Memo**。名稱以 `Pending` 結尾的屬性會變成 "Waiting for …"（[說明](concepts-to-plugin.md#pending-search-attribute-的約定)）。
 - **Payload 與 Data Converter。** 流程的輸入、輸出和 Activity 的參數都存成 Payload：metadata（例如 `encoding: json/plain`）加上位元組。Data Converter 負責物件和 Payload 互轉。畫面：步驟面板裡的輸入、輸出，以 JSON 顯示。
 - **Codec。** 接在 Data Converter 之後，對整個 Payload 再轉換一次，通常是加密或壓縮。加密之後，伺服器和任何 UI 都讀不到內容，除非用 Codec Server 解碼。畫面：外掛遇到解不開的 Payload 顯示種類、編碼和大小；外掛不解密。
-- **External Storage。** SDK 的功能（public preview）：把超過門檻的 Payload 存進 S3，紀錄裡只留一個參照。門檻和版本請看 [External Storage](https://docs.temporal.io/external-storage)。畫面：外掛不讀 bucket，步驟面板顯示 Payload 存在哪裡（`s3://bucket/key` 和 SHA-256）（[設定方式](../../README.md#large-payloads-external-storage)）。
+- **External Storage。** SDK 的功能（public preview）：把超過門檻的 Payload 存進 S3，紀錄裡只留一個參照。門檻和版本請看 [External Storage](https://docs.temporal.io/external-storage)。畫面：外掛不讀 bucket，步驟面板顯示 Payload 存在哪裡（`s3://bucket/key` 和 SHA-256）（[設定方式](../reference/configuration.md#large-payloads-external-storage)）。
 
 ## 最小的 TypeScript 範例
 
