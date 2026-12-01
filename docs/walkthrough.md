@@ -11,6 +11,10 @@ hours. You will meet the core Temporal concepts and every screen and operation
 of the plugin, and you will know where to look when something is wrong. Each step
 says what to look at and why.
 
+Need step-by-step instructions for a single task instead? Use the task-based
+[User guide](user-guide/README.md). Follow this walkthrough when you have about
+two hours to run every screen and operation end to end.
+
 Everything here uses only what is in this repository: the development apps
 (`packages/app`, `packages/app-next`, `packages/backend`), the example worker
 (`packages/example-worker`), the catalog entities in `examples/entities.yaml`
@@ -39,7 +43,7 @@ reference to keep open.
 
 You need Node.js 22 or 24, Yarn 4 through Corepack, and the
 [Temporal CLI](https://docs.temporal.io/cli) for a local Temporal server (or
-Docker; see the [README's Development section](../CONTRIBUTING.md#development)). The
+Docker; see the [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)). The
 whole setup is a Temporal development server, a Backstage backend and frontend,
 and a worker; it is light enough for a laptop, but do not run it next to heavy
 builds.
@@ -235,17 +239,23 @@ priority of this ticket to high?` and then sets the priority to high.
    required. After the confirmation the status is **Terminated**, the summary says
    `Stopped at: Terminated: <your reason>`, and the reason is also under **Failure**
    on the **Details** tab.
-4. **Rerun.** Open a closed run and press **Rerun**, then confirm: a new workflow
+4. **Pause and Unpause (optional).** Pause requires Temporal Server 1.30 or
+   later with `frontend.WorkflowPauseEnabled` enabled, plus
+   `temporal.control.pauseEnabled: true` in `app-config.yaml`. Start a running
+   ticket workflow, press **Pause** with an optional reason, and confirm. The
+   status changes to **Paused**, and Temporal stops dispatching new tasks for
+   that run. Press **Unpause** to resume it.
+5. **Rerun.** Open a closed run and press **Rerun**, then confirm: a new workflow
    starts with the same input, type and task queue under a new Workflow ID
    (`<old ID>-rerun-<suffix>`), and opens.
-5. **Who did it.** In the Temporal Web UI, the history events of these operations
+6. **Who did it.** In the Temporal Web UI, the history events of these operations
    show the identity `backstage:user:default/guest`.
 
 ![The Terminate dialog.](images/controls.png)
 
-**Why:** Signal, Update, Cancel and Terminate are written to the event history;
-Query is not. In production you write a permission policy, because the
-development backend allows everything; see
+**Why:** Signal, Update, Cancel, Terminate, Pause and Unpause are written to the
+event history; Query is not. In production you write a permission policy,
+because the development backend allows everything; see
 [Permissions](reference/permissions.md#permissions) and
 [How it works](how-it-works.md#figure-1-one-request-through-the-layers).
 
@@ -262,8 +272,8 @@ development backend allows everything; see
 3. **Large payloads (optional, needs Docker).** Temporal can store large payloads
    in S3 and keep only a reference in the history. The plugin does not read the
    bucket, so only the worker needs the S3 settings; the app and the backend keep
-   running. The README's [Development section](../CONTRIBUTING.md#development) lists the
-   same commands; here they are numbered:
+   running. The [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)
+   lists the same commands; here they are numbered:
 
    1. Stop the worker from step 1.5 (Ctrl+C). Keep the Temporal development
       server and `yarn start`.
@@ -286,9 +296,10 @@ development backend allows everything; see
    `renderChart`. The output shows **Stored in External Storage**, the size, the
    location (`s3://temporal-payloads/…`) and the SHA-256, each with a copy button,
    and no content: the plugin does not read the objects. To get an **Open** link
-   next to the location, set `temporal.externalStorage.objectUrl` (see the
-   README's [Large payloads](reference/configuration.md#large-payloads-external-storage)) and
-   restart the backend. Stop RustFS when you are done
+   next to the location, set `temporal.externalStorage.objectUrl` (see
+   [Large payloads](reference/configuration.md#large-payloads-external-storage)
+   in the configuration reference) and restart the backend. Stop RustFS when you
+   are done
    (`docker compose -f examples/docker-compose.rustfs.yaml down -v`, with the
    variables set).
 
@@ -301,8 +312,8 @@ big payloads go outside. See the primer's
 ## 6. Workflow definitions in YAML (optional)
 
 The YAML examples run in [Zigflow](https://github.com/zigflow/zigflow), which needs
-Docker. Follow the README's [Development section](../CONTRIBUTING.md#development) to
-start the Zigflow container and run `yarn workspace example-worker zigflow` (it
+Docker. Follow the [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)
+to start the Zigflow container and run `yarn workspace example-worker zigflow` (it
 starts two runs of the YAML workflow: one completes, one fails because nobody sends
 `paymentReceived`). Then open the **Example YAML order workflow** entity and its
 **Definition** tab. Above the YAML it says `./workflows/order-fulfillment.yaml`,
@@ -326,9 +337,15 @@ The tab belongs to two optional packages; see
 
 ## 7. AI workflows (experimental shape)
 
-The example worker starts fake AI workflows that call no model. Model
-calls use the activity type and payload shape of the Vercel AI SDK
-integration, so the plugin shows them without a setting.
+The example worker starts fake AI workflows that call no model. Model calls use
+the activity type and payload shape of the Vercel AI SDK integration. The
+development apps already install the two optional LLM modules
+(`@kwkevinchan/backstage-plugin-temporal-backend-module-llm` and
+`@kwkevinchan/backstage-plugin-temporal-module-llm`), so model steps and the
+**LLM** panel appear without extra configuration. In production, install both
+optional packages to enable this view; see
+[Install optional modules](user-guide/04-install-optional-modules.md) and
+[LLM steps](reference/screens-and-features.md#model-calls-and-tool-calls).
 
 1. **LLM steps.** Open `example-agent-…`. Each model call (`invokeModel`,
    with the model, the tokens and the number of tools) is a box with its
@@ -383,9 +400,9 @@ numbers also grow with every batch you started and every ticket you ran.
 
 The repository's Playwright smoke tests walk many of these screens and save a
 screenshot of each step (`yarn test:e2e`, or `yarn test:e2e:next` for the new
-frontend system app; see the README's
-[Development section](../CONTRIBUTING.md#development)). They need
-`npx playwright install chromium`.
+frontend system app; see the
+[Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)). They
+need `npx playwright install chromium`.
 
 To clean up, stop each process with Ctrl+C. If you started them, stop the Zigflow
 container (`docker rm -f zigflow`) and the RustFS compose project (`docker compose -f
@@ -408,4 +425,5 @@ workflows.
 - [ ] Explain why a workflow shows **Waiting for approval**.
 - [ ] Find the same workflows with the Temporal CLI.
 
-Back to [the documentation index](README.md).
+For single-task lookup after this walkthrough, use the
+[User guide](user-guide/README.md). Back to [the documentation index](README.md).
