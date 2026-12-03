@@ -731,8 +731,8 @@ components:
         A payload decoded with the default data converter. JSON payloads have
         a `value`. Payloads that cannot be decoded (binary, or encrypted by a
         codec) have their encoding, their size in bytes, `undecodable: true`
-        and the other metadata as text; non-history payloads (query results,
-        schedule arguments) may also carry `raw` for browser-side decoding.
+        and the other metadata as text; non-history payloads (query and update
+        results) may also carry `raw` for browser-side decoding.
         Payloads in External Storage have `external` and no value.
       oneOf:
         - type: object

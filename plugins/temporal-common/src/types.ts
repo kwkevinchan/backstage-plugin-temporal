@@ -365,9 +365,9 @@ export type DecodedPayload =
       undecodable: true;
       metadata?: JsonObject;
       /**
-       * Raw base64 payload for data outside workflow history (query results,
-       * schedule arguments, pending activity heartbeats), so the browser can
-       * decode it with a Codec Server without another backend request.
+       * Raw base64 payload for data outside workflow history (query and update
+       * results), so the browser can decode it with a Codec Server without
+       * another backend request.
        */
       raw?: RawTemporalPayload;
     }

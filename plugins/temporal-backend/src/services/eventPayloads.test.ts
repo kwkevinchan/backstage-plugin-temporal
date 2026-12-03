@@ -61,27 +61,74 @@ describe('extractEventRawPayloads', () => {
     });
   });
 
-  it('extracts nested update request.input and outcome.success payloads', () => {
+  it('extracts real update accepted/admitted/rejected input.args and completed outcome.success payloads', () => {
+    const samplePayload = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('upd-in'),
+    };
     const accepted = {
       eventId: '9',
       eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED',
       workflowExecutionUpdateAcceptedEventAttributes: {
-        acceptedRequest: {},
-        request: {
+        acceptedRequest: {
+          meta: { updateId: 'u-1', identity: 'client' },
           input: {
-            payloads: [
-              {
-                metadata: { encoding: b64('binary/encrypted') },
-                data: b64('upd-in'),
-              },
-            ],
+            name: 'approve',
+            args: { payloads: [samplePayload] },
           },
         },
       },
     };
+    expect(extractEventRawPayloads(accepted).payloads.input).toEqual([
+      samplePayload,
+    ]);
+
+    const admitted = {
+      eventId: '10',
+      eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ADMITTED',
+      workflowExecutionUpdateAdmittedEventAttributes: {
+        request: {
+          meta: { updateId: 'u-2', identity: 'client' },
+          input: {
+            name: 'approve',
+            args: { payloads: [samplePayload] },
+          },
+        },
+      },
+    };
+    expect(extractEventRawPayloads(admitted).payloads.input).toEqual([
+      samplePayload,
+    ]);
+
+    const rejected = {
+      eventId: '11',
+      eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_REJECTED',
+      workflowExecutionUpdateRejectedEventAttributes: {
+        rejectedRequest: {
+          meta: { updateId: 'u-3', identity: 'client' },
+          input: {
+            name: 'approve',
+            args: { payloads: [samplePayload] },
+          },
+        },
+      },
+    };
+    expect(extractEventRawPayloads(rejected).payloads.input).toEqual([
+      samplePayload,
+    ]);
+
+    const completed = {
+      eventId: '12',
+      eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_COMPLETED',
+      workflowExecutionUpdateCompletedEventAttributes: {
+        outcome: {
+          success: { payloads: [samplePayload] },
+        },
+      },
+    };
     expect(
-      extractEventRawPayloads(accepted).payloads['request.input'],
-    ).toHaveLength(1);
+      extractEventRawPayloads(completed).payloads['outcome.success'],
+    ).toEqual([samplePayload]);
   });
 });
 

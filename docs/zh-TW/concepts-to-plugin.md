@@ -78,13 +78,13 @@
 
 ### 搜尋與資料
 
-| Temporal 概念           | 外掛裡的對應                                                                                                                                                             | 備註                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Search Attributes       | 兩個選用的 Keyword 屬性（名稱寫在 `temporal.searchAttributes`）記錄實體和啟動者；**Details** 列出全部屬性；`…Pending` 屬性會變成 "Waiting for …"。                       | 見下文。                                                                                                        |
-| Memo                    | **Details** 分頁。                                                                                                                                                       |                                                                                                                 |
-| Payload、Data Converter | 照預設 Data Converter 的方式解碼，以 JSON 顯示。                                                                                                                         | 看得到流程的人都看得到；輸入和結果可能含個人資料。                                                              |
-| Codec、Codec Server     | 沒有。                                                                                                                                                                   | 解不開的 Payload 顯示種類（加密、二進位、Protobuf、壞掉的 JSON、自訂編碼）、編碼、大小和 metadata；外掛不解密。 |
-| External Storage        | 認得官方 S3 驅動留下的參照，顯示它的位置（`s3://bucket/key`）、SHA-256 和大小，附複製按鈕；外掛不讀 bucket。選用的 `temporal.externalStorage.objectUrl` 範本可加上連結。 | 只支援 S3 驅動。見 [Large payloads](../reference/configuration.md#large-payloads-external-storage)。            |
+| Temporal 概念           | 外掛裡的對應                                                                                                                                                             | 備註                                                                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search Attributes       | 兩個選用的 Keyword 屬性（名稱寫在 `temporal.searchAttributes`）記錄實體和啟動者；**Details** 列出全部屬性；`…Pending` 屬性會變成 "Waiting for …"。                       | 見下文。                                                                                                                                                                                                            |
+| Memo                    | **Details** 分頁。                                                                                                                                                       |                                                                                                                                                                                                                     |
+| Payload、Data Converter | 照預設 Data Converter 的方式解碼，以 JSON 顯示。                                                                                                                         | 看得到流程的人都看得到；輸入和結果可能含個人資料。                                                                                                                                                                  |
+| Codec、Codec Server     | 選用的瀏覽器端解密（`temporal.codec.endpoint`）。後端不解密 Payload；設定後，打開步驟或收到加密 Query／Update 結果時由瀏覽器懶載入呼叫你的 Codec Server。                | 未設定 Codec Server 時，解不開的 Payload 顯示種類（加密、二進位、Protobuf、壞掉的 JSON、自訂編碼）、編碼、大小和 metadata。見 [Payload 解密（Codec Server）](reference/configuration.md#payload-解密codec-server)。 |
+| External Storage        | 認得官方 S3 驅動留下的參照，顯示它的位置（`s3://bucket/key`）、SHA-256 和大小，附複製按鈕；外掛不讀 bucket。選用的 `temporal.externalStorage.objectUrl` 範本可加上連結。 | 只支援 S3 驅動。見 [Large payloads](../reference/configuration.md#large-payloads-external-storage)。                                                                                                                |
 
 ### Worker 與佇列
 
@@ -165,7 +165,7 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 - 不建立或修改 Namespace、Search Attribute 或 Schedule。
 - 不做 Reset、批次操作，也不管理 Worker 版本。
-- 不解密 Payload（不支援 Codec Server）。
+- 不在後端解密 Payload（設定 `temporal.codec.endpoint` 時，金鑰留在瀏覽器直連的 Codec Server）。
 - 不顯示 Worker 或 Task Queue 的狀態。
 - 外掛沒有自己的資料庫：每次都向 Temporal 查詢。
 

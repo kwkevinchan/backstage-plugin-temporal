@@ -213,7 +213,7 @@ export function PayloadView(props: {
       )}
       {error && (
         <Text as="p" variant="body-x-small" color="secondary">
-          Codec decode failed: {error}
+          {error}
         </Text>
       )}
       {content}
@@ -221,42 +221,26 @@ export function PayloadView(props: {
   );
 }
 
-function isMemoUndecodable(value: unknown): value is DecodedPayload {
-  return (
-    isDecoded(value) &&
-    'undecodable' in value &&
-    value.undecodable === true &&
-    typeof value.size === 'number'
-  );
-}
-
 /**
  * The memo of a workflow: its JSON, with the entries that are stored in
- * External Storage or undecodable shown like the inputs and results of steps.
+ * External Storage shown like the inputs and results of steps.
  */
-export function MemoView(props: {
-  memo: JsonObject;
-  codecContext?: CodecDecodeContext;
-}) {
+export function MemoView(props: { memo: JsonObject }) {
   const entries = Object.entries(props.memo);
-  const special = entries.filter(
-    ([, value]) => isMemoReference(value) || isMemoUndecodable(value),
-  );
-  if (special.length === 0) return <JsonView value={props.memo} />;
+  const stored = entries.filter(([, value]) => isMemoReference(value));
+  if (stored.length === 0) return <JsonView value={props.memo} />;
   const rest = Object.fromEntries(
-    entries.filter(
-      ([, value]) => !isMemoReference(value) && !isMemoUndecodable(value),
-    ),
+    entries.filter(([, value]) => !isMemoReference(value)),
   );
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       {Object.keys(rest).length > 0 && <JsonView value={rest as JsonObject} />}
-      {special.map(([name, value]) => (
+      {stored.map(([name, value]) => (
         <div key={name} style={{ display: 'grid', gap: 4 }}>
           <Text as="span" variant="body-small" weight="bold">
             {name}
           </Text>
-          <PayloadView payload={value} codecContext={props.codecContext} />
+          <PayloadView payload={value} />
         </div>
       ))}
     </div>

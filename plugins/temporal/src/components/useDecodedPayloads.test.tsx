@@ -165,4 +165,172 @@ describe('PayloadView with browser-side codec decoding', () => {
     );
     expect(codecApi.decode).toHaveBeenCalledWith('default', [raw]);
   });
+
+  it('sends only undecodable indices for mixed plain + encrypted argument arrays', async () => {
+    const rawPlain = {
+      metadata: { encoding: b64('json/plain') },
+      data: b64(JSON.stringify({ plain: 'A' })),
+    };
+    const rawEncrypted = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('cipher-B'),
+    };
+    const temporalApi = {
+      getEventPayloads: jest.fn().mockResolvedValue({
+        eventId: '7',
+        eventType: 'ActivityTaskScheduled',
+        payloads: { input: [rawPlain, rawEncrypted] },
+      }),
+    } as unknown as TemporalApi;
+    const codecApi: TemporalCodecApi = {
+      enabled: true,
+      decode: jest
+        .fn()
+        .mockResolvedValue([
+          { encoding: 'json/plain', value: { secret: 'B' } },
+        ]),
+    };
+
+    render(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, temporalApi],
+          [temporalCodecApiRef, codecApi],
+        ]}
+      >
+        <PayloadView
+          payload={[
+            { encoding: 'json/plain', value: { plain: 'A' } },
+            { encoding: 'binary/encrypted', size: 8, undecodable: true },
+          ]}
+          open
+          codecContext={{
+            namespace: 'default',
+            workflowRef: {
+              namespace: 'default',
+              workflowId: 'w1',
+              runId: 'r1',
+            },
+            eventId: '7',
+            field: 'input',
+          }}
+        />
+      </TestApiProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/"secret": "B"/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/"plain": "A"/)).toBeInTheDocument();
+    expect(codecApi.decode).toHaveBeenCalledWith('default', [rawEncrypted]);
+  });
+
+  it('keeps decoded result without re-fetching when polling produces a new payload object', async () => {
+    const raw = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('cipher'),
+    };
+    const temporalApi = {
+      getEventPayloads: jest.fn().mockResolvedValue({
+        eventId: '5',
+        eventType: 'ActivityTaskScheduled',
+        payloads: { input: [raw] },
+      }),
+    } as unknown as TemporalApi;
+    const codecApi: TemporalCodecApi = {
+      enabled: true,
+      decode: jest
+        .fn()
+        .mockResolvedValue([
+          { encoding: 'json/plain', value: { stable: 'yes' } },
+        ]),
+    };
+    const ctx = {
+      namespace: 'default',
+      workflowRef: { namespace: 'default', workflowId: 'w1', runId: 'r1' },
+      eventId: '5',
+      field: 'input' as const,
+    };
+
+    const { rerender } = render(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, temporalApi],
+          [temporalCodecApiRef, codecApi],
+        ]}
+      >
+        <PayloadView
+          payload={{ encoding: 'binary/encrypted', size: 6, undecodable: true }}
+          open
+          codecContext={ctx}
+        />
+      </TestApiProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/"stable": "yes"/)).toBeInTheDocument();
+    });
+
+    // Simulate a polling refresh with a brand-new payload object reference.
+    rerender(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, temporalApi],
+          [temporalCodecApiRef, codecApi],
+        ]}
+      >
+        <PayloadView
+          payload={{ encoding: 'binary/encrypted', size: 6, undecodable: true }}
+          open
+          codecContext={{ ...ctx }}
+        />
+      </TestApiProvider>,
+    );
+
+    expect(screen.getByText(/"stable": "yes"/)).toBeInTheDocument();
+    expect(temporalApi.getEventPayloads).toHaveBeenCalledTimes(1);
+    expect(codecApi.decode).toHaveBeenCalledTimes(1);
+  });
+
+  it('distinguishes backend payload fetch failures from codec decode failures', async () => {
+    const temporalApi = {
+      getEventPayloads: jest
+        .fn()
+        .mockRejectedValue(new Error('404 Event not found')),
+    } as unknown as TemporalApi;
+    const codecApi: TemporalCodecApi = {
+      enabled: true,
+      decode: jest.fn(),
+    };
+
+    render(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, temporalApi],
+          [temporalCodecApiRef, codecApi],
+        ]}
+      >
+        <PayloadView
+          payload={{ encoding: 'binary/encrypted', size: 6, undecodable: true }}
+          codecContext={{
+            namespace: 'default',
+            workflowRef: {
+              namespace: 'default',
+              workflowId: 'w1',
+              runId: 'r1',
+            },
+            eventId: '5001',
+            field: 'input',
+          }}
+        />
+      </TestApiProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Failed to fetch raw payload: 404 Event not found/),
+      ).toBeInTheDocument();
+    });
+    expect(codecApi.decode).not.toHaveBeenCalled();
+  });
 });

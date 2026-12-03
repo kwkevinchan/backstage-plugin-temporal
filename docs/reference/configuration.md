@@ -55,6 +55,12 @@ temporal:
   # Optional: a link to a payload in Temporal External Storage, see Large payloads.
   externalStorage:
     objectUrl: https://console.example.com/s3/{bucket}?prefix={key}
+  # Optional (frontend): browser-side Temporal Codec Server for encrypted payloads.
+  codec:
+    endpoint: https://codec.example.com
+    # Default: true (sends cookies; requires Access-Control-Allow-Credentials: true
+    # and an explicit Access-Control-Allow-Origin, not *).
+    includeCredentials: true
   # Optional: per-namespace visibility call rate for POST /workflow-types/overview.
   overview:
     maxVisibilityCallsPerSecond: 5
@@ -99,6 +105,8 @@ temporal:
 | `control.allowedSignals`               | (all)                | Signal names that may be sent.                                                                                                                                                                                                                                                                                                                                                    |
 | `control.allowedUpdates`               | (all)                | Update names that may be sent.                                                                                                                                                                                                                                                                                                                                                    |
 | `externalStorage.objectUrl`            |                      | Template of the link to a stored payload; `{bucket}` and `{key}` are replaced with the URL-encoded values. Only `https:` templates with a fixed trusted domain (at least two fixed domain labels after `{bucket}`/`{key}`) are used; templates using `{bucket}` as the host warn once in the console and produce no link. See [Large payloads](#large-payloads-external-storage). |
+| `codec.endpoint`                       |                      | Frontend: base URL of your Temporal Codec Server (`http:` or `https:` only). When set, the browser lazily calls `POST <endpoint>/decode` to decrypt step inputs/outputs and query/update results. See [Payload decoding (Codec Server)](#payload-decoding-codec-server).                                                                                                          |
+| `codec.includeCredentials`             | `true`               | Frontend: whether browser requests to the Codec Server include credentials (`credentials: 'include'`). When `true`, the Codec Server must return `Access-Control-Allow-Credentials: true` and an explicit `Access-Control-Allow-Origin` (not `*`).                                                                                                                                |
 | `overview.maxVisibilityCallsPerSecond` | `5`                  | Maximum visibility calls per second that `POST /api/temporal/workflow-types/overview` starts in each namespace, per backend process (with at most 4 in flight). Rows whose calls wait longer than 15 seconds show `Temporal did not answer in time`, as described for the Workflows tab.                                                                                          |
 | `definitions.allow`                    | `[]`                 | Zigflow module: hosts (`host`, supporting leading `*.` wildcard and `:port` or `:start-end` range) and `paths` prefixes allowed for absolute `http(s)` definition URLs. `paths` must be set on hosts backed by a Backstage integration (otherwise startup logs a warning).                                                                                                        |
 | `definitions.maxBytes`                 | `1048576`            | Zigflow module: largest definition file read, in bytes (at most 8 MiB).                                                                                                                                                                                                                                                                                                           |
@@ -112,8 +120,8 @@ temporal:
 | `pagePath`                             | `/temporal`          | Path of the Temporal page in the app, for the links to runs (`workflowUrl`) that the Scaffolder and actions registry modules return. Set it when the app mounts the page elsewhere.                                                                                                                                                                                               |
 
 All keys are under `temporal`. The frontend reads `connection.defaultNamespace`,
-`webUi`, `control` and `externalStorage.objectUrl`; the token stays in the
-backend.
+`webUi`, `control`, `externalStorage.objectUrl` and `codec`; the token stays in
+the backend.
 
 ### Authentication
 
@@ -241,6 +249,33 @@ buckets.
 To show the bucket in the catalog, create a `Resource` entity for it and
 let the `TemporalWorkflow` entity `dependsOn` it. The plugin does not look
 bucket entities up.
+
+## Payload decoding (Codec Server)
+
+The backend never holds decryption keys and never decrypts payloads. When
+`temporal.codec.endpoint` is set, the browser lazily fetches raw base64
+payloads on demand when you open a step (`GET .../events/:eventId/payloads`)
+or reads inline `raw` payloads on query and update results, and sends them
+directly to `POST <endpoint>/decode` with the `X-Namespace` header. Decoded
+plaintext stays in browser memory and is never sent back to Backstage. The
+default `TemporalCodecClient` never forwards the Backstage `Authorization`
+header to the Codec Server; if your Codec Server requires a separate bearer
+token, override `temporalCodecApiRef` in your app.
+
+Configure CORS on your Codec Server for the Backstage frontend origin:
+
+- **Allowed origin (`Access-Control-Allow-Origin`)**: your Backstage frontend
+  origin (for example `https://backstage.example.com`). Because
+  `temporal.codec.includeCredentials` defaults to `true`, the Codec Server
+  **must** return `Access-Control-Allow-Credentials: true` and an explicit
+  origin — wildcard `*` is rejected by browsers when credentials are included.
+  If your Codec Server does not use cookies and responds with `*`, set
+  `temporal.codec.includeCredentials: false`.
+- **Allowed methods (`Access-Control-Allow-Methods`)**: `POST`, `OPTIONS`.
+- **Allowed headers (`Access-Control-Allow-Headers`)**: `Content-Type`,
+  `X-Namespace`, `Authorization`.
+- **CSP (`connect-src`)**: if your Backstage deployment uses a strict Content
+  Security Policy, add the Codec Server host to `backend.csp.connect-src`.
 
 ## Workflow entities
 

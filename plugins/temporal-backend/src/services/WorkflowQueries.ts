@@ -54,7 +54,11 @@ import {
   workflowIdCondition,
 } from './visibilityQuery';
 import { EntityWorkflowSources } from './EntityWorkflowSources';
-import { keepCloseEvent, WorkflowHistoryReader } from './WorkflowHistoryReader';
+import {
+  keepCloseEvent,
+  MAX_STEP_EVENTS,
+  WorkflowHistoryReader,
+} from './WorkflowHistoryReader';
 
 /** Query of the Temporal SDKs that lists a workflow's message definitions. */
 export const METADATA_QUERY = '__temporal_workflow_metadata';
@@ -252,9 +256,7 @@ export class WorkflowQueries {
     );
     if (!event) {
       throw new NotFoundError(
-        `Event ${eventId} was not found in the first ${5000} events of run ${
-          workflow.runId
-        }`,
+        `Event ${eventId} was not found in the first ${MAX_STEP_EVENTS} events of run ${workflow.runId}`,
       );
     }
     return extractEventRawPayloads(event);
