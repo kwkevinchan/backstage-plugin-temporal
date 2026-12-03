@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import { type Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import {
+  type Entity,
+  parseEntityRef,
+  RELATION_OWNED_BY,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import type { JsonObject, JsonValue } from '@backstage/types';
 import {
   DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
@@ -24,6 +29,7 @@ import {
   type TemporalWorkflowApprovalSpec,
   type TemporalWorkflowEntityV1alpha1,
   type TemporalWorkflowMessageSpec,
+  type WorkflowMessageDefinition,
   type WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 
@@ -32,7 +38,8 @@ export type ApprovalFilterTab = 'all' | 'owned' | 'initiated';
 export interface ApprovalEntityInfo {
   entity: TemporalWorkflowEntityV1alpha1;
   entityRef: string;
-  owner: string;
+  namespace: string;
+  ownerRef: string;
   title: string;
   approval?: TemporalWorkflowApprovalSpec;
 }
@@ -40,75 +47,123 @@ export interface ApprovalEntityInfo {
 export interface PendingApprovalItem {
   workflow: WorkflowSummary;
   entityInfo?: ApprovalEntityInfo;
-  approval: TemporalWorkflowApprovalSpec;
+  /** Present only when a matching `TemporalWorkflow` entity configures `spec.approval`. */
+  approval?: TemporalWorkflowApprovalSpec;
+  /** The search attribute query that surfaced this workflow. */
+  matchedSearchAttribute: string;
 }
 
-const DEFAULT_APPROVAL_SPEC: TemporalWorkflowApprovalSpec = {
-  searchAttribute: DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
-  approve: { kind: 'signal', name: 'approve' },
-  reject: { kind: 'signal', name: 'reject' },
-};
+function resolveOwnerRef(entity: TemporalWorkflowEntityV1alpha1): string {
+  const relation = entity.relations?.find(r => r.type === RELATION_OWNED_BY);
+  if (relation?.targetRef) {
+    return relation.targetRef.toLocaleLowerCase('en-US');
+  }
+  const parsed = parseEntityRef(entity.spec.owner, {
+    defaultKind: 'group',
+    defaultNamespace: entity.metadata.namespace || 'default',
+  });
+  return stringifyEntityRef(parsed).toLocaleLowerCase('en-US');
+}
 
 /**
- * Indexes `TemporalWorkflow` catalog entities by `workflowType` (and optional
- * `namespace:workflowType`) for O(1) merging without N+1 queries.
+ * Indexes `TemporalWorkflow` catalog entities strictly by
+ * `${spec.namespace ?? defaultNamespace}:${spec.workflowType}` so runs in
+ * different namespaces never collide on the same workflow type.
  */
 export function buildApprovalEntityIndex(
   entities: Entity[],
+  defaultNamespace: string = 'default',
 ): Map<string, ApprovalEntityInfo> {
   const index = new Map<string, ApprovalEntityInfo>();
   for (const entity of entities) {
     if (!isTemporalWorkflowEntity(entity)) continue;
     const workflowType = entity.spec.workflowType;
     if (!workflowType) continue;
+    const ns = entity.spec.namespace?.trim() || defaultNamespace;
     const info: ApprovalEntityInfo = {
       entity,
       entityRef: stringifyEntityRef(entity),
-      owner: entity.spec.owner,
+      namespace: ns,
+      ownerRef: resolveOwnerRef(entity),
       title: entity.metadata.title || entity.metadata.name,
       approval: getTemporalWorkflowApproval(entity),
     };
-    const nsKey = entity.spec.namespace
-      ? `${entity.spec.namespace}:${workflowType}`
-      : undefined;
-    if (nsKey) index.set(nsKey, info);
-    if (!index.has(workflowType)) {
-      index.set(workflowType, info);
+    const key = `${ns}:${workflowType}`;
+    if (!index.has(key)) {
+      index.set(key, info);
     }
   }
   return index;
 }
 
-export function matchApprovalItems(
-  workflows: WorkflowSummary[],
+/**
+ * Collects the distinct `Bool` search attributes to query for `namespace`:
+ * always includes `fallbackSearchAttribute` plus every `spec.approval.searchAttribute`
+ * configured by `TemporalWorkflow` entities in that namespace.
+ */
+export function collectNamespaceSearchAttributes(
   entityIndex: Map<string, ApprovalEntityInfo>,
-): PendingApprovalItem[] {
-  return workflows.map(workflow => {
-    const entityInfo =
-      entityIndex.get(`${workflow.namespace}:${workflow.workflowType}`) ??
-      entityIndex.get(workflow.workflowType);
-    return {
-      workflow,
-      entityInfo,
-      approval: entityInfo?.approval ?? DEFAULT_APPROVAL_SPEC,
-    };
-  });
+  namespace: string,
+  fallbackSearchAttribute: string = DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
+): string[] {
+  const attrs = new Set<string>([fallbackSearchAttribute]);
+  for (const info of entityIndex.values()) {
+    if (info.namespace !== namespace) continue;
+    if (info.approval?.searchAttribute) {
+      attrs.add(info.approval.searchAttribute);
+    }
+  }
+  return [...attrs];
 }
 
-function normalizeOwnerRef(owner: string): string {
-  const trimmed = owner.trim().toLocaleLowerCase('en-US');
-  if (trimmed.includes(':')) return trimmed;
-  return `group:default/${trimmed}`;
+/**
+ * Merges workflows fetched per search attribute against the namespace-scoped
+ * `TemporalWorkflow` index, deduplicating runs and discarding runs whose
+ * matched entity declares a different `spec.approval.searchAttribute`.
+ */
+export function matchApprovalItemsByAttribute(
+  resultsByAttr: Array<{
+    searchAttribute: string;
+    workflows: WorkflowSummary[];
+  }>,
+  entityIndex: Map<string, ApprovalEntityInfo>,
+): PendingApprovalItem[] {
+  const seen = new Set<string>();
+  const out: PendingApprovalItem[] = [];
+  for (const { searchAttribute, workflows } of resultsByAttr) {
+    for (const workflow of workflows) {
+      const entityInfo = entityIndex.get(
+        `${workflow.namespace}:${workflow.workflowType}`,
+      );
+      if (
+        entityInfo?.approval?.searchAttribute &&
+        entityInfo.approval.searchAttribute !== searchAttribute
+      ) {
+        continue;
+      }
+      const runKey = `${workflow.namespace}:${workflow.workflowId}:${workflow.runId}`;
+      if (seen.has(runKey)) continue;
+      seen.add(runKey);
+      out.push({
+        workflow,
+        entityInfo,
+        approval: entityInfo?.approval,
+        matchedSearchAttribute: searchAttribute,
+      });
+    }
+  }
+  return out;
 }
 
 export function isOwnedByUser(
   item: PendingApprovalItem,
   ownershipEntityRefs: string[],
 ): boolean {
-  if (!item.entityInfo?.owner || ownershipEntityRefs.length === 0) return false;
-  const owner = normalizeOwnerRef(item.entityInfo.owner);
+  if (!item.entityInfo?.ownerRef || ownershipEntityRefs.length === 0) {
+    return false;
+  }
   return ownershipEntityRefs.some(
-    ref => ref.trim().toLocaleLowerCase('en-US') === owner,
+    ref => ref.trim().toLocaleLowerCase('en-US') === item.entityInfo!.ownerRef,
   );
 }
 
@@ -171,29 +226,92 @@ export function findMessageSpec(
 }
 
 /**
- * Merges user-entered form values, optional fixed `action.args`, and optional
- * `messageSpec.userField` into the single-argument payload sent to Temporal.
+ * Converts a `TemporalWorkflowMessageSpec` into a `WorkflowMessageDefinition`
+ * for `SchemaArgsField`, stripping fixed `action.args` keys from `properties`
+ * and `required` so the approver only enters dynamic fields.
+ */
+export function toApprovalMessageDefinition(
+  action: TemporalWorkflowApprovalAction,
+  messageSpec: TemporalWorkflowMessageSpec | undefined,
+): WorkflowMessageDefinition | undefined {
+  if (!messageSpec) return undefined;
+  const fixedKeys = new Set(Object.keys(action.args ?? {}));
+  let inputSchema = messageSpec.inputSchema;
+  if (
+    inputSchema &&
+    typeof inputSchema === 'object' &&
+    !Array.isArray(inputSchema) &&
+    fixedKeys.size > 0
+  ) {
+    const schemaObj = { ...(inputSchema as JsonObject) };
+    if (
+      schemaObj.properties &&
+      typeof schemaObj.properties === 'object' &&
+      !Array.isArray(schemaObj.properties)
+    ) {
+      const nextProps: JsonObject = {};
+      for (const [k, v] of Object.entries(schemaObj.properties)) {
+        if (!fixedKeys.has(k) && v !== undefined) {
+          nextProps[k] = v;
+        }
+      }
+      schemaObj.properties = nextProps;
+    }
+    if (Array.isArray(schemaObj.required)) {
+      schemaObj.required = schemaObj.required.filter(
+        k => typeof k !== 'string' || !fixedKeys.has(k),
+      );
+    }
+    inputSchema = schemaObj;
+  }
+  return {
+    name: messageSpec.name,
+    ...(messageSpec.description
+      ? { description: messageSpec.description }
+      : {}),
+    ...(inputSchema ? { inputSchema } : {}),
+    ...(messageSpec.example !== undefined
+      ? { example: messageSpec.example }
+      : {}),
+    ...(messageSpec.userField ? { userField: messageSpec.userField } : {}),
+  };
+}
+
+/**
+ * Merges form arguments with optional fixed `action.args` and optional
+ * `messageSpec.userField` in strict precedence order:
+ * `form -> action.args -> userField` so neither fixed decision fields nor
+ * `userField` can be forged through the form.
  */
 export function buildDecisionArgs(options: {
   action: TemporalWorkflowApprovalAction;
-  formValues: Record<string, string>;
+  formArgs: JsonValue[];
   messageSpec?: TemporalWorkflowMessageSpec;
   userEntityRef?: string;
 }): JsonValue[] {
-  const payload: JsonObject = {};
-  for (const [k, v] of Object.entries(options.formValues)) {
-    const trimmed = v.trim();
-    if (trimmed !== '') {
-      payload[k] = trimmed;
-    }
+  const hasOverrides =
+    Boolean(
+      options.action.args && Object.keys(options.action.args).length > 0,
+    ) || Boolean(options.messageSpec?.userField && options.userEntityRef);
+
+  if (!hasOverrides) {
+    return options.formArgs;
   }
+
+  const first = options.formArgs[0];
+  const base: JsonObject =
+    first && typeof first === 'object' && !Array.isArray(first)
+      ? { ...(first as JsonObject) }
+      : {};
+
   if (options.action.args) {
-    Object.assign(payload, options.action.args);
+    Object.assign(base, options.action.args);
   }
   if (options.messageSpec?.userField && options.userEntityRef) {
-    payload[options.messageSpec.userField] = options.userEntityRef;
+    base[options.messageSpec.userField] = options.userEntityRef;
   }
-  return Object.keys(payload).length > 0 ? [payload] : [];
+
+  return [base, ...options.formArgs.slice(1)];
 }
 
 export function formatWaitingDuration(

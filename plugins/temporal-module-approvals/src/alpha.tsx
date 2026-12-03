@@ -51,7 +51,7 @@ export const temporalApprovalsPage = PageBlueprint.make({
     routeRef: approvalsRouteRef,
     loader: () =>
       import('./components/TemporalApprovalsPage').then(m =>
-        compatWrapper(<m.TemporalApprovalsPage />),
+        compatWrapper(<m.TemporalApprovalsContent />),
       ),
   },
 });

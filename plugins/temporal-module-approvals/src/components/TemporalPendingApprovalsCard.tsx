@@ -16,23 +16,46 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import {
+  configApiRef,
+  useApi,
+  useApiHolder,
+  useRouteRef,
+} from '@backstage/core-plugin-api';
+import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { Flex, Text } from '@backstage/ui';
 import {
   DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
-  type WorkflowSummary,
+  TEMPORAL_WORKFLOW_KIND,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   ErrorAlert,
   Loading,
   PanelCard,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
-import { formatWaitingDuration } from './approvalModel';
+import { temporalApprovalsRouteRef } from '../routes';
+import {
+  buildApprovalEntityIndex,
+  collectNamespaceSearchAttributes,
+  formatWaitingDuration,
+  matchApprovalItemsByAttribute,
+  type PendingApprovalItem,
+} from './approvalModel';
+
+function useApprovalsPageHref(fallback: string): string {
+  try {
+    const link = useRouteRef(temporalApprovalsRouteRef);
+    return link();
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * Lightweight card displaying the number of pending Temporal approvals and
- * the most recent waiting runs, with a direct link to `/temporal-approvals`.
+ * the most recent waiting runs, with a direct link to the approvals page.
  *
  * @public
  */
@@ -43,72 +66,110 @@ export function TemporalPendingApprovalsCard(props: {
 }) {
   const temporalApi = useApi(temporalApiRef);
   const configApi = useApi(configApiRef);
-  const namespace =
-    props.namespace ||
+  const apiHolder = useApiHolder();
+  const catalogApi = apiHolder.get(catalogApiRef);
+
+  const defaultNamespace =
     configApi.getOptionalString('temporal.connection.defaultNamespace') ||
     'default';
-  const searchAttribute =
+  const namespace = props.namespace || defaultNamespace;
+  const fallbackAttr =
     props.searchAttribute || DEFAULT_APPROVAL_SEARCH_ATTRIBUTE;
-  const approvalsPath = props.approvalsPath || '/temporal-approvals';
+  const approvalsHref = useApprovalsPageHref(
+    props.approvalsPath || '/temporal-approvals',
+  );
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | undefined>();
-  const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
+  const [items, setItems] = useState<PendingApprovalItem[]>([]);
+  const [truncated, setTruncated] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(undefined);
-    temporalApi
-      .listWorkflows({
-        namespace,
-        status: 'Running',
-        searchAttribute,
-      })
-      .then(res => {
-        if (!cancelled) {
-          setWorkflows(res.items);
-        }
-      })
-      .catch(err => {
+
+    const run = async () => {
+      try {
+        const entities = catalogApi
+          ? (
+              await catalogApi.getEntities({
+                filter: { kind: TEMPORAL_WORKFLOW_KIND },
+              })
+            ).items
+          : [];
+        const entityIndex = buildApprovalEntityIndex(
+          entities,
+          defaultNamespace,
+        );
+        const attrs = collectNamespaceSearchAttributes(
+          entityIndex,
+          namespace,
+          fallbackAttr,
+        );
+        const responses = await Promise.all(
+          attrs.map(async attr => {
+            const res = await temporalApi.listWorkflows({
+              namespace,
+              status: 'Running',
+              searchAttribute: attr,
+              pageSize: LIST_PAGE_SIZE.max,
+            });
+            return {
+              searchAttribute: attr,
+              workflows: res.items,
+              hasMore: Boolean(res.nextPageToken),
+            };
+          }),
+        );
+        if (cancelled) return;
+        setItems(matchApprovalItemsByAttribute(responses, entityIndex));
+        setTruncated(responses.some(r => r.hasMore));
+      } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err : new Error(String(err)));
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    };
+
+    void run();
     return () => {
       cancelled = true;
     };
-  }, [temporalApi, namespace, searchAttribute]);
+  }, [temporalApi, catalogApi, namespace, defaultNamespace, fallbackAttr]);
 
   return (
     <PanelCard
       title="Pending Temporal approvals"
-      subtitle={`${workflows.length} waiting`}
-      actions={<Link to={approvalsPath}>View all approvals</Link>}
+      subtitle={
+        truncated ? `${LIST_PAGE_SIZE.max}+ waiting` : `${items.length} waiting`
+      }
+      actions={<Link to={approvalsHref}>View all approvals</Link>}
     >
       {loading && <Loading />}
       {error && <ErrorAlert error={error} />}
-      {!loading && !error && workflows.length === 0 && (
+      {!loading && !error && items.length === 0 && (
         <Text as="p" variant="body-small" color="secondary">
           No pending approvals in {namespace}.
         </Text>
       )}
-      {!loading && !error && workflows.length > 0 && (
+      {!loading && !error && items.length > 0 && (
         <Flex direction="column" gap="2">
-          {workflows.slice(0, 3).map(wf => (
+          {items.slice(0, 3).map(({ workflow }) => (
             <Flex
-              key={`${wf.workflowId}:${wf.runId}`}
+              key={`${workflow.workflowId}:${workflow.runId}`}
               justify="between"
               align="center"
             >
               <Text as="span" variant="body-small" weight="bold">
-                {wf.workflowId}
+                {workflow.workflowId}
               </Text>
               <Text as="span" variant="body-x-small" color="secondary">
-                {`${wf.workflowType} · ${formatWaitingDuration(wf.startTime)}`}
+                {`${workflow.workflowType} · ${formatWaitingDuration(
+                  workflow.startTime,
+                )}`}
               </Text>
             </Flex>
           ))}

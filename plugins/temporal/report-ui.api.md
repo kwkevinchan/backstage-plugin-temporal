@@ -13,6 +13,7 @@ import { ReactNode } from 'react';
 import { RouteRef } from '@backstage/core-plugin-api';
 import type { WorkflowFailure } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowMessageDefinition } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowNodeStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -165,6 +166,21 @@ export function Loading(props: {
 }): JSX_2.Element;
 
 // @alpha
+export interface MessageArgsFieldProps {
+  messageDefinition?: WorkflowMessageDefinition;
+  onChange(
+    value:
+      | {
+          args: JsonValue[];
+        }
+      | {
+          error: string;
+        },
+  ): void;
+  userEntityRef?: string;
+}
+
+// @alpha
 export interface NodeSize {
   // (undocumented)
   height: number;
@@ -187,6 +203,9 @@ export function PayloadView(props: {
   open?: boolean;
   codecContext?: CodecDecodeContext;
 }): JSX_2.Element;
+
+// @alpha
+export function SchemaArgsField(props: MessageArgsFieldProps): JSX_2.Element;
 
 // @alpha
 export function statusLabel(status: AnyStatus): string;

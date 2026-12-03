@@ -18,8 +18,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import {
+  alertApiRef,
   configApiRef,
   identityApiRef,
+  type AlertApi,
   type IdentityApi,
 } from '@backstage/core-plugin-api';
 import {
@@ -37,12 +39,123 @@ import {
   type TemporalApi,
   type TemporalCodecApi,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
+import {
+  buildApprovalEntityIndex,
+  buildDecisionArgs,
+  isOwnedByUser,
+  matchApprovalItemsByAttribute,
+} from './approvalModel';
 import { TemporalApprovalsPage } from './TemporalApprovalsPage';
 import { TemporalPendingApprovalsCard } from './TemporalPendingApprovalsCard';
 
 function b64(text: string): string {
   return Buffer.from(text, 'utf8').toString('base64');
 }
+
+describe('approvalModel unit rules', () => {
+  it('isolates same workflowType across namespaces and respects defaultNamespace', () => {
+    const entities = [
+      {
+        apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+        kind: TEMPORAL_WORKFLOW_KIND,
+        metadata: { name: 'wf-default', namespace: 'default' },
+        spec: {
+          owner: 'group:platform',
+          workflowType: 'deployWorkflow',
+          approval: {
+            approve: { kind: 'signal', name: 'approveDefault' },
+            reject: { kind: 'signal', name: 'rejectDefault' },
+          },
+        },
+      },
+      {
+        apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+        kind: TEMPORAL_WORKFLOW_KIND,
+        metadata: { name: 'wf-prod', namespace: 'default' },
+        spec: {
+          owner: 'group:default/sre',
+          namespace: 'prod',
+          workflowType: 'deployWorkflow',
+          approval: {
+            searchAttribute: 'ProdApprovalPending',
+            approve: { kind: 'update', name: 'approveProd' },
+            reject: { kind: 'update', name: 'rejectProd' },
+          },
+        },
+      },
+    ];
+
+    const index = buildApprovalEntityIndex(entities, 'default');
+    const matched = matchApprovalItemsByAttribute(
+      [
+        {
+          searchAttribute: 'ApprovalPending',
+          workflows: [
+            {
+              namespace: 'default',
+              workflowId: 'w-def',
+              runId: 'r-def',
+              workflowType: 'deployWorkflow',
+              status: 'Running',
+            },
+            {
+              namespace: 'staging',
+              workflowId: 'w-stg',
+              runId: 'r-stg',
+              workflowType: 'deployWorkflow',
+              status: 'Running',
+            },
+          ],
+        },
+        {
+          searchAttribute: 'ProdApprovalPending',
+          workflows: [
+            {
+              namespace: 'prod',
+              workflowId: 'w-prod',
+              runId: 'r-prod',
+              workflowType: 'deployWorkflow',
+              status: 'Running',
+            },
+          ],
+        },
+      ],
+      index,
+    );
+
+    expect(matched).toHaveLength(3);
+    expect(matched[0].approval?.approve.name).toBe('approveDefault');
+    // Unmatched namespace 'staging' gets NO fallback approval spec
+    expect(matched[1].entityInfo).toBeUndefined();
+    expect(matched[1].approval).toBeUndefined();
+    expect(matched[2].approval?.approve.name).toBe('approveProd');
+    // `owner: group:platform` resolves to `group:default/platform`
+    expect(isOwnedByUser(matched[0], ['group:default/platform'])).toBe(true);
+  });
+
+  it('enforces form -> action.args -> userField precedence so identity and decision fields cannot be forged', () => {
+    const args = buildDecisionArgs({
+      action: { kind: 'update', name: 'decide', args: { approved: true } },
+      formArgs: [
+        {
+          comment: 'Looks good',
+          approved: false,
+          decidedBy: 'user:default/attacker',
+        },
+      ],
+      messageSpec: { name: 'decide', userField: 'decidedBy' },
+      userEntityRef: 'user:default/real-approver',
+    });
+
+    expect(args).toEqual([
+      {
+        comment: 'Looks good',
+        approved: true,
+        decidedBy: 'user:default/real-approver',
+      },
+    ]);
+  });
+});
 
 describe('TemporalApprovalsPage', () => {
   const workflowEntity = {
@@ -54,7 +167,7 @@ describe('TemporalApprovalsPage', () => {
       title: 'Prod Service Approval',
     },
     spec: {
-      owner: 'group:default/platform',
+      owner: 'group:platform',
       workflowType: 'prodServiceApproval',
       taskQueue: 'platform-approvals',
       messages: {
@@ -65,6 +178,7 @@ describe('TemporalApprovalsPage', () => {
             inputSchema: {
               type: 'object',
               properties: {
+                approved: { type: 'boolean' },
                 comment: { type: 'string', title: 'Review comment' },
               },
             },
@@ -94,20 +208,23 @@ describe('TemporalApprovalsPage', () => {
       namespace: 'default',
       workflowId: 'req-002',
       runId: 'run-002',
-      workflowType: 'otherApproval',
+      workflowType: 'unconfiguredApproval',
       status: 'Running' as const,
       initiator: 'user:default/bob',
       startTime: new Date(Date.now() - 7200_000).toISOString(),
     },
   ];
 
-  it('loads pending approvals with fixed 2 requests (no N+1), filters, lazily decodes encrypted summary, and submits decision with args + userField', async () => {
+  it('loads with pageSize 100, shows truncation notice on nextPageToken, decodes encrypted summary, submits update with args + userField, and posts alert', async () => {
     const encryptedRaw = {
       metadata: { encoding: b64('binary/encrypted') },
       data: b64('ciphertext-summary'),
     };
     const temporalApi = {
-      listWorkflows: jest.fn().mockResolvedValue({ items: pendingWorkflows }),
+      listWorkflows: jest.fn().mockResolvedValue({
+        items: pendingWorkflows,
+        nextPageToken: 'page-2',
+      }),
       queryWorkflow: jest.fn().mockResolvedValue({
         result: {
           encoding: 'binary/encrypted',
@@ -143,6 +260,8 @@ describe('TemporalApprovalsPage', () => {
       ]),
     };
 
+    const alertApi = { post: jest.fn() } as unknown as AlertApi;
+
     render(
       <MemoryRouter>
         <TestApiProvider
@@ -151,6 +270,7 @@ describe('TemporalApprovalsPage', () => {
             [catalogApiRef, catalogApi],
             [identityApiRef, identityApi],
             [temporalCodecApiRef, codecApi],
+            [alertApiRef, alertApi],
             [configApiRef, mockApis.config({ data: {} })],
           ]}
         >
@@ -162,14 +282,15 @@ describe('TemporalApprovalsPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('approval-row-req-001')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('approval-row-req-002')).toBeInTheDocument();
-    // Fixed 2 requests only; zero N+1 query/graph calls before opening drawer.
-    expect(temporalApi.listWorkflows).toHaveBeenCalledTimes(1);
-    expect(catalogApi.getEntities).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByText(/Showing only the first 100 pending workflows/i),
+    ).toBeInTheDocument();
+    expect(temporalApi.listWorkflows).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: 100 }),
+    );
     expect(temporalApi.queryWorkflow).not.toHaveBeenCalled();
-    expect(temporalApi.getWorkflowGraph).not.toHaveBeenCalled();
 
-    // Filter: Owned by me -> only req-001 (owned by group:default/platform)
+    // Owned by me matches `owner: group:platform`
     await userEvent.click(screen.getByRole('button', { name: /Owned by me/i }));
     expect(screen.getByTestId('approval-row-req-001')).toBeInTheDocument();
     expect(
@@ -181,17 +302,13 @@ describe('TemporalApprovalsPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/"service": "payments-v2"/)).toBeInTheDocument();
     });
-    expect(temporalApi.queryWorkflow).toHaveBeenCalledWith(
-      { namespace: 'default', workflowId: 'req-001', runId: 'run-001' },
-      { name: 'getApprovalSummary', args: [] },
-      { entityRef: 'temporalworkflow:default/prod-service-approval' },
-    );
     expect(codecApi.decode).toHaveBeenCalledWith('default', [encryptedRaw]);
 
-    // Fill comment and click Approve -> merges args + userField + refreshes list
-    const commentField = screen.getByLabelText('Review comment');
+    const commentField = screen.getByLabelText(/Review comment/i);
     await userEvent.type(commentField, 'LGTM');
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Confirm Approve' }),
+    );
 
     await waitFor(() => {
       expect(temporalApi.updateWorkflow).toHaveBeenCalledWith(
@@ -209,8 +326,202 @@ describe('TemporalApprovalsPage', () => {
         { entityRef: 'temporalworkflow:default/prod-service-approval' },
       );
     });
-    // List refreshed after decision
-    expect(temporalApi.listWorkflows).toHaveBeenCalledTimes(2);
+    expect(alertApi.post).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'success' }),
+    );
+    // Optimistically hidden from list even while listWorkflows still returns it
+    expect(
+      screen.queryByTestId('approval-row-req-001'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides decision buttons when workflow has no spec.approval and falls back to start input without codec', async () => {
+    const temporalApi = {
+      listWorkflows: jest.fn().mockResolvedValue({
+        items: [pendingWorkflows[1]],
+      }),
+      getWorkflowGraph: jest.fn().mockResolvedValue({
+        nodes: [
+          {
+            id: 'start',
+            kind: 'workflowStarted',
+            events: [{ eventId: '1' }],
+            input: {
+              encoding: 'binary/encrypted',
+              size: 16,
+              undecodable: true,
+            },
+          },
+        ],
+      }),
+      queryWorkflow: jest.fn(),
+      signalWorkflow: jest.fn(),
+      updateWorkflow: jest.fn(),
+    } as unknown as TemporalApi;
+
+    const catalogApi = {
+      getEntities: jest.fn().mockResolvedValue({ items: [] }),
+    } as unknown as CatalogApi;
+
+    const identityApi = {
+      getBackstageIdentity: jest.fn().mockResolvedValue({
+        type: 'user',
+        userEntityRef: 'user:default/bob',
+        ownershipEntityRefs: ['user:default/bob'],
+      }),
+    } as unknown as IdentityApi;
+
+    const codecApi: TemporalCodecApi = { enabled: false, decode: jest.fn() };
+
+    render(
+      <MemoryRouter>
+        <TestApiProvider
+          apis={[
+            [temporalApiRef, temporalApi],
+            [catalogApiRef, catalogApi],
+            [identityApiRef, identityApi],
+            [temporalCodecApiRef, codecApi],
+            [configApiRef, mockApis.config({ data: {} })],
+          ]}
+        >
+          <TemporalApprovalsPage />
+        </TestApiProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('approval-row-req-002')).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/does not configure spec\.approval/i),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole('button', { name: /Confirm Approve/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Encrypted/i).length).toBeGreaterThan(0);
+    expect(codecApi.decode).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('link', { name: 'View full workflow graph' }),
+    ).toBeInTheDocument();
+  });
+
+  it('supports signal path, start-input fallback with codec, and surfaces 403 errors on submit', async () => {
+    const signalEntity = {
+      apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+      kind: TEMPORAL_WORKFLOW_KIND,
+      metadata: { name: 'sig-wf', namespace: 'default' },
+      spec: {
+        owner: 'group:default/platform',
+        workflowType: 'signalApproval',
+        approval: {
+          approve: { kind: 'signal', name: 'approve' },
+          reject: { kind: 'signal', name: 'reject' },
+        },
+      },
+    };
+    const raw = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('cipher-start'),
+    };
+    const temporalApi = {
+      listWorkflows: jest.fn().mockResolvedValue({
+        items: [
+          {
+            namespace: 'default',
+            workflowId: 'sig-1',
+            runId: 'sig-run-1',
+            workflowType: 'signalApproval',
+            status: 'Running',
+          },
+        ],
+      }),
+      getWorkflowGraph: jest.fn().mockResolvedValue({
+        nodes: [
+          {
+            id: 'start',
+            kind: 'workflowStarted',
+            events: [{ eventId: '1' }],
+            input: {
+              encoding: 'binary/encrypted',
+              size: 12,
+              undecodable: true,
+            },
+          },
+        ],
+      }),
+      getEventPayloads: jest.fn().mockResolvedValue({
+        eventId: '1',
+        eventType: 'WorkflowExecutionStarted',
+        payloads: { input: [raw] },
+      }),
+      signalWorkflow: jest.fn().mockRejectedValue(new Error('403 Forbidden')),
+    } as unknown as TemporalApi;
+
+    const catalogApi = {
+      getEntities: jest.fn().mockResolvedValue({ items: [signalEntity] }),
+    } as unknown as CatalogApi;
+
+    const identityApi = {
+      getBackstageIdentity: jest.fn().mockResolvedValue({
+        type: 'user',
+        userEntityRef: 'user:default/bob',
+        ownershipEntityRefs: ['user:default/bob'],
+      }),
+    } as unknown as IdentityApi;
+
+    const codecApi: TemporalCodecApi = {
+      enabled: true,
+      decode: jest
+        .fn()
+        .mockResolvedValue([
+          { encoding: 'json/plain', value: { requestedBy: 'alice' } },
+        ]),
+    };
+
+    render(
+      <MemoryRouter>
+        <TestApiProvider
+          apis={[
+            [temporalApiRef, temporalApi],
+            [catalogApiRef, catalogApi],
+            [identityApiRef, identityApi],
+            [temporalCodecApiRef, codecApi],
+            [configApiRef, mockApis.config({ data: {} })],
+          ]}
+        >
+          <TemporalApprovalsPage />
+        </TestApiProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('approval-row-sig-1')).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    await waitFor(() => {
+      expect(screen.getByText(/"requestedBy": "alice"/)).toBeInTheDocument();
+    });
+    expect(temporalApi.getEventPayloads).toHaveBeenCalledWith(
+      { namespace: 'default', workflowId: 'sig-1', runId: 'sig-run-1' },
+      '1',
+      { entityRef: 'temporalworkflow:default/sig-wf' },
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Confirm Approve' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/403 Forbidden/)).toBeInTheDocument();
+    });
+    expect(temporalApi.signalWorkflow).toHaveBeenCalledWith(
+      { namespace: 'default', workflowId: 'sig-1', runId: 'sig-run-1' },
+      { name: 'approve', args: [] },
+      { entityRef: 'temporalworkflow:default/sig-wf' },
+    );
   });
 });
 

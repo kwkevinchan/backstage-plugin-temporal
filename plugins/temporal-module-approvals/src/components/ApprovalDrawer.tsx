@@ -16,9 +16,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import {
+  alertApiRef,
+  configApiRef,
+  useApi,
+  useApiHolder,
+  useRouteRef,
+} from '@backstage/core-plugin-api';
 import type { JsonValue } from '@backstage/types';
-import { Alert, Button, Flex, Text, TextField } from '@backstage/ui';
+import { Alert, Button, Flex, Text } from '@backstage/ui';
+import { temporalPlugin } from '@kwkevinchan/backstage-plugin-temporal';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   type CodecDecodeContext,
@@ -27,67 +34,49 @@ import {
   Loading,
   PanelCard,
   PayloadView,
+  SchemaArgsField,
   type StepPayload,
+  workflowLink,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
 import {
   buildDecisionArgs,
   findMessageSpec,
   formatWaitingDuration,
   type PendingApprovalItem,
+  toApprovalMessageDefinition,
 } from './approvalModel';
 
-interface SchemaFieldDef {
-  name: string;
-  label: string;
-  required: boolean;
-}
-
-function schemaFieldsOf(
-  inputSchema: Record<string, unknown> | undefined,
-  userField: string | undefined,
-  fixedArgKeys: Set<string>,
-): SchemaFieldDef[] {
-  if (!inputSchema || typeof inputSchema !== 'object') return [];
-  const props = inputSchema.properties;
-  if (!props || typeof props !== 'object' || Array.isArray(props)) return [];
-  const requiredSet = new Set(
-    Array.isArray(inputSchema.required)
-      ? inputSchema.required.filter((x): x is string => typeof x === 'string')
-      : [],
-  );
-  const fields: SchemaFieldDef[] = [];
-  for (const [name, raw] of Object.entries(props)) {
-    if (name === userField || fixedArgKeys.has(name)) continue;
-    const def =
-      raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-    fields.push({
-      name,
-      label: typeof def.title === 'string' && def.title ? def.title : name,
-      required: requiredSet.has(name),
-    });
+function useTemporalRootPath(): string {
+  try {
+    const rootRoute = useRouteRef(temporalPlugin.routes.root);
+    return rootRoute().replace(/\/+$/, '');
+  } catch {
+    return '/temporal';
   }
-  return fields;
 }
 
 /**
  * Lazy-loaded approval detail panel. Loads `summaryQuery` (or falls back to
  * the workflow's start input) only when opened, decodes encrypted payloads via
  * `@kwkevinchan/backstage-plugin-temporal/ui`'s `PayloadView`, and submits
- * Approve or Reject decisions through `temporalApiRef`.
+ * Approve or Reject decisions using `SchemaArgsField` when `spec.approval` is
+ * configured.
  */
 export function ApprovalDrawer(props: {
   item: PendingApprovalItem;
   userEntityRef?: string;
   onClose(): void;
-  onDecided(): void;
+  onDecided(runId: string): void;
 }) {
   const { item, userEntityRef, onClose, onDecided } = props;
   const { workflow, entityInfo, approval } = item;
   const temporalApi = useApi(temporalApiRef);
   const configApi = useApi(configApiRef);
-  const pagePath =
-    configApi.getOptionalString('temporal.pagePath')?.replace(/\/+$/, '') ||
-    '/temporal';
+  const apiHolder = useApiHolder();
+  const alertApi = apiHolder.get(alertApiRef);
+  const temporalRootPath = useTemporalRootPath();
+  const controlsEnabled =
+    configApi.getOptionalBoolean('temporal.control.enabled') !== false;
 
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string | undefined>();
@@ -97,49 +86,26 @@ export function ApprovalDrawer(props: {
   const [summaryCodecContext, setSummaryCodecContext] =
     useState<CodecDecodeContext>({ namespace: workflow.namespace });
 
-  const [formValues, setFormValues] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState<'approve' | 'reject' | null>(
-    null,
+  const [decisionMode, setDecisionMode] = useState<'approve' | 'reject'>(
+    'approve',
   );
+  const [parsedArgs, setParsedArgs] = useState<
+    { args: JsonValue[] } | { error: string }
+  >({ args: [] });
+  const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
-  const [submitSuccess, setSubmitSuccess] = useState<string | undefined>();
 
-  const approveMessage = findMessageSpec(entityInfo?.entity, approval.approve);
-  const rejectMessage = findMessageSpec(entityInfo?.entity, approval.reject);
-
-  const fields = useMemo(() => {
-    const fixedKeys = new Set<string>([
-      ...Object.keys(approval.approve.args ?? {}),
-      ...Object.keys(approval.reject.args ?? {}),
-    ]);
-    const approveFields = schemaFieldsOf(
-      approveMessage?.inputSchema as Record<string, unknown> | undefined,
-      approveMessage?.userField,
-      fixedKeys,
-    );
-    const rejectFields = schemaFieldsOf(
-      rejectMessage?.inputSchema as Record<string, unknown> | undefined,
-      rejectMessage?.userField,
-      fixedKeys,
-    );
-    const merged = new Map<string, SchemaFieldDef>();
-    for (const f of [...approveFields, ...rejectFields]) {
-      if (!merged.has(f.name)) merged.set(f.name, f);
-    }
-    if (merged.size === 0) {
-      merged.set('comment', {
-        name: 'comment',
-        label: 'Comment / Reason',
-        required: false,
-      });
-    }
-    return [...merged.values()];
-  }, [
-    approveMessage,
-    rejectMessage,
-    approval.approve.args,
-    approval.reject.args,
-  ]);
+  const activeAction = approval?.[decisionMode];
+  const activeMessageSpec = activeAction
+    ? findMessageSpec(entityInfo?.entity, activeAction)
+    : undefined;
+  const activeMessageDefinition = useMemo(
+    () =>
+      activeAction
+        ? toApprovalMessageDefinition(activeAction, activeMessageSpec)
+        : undefined,
+    [activeAction, activeMessageSpec],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -147,8 +113,8 @@ export function ApprovalDrawer(props: {
     setSummaryError(undefined);
     setSummaryPayload(undefined);
     setSubmitError(undefined);
-    setSubmitSuccess(undefined);
-    setFormValues({});
+    setDecisionMode('approve');
+    setParsedArgs({ args: [] });
 
     const ref = {
       namespace: workflow.namespace,
@@ -159,7 +125,7 @@ export function ApprovalDrawer(props: {
 
     const loadSummary = async () => {
       try {
-        if (approval.summaryQuery) {
+        if (approval?.summaryQuery) {
           const res = await temporalApi.queryWorkflow(
             ref,
             { name: approval.summaryQuery, args: [] },
@@ -203,16 +169,15 @@ export function ApprovalDrawer(props: {
     workflow.runId,
     workflow.entityRef,
     entityInfo?.entityRef,
-    approval.summaryQuery,
+    approval?.summaryQuery,
   ]);
 
-  const submitDecision = async (decision: 'approve' | 'reject') => {
-    const action = decision === 'approve' ? approval.approve : approval.reject;
-    const messageSpec = decision === 'approve' ? approveMessage : rejectMessage;
+  const submitDecision = async () => {
+    if (!activeAction || 'error' in parsedArgs) return;
     const args = buildDecisionArgs({
-      action,
-      formValues,
-      messageSpec,
+      action: activeAction,
+      formArgs: parsedArgs.args,
+      messageSpec: activeMessageSpec,
       userEntityRef,
     });
     const ref = {
@@ -222,39 +187,43 @@ export function ApprovalDrawer(props: {
     };
     const entityRef = entityInfo?.entityRef ?? workflow.entityRef;
 
-    setSubmitting(decision);
+    setSubmitting(true);
     setSubmitError(undefined);
-    setSubmitSuccess(undefined);
     try {
-      if (action.kind === 'update') {
+      if (activeAction.kind === 'update') {
         await temporalApi.updateWorkflow(
           ref,
-          { name: action.name, args },
+          { name: activeAction.name, args },
           { entityRef },
         );
       } else {
         await temporalApi.signalWorkflow(
           ref,
-          { name: action.name, args },
+          { name: activeAction.name, args },
           { entityRef },
         );
       }
-      setSubmitSuccess(
-        decision === 'approve' ? 'Approval sent.' : 'Rejection sent.',
-      );
-      onDecided();
+      alertApi?.post({
+        message:
+          decisionMode === 'approve'
+            ? `Approval sent for ${workflow.workflowId}.`
+            : `Rejection sent for ${workflow.workflowId}.`,
+        severity: 'success',
+        display: 'transient',
+      });
+      onDecided(workflow.runId);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
     } finally {
-      setSubmitting(null);
+      setSubmitting(false);
     }
   };
 
-  const detailUrl = `${pagePath}/namespaces/${encodeURIComponent(
-    workflow.namespace,
-  )}/workflows/${encodeURIComponent(
-    workflow.workflowId,
-  )}/runs/${encodeURIComponent(workflow.runId)}`;
+  const detailUrl = `${temporalRootPath}/${workflowLink({
+    namespace: workflow.namespace,
+    workflowId: workflow.workflowId,
+    runId: workflow.runId,
+  })}`;
 
   return (
     <PanelCard
@@ -291,44 +260,68 @@ export function ApprovalDrawer(props: {
           )}
         </div>
 
-        <Flex direction="column" gap="2">
-          <Text as="h4" variant="title-x-small">
-            Decision details
-          </Text>
-          {fields.map(field => (
-            <TextField
-              key={field.name}
-              label={field.label}
-              value={formValues[field.name] ?? ''}
-              onChange={value =>
-                setFormValues(prev => ({ ...prev, [field.name]: value }))
-              }
+        {!approval && (
+          <Alert
+            status="info"
+            icon
+            title="This workflow type does not configure spec.approval. Open the workflow graph to send signals or updates."
+          />
+        )}
+
+        {approval && !controlsEnabled && (
+          <Alert
+            status="info"
+            icon
+            title="Workflow controls are disabled (temporal.control.enabled is false)."
+          />
+        )}
+
+        {approval && controlsEnabled && activeAction && (
+          <Flex direction="column" gap="3">
+            <Flex gap="2">
+              <Button
+                variant={decisionMode === 'approve' ? 'primary' : 'secondary'}
+                size="small"
+                onPress={() => setDecisionMode('approve')}
+              >
+                Approve
+              </Button>
+              <Button
+                variant={decisionMode === 'reject' ? 'primary' : 'secondary'}
+                size="small"
+                onPress={() => setDecisionMode('reject')}
+              >
+                Reject
+              </Button>
+            </Flex>
+
+            <SchemaArgsField
+              key={`${workflow.runId}:${decisionMode}:${activeAction.name}`}
+              messageDefinition={activeMessageDefinition}
+              userEntityRef={userEntityRef}
+              onChange={setParsedArgs}
             />
-          ))}
-        </Flex>
 
-        {submitError && <ErrorAlert error={new Error(submitError)} />}
-        {submitSuccess && <Alert status="success" icon title={submitSuccess} />}
+            {submitError && <ErrorAlert error={new Error(submitError)} />}
 
-        <Flex gap="2" align="center">
-          <Button
-            variant="primary"
-            isPending={submitting === 'approve'}
-            isDisabled={submitting !== null}
-            onPress={() => void submitDecision('approve')}
-          >
-            Approve
-          </Button>
-          <Button
-            variant="secondary"
-            isPending={submitting === 'reject'}
-            isDisabled={submitting !== null}
-            onPress={() => void submitDecision('reject')}
-          >
-            Reject
-          </Button>
+            <Flex gap="2" align="center">
+              <Button
+                variant="primary"
+                isPending={submitting}
+                isDisabled={submitting || 'error' in parsedArgs}
+                onPress={() => void submitDecision()}
+              >
+                {decisionMode === 'approve'
+                  ? 'Confirm Approve'
+                  : 'Confirm Reject'}
+              </Button>
+            </Flex>
+          </Flex>
+        )}
+
+        <div>
           <Link to={detailUrl}>View full workflow graph</Link>
-        </Flex>
+        </div>
       </Flex>
     </PanelCard>
   );
