@@ -33,3 +33,4 @@ export * from './controls';
 export * from './messages';
 export * from './schedules';
 export * from './definition';
+export * from './temporalTemplate';

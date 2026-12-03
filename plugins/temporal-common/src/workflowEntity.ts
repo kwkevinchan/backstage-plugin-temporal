@@ -15,7 +15,7 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
-import type { JsonValue } from '@backstage/types';
+import type { JsonObject, JsonValue } from '@backstage/types';
 import {
   isValidNamespaceName,
   isValidTaskQueueName,
@@ -38,6 +38,58 @@ export const TEMPORAL_WORKFLOW_API_VERSION = 'temporal.io/v1alpha1';
  * @public
  */
 export const TEMPORAL_WORKFLOW_KIND = 'TemporalWorkflow';
+
+/**
+ * Default Temporal Visibility Search Attribute used to find workflow runs
+ * waiting for human approval.
+ *
+ * @public
+ */
+export const DEFAULT_APPROVAL_SEARCH_ATTRIBUTE = 'ApprovalPending';
+
+/**
+ * One approval decision action (Approve or Reject) sent from the approvals UI
+ * to a waiting Temporal workflow.
+ *
+ * @public
+ */
+export type TemporalWorkflowApprovalAction = {
+  /** Message kind used to deliver the decision. */
+  kind: 'signal' | 'update';
+  /** Signal or update handler name on the workflow. */
+  name: string;
+  /**
+   * Optional fixed properties merged into the submitted payload object, useful
+   * when both approve and reject target a single decision handler (for example
+   * `{ approved: true }` and `{ approved: false }`).
+   */
+  args?: JsonObject;
+};
+
+/**
+ * Optional approval configuration on a `TemporalWorkflow` entity, used by the
+ * approvals UI module to list pending approvals, load a lazy summary, and send
+ * approve or reject decisions.
+ *
+ * @public
+ */
+export type TemporalWorkflowApprovalSpec = {
+  /**
+   * Boolean or keyword Temporal Search Attribute flagging runs awaiting
+   * approval. Defaults to {@link DEFAULT_APPROVAL_SEARCH_ATTRIBUTE}
+   * (`ApprovalPending`).
+   */
+  searchAttribute?: string;
+  /**
+   * Optional read-only Temporal query name called lazily when opening the
+   * approval drawer. Falls back to the workflow's start input when omitted.
+   */
+  summaryQuery?: string;
+  /** Decision action sent when the approver clicks Approve. */
+  approve: TemporalWorkflowApprovalAction;
+  /** Decision action sent when the approver clicks Reject. */
+  reject: TemporalWorkflowApprovalAction;
+};
 
 /**
  * A `TemporalWorkflow` entity: one workflow type, run by a task queue and
@@ -73,6 +125,11 @@ export interface TemporalWorkflowEntityV1alpha1 extends Entity {
      * the forms of the operation dialogs.
      */
     messages?: TemporalWorkflowMessagesSpec;
+    /**
+     * Optional human-approval configuration for workflows that wait on an
+     * approve/reject signal or update.
+     */
+    approval?: TemporalWorkflowApprovalSpec;
     /**
      * The file of the workflow, for the Definition tab: a workflow DSL file
      * (`serverless-workflow`) drawn as a graph.
@@ -210,4 +267,60 @@ export function getTemporalWorkflowSource(entity: Entity): TemporalAnnotations {
   return isTemporalWorkflowEntity(entity)
     ? parseTemporalWorkflowSpec(entity)
     : parseTemporalAnnotations(entity);
+}
+
+function parseApprovalAction(
+  raw: unknown,
+): TemporalWorkflowApprovalAction | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  if (obj.kind !== 'signal' && obj.kind !== 'update') return undefined;
+  if (typeof obj.name !== 'string' || !obj.name.trim()) return undefined;
+  const action: TemporalWorkflowApprovalAction = {
+    kind: obj.kind,
+    name: obj.name.trim(),
+  };
+  if (
+    obj.args !== undefined &&
+    typeof obj.args === 'object' &&
+    obj.args !== null &&
+    !Array.isArray(obj.args)
+  ) {
+    action.args = obj.args as JsonObject;
+  }
+  return action;
+}
+
+/**
+ * Reads the normalized `spec.approval` configuration from a
+ * `TemporalWorkflow` entity, defaulting `searchAttribute` to
+ * {@link DEFAULT_APPROVAL_SEARCH_ATTRIBUTE}. Returns `undefined` when the
+ * entity is not a `TemporalWorkflow` or has no valid `spec.approval`.
+ *
+ * @public
+ */
+export function getTemporalWorkflowApproval(
+  entity: Entity,
+): TemporalWorkflowApprovalSpec | undefined {
+  if (!isTemporalWorkflowEntity(entity)) return undefined;
+  const raw = (entity.spec as { approval?: unknown } | undefined)?.approval;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const approve = parseApprovalAction(obj.approve);
+  const reject = parseApprovalAction(obj.reject);
+  if (!approve || !reject) return undefined;
+  const searchAttribute =
+    typeof obj.searchAttribute === 'string' && obj.searchAttribute.trim()
+      ? obj.searchAttribute.trim()
+      : DEFAULT_APPROVAL_SEARCH_ATTRIBUTE;
+  const summaryQuery =
+    typeof obj.summaryQuery === 'string' && obj.summaryQuery.trim()
+      ? obj.summaryQuery.trim()
+      : undefined;
+  return {
+    searchAttribute,
+    ...(summaryQuery ? { summaryQuery } : {}),
+    approve,
+    reject,
+  };
 }
