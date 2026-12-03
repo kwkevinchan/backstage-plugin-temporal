@@ -75,8 +75,8 @@ export type TemporalWorkflowApprovalAction = {
  */
 export type TemporalWorkflowApprovalSpec = {
   /**
-   * Boolean or keyword Temporal Search Attribute flagging runs awaiting
-   * approval. Defaults to {@link DEFAULT_APPROVAL_SEARCH_ATTRIBUTE}
+   * `Bool` Temporal Search Attribute flagging runs awaiting approval.
+   * Defaults to {@link DEFAULT_APPROVAL_SEARCH_ATTRIBUTE}
    * (`ApprovalPending`).
    */
   searchAttribute?: string;

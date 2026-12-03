@@ -23,6 +23,7 @@ import {
   NAME_PATTERN_SOURCES,
   USER_FIELD_PATTERN_SOURCE,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import { temporalWorkflowApprovalSchema } from './temporalWorkflowEntitySchema';
 
 const messageSchema = {
   type: 'object',
@@ -34,17 +35,6 @@ const messageSchema = {
     inputSchema: { type: 'object' },
     example: {},
     userField: { type: 'string', pattern: USER_FIELD_PATTERN_SOURCE },
-  },
-} as const;
-
-const approvalActionSchema = {
-  type: 'object',
-  required: ['kind', 'name'],
-  additionalProperties: false,
-  properties: {
-    kind: { type: 'string', enum: ['signal', 'update'] },
-    name: { type: 'string', minLength: 1, maxLength: MAX_MESSAGE_NAME_LENGTH },
-    args: { type: 'object' },
   },
 } as const;
 
@@ -79,6 +69,10 @@ export const temporalTemplateEntityV1alpha1Schema = {
               type: 'string',
               pattern: NAME_PATTERN_SOURCES.taskQueue,
             },
+            activityTaskQueue: {
+              type: 'string',
+              pattern: NAME_PATTERN_SOURCES.taskQueue,
+            },
             namespace: {
               type: 'string',
               pattern: NAME_PATTERN_SOURCES.namespace,
@@ -95,25 +89,7 @@ export const temporalTemplateEntityV1alpha1Schema = {
                 queries: { type: 'array', items: messageSchema },
               },
             },
-            approval: {
-              type: 'object',
-              required: ['approve', 'reject'],
-              additionalProperties: false,
-              properties: {
-                searchAttribute: {
-                  type: 'string',
-                  minLength: 1,
-                  maxLength: 256,
-                },
-                summaryQuery: {
-                  type: 'string',
-                  minLength: 1,
-                  maxLength: MAX_MESSAGE_NAME_LENGTH,
-                },
-                approve: approvalActionSchema,
-                reject: approvalActionSchema,
-              },
-            },
+            approval: temporalWorkflowApprovalSchema,
             parameters: {
               oneOf: [
                 { type: 'object' },

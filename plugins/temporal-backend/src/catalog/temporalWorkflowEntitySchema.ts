@@ -21,8 +21,55 @@ import {
 import {
   MAX_MESSAGE_NAME_LENGTH,
   NAME_PATTERN_SOURCES,
+  SEARCH_ATTRIBUTE_NAME,
   USER_FIELD_PATTERN_SOURCE,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+
+const temporalWorkflowApprovalActionSchema = {
+  type: 'object',
+  required: ['kind', 'name'],
+  additionalProperties: false,
+  properties: {
+    kind: { type: 'string', enum: ['signal', 'update'] },
+    name: {
+      type: 'string',
+      minLength: 1,
+      maxLength: MAX_MESSAGE_NAME_LENGTH,
+    },
+    args: { type: 'object' },
+  },
+} as const;
+
+/**
+ * Shared JSON schema of `spec.approval` used by both `TemporalWorkflow` and
+ * `TemporalTemplate`.
+ */
+export const temporalWorkflowApprovalSchema = {
+  type: 'object',
+  description:
+    'Optional human-approval configuration used by the approvals UI module.',
+  required: ['approve', 'reject'],
+  additionalProperties: false,
+  properties: {
+    searchAttribute: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 64,
+      pattern: SEARCH_ATTRIBUTE_NAME.source,
+      description:
+        'Bool Temporal Visibility Search Attribute flagging runs awaiting approval (defaults to ApprovalPending).',
+    },
+    summaryQuery: {
+      type: 'string',
+      minLength: 1,
+      maxLength: MAX_MESSAGE_NAME_LENGTH,
+      description:
+        'Optional read-only Temporal query name called lazily when opening the approval drawer.',
+    },
+    approve: temporalWorkflowApprovalActionSchema,
+    reject: temporalWorkflowApprovalActionSchema,
+  },
+} as const;
 
 /**
  * JSON schema of one entry of `spec.messages`, part of the kind schema.
@@ -149,57 +196,7 @@ export const temporalWorkflowEntityV1alpha1Schema = {
                 },
               },
             },
-            approval: {
-              type: 'object',
-              description:
-                'Optional human-approval configuration used by the approvals UI module.',
-              required: ['approve', 'reject'],
-              additionalProperties: false,
-              properties: {
-                searchAttribute: {
-                  type: 'string',
-                  minLength: 1,
-                  maxLength: 256,
-                  description:
-                    'Temporal Visibility Search Attribute flagging runs awaiting approval (defaults to ApprovalPending).',
-                },
-                summaryQuery: {
-                  type: 'string',
-                  minLength: 1,
-                  maxLength: MAX_MESSAGE_NAME_LENGTH,
-                  description:
-                    'Optional read-only Temporal query name called lazily when opening the approval drawer.',
-                },
-                approve: {
-                  type: 'object',
-                  required: ['kind', 'name'],
-                  additionalProperties: false,
-                  properties: {
-                    kind: { type: 'string', enum: ['signal', 'update'] },
-                    name: {
-                      type: 'string',
-                      minLength: 1,
-                      maxLength: MAX_MESSAGE_NAME_LENGTH,
-                    },
-                    args: { type: 'object' },
-                  },
-                },
-                reject: {
-                  type: 'object',
-                  required: ['kind', 'name'],
-                  additionalProperties: false,
-                  properties: {
-                    kind: { type: 'string', enum: ['signal', 'update'] },
-                    name: {
-                      type: 'string',
-                      minLength: 1,
-                      maxLength: MAX_MESSAGE_NAME_LENGTH,
-                    },
-                    args: { type: 'object' },
-                  },
-                },
-              },
-            },
+            approval: temporalWorkflowApprovalSchema,
             definition: {
               type: 'object',
               description: 'The file of the workflow: a workflow DSL file.',
