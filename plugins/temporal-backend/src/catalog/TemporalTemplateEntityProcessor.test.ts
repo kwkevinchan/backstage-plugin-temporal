@@ -223,7 +223,6 @@ describe('TemporalTemplateEntityProcessor', () => {
       expect.any(TemporalTemplateEntityProcessor),
     );
   });
-
   it('keeps examples/temporal-template-approval/prod-service-request.zigflow.yaml in sync with transpileTemporalTemplate', async () => {
     const exampleDir = resolve(
       __dirname,
