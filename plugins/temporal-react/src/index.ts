@@ -23,7 +23,12 @@
  * @packageDocumentation
  */
 
-export { temporalApiRef, type TemporalApi } from './api';
+export {
+  temporalApiRef,
+  temporalCodecApiRef,
+  type TemporalApi,
+  type TemporalCodecApi,
+} from './api';
 export type {
   TemporalWorkflowExtensionProps,
   TemporalWorkflowActionDef,

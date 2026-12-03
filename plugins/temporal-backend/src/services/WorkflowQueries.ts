@@ -18,6 +18,7 @@ import { LoggerService } from '@backstage/backend-plugin-api';
 import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
 import {
   WorkflowDetail,
+  WorkflowEventPayloadsResponse,
   WorkflowGraphResponse,
   WorkflowRunChain,
   WorkflowHistoryResponse,
@@ -40,6 +41,7 @@ import {
   convertOptionsOf,
   decodePageToken,
   encodePageToken,
+  extractEventRawPayloads,
   toHistoryEvent,
   toWorkflowDetail,
   resultFromCloseEvent,
@@ -226,6 +228,36 @@ export class WorkflowQueries {
       ...(result !== undefined ? { result } : {}),
       ...(failure !== undefined ? { failure } : {}),
     };
+  }
+
+  /**
+   * Raw base64 payloads of one history event, for browser-side decoding with
+   * a Codec Server. Pages from the start of the history up to
+   * `MAX_STEP_EVENTS` and stops on the page containing `eventId`.
+   */
+  async eventPayloads(
+    workflow: WorkflowDetail,
+    eventId: string,
+  ): Promise<WorkflowEventPayloadsResponse> {
+    if (!/^[1-9][0-9]*$/.test(eventId)) {
+      throw new InputError('Invalid eventId: expected a positive integer');
+    }
+    const event = await this.historyReader.readEventById(
+      {
+        namespace: workflow.namespace,
+        workflowId: workflow.workflowId,
+        runId: workflow.runId,
+      },
+      eventId,
+    );
+    if (!event) {
+      throw new NotFoundError(
+        `Event ${eventId} was not found in the first ${5000} events of run ${
+          workflow.runId
+        }`,
+      );
+    }
+    return extractEventRawPayloads(event);
   }
 
   /**

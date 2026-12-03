@@ -14,6 +14,7 @@ import { RouteRef } from '@backstage/core-plugin-api';
 import type { WorkflowFailure } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowNodeStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type { WorkflowRunRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowStatus } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @alpha
@@ -21,6 +22,19 @@ export type AnyStatus = WorkflowStatus | WorkflowNodeStatus;
 
 // @alpha
 export const AUTO_REFRESH_MS = 10000;
+
+// @alpha
+export interface CodecDecodeContext {
+  // (undocumented)
+  entityRef?: string;
+  // (undocumented)
+  eventId?: string;
+  field?: 'input' | 'result';
+  // (undocumented)
+  namespace: string;
+  // (undocumented)
+  workflowRef?: WorkflowRunRef;
+}
 
 // @alpha
 export function CopyButton(props: {
@@ -171,6 +185,7 @@ export function PanelCard(props: {
 export function PayloadView(props: {
   payload?: JsonValue | StepPayload;
   open?: boolean;
+  codecContext?: CodecDecodeContext;
 }): JSX_2.Element;
 
 // @alpha
@@ -234,6 +249,16 @@ export type Tone = 'success' | 'danger' | 'warning' | 'info' | 'neutral';
 
 // @alpha
 export const tp: (...names: TemporalUiClassName[]) => string;
+
+// @alpha
+export function useDecodedPayload(
+  payload: JsonValue | StepPayload | undefined,
+  context?: CodecDecodeContext,
+): {
+  payload: JsonValue | StepPayload | undefined;
+  decoding: boolean;
+  error?: string;
+};
 
 // @alpha
 export function useIsGraphFullscreen(): boolean;

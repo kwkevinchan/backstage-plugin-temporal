@@ -41,6 +41,12 @@ describe('scheduleClientOf', () => {
       encoding: 'binary/encrypted',
       size: 4,
       undecodable: true,
+      raw: {
+        metadata: {
+          encoding: Buffer.from('binary/encrypted').toString('base64'),
+        },
+        data: '3q2+7w==',
+      },
     });
   });
 

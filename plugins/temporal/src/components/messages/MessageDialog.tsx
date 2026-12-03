@@ -38,7 +38,7 @@ import {
   temporalApiRef,
   type TemporalWorkflowExtensionProps,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
-import { JsonView } from '../PayloadView';
+import { PayloadView } from '../PayloadView';
 import { tp } from '../styles';
 import { SchemaArgsField } from './SchemaArgsField';
 import { ControlError, controlError, ControlErrorAlert } from './shared';
@@ -223,7 +223,15 @@ export function MessageDialog(props: {
                       No result
                     </Text>
                   ) : (
-                    <JsonView value={done.result} open />
+                    <PayloadView
+                      payload={done.result}
+                      open
+                      codecContext={
+                        props.context
+                          ? { namespace: props.context.workflow.namespace }
+                          : undefined
+                      }
+                    />
                   )}
                 </div>
               )}

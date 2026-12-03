@@ -94,7 +94,10 @@ export function DetailsTab(props: { workflow: WorkflowDetail }) {
           <Text as="h3" variant="title-x-small">
             Memo
           </Text>
-          <MemoView memo={workflow.memo} />
+          <MemoView
+            memo={workflow.memo}
+            codecContext={{ namespace: workflow.namespace }}
+          />
         </div>
       )}
     </Flex>

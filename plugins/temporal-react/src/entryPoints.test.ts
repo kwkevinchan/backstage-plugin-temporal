@@ -18,9 +18,13 @@ import * as root from './index';
 import * as alpha from './alpha';
 
 describe('entry points of temporal-react', () => {
-  it('exports temporalApiRef with its id from .', () => {
+  it('exports temporalApiRef and temporalCodecApiRef with their ids from .', () => {
     expect(root.temporalApiRef.id).toBe('plugin.temporal.api');
-    expect(Object.keys(root).sort()).toEqual(['temporalApiRef']);
+    expect(root.temporalCodecApiRef.id).toBe('plugin.temporal.codec');
+    expect(Object.keys(root).sort()).toEqual([
+      'temporalApiRef',
+      'temporalCodecApiRef',
+    ]);
   });
 
   it('exports the expected runtime symbols and ids from ./alpha', () => {

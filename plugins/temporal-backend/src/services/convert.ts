@@ -19,6 +19,8 @@ import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-nod
 import {
   DecodedPayload,
   PendingActivity,
+  RawTemporalPayload,
+  WorkflowEventPayloadsResponse,
   WorkflowResultResponse,
   WorkflowDetail,
   WorkflowFailure,
@@ -26,7 +28,7 @@ import {
   WorkflowStatus,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { describeUndecodable } from '../lib/payloads';
+import { describeUndecodable, rawPayloadOf } from '../lib/payloads';
 import {
   referenceInfo,
   referenceOf,
@@ -543,4 +545,62 @@ export function summaryText(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const line = value.trim().split('\n')[0].trim();
   return line || undefined;
+}
+
+/**
+ * Extracts raw base64 payloads from one history event's attributes, keyed by
+ * field name (such as `input`, `result`, `details`), for browser-side
+ * decoding with a Codec Server. The backend never decodes or inspects the
+ * payload bytes.
+ */
+export function extractEventRawPayloads(
+  event: Json,
+): WorkflowEventPayloadsResponse {
+  const payloads: Record<string, RawTemporalPayload[]> = {};
+  const attrKey = Object.keys(event ?? {}).find(k =>
+    k.endsWith(EVENT_ATTRIBUTES_SUFFIX),
+  );
+  const attrs = attrKey ? event[attrKey] : undefined;
+
+  const collect = (prefix: string, container: unknown) => {
+    if (
+      !container ||
+      typeof container !== 'object' ||
+      Array.isArray(container)
+    ) {
+      return;
+    }
+    const obj = container as Record<string, unknown>;
+    if (Array.isArray(obj.payloads)) {
+      const list = obj.payloads.filter(isPayload).map(rawPayloadOf);
+      if (list.length > 0 && prefix) {
+        payloads[prefix] = list;
+      }
+      return;
+    }
+    for (const [k, v] of Object.entries(obj)) {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+      const next = prefix ? `${prefix}.${k}` : k;
+      if (Array.isArray((v as Record<string, unknown>).payloads)) {
+        const list = ((v as Record<string, unknown>).payloads as unknown[])
+          .filter(isPayload)
+          .map(rawPayloadOf);
+        if (list.length > 0) {
+          payloads[next] = list;
+        }
+      } else if (k === 'request' || k === 'outcome') {
+        collect(next, v);
+      }
+    }
+  };
+
+  if (attrs && typeof attrs === 'object') {
+    collect('', attrs);
+  }
+
+  return {
+    eventId: String(event?.eventId ?? ''),
+    eventType: eventTypeName(event?.eventType),
+    payloads,
+  };
 }

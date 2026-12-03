@@ -60,6 +60,7 @@ export type DecodedPayload =
       size: number;
       undecodable: true;
       metadata?: JsonObject;
+      raw?: RawTemporalPayload;
     }
   | {
       encoding: string;
@@ -174,6 +175,14 @@ export interface PendingActivity {
   scheduledTime?: string;
   // (undocumented)
   state: string;
+}
+
+// @public
+export interface RawTemporalPayload {
+  // (undocumented)
+  data?: string;
+  // (undocumented)
+  metadata: Record<string, string>;
 }
 
 // @public
@@ -383,6 +392,16 @@ export interface WorkflowDetail extends WorkflowSummary {
   pendingActivities: PendingActivity[];
   // (undocumented)
   searchAttributes?: JsonObject;
+}
+
+// @public
+export interface WorkflowEventPayloadsResponse {
+  // (undocumented)
+  eventId: string;
+  // (undocumented)
+  eventType: string;
+  // (undocumented)
+  payloads: Record<string, RawTemporalPayload[]>;
 }
 
 // @public

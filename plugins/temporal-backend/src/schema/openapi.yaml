@@ -711,13 +711,29 @@ components:
           type: string
           description: SHA-256 of the stored object, lowercase hex.
       additionalProperties: false
+    RawTemporalPayload:
+      type: object
+      description: >-
+        A raw Temporal payload in protobuf JSON form: metadata values and data
+        are base64 strings, for browser-side decoding with a Codec Server.
+      required:
+        - metadata
+      properties:
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+        data:
+          type: string
+      additionalProperties: false
     DecodedPayload:
       description: >-
         A payload decoded with the default data converter. JSON payloads have
         a `value`. Payloads that cannot be decoded (binary, or encrypted by a
         codec) have their encoding, their size in bytes, `undecodable: true`
-        and the other metadata as text; the data itself is not sent. Payloads
-        in External Storage have `external` and no value.
+        and the other metadata as text; non-history payloads (query results,
+        schedule arguments) may also carry `raw` for browser-side decoding.
+        Payloads in External Storage have `external` and no value.
       oneOf:
         - type: object
           required:
@@ -749,6 +765,8 @@ components:
               type: object
               description: Metadata other than `encoding`, as text.
               additionalProperties: {}
+            raw:
+              $ref: '#/components/schemas/RawTemporalPayload'
           additionalProperties: false
         - type: object
           required:
@@ -760,6 +778,28 @@ components:
             external:
               $ref: '#/components/schemas/ExternalPayload'
           additionalProperties: false
+    WorkflowEventPayloadsResponse:
+      type: object
+      description: >-
+        Raw base64 payloads of one workflow history event, keyed by attribute
+        field (for example `input`, `result`), for browser-side decoding with a
+        Codec Server.
+      required:
+        - eventId
+        - eventType
+        - payloads
+      properties:
+        eventId:
+          type: string
+        eventType:
+          type: string
+        payloads:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/RawTemporalPayload'
+      additionalProperties: false
     WorkflowResultResponse:
       type: object
       required:
@@ -1748,6 +1788,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkflowHistoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/events/{eventId}/payloads:
+    get:
+      operationId: getWorkflowRunEventPayloads
+      summary: Get raw base64 payloads of one history event (one run)
+      description: >-
+        Returns the raw base64 metadata and data of the payload containers on
+        one history event, for browser-side decoding with a Codec Server. The
+        backend pages from the start of the history up to 5000 events and stops
+        on the page containing `eventId`.
+
+        Permission: `temporal.workflow.read` on the entity (from `entityRef`,
+        else from the workflow's entity reference search attribute), or
+        `temporal.workflow.list` for a workflow it covers when no `entityRef`
+        is given.
+      tags:
+        - Workflows
+      x-temporal-permissions:
+        - temporal.workflow.read
+        - temporal.workflow.list
+      parameters:
+        - $ref: '#/components/parameters/namespace'
+        - $ref: '#/components/parameters/workflowId'
+        - $ref: '#/components/parameters/runId'
+        - name: eventId
+          in: path
+          required: true
+          description: Positive integer history event ID.
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]*$'
+        - $ref: '#/components/parameters/entityRef'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowEventPayloadsResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

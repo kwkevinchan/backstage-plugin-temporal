@@ -44,6 +44,8 @@ export { ExternalPayloadView } from './components/ExternalPayloadView';
 export { FailureView } from './components/FailureView';
 export type { StepPayload } from './components/PayloadView';
 export { JsonView, PayloadView } from './components/PayloadView';
+export type { CodecDecodeContext } from './components/useDecodedPayloads';
+export { useDecodedPayload } from './components/useDecodedPayloads';
 export { WorkflowStatusLabel } from './components/WorkflowStatusLabel';
 export { deadlineText } from './components/format';
 export {

@@ -5,15 +5,18 @@
 ```ts
 import { ApiRef } from '@backstage/frontend-plugin-api';
 import type { ComponentType } from 'react';
+import type { DecodedPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { Entity } from '@backstage/catalog-model';
 import type { JsonObject } from '@backstage/types';
 import type { JsonValue } from '@backstage/types';
+import type { RawTemporalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalSchedule } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalScheduleListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalScheduleNoteRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { TemporalScheduleOperation } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { WorkflowEventPayloadsResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowHistoryResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -37,6 +40,13 @@ export interface TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
+  getEventPayloads?(
+    ref: WorkflowRunRef,
+    eventId: string,
+    options?: {
+      entityRef?: string;
+    },
+  ): Promise<WorkflowEventPayloadsResponse>;
   getWorkflow(
     ref: WorkflowRunRef,
     options?: {
@@ -197,6 +207,18 @@ export interface TemporalApi {
 
 // @public
 export const temporalApiRef: ApiRef<TemporalApi>;
+
+// @public
+export interface TemporalCodecApi {
+  decode(
+    namespace: string,
+    payloads: RawTemporalPayload[],
+  ): Promise<DecodedPayload[]>;
+  readonly enabled: boolean;
+}
+
+// @public
+export const temporalCodecApiRef: ApiRef<TemporalCodecApi>;
 
 // @public
 export interface TemporalEventGroupColumn {

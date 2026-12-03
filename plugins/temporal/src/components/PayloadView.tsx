@@ -25,6 +25,10 @@ import { CopyButton } from './CopyButton';
 import { ExternalPayloadView } from './ExternalPayloadView';
 import { undecodableInfo } from './payloadKind';
 import { tp } from './styles';
+import {
+  type CodecDecodeContext,
+  useDecodedPayload,
+} from './useDecodedPayloads';
 
 function isDecoded(value: unknown): value is DecodedPayload {
   return (
@@ -165,15 +169,21 @@ function One(props: { payload: JsonValue | StepPayload; open?: boolean }) {
 /**
  * A decoded payload, or an array of them (several arguments). Payloads that
  * could not be decoded show their kind, encoding, size and metadata;
- * payloads stored in External Storage show where they are stored.
+ * payloads stored in External Storage show where they are stored. When
+ * `codecContext` is given and `temporalCodecApiRef` is enabled, undecodable
+ * payloads are decoded lazily in the browser.
  *
  * @alpha
  */
 export function PayloadView(props: {
   payload?: JsonValue | StepPayload;
   open?: boolean;
+  codecContext?: CodecDecodeContext;
 }) {
-  const { payload } = props;
+  const { payload, decoding, error } = useDecodedPayload(
+    props.payload,
+    props.codecContext,
+  );
   if (payload === undefined) {
     return (
       <Text as="span" variant="body-small" color="secondary">
@@ -181,38 +191,72 @@ export function PayloadView(props: {
       </Text>
     );
   }
-  if (Array.isArray(payload) && payload.every(isDecoded)) {
-    return (
+  const content =
+    Array.isArray(payload) && payload.every(isDecoded) ? (
       <div style={{ display: 'grid', gap: 4 }}>
         {payload.map((p, i) => (
           <One key={i} payload={p} open={props.open} />
         ))}
       </div>
+    ) : (
+      <One payload={payload} open={props.open} />
     );
+  if (!decoding && !error) {
+    return content;
   }
-  return <One payload={payload} open={props.open} />;
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      {decoding && (
+        <Text as="p" variant="body-x-small" color="secondary">
+          Decoding payload with codec server...
+        </Text>
+      )}
+      {error && (
+        <Text as="p" variant="body-x-small" color="secondary">
+          Codec decode failed: {error}
+        </Text>
+      )}
+      {content}
+    </div>
+  );
+}
+
+function isMemoUndecodable(value: unknown): value is DecodedPayload {
+  return (
+    isDecoded(value) &&
+    'undecodable' in value &&
+    value.undecodable === true &&
+    typeof value.size === 'number'
+  );
 }
 
 /**
  * The memo of a workflow: its JSON, with the entries that are stored in
- * External Storage shown like the inputs and results of steps.
+ * External Storage or undecodable shown like the inputs and results of steps.
  */
-export function MemoView(props: { memo: JsonObject }) {
+export function MemoView(props: {
+  memo: JsonObject;
+  codecContext?: CodecDecodeContext;
+}) {
   const entries = Object.entries(props.memo);
-  const stored = entries.filter(([, value]) => isMemoReference(value));
-  if (stored.length === 0) return <JsonView value={props.memo} />;
+  const special = entries.filter(
+    ([, value]) => isMemoReference(value) || isMemoUndecodable(value),
+  );
+  if (special.length === 0) return <JsonView value={props.memo} />;
   const rest = Object.fromEntries(
-    entries.filter(([, value]) => !isMemoReference(value)),
+    entries.filter(
+      ([, value]) => !isMemoReference(value) && !isMemoUndecodable(value),
+    ),
   );
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       {Object.keys(rest).length > 0 && <JsonView value={rest as JsonObject} />}
-      {stored.map(([name, value]) => (
+      {special.map(([name, value]) => (
         <div key={name} style={{ display: 'grid', gap: 4 }}>
           <Text as="span" variant="body-small" weight="bold">
             {name}
           </Text>
-          <PayloadView payload={value} />
+          <PayloadView payload={value} codecContext={props.codecContext} />
         </div>
       ))}
     </div>

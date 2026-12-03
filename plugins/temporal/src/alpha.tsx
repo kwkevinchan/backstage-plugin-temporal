@@ -21,6 +21,7 @@ import {
 } from '@backstage/core-compat-api';
 import {
   ApiBlueprint,
+  configApiRef,
   createExtensionInput,
   createFrontendPlugin,
   discoveryApiRef,
@@ -37,7 +38,10 @@ import {
   isTemporalAvailable,
   isTemporalWorkflowEntity,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import {
+  temporalApiRef,
+  temporalCodecApiRef,
+} from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
   temporalWorkflowActionDataRef,
   temporalWorkflowExtensionsApiRef,
@@ -46,7 +50,7 @@ import {
   temporalStepExtensionDataRef,
   temporalWorkflowSectionDataRef,
 } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
-import { TemporalClient } from './api';
+import { TemporalClient, TemporalCodecClient } from './api';
 import { entityContentRouteRef, rootRouteRef } from './routes';
 import {
   temporalScheduleControlsAction,
@@ -78,6 +82,16 @@ const temporalApi = ApiBlueprint.make({
       deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
       factory: ({ discoveryApi, fetchApi }) =>
         new TemporalClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+const temporalCodecApi = ApiBlueprint.make({
+  name: 'codec',
+  params: defineParams =>
+    defineParams({
+      api: temporalCodecApiRef,
+      deps: { configApi: configApiRef },
+      factory: ({ configApi }) => new TemporalCodecClient({ configApi }),
     }),
 });
 
@@ -210,6 +224,7 @@ export default createFrontendPlugin({
   },
   extensions: [
     temporalApi,
+    temporalCodecApi,
     temporalWorkflowExtensionsApi,
     temporalPage,
     temporalEntityContent,
