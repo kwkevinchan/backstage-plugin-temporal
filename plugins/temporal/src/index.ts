@@ -39,7 +39,7 @@ export type {
   EntityTemporalContentProps,
   TemporalPageProps,
 } from './components';
-export { TemporalClient } from './api';
+export { TemporalClient, TemporalCodecClient } from './api';
 export { createTemporalControlActionDef } from './control';
 export type { TemporalControlActionButtonOptions } from './control';
 // Conditions for the EntitySwitch of a legacy entity page; the rest of the

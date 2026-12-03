@@ -338,6 +338,17 @@ export interface ExternalPayload {
 }
 
 /**
+ * A raw Temporal payload in protobuf JSON form: metadata values and data are
+ * base64 strings. Used for browser-side decoding with a Codec Server.
+ *
+ * @public
+ */
+export interface RawTemporalPayload {
+  metadata: Record<string, string>;
+  data?: string;
+}
+
+/**
  * A payload decoded with the default data converter. JSON payloads have a
  * `value`; payloads that cannot be decoded (binary, encrypted by a codec)
  * only show their encoding, their size in bytes and the other keys of their
@@ -353,8 +364,27 @@ export type DecodedPayload =
       size: number;
       undecodable: true;
       metadata?: JsonObject;
+      /**
+       * Raw base64 payload for data outside workflow history (query and update
+       * results), so the browser can decode it with a Codec Server without
+       * another backend request.
+       */
+      raw?: RawTemporalPayload;
     }
   | { encoding: string; external: ExternalPayload };
+
+/**
+ * Raw payloads of one workflow history event, keyed by attribute field
+ * (for example `input`, `result`), for browser-side decoding with a Codec
+ * Server.
+ *
+ * @public
+ */
+export interface WorkflowEventPayloadsResponse {
+  eventId: string;
+  eventType: string;
+  payloads: Record<string, RawTemporalPayload[]>;
+}
 
 /**
  * The result or failure of a workflow run, read from its close event. A

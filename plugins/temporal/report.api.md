@@ -4,6 +4,8 @@
 
 ```ts
 import { BackstagePlugin } from '@backstage/core-plugin-api';
+import type { ConfigApi } from '@backstage/core-plugin-api';
+import type { DecodedPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { DiscoveryApi } from '@backstage/core-plugin-api';
 import { FetchApi } from '@backstage/core-plugin-api';
 import { getDependsOnTemporalWorkflowRefs } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -11,9 +13,11 @@ import { isTemporalAvailable } from '@kwkevinchan/backstage-plugin-temporal-comm
 import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { JsonObject } from '@backstage/types';
 import type { JsonValue } from '@backstage/types';
+import type { RawTemporalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import { RouteRef } from '@backstage/core-plugin-api';
 import type { TemporalApi } from '@kwkevinchan/backstage-plugin-temporal-react';
+import type { TemporalCodecApi } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type { TemporalScheduleActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { TemporalScheduleListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalScheduleNoteRequest } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -23,6 +27,7 @@ import type { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-te
 import type { TemporalWorkflowListActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type { TemporalWorkflowSectionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { WorkflowEventPayloadsResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowHistoryResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowListResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -82,6 +87,14 @@ export class TemporalClient implements TemporalApi {
       entityRef?: string;
     },
   ): Promise<void>;
+  // (undocumented)
+  getEventPayloads(
+    ref: WorkflowRunRef,
+    eventId: string,
+    options?: {
+      entityRef?: string;
+    },
+  ): Promise<WorkflowEventPayloadsResponse>;
   // (undocumented)
   getWorkflow(
     ref: WorkflowRunRef,
@@ -259,6 +272,18 @@ export class TemporalClient implements TemporalApi {
       entityRef?: string;
     },
   ): Promise<WorkflowMessageResponse>;
+}
+
+// @public
+export class TemporalCodecClient implements TemporalCodecApi {
+  constructor(options: { configApi: ConfigApi; fetch?: typeof fetch });
+  // (undocumented)
+  decode(
+    namespace: string,
+    payloads: RawTemporalPayload[],
+  ): Promise<DecodedPayload[]>;
+  // (undocumented)
+  get enabled(): boolean;
 }
 
 // @public

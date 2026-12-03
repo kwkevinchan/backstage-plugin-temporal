@@ -15,3 +15,4 @@
  */
 
 export { TemporalClient } from './TemporalClient';
+export { TemporalCodecClient } from './TemporalCodecClient';

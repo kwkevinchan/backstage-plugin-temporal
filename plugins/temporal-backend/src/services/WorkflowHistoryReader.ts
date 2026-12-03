@@ -92,6 +92,39 @@ export class WorkflowHistoryReader {
   }
 
   /**
+   * Finds one history event by its `eventId`, paging from the start up to
+   * `max` events and stopping as soon as the page containing that event is
+   * read.
+   */
+  async readEventById(
+    ref: WorkflowRunRef,
+    eventId: string,
+    max = MAX_STEP_EVENTS,
+  ): Promise<unknown | undefined> {
+    this.sources.checkNamespace(ref.namespace);
+    let read = 0;
+    let nextPageToken: Uint8Array | undefined;
+    let pages = 0;
+    do {
+      const response = await this.temporalReads.historyPage(ref, {
+        pageSize: Math.min(HISTORY_PAGE_SIZE.max, max - read),
+        nextPageToken,
+      });
+      for (const item of response.items) {
+        if (
+          String((item as { eventId?: unknown })?.eventId ?? '') === eventId
+        ) {
+          return item;
+        }
+      }
+      read += response.items.length;
+      nextPageToken = response.nextPageToken;
+      pages += 1;
+    } while (nextPageToken && read < max && pages < MAX_HISTORY_PAGES);
+    return undefined;
+  }
+
+  /**
    * The first `maxEvents` events of a run, for its steps. A cut history
    * misses the close event, whose failure tells the step the run failed at:
    * it is read too, unless it was kept when the run was described.

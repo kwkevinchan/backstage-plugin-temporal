@@ -59,7 +59,8 @@ export interface WorkflowUpdateRequest extends WorkflowMessageRequest {
 /**
  * Result of an update, a query or a custom action. A result the backend
  * cannot decode (binary, or encrypted by a codec) is described by
- * `{ encoding, size, undecodable: true, metadata? }` instead.
+ * `{ encoding, size, undecodable: true, metadata?, raw? }` instead, where
+ * `raw` carries the original base64 payload for browser-side codec decoding.
  *
  * @public
  */

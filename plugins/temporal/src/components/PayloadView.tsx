@@ -25,6 +25,10 @@ import { CopyButton } from './CopyButton';
 import { ExternalPayloadView } from './ExternalPayloadView';
 import { undecodableInfo } from './payloadKind';
 import { tp } from './styles';
+import {
+  type CodecDecodeContext,
+  useDecodedPayload,
+} from './useDecodedPayloads';
 
 function isDecoded(value: unknown): value is DecodedPayload {
   return (
@@ -165,15 +169,21 @@ function One(props: { payload: JsonValue | StepPayload; open?: boolean }) {
 /**
  * A decoded payload, or an array of them (several arguments). Payloads that
  * could not be decoded show their kind, encoding, size and metadata;
- * payloads stored in External Storage show where they are stored.
+ * payloads stored in External Storage show where they are stored. When
+ * `codecContext` is given and `temporalCodecApiRef` is enabled, undecodable
+ * payloads are decoded lazily in the browser.
  *
  * @alpha
  */
 export function PayloadView(props: {
   payload?: JsonValue | StepPayload;
   open?: boolean;
+  codecContext?: CodecDecodeContext;
 }) {
-  const { payload } = props;
+  const { payload, decoding, error } = useDecodedPayload(
+    props.payload,
+    props.codecContext,
+  );
   if (payload === undefined) {
     return (
       <Text as="span" variant="body-small" color="secondary">
@@ -181,16 +191,34 @@ export function PayloadView(props: {
       </Text>
     );
   }
-  if (Array.isArray(payload) && payload.every(isDecoded)) {
-    return (
+  const content =
+    Array.isArray(payload) && payload.every(isDecoded) ? (
       <div style={{ display: 'grid', gap: 4 }}>
         {payload.map((p, i) => (
           <One key={i} payload={p} open={props.open} />
         ))}
       </div>
+    ) : (
+      <One payload={payload} open={props.open} />
     );
+  if (!decoding && !error) {
+    return content;
   }
-  return <One payload={payload} open={props.open} />;
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      {decoding && (
+        <Text as="p" variant="body-x-small" color="secondary">
+          Decoding payload with codec server...
+        </Text>
+      )}
+      {error && (
+        <Text as="p" variant="body-x-small" color="secondary">
+          {error}
+        </Text>
+      )}
+      {content}
+    </div>
+  );
 }
 
 /**

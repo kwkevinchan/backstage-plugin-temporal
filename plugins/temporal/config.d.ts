@@ -83,5 +83,24 @@ export interface Config {
        */
       objectUrl?: string;
     };
+    /**
+     * Browser-side payload decoding through a Temporal Codec Server. The
+     * endpoint must come from app-config, never from catalog annotations.
+     */
+    codec?: {
+      /**
+       * Base URL of the Codec Server, for example `https://codec.example.com`.
+       * The browser posts `{ payloads }` to `<endpoint>/decode` with the
+       * `X-Namespace` header. Only `http:` and `https:` URLs are used.
+       * @visibility frontend
+       */
+      endpoint?: string;
+      /**
+       * Send cookies (`credentials: 'include'`) to the Codec Server. Defaults
+       * to true. Backstage tokens are never sent by the default client.
+       * @visibility frontend
+       */
+      includeCredentials?: boolean;
+    };
   };
 }

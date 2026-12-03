@@ -17,7 +17,10 @@
 import { createApiRef } from '@backstage/core-plugin-api';
 import type { JsonObject, JsonValue } from '@backstage/types';
 import type {
+  DecodedPayload,
+  RawTemporalPayload,
   WorkflowDetail,
+  WorkflowEventPayloadsResponse,
   WorkflowMessageDefinitionsResponse,
   WorkflowMessageResponse,
   WorkflowUpdateRequest,
@@ -135,6 +138,16 @@ export interface TemporalApi {
     ref: WorkflowRunRef,
     options?: { entityRef?: string; pageSize?: number; pageToken?: string },
   ): Promise<WorkflowHistoryResponse>;
+
+  /**
+   * Gets the raw base64 payloads of one history event, for browser-side
+   * decoding with a Codec Server.
+   */
+  getEventPayloads?(
+    ref: WorkflowRunRef,
+    eventId: string,
+    options?: { entityRef?: string },
+  ): Promise<WorkflowEventPayloadsResponse>;
 
   /**
    * Gets the steps of a run grouped from its history, with the arrows
@@ -282,6 +295,37 @@ export interface TemporalApi {
  */
 export const temporalApiRef = createApiRef<TemporalApi>({
   id: 'plugin.temporal.api',
+});
+
+/**
+ * Browser-side payload decoder backed by a Temporal Codec Server. The default
+ * implementation reads `temporal.codec.endpoint` from app-config and posts to
+ * `<endpoint>/decode` with `X-Namespace`, without sending Backstage tokens.
+ * Replace this API to attach an IdP token or use a custom codec client.
+ *
+ * @public
+ */
+export interface TemporalCodecApi {
+  /** True when a Codec Server endpoint is configured. */
+  readonly enabled: boolean;
+  /**
+   * Decodes raw base64 payloads through the Codec Server and converts the
+   * result into `DecodedPayload` values.
+   */
+  decode(
+    namespace: string,
+    payloads: RawTemporalPayload[],
+  ): Promise<DecodedPayload[]>;
+}
+
+/**
+ * API reference of {@link TemporalCodecApi}. The Temporal frontend plugin
+ * provides the default implementation.
+ *
+ * @public
+ */
+export const temporalCodecApiRef = createApiRef<TemporalCodecApi>({
+  id: 'plugin.temporal.codec',
 });
 
 /**

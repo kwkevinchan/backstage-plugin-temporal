@@ -499,9 +499,14 @@ Setup, the `spec.definition` field of the entity and the configuration
 
 Steps: [When data is missing](../user-guide/16-troubleshoot-missing-data.md).
 
-The plugin has no codec. A payload that is not JSON is never sent to the
-browser; the page shows what kind of payload it is, its encoding and size,
-and its other metadata. The kind comes from the `encoding` of the payload:
+The backend has no codec and never holds decryption keys. Without a Codec Server
+configured, a payload that is not JSON shows what kind of payload it is, its
+encoding and size, and its other metadata. When `temporal.codec.endpoint` is
+configured, the browser lazily fetches raw payloads on demand (or reads inline
+`raw` payloads on query and update results) and sends them directly to your
+Codec Server; see
+[Payload decoding (Codec Server)](configuration.md#payload-decoding-codec-server).
+The kind comes from the `encoding` of the payload:
 
 | Kind            | Encoding                                              | What the page says                                                            |
 | --------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -513,8 +518,10 @@ and its other metadata. The kind comes from the `encoding` of the payload:
 
 Known limits:
 
-- The content of an encrypted payload cannot be seen. The plugin does not
-  decrypt payloads.
+- Without `temporal.codec.endpoint`, encrypted payloads cannot be read. Even
+  with a Codec Server configured, decoding happens only in the browser for step
+  inputs/outputs and query/update results (not in the backend, and not for
+  search attributes or memos).
 - "Encrypted" is recognized by convention (`binary/encrypted` is the
   encoding of the Temporal encryption samples). A codec that uses another
   encoding name is shown as a custom encoding.

@@ -24,16 +24,16 @@
 
 Temporal Web UI 提供哪些功能取決於它的版本，請看 [Temporal 文件](https://docs.temporal.io/web-ui)。
 
-|                    | Temporal Web UI                                                               | 本外掛                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 從哪裡進去         | 選一個 Namespace，搜尋所有流程                                                | 從 Backstage 的元件或 `TemporalWorkflow` 實體進去，只看屬於它的；Temporal 頁看其餘的      |
-| 誰能看、誰能做什麼 | 依 Temporal 的 Namespace 權限                                                 | 依 Backstage 權限，可以細到「只有元件的 owner 能 Terminate」；操作會稽核並記在使用者名下  |
-| 主畫面             | 事件紀錄和時間軸                                                              | 步驟流程圖；選一個方塊看輸入和輸出。時間軸和事件是分頁                                    |
-| 操作               | Start、Signal、Update、Query、Cancel、Terminate、Reset、批次操作、Schedule 等 | Start、Signal、Update、Query、Cancel、Terminate、Rerun，以及暫停、恢復、立即執行 Schedule |
-| 叢集區域           | Namespace、Task Queue、Worker、Worker Versioning、Codec Server、建立 Schedule | 沒有；用 **Open in Temporal UI**                                                          |
-| 大型資料           | 顯示 External Storage 的參照                                                  | 顯示物件的位置（`s3://bucket/key`、SHA-256），附複製按鈕和選用的連結；不讀取物件          |
-| AI 流程（實驗性）  | 一長串 Activity                                                               | 迴圈收成一輪一輪，每次模型呼叫有專屬面板                                                  |
-| Catalog 脈絡       | 沒有                                                                          | 流程旁邊就是 owner、系統、相依關係和 catalog 圖                                           |
+|                    | Temporal Web UI                                                               | 本外掛                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 從哪裡進去         | 選一個 Namespace，搜尋所有流程                                                | 從 Backstage 的元件或 `TemporalWorkflow` 實體進去，只看屬於它的；Temporal 頁看其餘的                |
+| 誰能看、誰能做什麼 | 依 Temporal 的 Namespace 權限                                                 | 依 Backstage 權限，可以細到「只有元件的 owner 能 Terminate」；操作會稽核並記在使用者名下            |
+| 主畫面             | 事件紀錄和時間軸                                                              | 步驟流程圖；選一個方塊看輸入和輸出。時間軸和事件是分頁                                              |
+| 操作               | Start、Signal、Update、Query、Cancel、Terminate、Reset、批次操作、Schedule 等 | Start、Signal、Update、Query、Cancel、Terminate、Rerun，以及暫停、恢復、立即執行 Schedule           |
+| 叢集區域           | Namespace、Task Queue、Worker、Worker Versioning、建立 Schedule               | 沒有；用 **Open in Temporal UI**（瀏覽器端 Codec Server 解密可透過 `temporal.codec.endpoint` 啟用） |
+| 大型資料           | 顯示 External Storage 的參照                                                  | 顯示物件的位置（`s3://bucket/key`、SHA-256），附複製按鈕和選用的連結；不讀取物件                    |
+| AI 流程（實驗性）  | 一長串 Activity                                                               | 迴圈收成一輪一輪，每次模型呼叫有專屬面板                                                            |
+| Catalog 脈絡       | 沒有                                                                          | 流程旁邊就是 owner、系統、相依關係和 catalog 圖                                                     |
 
 ## 什麼時候用哪一個
 

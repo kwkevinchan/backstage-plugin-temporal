@@ -15,6 +15,7 @@
  */
 
 import type { JsonObject, JsonValue } from '@backstage/types';
+import type { RawTemporalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 /**
  * A Temporal payload, as the client sends it: metadata and data as bytes.
@@ -49,20 +50,35 @@ function bytesOf(value: unknown): Buffer {
   return Buffer.alloc(0);
 }
 
+/** Converts a Temporal payload (bytes or protobuf JSON) to base64 form. */
+export function rawPayloadOf(payload: any): RawTemporalPayload {
+  const metadata: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(payload?.metadata ?? {})) {
+    metadata[key] = bytesOf(raw).toString('base64');
+  }
+  const data = bytesOf(payload?.data);
+  return data.length > 0
+    ? { metadata, data: data.toString('base64') }
+    : { metadata };
+}
+
 /**
  * The description of a payload that cannot be decoded: its encoding and
- * size, and its other metadata (as text) when it has any.
+ * size, its other metadata (as text) when it has any, and optionally its
+ * raw base64 payload for browser-side decoding with a Codec Server.
  */
 export function describeUndecodable(
   encoding: string,
   size: number,
   metadata: Record<string, string>,
+  raw?: RawTemporalPayload,
 ): JsonObject {
   const described: JsonObject = { encoding, size, undecodable: true };
   const extra = Object.fromEntries(
     Object.entries(metadata).filter(([key]) => key !== 'encoding'),
   );
   if (Object.keys(extra).length > 0) described.metadata = extra;
+  if (raw) described.raw = raw as unknown as JsonObject;
   return described;
 }
 
@@ -78,12 +94,18 @@ function decodeJsonPayload(payload: any): JsonValue {
       // described below
     }
   }
-  // Binary data or a payload codec (for example encryption): describe it.
+  // Binary data or a payload codec (for example encryption): describe it and
+  // include the raw base64 payload so the browser can decode it with a codec.
   const metadata: Record<string, string> = {};
   for (const [key, raw] of Object.entries(payload?.metadata ?? {})) {
     metadata[key] = bytesOf(raw).toString('utf8');
   }
-  return describeUndecodable(encoding, data.length, metadata);
+  return describeUndecodable(
+    encoding,
+    data.length,
+    metadata,
+    rawPayloadOf(payload),
+  );
 }
 
 /**

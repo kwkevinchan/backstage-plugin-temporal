@@ -19,6 +19,8 @@ import type { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-nod
 import {
   DecodedPayload,
   PendingActivity,
+  RawTemporalPayload,
+  WorkflowEventPayloadsResponse,
   WorkflowResultResponse,
   WorkflowDetail,
   WorkflowFailure,
@@ -26,7 +28,7 @@ import {
   WorkflowStatus,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { describeUndecodable } from '../lib/payloads';
+import { describeUndecodable, rawPayloadOf } from '../lib/payloads';
 import {
   referenceInfo,
   referenceOf,
@@ -543,4 +545,86 @@ export function summaryText(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const line = value.trim().split('\n')[0].trim();
   return line || undefined;
+}
+
+/**
+ * Extracts raw base64 payloads from one history event's attributes, keyed by
+ * field name (such as `input`, `result`, `details`), for browser-side
+ * decoding with a Codec Server. The backend never decodes or inspects the
+ * payload bytes.
+ */
+export function extractEventRawPayloads(
+  event: Json,
+): WorkflowEventPayloadsResponse {
+  const payloads: Record<string, RawTemporalPayload[]> = {};
+  const attrKey = Object.keys(event ?? {}).find(k =>
+    k.endsWith(EVENT_ATTRIBUTES_SUFFIX),
+  );
+  const attrs = attrKey ? event[attrKey] : undefined;
+
+  const extractList = (container: unknown): RawTemporalPayload[] => {
+    if (
+      !container ||
+      typeof container !== 'object' ||
+      Array.isArray(container)
+    ) {
+      return [];
+    }
+    const list = (container as Record<string, unknown>).payloads;
+    if (!Array.isArray(list)) return [];
+    return list.filter(isPayload).map(rawPayloadOf);
+  };
+
+  const collect = (prefix: string, container: unknown) => {
+    if (
+      !container ||
+      typeof container !== 'object' ||
+      Array.isArray(container)
+    ) {
+      return;
+    }
+    const obj = container as Record<string, unknown>;
+    const direct = extractList(obj);
+    if (direct.length > 0 && prefix) {
+      payloads[prefix] = direct;
+      return;
+    }
+    for (const [k, v] of Object.entries(obj)) {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+      const next = prefix ? `${prefix}.${k}` : k;
+      const nested = extractList(v);
+      if (nested.length > 0) {
+        payloads[next] = nested;
+      } else if (k === 'outcome') {
+        collect(next, v);
+      }
+    }
+  };
+
+  if (attrs && typeof attrs === 'object') {
+    collect('', attrs);
+    const attrsObj = attrs as Record<string, unknown>;
+    for (const reqKey of ['request', 'acceptedRequest', 'rejectedRequest']) {
+      const req = attrsObj[reqKey];
+      if (!req || typeof req !== 'object' || Array.isArray(req)) continue;
+      const reqInput = (req as Record<string, unknown>).input;
+      if (
+        !reqInput ||
+        typeof reqInput !== 'object' ||
+        Array.isArray(reqInput)
+      ) {
+        continue;
+      }
+      const argsList = extractList((reqInput as Record<string, unknown>).args);
+      if (argsList.length > 0 && !payloads.input) {
+        payloads.input = argsList;
+      }
+    }
+  }
+
+  return {
+    eventId: String(event?.eventId ?? ''),
+    eventType: eventTypeName(event?.eventType),
+    payloads,
+  };
 }

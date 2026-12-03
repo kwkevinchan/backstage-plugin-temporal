@@ -15,6 +15,7 @@
  */
 
 import {
+  configApiRef,
   createApiFactory,
   createComponentExtension,
   createPlugin,
@@ -22,8 +23,11 @@ import {
   discoveryApiRef,
   fetchApiRef,
 } from '@backstage/core-plugin-api';
-import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
-import { TemporalClient } from './api';
+import {
+  temporalApiRef,
+  temporalCodecApiRef,
+} from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TemporalClient, TemporalCodecClient } from './api';
 import { entityContentRouteRef, rootRouteRef } from './routes';
 import type {
   EntityTemporalContentProps,
@@ -43,6 +47,11 @@ export const temporalPlugin = createPlugin({
       deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
       factory: ({ discoveryApi, fetchApi }) =>
         new TemporalClient({ discoveryApi, fetchApi }),
+    }),
+    createApiFactory({
+      api: temporalCodecApiRef,
+      deps: { configApi: configApiRef },
+      factory: ({ configApi }) => new TemporalCodecClient({ configApi }),
     }),
   ],
   routes: {

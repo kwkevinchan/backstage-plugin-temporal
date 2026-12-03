@@ -186,12 +186,32 @@ export function StepDrawer(props: StepDrawerProps) {
 
       {showsPayloads && (hasInput || !hasResult) && (
         <Section title="Input" testId="step-input">
-          <PayloadView payload={step.input} open />
+          <PayloadView
+            payload={step.input}
+            open
+            codecContext={{
+              namespace: props.workflowRef.namespace,
+              workflowRef: props.workflowRef,
+              entityRef: props.entityRef,
+              eventId: step.events[0]?.eventId,
+              field: 'input',
+            }}
+          />
         </Section>
       )}
       {showsPayloads && (hasResult || step.kind === 'activity') && (
         <Section title="Output" testId="step-output">
-          <PayloadView payload={step.result} open />
+          <PayloadView
+            payload={step.result}
+            open
+            codecContext={{
+              namespace: props.workflowRef.namespace,
+              workflowRef: props.workflowRef,
+              entityRef: props.entityRef,
+              eventId: step.events[step.events.length - 1]?.eventId,
+              field: 'result',
+            }}
+          />
         </Section>
       )}
 

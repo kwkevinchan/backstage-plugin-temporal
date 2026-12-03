@@ -18,6 +18,7 @@ import { LoggerService } from '@backstage/backend-plugin-api';
 import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
 import {
   WorkflowDetail,
+  WorkflowEventPayloadsResponse,
   WorkflowGraphResponse,
   WorkflowRunChain,
   WorkflowHistoryResponse,
@@ -40,6 +41,7 @@ import {
   convertOptionsOf,
   decodePageToken,
   encodePageToken,
+  extractEventRawPayloads,
   toHistoryEvent,
   toWorkflowDetail,
   resultFromCloseEvent,
@@ -52,7 +54,11 @@ import {
   workflowIdCondition,
 } from './visibilityQuery';
 import { EntityWorkflowSources } from './EntityWorkflowSources';
-import { keepCloseEvent, WorkflowHistoryReader } from './WorkflowHistoryReader';
+import {
+  keepCloseEvent,
+  MAX_STEP_EVENTS,
+  WorkflowHistoryReader,
+} from './WorkflowHistoryReader';
 
 /** Query of the Temporal SDKs that lists a workflow's message definitions. */
 export const METADATA_QUERY = '__temporal_workflow_metadata';
@@ -226,6 +232,34 @@ export class WorkflowQueries {
       ...(result !== undefined ? { result } : {}),
       ...(failure !== undefined ? { failure } : {}),
     };
+  }
+
+  /**
+   * Raw base64 payloads of one history event, for browser-side decoding with
+   * a Codec Server. Pages from the start of the history up to
+   * `MAX_STEP_EVENTS` and stops on the page containing `eventId`.
+   */
+  async eventPayloads(
+    workflow: WorkflowDetail,
+    eventId: string,
+  ): Promise<WorkflowEventPayloadsResponse> {
+    if (!/^[1-9][0-9]*$/.test(eventId)) {
+      throw new InputError('Invalid eventId: expected a positive integer');
+    }
+    const event = await this.historyReader.readEventById(
+      {
+        namespace: workflow.namespace,
+        workflowId: workflow.workflowId,
+        runId: workflow.runId,
+      },
+      eventId,
+    );
+    if (!event) {
+      throw new NotFoundError(
+        `Event ${eventId} was not found in the first ${MAX_STEP_EVENTS} events of run ${workflow.runId}`,
+      );
+    }
+    return extractEventRawPayloads(event);
   }
 
   /**

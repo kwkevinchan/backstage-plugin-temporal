@@ -32,6 +32,7 @@ import {
   buildEntitySchedulesPath,
   TemporalScheduleListResponse,
   WorkflowDetail,
+  WorkflowEventPayloadsResponse,
   WorkflowGraphResponse,
   WorkflowHistoryResponse,
   WorkflowProgressResponse,
@@ -243,6 +244,20 @@ export class TemporalClient implements TemporalApi {
         entityRef: options?.entityRef,
         pageSize: options?.pageSize,
         pageToken: options?.pageToken,
+      })}`,
+    );
+  }
+
+  getEventPayloads(
+    ref: WorkflowRunRef,
+    eventId: string,
+    options?: { entityRef?: string },
+  ): Promise<WorkflowEventPayloadsResponse> {
+    return this.get(
+      `${buildWorkflowRunPath(ref)}/events/${encodeURIComponent(
+        eventId,
+      )}/payloads${queryString({
+        entityRef: options?.entityRef,
       })}`,
     );
   }

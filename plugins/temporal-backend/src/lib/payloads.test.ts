@@ -48,7 +48,17 @@ describe('payloads', () => {
           },
         ],
       }),
-    ).toEqual({ encoding: 'binary/encrypted', size: 3, undecodable: true });
+    ).toEqual({
+      encoding: 'binary/encrypted',
+      size: 3,
+      undecodable: true,
+      raw: {
+        metadata: {
+          encoding: Buffer.from('binary/encrypted').toString('base64'),
+        },
+        data: Buffer.from([1, 2, 3]).toString('base64'),
+      },
+    });
     expect(
       decodeJsonPayloads({
         payloads: [
@@ -66,6 +76,13 @@ describe('payloads', () => {
       size: 3,
       undecodable: true,
       metadata: { 'encryption-key-id': 'key-1' },
+      raw: {
+        metadata: {
+          encoding: Buffer.from('binary/encrypted').toString('base64'),
+          'encryption-key-id': Buffer.from('key-1').toString('base64'),
+        },
+        data: Buffer.from([1, 2, 3]).toString('base64'),
+      },
     });
     expect(
       decodeJsonPayloads({

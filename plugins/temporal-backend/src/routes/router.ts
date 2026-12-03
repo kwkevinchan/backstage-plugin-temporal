@@ -218,6 +218,15 @@ export function createRouter(options: RouterOptions): express.Router {
     );
   });
 
+  router.get(
+    workflowRunSubpath('events/:eventId/payloads'),
+    async (req, res) => {
+      const { workflow } = await loadWorkflow(req);
+      const eventId = req.params.eventId;
+      res.json(await queries.eventPayloads(workflow, eventId));
+    },
+  );
+
   router.get(workflowRunSubpath('result'), async (req, res) => {
     const { workflow } = await loadWorkflow(req);
     res.json(await queries.result(workflow));
