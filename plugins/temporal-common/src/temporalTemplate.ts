@@ -174,6 +174,7 @@ export function isTemporalTemplateEntity(
 const MUSTACHE_EXPRESSION = /\$\{\{\s*([\s\S]*?)\s*\}\}/g;
 const JQ_SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const UNSUPPORTED_BRACKET_SYNTAX = /\b(?:steps|parameters)\s*\[/;
+const INNER_BRACKET_STEP = /\bsteps\s*\[\s*(['"])([^'"\]]+)\1\s*\]/g;
 const MAX_ENTITY_NAME_LENGTH = 63;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -365,7 +366,14 @@ function rewriteScaffolderExpressions(
     if (!value.includes('${{')) return value;
     MUSTACHE_EXPRESSION.lastIndex = 0;
     return value.replace(MUSTACHE_EXPRESSION, (_full, inner: string) => {
-      if (UNSUPPORTED_BRACKET_SYNTAX.test(inner)) {
+      // Bracket access to a step inside this scaffolder block is plain
+      // Nunjucks and stays as written; only outer references must use dots.
+      const outerOnly = inner.replace(
+        INNER_BRACKET_STEP,
+        (bracketMatch, _quote: string, stepId: string) =>
+          ctx.innerStepIds.has(stepId) ? '' : bracketMatch,
+      );
+      if (UNSUPPORTED_BRACKET_SYNTAX.test(outerOnly)) {
         throw new Error(
           `Unsupported bracket expression "${inner.trim()}" in scaffolder block; use dot notation (parameters.<name> or steps.<id>.output.<field>).`,
         );
