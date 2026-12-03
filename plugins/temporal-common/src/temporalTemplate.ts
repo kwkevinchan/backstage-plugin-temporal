@@ -1,0 +1,691 @@
+/*
+ * Copyright 2026 The backstage-plugin-temporal Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import type { Entity } from '@backstage/catalog-model';
+import type { JsonObject, JsonValue } from '@backstage/types';
+import type { TemporalWorkflowMessagesSpec } from './messages';
+import {
+  DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
+  TEMPORAL_WORKFLOW_API_VERSION,
+  TEMPORAL_WORKFLOW_KIND,
+  TemporalWorkflowApprovalSpec,
+  TemporalWorkflowEntityV1alpha1,
+} from './workflowEntity';
+
+/**
+ * API version of the hybrid `TemporalTemplate` kind.
+ *
+ * @public
+ */
+export const TEMPORAL_TEMPLATE_API_VERSION = 'temporal.io/v1alpha1';
+
+/**
+ * Kind of catalog entities that author a hybrid Scaffolder + Zigflow
+ * (CNCF Serverless Workflow DSL 1.0) template in a single YAML file.
+ *
+ * @public
+ */
+export const TEMPORAL_TEMPLATE_KIND = 'TemporalTemplate';
+
+/**
+ * Annotation placed on hidden execution templates emitted by
+ * {@link transpileTemporalTemplate} so permission policies can restrict them
+ * to service principals.
+ *
+ * @public
+ */
+export const TEMPORAL_INTERNAL_EXECUTION_ANNOTATION =
+  'temporal.io/internal-execution-template';
+
+/**
+ * Annotation recording the parent `TemporalTemplate` entity reference on
+ * emitted templates and workflows.
+ *
+ * @public
+ */
+export const TEMPORAL_PARENT_TEMPLATE_ANNOTATION =
+  'temporal.io/parent-template';
+
+/**
+ * Default Temporal activity name invoked by transpiled Zigflow workflows to
+ * execute an embedded `scaffolder:` block via Backstage Scaffolder.
+ *
+ * @public
+ */
+export const TEMPORAL_SCAFFOLDER_ACTIVITY_NAME = 'runScaffolderTemplate';
+
+/**
+ * Tag added to hidden execution templates emitted from embedded `scaffolder:`
+ * blocks.
+ *
+ * @public
+ */
+export const TEMPORAL_INTERNAL_EXECUTION_TAG = 'internal-only';
+
+/**
+ * A `TemporalTemplate` entity combining Backstage Scaffolder `parameters` and
+ * `output` with a Zigflow (CNCF Serverless Workflow 1.0) `do` workflow that
+ * may embed native `scaffolder:` step blocks using unified `${{ ... }}`
+ * expressions.
+ *
+ * @public
+ */
+export interface TemporalTemplateEntityV1alpha1 extends Entity {
+  apiVersion: typeof TEMPORAL_TEMPLATE_API_VERSION;
+  kind: typeof TEMPORAL_TEMPLATE_KIND;
+  spec: {
+    /** Entity reference to the owner, for example `group:default/platform`. */
+    owner: string;
+    /** Template type shown in Backstage `/create`, for example `service`. */
+    type: string;
+    /** Temporal workflow type name; defaults to `metadata.name`. */
+    workflowType?: string;
+    /** Task queue the workflow runs on. */
+    taskQueue: string;
+    /** Temporal namespace; defaults to the backend default namespace. */
+    namespace?: string;
+    /** Optional system entity reference. */
+    system?: string;
+    /** Optional lifecycle string for the emitted `TemporalWorkflow`. */
+    lifecycle?: string;
+    /**
+     * Optional path or URL to the transpiled `.zigflow.yaml` file for the
+     * emitted `TemporalWorkflow` entity's `spec.definition`.
+     */
+    definitionTarget?: string;
+    /** Optional messages metadata copied to the emitted `TemporalWorkflow`. */
+    messages?: TemporalWorkflowMessagesSpec;
+    /**
+     * Optional explicit approval config for the emitted `TemporalWorkflow`.
+     * When omitted, the transpiler derives one if a `listen:` task waits on
+     * both `approve` and `reject` handlers.
+     */
+    approval?: TemporalWorkflowApprovalSpec;
+    /** Standard Backstage Scaffolder parameters (array of sections or one object). */
+    parameters: JsonObject | JsonObject[];
+    /**
+     * Zigflow (CNCF Serverless Workflow DSL 1.0) `do` task list. Tasks may
+     * use `scaffolder: { steps, output }` to embed native Backstage Scaffolder
+     * actions and use `${{ parameters.* }}` / `${{ steps.<id>.output.* }}`
+     * expressions throughout.
+     */
+    do: JsonObject[];
+    /** Optional Backstage Scaffolder `output` block for the request template. */
+    output?: JsonObject;
+  };
+}
+
+/**
+ * Result of transpiling a {@link TemporalTemplateEntityV1alpha1} into
+ * Backstage Catalog entities and a pure CNCF Serverless Workflow 1.0
+ * (Zigflow) document.
+ *
+ * @public
+ */
+export interface TemporalTemplateTranspileResult {
+  /** User-facing Scaffolder Template (Template 1) that starts the workflow. */
+  requestTemplate: Entity;
+  /**
+   * Hidden Scaffolder Templates (Template 2+) emitted for each embedded
+   * `scaffolder:` block in `spec.do`.
+   */
+  executionTemplates: Entity[];
+  /** `TemporalWorkflow` entity representing the orchestrated workflow. */
+  workflowEntity: TemporalWorkflowEntityV1alpha1;
+  /**
+   * Pure CNCF Serverless Workflow DSL 1.0 document ready to be serialized as
+   * `.zigflow.yaml` for Zigflow Workers and the Definition tab.
+   */
+  zigflowDocument: JsonObject;
+}
+
+/**
+ * True for entities of the `TemporalTemplate` kind (any case).
+ *
+ * @public
+ */
+export function isTemporalTemplateEntity(
+  entity: Entity,
+): entity is TemporalTemplateEntityV1alpha1 {
+  return (
+    entity.kind.toLocaleLowerCase('en-US') ===
+    TEMPORAL_TEMPLATE_KIND.toLocaleLowerCase('en-US')
+  );
+}
+
+const MUSTACHE_EXPRESSION = /\$\{\{\s*([\s\S]*?)\s*\}\}/g;
+const FULL_MUSTACHE_EXPRESSION = /^\s*\$\{\{\s*([\s\S]*?)\s*\}\}\s*$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sanitizeEntityNameSegment(raw: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || 'step';
+}
+
+/**
+ * Translates one `${{ ... }}` expression body into a jq expression body.
+ *
+ * - `parameters.foo.bar` -> `$input.foo.bar`
+ * - `parameters` -> `$input`
+ * - `steps.<id>.output.<path>` -> `$data.<id>.<path>`
+ * - `steps.<id>.output` -> `$data.<id>`
+ */
+function mustacheBodyToJq(expr: string): string {
+  return expr
+    .replace(
+      /\bsteps\.([A-Za-z0-9_-]+)\.output\.([A-Za-z0-9_.-]+)/g,
+      '$data.$1.$2',
+    )
+    .replace(/\bsteps\.([A-Za-z0-9_-]+)\.output\b/g, '$data.$1')
+    .replace(/\bparameters\.([A-Za-z0-9_.-]+)/g, '$input.$1')
+    .replace(/\bparameters\b/g, '$input');
+}
+
+function escapeJqStringLiteral(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+/**
+ * Translates unified `${{ ... }}` template expressions in a JSON value into
+ * CNCF Serverless Workflow DSL 1.0 jq expressions (`${ ... }`).
+ * Existing `${ ... }` jq expressions are preserved untouched.
+ *
+ * @public
+ */
+export function translateTemplateExpressionsToJq(value: JsonValue): JsonValue {
+  if (typeof value === 'string') {
+    const full = FULL_MUSTACHE_EXPRESSION.exec(value);
+    if (full) {
+      return `\${ ${mustacheBodyToJq(full[1])} }`;
+    }
+    if (!value.includes('${{')) {
+      return value;
+    }
+    let out = '';
+    let lastIndex = 0;
+    MUSTACHE_EXPRESSION.lastIndex = 0;
+    let match: RegExpExecArray | null = MUSTACHE_EXPRESSION.exec(value);
+    while (match !== null) {
+      if (match.index > lastIndex) {
+        out += escapeJqStringLiteral(value.slice(lastIndex, match.index));
+      }
+      out += `\\(${mustacheBodyToJq(match[1])})`;
+      lastIndex = match.index + match[0].length;
+      match = MUSTACHE_EXPRESSION.exec(value);
+    }
+    if (lastIndex < value.length) {
+      out += escapeJqStringLiteral(value.slice(lastIndex));
+    }
+    return `\${ "${out}" }`;
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => translateTemplateExpressionsToJq(item));
+  }
+  if (isRecord(value)) {
+    const next: JsonObject = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) {
+        next[k] = translateTemplateExpressionsToJq(v as JsonValue);
+      }
+    }
+    return next;
+  }
+  return value;
+}
+
+interface ScaffolderRewriteContext {
+  innerStepIds: Set<string>;
+  /** Top-level `parameters.<name>` referenced inside the scaffolder block. */
+  referencedParameters: Set<string>;
+  /**
+   * Outer Zigflow step outputs referenced inside the scaffolder block:
+   * synthetic parameter name -> jq expression (e.g. `${ $data.approve.approvedBy }`).
+   */
+  outerStepBindings: Map<string, string>;
+}
+
+function rewriteScaffolderExpressions(
+  value: JsonValue,
+  ctx: ScaffolderRewriteContext,
+): JsonValue {
+  if (typeof value === 'string') {
+    if (!value.includes('${{')) return value;
+    MUSTACHE_EXPRESSION.lastIndex = 0;
+    return value.replace(MUSTACHE_EXPRESSION, (_full, inner: string) => {
+      const rewritten = inner
+        .replace(
+          /\bparameters\.([A-Za-z0-9_-]+)/g,
+          (paramMatch, rootKey: string) => {
+            ctx.referencedParameters.add(rootKey);
+            return paramMatch;
+          },
+        )
+        .replace(
+          /\bsteps\.([A-Za-z0-9_-]+)\.output(?:\.([A-Za-z0-9_.-]+))?/g,
+          (stepMatch, stepId: string, fieldPath: string | undefined) => {
+            if (ctx.innerStepIds.has(stepId)) {
+              return stepMatch;
+            }
+            const safeStep = stepId.replace(/[^A-Za-z0-9_]/g, '_');
+            const safeField = fieldPath
+              ? fieldPath.replace(/[^A-Za-z0-9_]/g, '_')
+              : 'output';
+            const paramKey = `__step_${safeStep}_${safeField}`;
+            const jqExpr = fieldPath
+              ? `\${ $data.${stepId}.${fieldPath} }`
+              : `\${ $data.${stepId} }`;
+            ctx.outerStepBindings.set(paramKey, jqExpr);
+            return `parameters.${paramKey}`;
+          },
+        );
+      return `\${{ ${rewritten} }}`;
+    });
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => rewriteScaffolderExpressions(item, ctx));
+  }
+  if (isRecord(value)) {
+    const next: JsonObject = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) {
+        next[k] = rewriteScaffolderExpressions(v as JsonValue, ctx);
+      }
+    }
+    return next;
+  }
+  return value;
+}
+
+function extractParameterSchemas(
+  parameters: JsonObject | JsonObject[],
+): Record<string, JsonObject> {
+  const sections = Array.isArray(parameters) ? parameters : [parameters];
+  const schemas: Record<string, JsonObject> = {};
+  for (const section of sections) {
+    const props = section.properties;
+    if (!isRecord(props)) continue;
+    for (const [key, def] of Object.entries(props)) {
+      if (isRecord(def)) {
+        // Strip Backstage UI-only hints (`ui:*`) on hidden execution templates.
+        const cleaned: JsonObject = {};
+        for (const [propKey, propVal] of Object.entries(def)) {
+          if (!propKey.startsWith('ui:') && propVal !== undefined) {
+            cleaned[propKey] = propVal as JsonValue;
+          }
+        }
+        schemas[key] = cleaned;
+      }
+    }
+  }
+  return schemas;
+}
+
+function deriveApprovalFromDo(
+  tasks: JsonObject[],
+): TemporalWorkflowApprovalSpec | undefined {
+  for (const entry of tasks) {
+    if (!isRecord(entry)) continue;
+    const keys = Object.keys(entry);
+    if (keys.length !== 1) continue;
+    const taskBody = entry[keys[0]];
+    if (!isRecord(taskBody)) continue;
+
+    if (isRecord(taskBody.listen) && isRecord(taskBody.listen.to)) {
+      const to = taskBody.listen.to;
+      let selector: Record<string, unknown> | undefined;
+      if (isRecord(to.one)) {
+        selector = to.one;
+      } else if (isRecord(to.any)) {
+        selector = to.any;
+      } else if (isRecord(to.all)) {
+        selector = to.all;
+      }
+      const events = Array.isArray(selector?.with) ? selector.with : [];
+      let approve: { kind: 'signal' | 'update'; name: string } | undefined;
+      let reject: { kind: 'signal' | 'update'; name: string } | undefined;
+      for (const item of events) {
+        if (!isRecord(item) || typeof item.id !== 'string') continue;
+        const kind = item.type === 'update' ? 'update' : 'signal';
+        if (item.id === 'approve') approve = { kind, name: item.id };
+        if (item.id === 'reject') reject = { kind, name: item.id };
+      }
+      if (approve && reject) {
+        return {
+          searchAttribute: DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
+          approve,
+          reject,
+        };
+      }
+    }
+
+    // Recurse into nested task lists (`do`, `try`, `catch.do`, `fork.branches`, `for.do`).
+    for (const nested of collectNestedTaskLists(taskBody)) {
+      const found = deriveApprovalFromDo(nested);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function collectNestedTaskLists(
+  taskBody: Record<string, unknown>,
+): JsonObject[][] {
+  const lists: JsonObject[][] = [];
+  if (Array.isArray(taskBody.do)) lists.push(taskBody.do as JsonObject[]);
+  if (Array.isArray(taskBody.try)) lists.push(taskBody.try as JsonObject[]);
+  if (isRecord(taskBody.catch) && Array.isArray(taskBody.catch.do)) {
+    lists.push(taskBody.catch.do as JsonObject[]);
+  }
+  if (isRecord(taskBody.fork) && Array.isArray(taskBody.fork.branches)) {
+    lists.push(taskBody.fork.branches as JsonObject[]);
+  }
+  return lists;
+}
+
+/**
+ * Transpiles a hybrid {@link TemporalTemplateEntityV1alpha1} into:
+ * - Template 1 (`requestTemplate`), shown in Backstage `/create`,
+ * - Template 2+ (`executionTemplates`), hidden `internal-only` Scaffolder
+ *   templates for each embedded `scaffolder:` block,
+ * - A `TemporalWorkflow` entity (`workflowEntity`),
+ * - A pure CNCF Serverless Workflow DSL 1.0 document (`zigflowDocument`).
+ *
+ * @public
+ */
+export function transpileTemporalTemplate(
+  template: TemporalTemplateEntityV1alpha1,
+): TemporalTemplateTranspileResult {
+  const entityNamespace = template.metadata.namespace || 'default';
+  const baseName = template.metadata.name;
+  const parentRef = `${TEMPORAL_TEMPLATE_KIND.toLowerCase()}:${entityNamespace}/${baseName}`;
+  const workflowType = template.spec.workflowType?.trim() || baseName;
+  const workflowRef = `${TEMPORAL_WORKFLOW_KIND.toLowerCase()}:${entityNamespace}/${baseName}`;
+  const parameterSchemas = extractParameterSchemas(template.spec.parameters);
+
+  const executionTemplates: Entity[] = [];
+  const usedExecNames = new Set<string>();
+
+  const nextExecName = (stepName: string): string => {
+    const candidate = `${baseName}--exec-${sanitizeEntityNameSegment(
+      stepName,
+    )}`;
+    if (!usedExecNames.has(candidate)) {
+      usedExecNames.add(candidate);
+      return candidate;
+    }
+    let idx = 2;
+    while (usedExecNames.has(`${candidate}-${idx}`)) idx += 1;
+    const unique = `${candidate}-${idx}`;
+    usedExecNames.add(unique);
+    return unique;
+  };
+
+  const transformTaskList = (tasks: JsonObject[]): JsonObject[] =>
+    tasks.map(entry => {
+      if (!isRecord(entry)) return entry;
+      const keys = Object.keys(entry);
+      if (keys.length !== 1) {
+        return translateTemplateExpressionsToJq(entry) as JsonObject;
+      }
+      const stepName = keys[0];
+      const taskBody = entry[stepName];
+      if (!isRecord(taskBody)) {
+        return translateTemplateExpressionsToJq(entry) as JsonObject;
+      }
+
+      if (isRecord(taskBody.scaffolder)) {
+        const scaffolderBlock = taskBody.scaffolder;
+        const rawSteps = Array.isArray(scaffolderBlock.steps)
+          ? (scaffolderBlock.steps as JsonObject[])
+          : [];
+        const innerStepIds = new Set<string>();
+        for (const s of rawSteps) {
+          if (isRecord(s) && typeof s.id === 'string' && s.id.trim()) {
+            innerStepIds.add(s.id.trim());
+          }
+        }
+        const rewriteCtx: ScaffolderRewriteContext = {
+          innerStepIds,
+          referencedParameters: new Set<string>(),
+          outerStepBindings: new Map<string, string>(),
+        };
+        const rewrittenSteps = rewriteScaffolderExpressions(
+          rawSteps,
+          rewriteCtx,
+        ) as JsonObject[];
+        const rewrittenOutput =
+          scaffolderBlock.output !== undefined
+            ? (rewriteScaffolderExpressions(
+                scaffolderBlock.output as JsonValue,
+                rewriteCtx,
+              ) as JsonObject)
+            : undefined;
+
+        const execName = nextExecName(stepName);
+        const execTemplateRef = `template:${entityNamespace}/${execName}`;
+
+        const execProperties: JsonObject = {};
+        const activityValues: JsonObject = {};
+        for (const paramKey of rewriteCtx.referencedParameters) {
+          execProperties[paramKey] = parameterSchemas[paramKey] ?? {
+            type: 'string',
+          };
+          activityValues[paramKey] = `\${ $input.${paramKey} }`;
+        }
+        for (const [paramKey, jqExpr] of rewriteCtx.outerStepBindings) {
+          execProperties[paramKey] = {};
+          activityValues[paramKey] = jqExpr;
+        }
+
+        const execTemplate: Entity = {
+          apiVersion: 'scaffolder.backstage.io/v1beta3',
+          kind: 'Template',
+          metadata: {
+            name: execName,
+            namespace: entityNamespace,
+            title: `${template.metadata.title ?? baseName} (${stepName})`,
+            description: `Internal execution template generated from ${parentRef} step "${stepName}".`,
+            tags: [TEMPORAL_INTERNAL_EXECUTION_TAG],
+            annotations: {
+              [TEMPORAL_INTERNAL_EXECUTION_ANNOTATION]: 'true',
+              [TEMPORAL_PARENT_TEMPLATE_ANNOTATION]: parentRef,
+            },
+          },
+          spec: {
+            owner: template.spec.owner,
+            type: template.spec.type,
+            ...(Object.keys(execProperties).length > 0
+              ? {
+                  parameters: [
+                    {
+                      title: 'Execution parameters',
+                      properties: execProperties,
+                    },
+                  ],
+                }
+              : {}),
+            steps: rewrittenSteps,
+            ...(rewrittenOutput ? { output: rewrittenOutput } : {}),
+          },
+        };
+        executionTemplates.push(execTemplate);
+
+        // Replace `scaffolder:` with a standard Zigflow `call: activity`.
+        const nextBody: JsonObject = {
+          call: 'activity',
+          with: {
+            name: TEMPORAL_SCAFFOLDER_ACTIVITY_NAME,
+            arguments: [
+              {
+                templateRef: execTemplateRef,
+                values: activityValues,
+              },
+            ],
+          },
+        };
+        for (const [k, v] of Object.entries(taskBody)) {
+          if (k === 'scaffolder' || v === undefined) continue;
+          nextBody[k] = translateTemplateExpressionsToJq(v as JsonValue);
+        }
+        return { [stepName]: nextBody };
+      }
+
+      // Non-scaffolder Zigflow task: recurse into nested task lists if any,
+      // and translate outer `${{ ... }}` expressions to jq.
+      const nextBody: JsonObject = {};
+      for (const [k, v] of Object.entries(taskBody)) {
+        if (v === undefined) continue;
+        if (k === 'do' && Array.isArray(v)) {
+          nextBody[k] = transformTaskList(v as JsonObject[]);
+        } else if (k === 'try' && Array.isArray(v)) {
+          nextBody[k] = transformTaskList(v as JsonObject[]);
+        } else if (k === 'catch' && isRecord(v) && Array.isArray(v.do)) {
+          const translatedCatch = translateTemplateExpressionsToJq(
+            v as JsonObject,
+          ) as JsonObject;
+          translatedCatch.do = transformTaskList(v.do as JsonObject[]);
+          nextBody[k] = translatedCatch;
+        } else if (k === 'fork' && isRecord(v) && Array.isArray(v.branches)) {
+          const translatedFork = translateTemplateExpressionsToJq(
+            v as JsonObject,
+          ) as JsonObject;
+          translatedFork.branches = transformTaskList(
+            v.branches as JsonObject[],
+          );
+          nextBody[k] = translatedFork;
+        } else {
+          nextBody[k] = translateTemplateExpressionsToJq(v as JsonValue);
+        }
+      }
+      return { [stepName]: nextBody };
+    });
+
+  const zigflowDo = transformTaskList(template.spec.do);
+
+  const zigflowDocument: JsonObject = {
+    document: {
+      dsl: '1.0.0',
+      namespace: template.spec.namespace || 'default',
+      name: workflowType,
+      version: '1.0.0',
+    },
+    do: zigflowDo,
+  };
+
+  const approval =
+    template.spec.approval ?? deriveApprovalFromDo(template.spec.do);
+
+  const workflowEntity: TemporalWorkflowEntityV1alpha1 = {
+    apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+    kind: TEMPORAL_WORKFLOW_KIND,
+    metadata: {
+      name: baseName,
+      namespace: entityNamespace,
+      ...(template.metadata.title ? { title: template.metadata.title } : {}),
+      ...(template.metadata.description
+        ? { description: template.metadata.description }
+        : {}),
+      ...(template.metadata.tags ? { tags: [...template.metadata.tags] } : {}),
+      annotations: {
+        ...(template.metadata.annotations ?? {}),
+        [TEMPORAL_PARENT_TEMPLATE_ANNOTATION]: parentRef,
+      },
+    },
+    spec: {
+      owner: template.spec.owner,
+      workflowType,
+      taskQueue: template.spec.taskQueue,
+      ...(template.spec.namespace
+        ? { namespace: template.spec.namespace }
+        : {}),
+      ...(template.spec.system ? { system: template.spec.system } : {}),
+      ...(template.spec.lifecycle
+        ? { lifecycle: template.spec.lifecycle }
+        : {}),
+      ...(template.spec.messages ? { messages: template.spec.messages } : {}),
+      ...(approval ? { approval } : {}),
+      ...(template.spec.definitionTarget
+        ? {
+            definition: {
+              format: 'serverless-workflow',
+              target: template.spec.definitionTarget,
+            },
+          }
+        : {}),
+    },
+  };
+
+  const requestOutput: JsonObject = {
+    ...(template.spec.output ?? {}),
+    temporalWorkflowUrl: '${{ steps.start.output.workflowUrl }}',
+  };
+  if (!Array.isArray(requestOutput.links)) {
+    requestOutput.links = [
+      {
+        title: 'View workflow execution',
+        url: '${{ steps.start.output.workflowUrl }}',
+      },
+    ];
+  }
+
+  const requestTemplate: Entity = {
+    apiVersion: 'scaffolder.backstage.io/v1beta3',
+    kind: 'Template',
+    metadata: {
+      name: baseName,
+      namespace: entityNamespace,
+      ...(template.metadata.title ? { title: template.metadata.title } : {}),
+      ...(template.metadata.description
+        ? { description: template.metadata.description }
+        : {}),
+      ...(template.metadata.tags ? { tags: [...template.metadata.tags] } : {}),
+      annotations: {
+        ...(template.metadata.annotations ?? {}),
+        [TEMPORAL_PARENT_TEMPLATE_ANNOTATION]: parentRef,
+      },
+    },
+    spec: {
+      owner: template.spec.owner,
+      type: template.spec.type,
+      parameters: template.spec.parameters,
+      steps: [
+        {
+          id: 'start',
+          name: 'Start Temporal workflow',
+          action: 'temporal:workflow:start',
+          input: {
+            entityRef: workflowRef,
+            args: '${{ parameters }}',
+          },
+        },
+      ],
+      output: requestOutput,
+    },
+  };
+
+  return {
+    requestTemplate,
+    executionTemplates,
+    workflowEntity,
+    zigflowDocument,
+  };
+}

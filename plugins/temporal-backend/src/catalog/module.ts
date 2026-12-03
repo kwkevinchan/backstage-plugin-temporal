@@ -16,10 +16,11 @@
 
 import { createBackendModule } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { TemporalTemplateEntityProcessor } from './TemporalTemplateEntityProcessor';
 import { TemporalWorkflowEntityProcessor } from './TemporalWorkflowEntityProcessor';
 
 /**
- * Catalog module that adds the `TemporalWorkflow` kind.
+ * Catalog module that adds the `TemporalWorkflow` and `TemporalTemplate` kinds.
  *
  * @public
  */
@@ -31,6 +32,7 @@ export const catalogModuleTemporalWorkflowKind = createBackendModule({
       deps: { catalog: catalogProcessingExtensionPoint },
       async init({ catalog }) {
         catalog.addProcessor(new TemporalWorkflowEntityProcessor());
+        catalog.addProcessor(new TemporalTemplateEntityProcessor());
       },
     });
   },
