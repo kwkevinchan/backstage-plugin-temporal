@@ -1,0 +1,43 @@
+document:
+  dsl: 1.0.0
+  namespace: default
+  name: prodServiceRequest
+  version: 1.0.0
+do:
+  - waitForApproval:
+      listen:
+        to:
+          one:
+            with:
+              - id: approve
+                type: signal
+              - id: reject
+                type: signal
+      export:
+        as:
+          approvedBy: ${ $data.waitForApproval.approvedBy }
+  - createRepo:
+      call: activity
+      with:
+        name: runScaffolderTemplate
+        arguments:
+          - templateRef: template:default/prod-service-request--exec-createrepo
+            values:
+              name: ${ $input.name }
+              owner: ${ $input.owner }
+              repoUrl: ${ $input.repoUrl }
+              __step_waitForApproval_approvedBy: ${ $data.waitForApproval.approvedBy }
+      export:
+        as:
+          repoUrl: ${ $data.createRepo.repoUrl }
+  - waitForPropagation:
+      wait:
+        seconds: 30
+  - registerCatalog:
+      call: activity
+      with:
+        name: runScaffolderTemplate
+        arguments:
+          - templateRef: template:default/prod-service-request--exec-registercatalog
+            values:
+              __step_createRepo_repoUrl: ${ $data.createRepo.repoUrl }
