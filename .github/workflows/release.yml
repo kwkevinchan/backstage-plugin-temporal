@@ -98,5 +98,11 @@ jobs:
       - name: Tag release
         if: ${{ !inputs.dry_run }}
         run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           yarn changeset tag
+          for pkg in $(yarn workspaces list --no-private --json | node -e 'for (const l of require("fs").readFileSync(0, "utf8").trim().split("\n")) console.log(JSON.parse(l).location)'); do
+            tag="$(node -p "const p = require('./$pkg/package.json'); p.name + '@' + p.version")"
+            git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "Missing tag $tag" >&2; exit 1; }
+          done
           git push origin --tags
