@@ -93,8 +93,13 @@ export interface TemporalTemplateEntityV1alpha1 extends Entity {
     type: string;
     /** Temporal workflow type name; defaults to `metadata.name`. */
     workflowType?: string;
-    /** Task queue the workflow runs on. */
+    /** Task queue the Zigflow workflow runs on. */
     taskQueue: string;
+    /**
+     * Optional task queue for the `runScaffolderTemplate` activity workers,
+     * written into `with.taskQueue` on transpiled `scaffolder:` steps.
+     */
+    activityTaskQueue?: string;
     /** Temporal namespace; defaults to the backend default namespace. */
     namespace?: string;
     /** Optional system entity reference. */
@@ -110,8 +115,8 @@ export interface TemporalTemplateEntityV1alpha1 extends Entity {
     messages?: TemporalWorkflowMessagesSpec;
     /**
      * Optional explicit approval config for the emitted `TemporalWorkflow`.
-     * When omitted, the transpiler derives one if a `listen:` task waits on
-     * both `approve` and `reject` handlers.
+     * When omitted, the transpiler derives one if a `listen:` task uses
+     * `to.any` or `to.all` with both `approve` and `reject` handlers.
      */
     approval?: TemporalWorkflowApprovalSpec;
     /** Standard Backstage Scaffolder parameters (array of sections or one object). */
@@ -167,7 +172,9 @@ export function isTemporalTemplateEntity(
 }
 
 const MUSTACHE_EXPRESSION = /\$\{\{\s*([\s\S]*?)\s*\}\}/g;
-const FULL_MUSTACHE_EXPRESSION = /^\s*\$\{\{\s*([\s\S]*?)\s*\}\}\s*$/;
+const JQ_SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const UNSUPPORTED_BRACKET_SYNTAX = /\b(?:steps|parameters)\s*\[/;
+const MAX_ENTITY_NAME_LENGTH = 63;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -181,22 +188,64 @@ function sanitizeEntityNameSegment(raw: string): string {
   return cleaned || 'step';
 }
 
+/** Deterministic 8-char FNV-1a hex hash for truncating long entity names. */
+function shortHash(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function fitEntityName(candidate: string, seed: string): string {
+  if (candidate.length <= MAX_ENTITY_NAME_LENGTH) return candidate;
+  const suffix = `-${shortHash(seed)}`;
+  const prefix = candidate
+    .slice(0, MAX_ENTITY_NAME_LENGTH - suffix.length)
+    .replace(/-+$/, '');
+  return `${prefix}${suffix}`;
+}
+
+/**
+ * Formats a dot-separated jq path from a root variable (`$input` or `$data`),
+ * quoting segments that are not valid bare jq identifiers (for example
+ * hyphenated names like `wait-approval` -> `$data["wait-approval"]`).
+ */
+function formatJqPath(root: string, segments: string[]): string {
+  let out = root;
+  for (const seg of segments) {
+    if (JQ_SAFE_IDENTIFIER.test(seg)) {
+      out += `.${seg}`;
+    } else {
+      out += `[${JSON.stringify(seg)}]`;
+    }
+  }
+  return out;
+}
+
 /**
  * Translates one `${{ ... }}` expression body into a jq expression body.
- *
- * - `parameters.foo.bar` -> `$input.foo.bar`
- * - `parameters` -> `$input`
- * - `steps.<id>.output.<path>` -> `$data.<id>.<path>`
- * - `steps.<id>.output` -> `$data.<id>`
+ * Throws on unsupported bracket notation (`steps['x']` / `parameters['x']`).
  */
 function mustacheBodyToJq(expr: string): string {
+  if (UNSUPPORTED_BRACKET_SYNTAX.test(expr)) {
+    throw new Error(
+      `Unsupported bracket expression "${expr.trim()}"; use dot notation (parameters.<name> or steps.<id>.output.<field>).`,
+    );
+  }
   return expr
     .replace(
       /\bsteps\.([A-Za-z0-9_-]+)\.output\.([A-Za-z0-9_.-]+)/g,
-      '$data.$1.$2',
+      (_m, stepId: string, rest: string) =>
+        formatJqPath('$data', [stepId, ...rest.split('.')]),
     )
-    .replace(/\bsteps\.([A-Za-z0-9_-]+)\.output\b/g, '$data.$1')
-    .replace(/\bparameters\.([A-Za-z0-9_.-]+)/g, '$input.$1')
+    .replace(/\bsteps\.([A-Za-z0-9_-]+)\.output\b/g, (_m, stepId: string) =>
+      formatJqPath('$data', [stepId]),
+    )
+    .replace(/\bparameters\.([A-Za-z0-9_.-]+)/g, (_m, rest: string) =>
+      formatJqPath('$input', rest.split('.')),
+    )
     .replace(/\bparameters\b/g, '$input');
 }
 
@@ -213,24 +262,40 @@ function escapeJqStringLiteral(text: string): string {
  */
 export function translateTemplateExpressionsToJq(value: JsonValue): JsonValue {
   if (typeof value === 'string') {
-    const full = FULL_MUSTACHE_EXPRESSION.exec(value);
-    if (full) {
-      return `\${ ${mustacheBodyToJq(full[1])} }`;
-    }
     if (!value.includes('${{')) {
       return value;
     }
-    let out = '';
-    let lastIndex = 0;
+    const matches: Array<{ index: number; length: number; body: string }> = [];
     MUSTACHE_EXPRESSION.lastIndex = 0;
     let match: RegExpExecArray | null = MUSTACHE_EXPRESSION.exec(value);
     while (match !== null) {
-      if (match.index > lastIndex) {
-        out += escapeJqStringLiteral(value.slice(lastIndex, match.index));
-      }
-      out += `\\(${mustacheBodyToJq(match[1])})`;
-      lastIndex = match.index + match[0].length;
+      matches.push({
+        index: match.index,
+        length: match[0].length,
+        body: match[1],
+      });
       match = MUSTACHE_EXPRESSION.exec(value);
+    }
+    if (matches.length === 0) {
+      return value;
+    }
+    // Only use standalone jq expression form when there is a single match that
+    // spans the entire trimmed string (so `${{ a }}-${{ b }}` interpolates).
+    if (
+      matches.length === 1 &&
+      value.slice(0, matches[0].index).trim() === '' &&
+      value.slice(matches[0].index + matches[0].length).trim() === ''
+    ) {
+      return `\${ ${mustacheBodyToJq(matches[0].body)} }`;
+    }
+    let out = '';
+    let lastIndex = 0;
+    for (const m of matches) {
+      if (m.index > lastIndex) {
+        out += escapeJqStringLiteral(value.slice(lastIndex, m.index));
+      }
+      out += `\\(${mustacheBodyToJq(m.body)})`;
+      lastIndex = m.index + m.length;
     }
     if (lastIndex < value.length) {
       out += escapeJqStringLiteral(value.slice(lastIndex));
@@ -258,9 +323,38 @@ interface ScaffolderRewriteContext {
   referencedParameters: Set<string>;
   /**
    * Outer Zigflow step outputs referenced inside the scaffolder block:
-   * synthetic parameter name -> jq expression (e.g. `${ $data.approve.approvedBy }`).
+   * synthetic parameter name -> jq expression.
    */
   outerStepBindings: Map<string, string>;
+  /** Reverse lookup (jq expression -> synthetic parameter name) for collision safety. */
+  jqToParamKey: Map<string, string>;
+}
+
+function allocateOuterBinding(
+  ctx: ScaffolderRewriteContext,
+  stepId: string,
+  fieldPath: string | undefined,
+): string {
+  const jqExpr = fieldPath
+    ? `\${ ${formatJqPath('$data', [stepId, ...fieldPath.split('.')])} }`
+    : `\${ ${formatJqPath('$data', [stepId])} }`;
+  const existing = ctx.jqToParamKey.get(jqExpr);
+  if (existing) return existing;
+
+  const safeStep = stepId.replace(/[^A-Za-z0-9_]/g, '_');
+  const safeField = fieldPath
+    ? fieldPath.replace(/[^A-Za-z0-9_]/g, '_')
+    : 'output';
+  const baseKey = `__step_${safeStep}_${safeField}`;
+  let paramKey = baseKey;
+  let counter = 2;
+  while (ctx.outerStepBindings.has(paramKey)) {
+    paramKey = `${baseKey}_${counter}`;
+    counter += 1;
+  }
+  ctx.outerStepBindings.set(paramKey, jqExpr);
+  ctx.jqToParamKey.set(jqExpr, paramKey);
+  return paramKey;
 }
 
 function rewriteScaffolderExpressions(
@@ -271,6 +365,11 @@ function rewriteScaffolderExpressions(
     if (!value.includes('${{')) return value;
     MUSTACHE_EXPRESSION.lastIndex = 0;
     return value.replace(MUSTACHE_EXPRESSION, (_full, inner: string) => {
+      if (UNSUPPORTED_BRACKET_SYNTAX.test(inner)) {
+        throw new Error(
+          `Unsupported bracket expression "${inner.trim()}" in scaffolder block; use dot notation (parameters.<name> or steps.<id>.output.<field>).`,
+        );
+      }
       const rewritten = inner
         .replace(
           /\bparameters\.([A-Za-z0-9_-]+)/g,
@@ -285,15 +384,7 @@ function rewriteScaffolderExpressions(
             if (ctx.innerStepIds.has(stepId)) {
               return stepMatch;
             }
-            const safeStep = stepId.replace(/[^A-Za-z0-9_]/g, '_');
-            const safeField = fieldPath
-              ? fieldPath.replace(/[^A-Za-z0-9_]/g, '_')
-              : 'output';
-            const paramKey = `__step_${safeStep}_${safeField}`;
-            const jqExpr = fieldPath
-              ? `\${ $data.${stepId}.${fieldPath} }`
-              : `\${ $data.${stepId} }`;
-            ctx.outerStepBindings.set(paramKey, jqExpr);
+            const paramKey = allocateOuterBinding(ctx, stepId, fieldPath);
             return `parameters.${paramKey}`;
           },
         );
@@ -351,22 +442,24 @@ function deriveApprovalFromDo(
 
     if (isRecord(taskBody.listen) && isRecord(taskBody.listen.to)) {
       const to = taskBody.listen.to;
-      let selector: Record<string, unknown> | undefined;
-      if (isRecord(to.one)) {
-        selector = to.one;
-      } else if (isRecord(to.any)) {
-        selector = to.any;
-      } else if (isRecord(to.all)) {
-        selector = to.all;
+      // CNCF Serverless Workflow DSL 1.0: `to.any` and `to.all` are arrays of
+      // `{ with: { id, type } }` event consumption filters; `to.one` holds a
+      // single event filter and cannot represent both approve and reject.
+      let list: unknown[] = [];
+      if (Array.isArray(to.any)) {
+        list = to.any;
+      } else if (Array.isArray(to.all)) {
+        list = to.all;
       }
-      const events = Array.isArray(selector?.with) ? selector.with : [];
       let approve: { kind: 'signal' | 'update'; name: string } | undefined;
       let reject: { kind: 'signal' | 'update'; name: string } | undefined;
-      for (const item of events) {
-        if (!isRecord(item) || typeof item.id !== 'string') continue;
-        const kind = item.type === 'update' ? 'update' : 'signal';
-        if (item.id === 'approve') approve = { kind, name: item.id };
-        if (item.id === 'reject') reject = { kind, name: item.id };
+      for (const item of list) {
+        if (!isRecord(item)) continue;
+        const spec = isRecord(item.with) ? item.with : item;
+        if (typeof spec.id !== 'string') continue;
+        const kind = spec.type === 'update' ? 'update' : 'signal';
+        if (spec.id === 'approve') approve = { kind, name: spec.id };
+        if (spec.id === 'reject') reject = { kind, name: spec.id };
       }
       if (approve && reject) {
         return {
@@ -377,7 +470,6 @@ function deriveApprovalFromDo(
       }
     }
 
-    // Recurse into nested task lists (`do`, `try`, `catch.do`, `fork.branches`, `for.do`).
     for (const nested of collectNestedTaskLists(taskBody)) {
       const found = deriveApprovalFromDo(nested);
       if (found) return found;
@@ -425,18 +517,31 @@ export function transpileTemporalTemplate(
   const usedExecNames = new Set<string>();
 
   const nextExecName = (stepName: string): string => {
-    const candidate = `${baseName}--exec-${sanitizeEntityNameSegment(
+    const rawCandidate = `${baseName}--exec-${sanitizeEntityNameSegment(
       stepName,
     )}`;
+    let candidate = fitEntityName(rawCandidate, `${baseName}:${stepName}`);
     if (!usedExecNames.has(candidate)) {
       usedExecNames.add(candidate);
       return candidate;
     }
     let idx = 2;
-    while (usedExecNames.has(`${candidate}-${idx}`)) idx += 1;
-    const unique = `${candidate}-${idx}`;
-    usedExecNames.add(unique);
-    return unique;
+    while (
+      usedExecNames.has(
+        fitEntityName(
+          `${rawCandidate}-${idx}`,
+          `${baseName}:${stepName}:${idx}`,
+        ),
+      )
+    ) {
+      idx += 1;
+    }
+    candidate = fitEntityName(
+      `${rawCandidate}-${idx}`,
+      `${baseName}:${stepName}:${idx}`,
+    );
+    usedExecNames.add(candidate);
+    return candidate;
   };
 
   const transformTaskList = (tasks: JsonObject[]): JsonObject[] =>
@@ -467,6 +572,7 @@ export function transpileTemporalTemplate(
           innerStepIds,
           referencedParameters: new Set<string>(),
           outerStepBindings: new Map<string, string>(),
+          jqToParamKey: new Map<string, string>(),
         };
         const rewrittenSteps = rewriteScaffolderExpressions(
           rawSteps,
@@ -486,10 +592,10 @@ export function transpileTemporalTemplate(
         const execProperties: JsonObject = {};
         const activityValues: JsonObject = {};
         for (const paramKey of rewriteCtx.referencedParameters) {
-          execProperties[paramKey] = parameterSchemas[paramKey] ?? {
-            type: 'string',
-          };
-          activityValues[paramKey] = `\${ $input.${paramKey} }`;
+          execProperties[paramKey] = parameterSchemas[paramKey] ?? {};
+          activityValues[paramKey] = `\${ ${formatJqPath('$input', [
+            paramKey,
+          ])} }`;
         }
         for (const [paramKey, jqExpr] of rewriteCtx.outerStepBindings) {
           execProperties[paramKey] = {};
@@ -529,18 +635,22 @@ export function transpileTemporalTemplate(
         };
         executionTemplates.push(execTemplate);
 
-        // Replace `scaffolder:` with a standard Zigflow `call: activity`.
+        const activityWith: JsonObject = {
+          name: TEMPORAL_SCAFFOLDER_ACTIVITY_NAME,
+          ...(template.spec.activityTaskQueue
+            ? { taskQueue: template.spec.activityTaskQueue }
+            : {}),
+          arguments: [
+            {
+              templateRef: execTemplateRef,
+              values: activityValues,
+            },
+          ],
+        };
+
         const nextBody: JsonObject = {
           call: 'activity',
-          with: {
-            name: TEMPORAL_SCAFFOLDER_ACTIVITY_NAME,
-            arguments: [
-              {
-                templateRef: execTemplateRef,
-                values: activityValues,
-              },
-            ],
-          },
+          with: activityWith,
         };
         for (const [k, v] of Object.entries(taskBody)) {
           if (k === 'scaffolder' || v === undefined) continue;
@@ -549,8 +659,6 @@ export function transpileTemporalTemplate(
         return { [stepName]: nextBody };
       }
 
-      // Non-scaffolder Zigflow task: recurse into nested task lists if any,
-      // and translate outer `${{ ... }}` expressions to jq.
       const nextBody: JsonObject = {};
       for (const [k, v] of Object.entries(taskBody)) {
         if (v === undefined) continue;
@@ -584,9 +692,13 @@ export function transpileTemporalTemplate(
   const zigflowDocument: JsonObject = {
     document: {
       dsl: '1.0.0',
-      namespace: template.spec.namespace || 'default',
-      name: workflowType,
+      taskQueue: template.spec.taskQueue,
+      workflowType,
       version: '1.0.0',
+      ...(template.metadata.title ? { title: template.metadata.title } : {}),
+      ...(template.metadata.description
+        ? { summary: template.metadata.description }
+        : {}),
     },
     do: zigflowDo,
   };

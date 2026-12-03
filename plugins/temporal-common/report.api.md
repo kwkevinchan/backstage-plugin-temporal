@@ -323,6 +323,7 @@ export interface TemporalTemplateEntityV1alpha1 extends Entity {
     type: string;
     workflowType?: string;
     taskQueue: string;
+    activityTaskQueue?: string;
     namespace?: string;
     system?: string;
     lifecycle?: string;

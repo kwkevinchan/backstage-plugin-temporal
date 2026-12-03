@@ -55,12 +55,10 @@ function validTemplate(): Entity {
           waitForApproval: {
             listen: {
               to: {
-                one: {
-                  with: [
-                    { id: 'approve', type: 'signal' },
-                    { id: 'reject', type: 'signal' },
-                  ],
-                },
+                any: [
+                  { with: { id: 'approve', type: 'signal' } },
+                  { with: { id: 'reject', type: 'signal' } },
+                ],
               },
             },
           },
@@ -117,9 +115,14 @@ describe('TemporalWorkflowEntityProcessor spec.approval validation', () => {
     await expect(processor.validateEntityKind(single)).resolves.toBe(true);
   });
 
-  it('rejects invalid spec.approval shapes', async () => {
+  it('rejects invalid spec.approval shapes including invalid searchAttribute names', async () => {
     for (const badApproval of [
       { approve: { kind: 'signal', name: 'approve' } },
+      {
+        searchAttribute: 'Approval-Pending',
+        approve: { kind: 'signal', name: 'approve' },
+        reject: { kind: 'signal', name: 'reject' },
+      },
       {
         approve: { kind: 'query', name: 'approve' },
         reject: { kind: 'signal', name: 'reject' },

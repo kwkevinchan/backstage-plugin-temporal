@@ -115,7 +115,12 @@ describe('translateTemplateExpressionsToJq', () => {
     ).toBe('${ $data.waitForApproval }');
   });
 
-  it('translates mixed interpolated strings and preserves existing jq expressions', () => {
+  it('translates multi-expression strings without greedy swallowing', () => {
+    expect(
+      translateTemplateExpressionsToJq(
+        '${{ parameters.first }}-${{ parameters.last }}',
+      ),
+    ).toBe('${ "\\($input.first)-\\($input.last)" }');
     expect(
       translateTemplateExpressionsToJq(
         'Service ${{ parameters.name }} approved by ${{ steps.review.output.approver }}',
@@ -126,6 +131,23 @@ describe('translateTemplateExpressionsToJq', () => {
     expect(translateTemplateExpressionsToJq('${ $input.alreadyJq }')).toBe(
       '${ $input.alreadyJq }',
     );
+  });
+
+  it('quotes hyphenated identifiers in jq and rejects unsupported bracket syntax', () => {
+    expect(
+      translateTemplateExpressionsToJq(
+        '${{ steps.wait-approval.output.approved-by }}',
+      ),
+    ).toBe('${ $data["wait-approval"]["approved-by"] }');
+    expect(translateTemplateExpressionsToJq('${{ parameters.repo-url }}')).toBe(
+      '${ $input["repo-url"] }',
+    );
+    expect(() =>
+      translateTemplateExpressionsToJq("${{ steps['wait'].output.by }}"),
+    ).toThrow(/Unsupported bracket expression/);
+    expect(() =>
+      translateTemplateExpressionsToJq("${{ parameters['name'] }}"),
+    ).toThrow(/Unsupported bracket expression/);
   });
 });
 
@@ -145,6 +167,7 @@ describe('transpileTemporalTemplate', () => {
       type: 'service',
       namespace: 'prod',
       taskQueue: 'platform-approvals',
+      activityTaskQueue: 'scaffolder-activities',
       workflowType: 'prodServiceRequest',
       definitionTarget: './prod-service-request.zigflow.yaml',
       parameters: [
@@ -166,12 +189,10 @@ describe('transpileTemporalTemplate', () => {
           waitForApproval: {
             listen: {
               to: {
-                one: {
-                  with: [
-                    { id: 'approve', type: 'signal' },
-                    { id: 'reject', type: 'signal' },
-                  ],
-                },
+                any: [
+                  { with: { id: 'approve', type: 'signal' } },
+                  { with: { id: 'reject', type: 'signal' } },
+                ],
               },
             },
             export: {
@@ -276,12 +297,10 @@ describe('transpileTemporalTemplate', () => {
       [TEMPORAL_PARENT_TEMPLATE_ANNOTATION]:
         'temporaltemplate:default/prod-service-request',
     });
-    // Strips ui:* hints on hidden execution template parameters and adds outer step binding
     const exec1Props = (exec1.spec as any).parameters[0].properties;
     expect(exec1Props.name).toEqual({ type: 'string', title: 'Service name' });
     expect(exec1Props.repoUrl).toEqual({ type: 'string', title: 'Repository' });
     expect(exec1Props.__step_waitForApproval_approvedBy).toEqual({});
-    // Rewrites outer step output to parameter, preserves inner step reference
     expect((exec1.spec as any).steps[0].input.values).toEqual({
       name: '${{ parameters.name }}',
       approvedBy: '${{ parameters.__step_waitForApproval_approvedBy }}',
@@ -315,12 +334,14 @@ describe('transpileTemporalTemplate', () => {
       },
     });
 
-    // 4. Pure CNCF Serverless Workflow 1.0 (.zigflow.yaml) document
+    // 4. Pure CNCF Serverless Workflow 1.0 (.zigflow.yaml) document with Zigflow 0.18 header
     expect(result.zigflowDocument.document).toEqual({
       dsl: '1.0.0',
-      namespace: 'prod',
-      name: 'prodServiceRequest',
+      taskQueue: 'platform-approvals',
+      workflowType: 'prodServiceRequest',
       version: '1.0.0',
+      title: 'Production Service Request',
+      summary: 'Request a production service with approval',
     });
     const doList = result.zigflowDocument.do as any[];
     expect(doList).toHaveLength(4);
@@ -331,6 +352,7 @@ describe('transpileTemporalTemplate', () => {
       call: 'activity',
       with: {
         name: TEMPORAL_SCAFFOLDER_ACTIVITY_NAME,
+        taskQueue: 'scaffolder-activities',
         arguments: [
           {
             templateRef:
@@ -368,5 +390,62 @@ describe('transpileTemporalTemplate', () => {
       'waitObservation',
       'registerCatalog',
     ]);
+  });
+
+  it('truncates long execution template names to <= 63 chars with deterministic hash', () => {
+    const longName = 'a'.repeat(60);
+    const result = transpileTemporalTemplate({
+      ...sampleTemplate,
+      metadata: { ...sampleTemplate.metadata, name: longName },
+    });
+    for (const exec of result.executionTemplates) {
+      expect(exec.metadata.name.length).toBeLessThanOrEqual(63);
+    }
+    expect(result.executionTemplates[0].metadata.name).not.toBe(
+      result.executionTemplates[1].metadata.name,
+    );
+  });
+
+  it('does not derive approval from to.one and throws on bracket syntax inside scaffolder blocks', () => {
+    const oneOnly = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        do: [
+          {
+            wait: {
+              listen: {
+                to: { one: { with: { id: 'approve', type: 'signal' } } },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(oneOnly.workflowEntity.spec.approval).toBeUndefined();
+
+    expect(() =>
+      transpileTemporalTemplate({
+        ...sampleTemplate,
+        spec: {
+          ...sampleTemplate.spec,
+          do: [
+            {
+              badStep: {
+                scaffolder: {
+                  steps: [
+                    {
+                      id: 's1',
+                      action: 'debug:log',
+                      input: { message: "${{ steps['prev'].output.x }}" },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      }),
+    ).toThrow(/Unsupported bracket expression/);
   });
 });
