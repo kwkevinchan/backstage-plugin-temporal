@@ -21,13 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     environment: npm-release
     permissions:
-      contents: read
+      contents: write
       id-token: write
     env:
       CI: true
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -37,7 +37,7 @@ jobs:
           echo "Publishing to npm is only allowed from main (got $GITHUB_REF)." >&2
           exit 1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
 
@@ -94,3 +94,15 @@ jobs:
           fi
           yarn workspaces foreach --all --no-private --topological \
             npm publish --access public --provenance --tolerate-republish
+
+      - name: Tag release
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          yarn changeset tag
+          for pkg in $(yarn workspaces list --no-private --json | node -e 'for (const l of require("fs").readFileSync(0, "utf8").trim().split("\n")) console.log(JSON.parse(l).location)'); do
+            tag="$(node -p "const p = require('./$pkg/package.json'); p.name + '@' + p.version")"
+            git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "Missing tag $tag" >&2; exit 1; }
+          done
+          git push origin --tags
