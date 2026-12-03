@@ -1,0 +1,88 @@
+{
+  "name": "@kwkevinchan/backstage-plugin-temporal-module-approvals",
+  "version": "0.1.0",
+  "description": "Module of the unofficial Backstage Temporal plugin providing a dedicated /temporal-approvals page, approval drawer with browser-side codec decoding, and pending approvals card",
+  "license": "Apache-2.0",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "temporal",
+    "workflow",
+    "approvals"
+  ],
+  "homepage": "https://github.com/kwkevinchan/backstage-plugin-temporal/tree/main/plugins/temporal-module-approvals",
+  "bugs": {
+    "url": "https://github.com/kwkevinchan/backstage-plugin-temporal/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kwkevinchan/backstage-plugin-temporal",
+    "directory": "plugins/temporal-module-approvals"
+  },
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./alpha": "./src/alpha.tsx",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "alpha": [
+        "src/alpha.tsx"
+      ],
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "backstage": {
+    "role": "frontend-plugin-module",
+    "pluginId": "temporal",
+    "pluginPackage": "@kwkevinchan/backstage-plugin-temporal"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/catalog-model": "backstage:^",
+    "@backstage/core-compat-api": "backstage:^",
+    "@backstage/core-plugin-api": "backstage:^",
+    "@backstage/frontend-plugin-api": "backstage:^",
+    "@backstage/plugin-catalog-react": "backstage:^",
+    "@backstage/types": "backstage:^",
+    "@backstage/ui": "backstage:^",
+    "@kwkevinchan/backstage-plugin-temporal": "workspace:^",
+    "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",
+    "@kwkevinchan/backstage-plugin-temporal-react": "workspace:^",
+    "@remixicon/react": ">=4.6.0 <4.9.0"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "backstage:^",
+    "@backstage/frontend-test-utils": "backstage:^",
+    "@backstage/test-utils": "backstage:^",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^14.0.0",
+    "@testing-library/user-event": "^14.0.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.0.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

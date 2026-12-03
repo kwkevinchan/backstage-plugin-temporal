@@ -1,0 +1,40 @@
+# `@kwkevinchan/backstage-plugin-temporal-module-approvals`
+
+Optional frontend module of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal) that provides:
+
+- A standalone `/temporal-approvals` sidebar page listing running Temporal workflows awaiting human approval (using fixed list + catalog queries with zero N+1 queries).
+- A lazy-loaded `ApprovalDrawer` that fetches `spec.approval.summaryQuery` (or falls back to the workflow start input), supports browser-side Temporal Codec Server decoding via `@kwkevinchan/backstage-plugin-temporal/ui`, and sends Approve/Reject signals or updates with schema-driven fields and `userField` attribution.
+- A lightweight `TemporalPendingApprovalsCard` for Home or entity overview pages.
+
+## Installation
+
+```sh
+yarn --cwd packages/app add @kwkevinchan/backstage-plugin-temporal-module-approvals
+```
+
+### New Frontend System (`./alpha`)
+
+```tsx
+import temporalApprovalsModule from '@kwkevinchan/backstage-plugin-temporal-module-approvals/alpha';
+
+export default createApp({
+  features: [
+    // ...
+    temporalApprovalsModule,
+  ],
+});
+```
+
+### Legacy Frontend System (`.`)
+
+```tsx
+import {
+  TemporalApprovalsPage,
+  TemporalPendingApprovalsCard,
+} from '@kwkevinchan/backstage-plugin-temporal-module-approvals';
+
+// Inside <FlatRoutes>:
+<Route path="/temporal-approvals" element={<TemporalApprovalsPage />} />;
+```
+
+See the [full documentation](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/README.md) for configuring `spec.approval` on `TemporalWorkflow` entities and `TemporalTemplate` definitions.

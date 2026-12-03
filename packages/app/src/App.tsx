@@ -33,6 +33,7 @@ import {
   TemporalPage,
   temporalPlugin,
 } from '@kwkevinchan/backstage-plugin-temporal';
+import { TemporalApprovalsPage } from '@kwkevinchan/backstage-plugin-temporal-module-approvals';
 import { apis } from './apis';
 import {
   entityPage,
@@ -73,6 +74,7 @@ const routes = (
         />
       }
     />
+    <Route path="/temporal-approvals" element={<TemporalApprovalsPage />} />
     <Route path="/settings" element={<UserSettingsPage />} />
   </FlatRoutes>
 );
