@@ -448,4 +448,34 @@ describe('transpileTemporalTemplate', () => {
       }),
     ).toThrow(/Unsupported bracket expression/);
   });
+
+  it('keeps bracket access to steps inside the same scaffolder block', () => {
+    const { executionTemplates } = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        do: [
+          {
+            publishStep: {
+              scaffolder: {
+                steps: [
+                  { id: 'fetch-base', action: 'fetch:plain', input: {} },
+                  {
+                    id: 'publish',
+                    action: 'debug:log',
+                    input: {
+                      message: "${{ steps['fetch-base'].output.remoteUrl }}",
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(JSON.stringify(executionTemplates)).toContain(
+      "${{ steps['fetch-base'].output.remoteUrl }}",
+    );
+  });
 });
