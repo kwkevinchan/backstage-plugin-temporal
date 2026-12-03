@@ -1,0 +1,222 @@
+/*
+ * Copyright 2026 The backstage-plugin-temporal Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { startTestBackend } from '@backstage/backend-test-utils';
+import type { Entity } from '@backstage/catalog-model';
+import {
+  catalogProcessingExtensionPoint,
+  CatalogProcessorResult,
+} from '@backstage/plugin-catalog-node';
+import {
+  TEMPORAL_INTERNAL_EXECUTION_TAG,
+  TEMPORAL_TEMPLATE_API_VERSION,
+  TEMPORAL_TEMPLATE_KIND,
+  TEMPORAL_WORKFLOW_API_VERSION,
+  TEMPORAL_WORKFLOW_KIND,
+} from '@kwkevinchan/backstage-plugin-temporal-common';
+import { catalogModuleTemporalWorkflowKind } from './index';
+import { TemporalTemplateEntityProcessor } from './TemporalTemplateEntityProcessor';
+import { TemporalWorkflowEntityProcessor } from './TemporalWorkflowEntityProcessor';
+
+const location = { type: 'url', target: 'http://example.com/template.yaml' };
+
+function validTemplate(): Entity {
+  return {
+    apiVersion: TEMPORAL_TEMPLATE_API_VERSION,
+    kind: TEMPORAL_TEMPLATE_KIND,
+    metadata: { name: 'service-approval', namespace: 'default' },
+    spec: {
+      owner: 'group:default/platform',
+      type: 'service',
+      taskQueue: 'platform-approvals',
+      parameters: [
+        {
+          title: 'Details',
+          properties: {
+            name: { type: 'string' },
+          },
+        },
+      ],
+      do: [
+        {
+          waitForApproval: {
+            listen: {
+              to: {
+                any: [
+                  { with: { id: 'approve', type: 'signal' } },
+                  { with: { id: 'reject', type: 'signal' } },
+                ],
+              },
+            },
+          },
+        },
+        {
+          scaffold: {
+            scaffolder: {
+              steps: [
+                {
+                  id: 'fetch',
+                  action: 'fetch:template',
+                  input: { values: { name: '${{ parameters.name }}' } },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
+describe('TemporalWorkflowEntityProcessor spec.approval validation', () => {
+  const processor = new TemporalWorkflowEntityProcessor();
+
+  it('accepts valid dual-message and single-decision spec.approval blocks', async () => {
+    const dual: Entity = {
+      apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+      kind: TEMPORAL_WORKFLOW_KIND,
+      metadata: { name: 'approval-wf', namespace: 'default' },
+      spec: {
+        owner: 'team-a',
+        workflowType: 'approvalWorkflow',
+        approval: {
+          searchAttribute: 'ApprovalPending',
+          summaryQuery: 'getSummary',
+          approve: { kind: 'signal', name: 'approve' },
+          reject: { kind: 'signal', name: 'reject' },
+        },
+      },
+    };
+    await expect(processor.validateEntityKind(dual)).resolves.toBe(true);
+
+    const single: Entity = {
+      ...dual,
+      spec: {
+        ...dual.spec,
+        approval: {
+          approve: { kind: 'update', name: 'decide', args: { approved: true } },
+          reject: { kind: 'update', name: 'decide', args: { approved: false } },
+        },
+      },
+    };
+    await expect(processor.validateEntityKind(single)).resolves.toBe(true);
+  });
+
+  it('rejects invalid spec.approval shapes including invalid searchAttribute names', async () => {
+    for (const badApproval of [
+      { approve: { kind: 'signal', name: 'approve' } },
+      {
+        searchAttribute: 'Approval-Pending',
+        approve: { kind: 'signal', name: 'approve' },
+        reject: { kind: 'signal', name: 'reject' },
+      },
+      {
+        approve: { kind: 'query', name: 'approve' },
+        reject: { kind: 'signal', name: 'reject' },
+      },
+      {
+        approve: { kind: 'signal', name: 'approve' },
+        reject: { kind: 'signal', name: 'reject' },
+        extra: true,
+      },
+    ]) {
+      await expect(
+        processor.validateEntityKind({
+          apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+          kind: TEMPORAL_WORKFLOW_KIND,
+          metadata: { name: 'bad-wf', namespace: 'default' },
+          spec: {
+            owner: 'team-a',
+            workflowType: 'badWorkflow',
+            approval: badApproval,
+          },
+        }),
+      ).rejects.toThrow();
+    }
+  });
+});
+
+describe('TemporalTemplateEntityProcessor', () => {
+  const processor = new TemporalTemplateEntityProcessor();
+
+  it('validates TemporalTemplate entities and ignores other kinds', async () => {
+    await expect(processor.validateEntityKind(validTemplate())).resolves.toBe(
+      true,
+    );
+    await expect(
+      processor.validateEntityKind({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'x' },
+        spec: { type: 'service', owner: 'a', lifecycle: 'production' },
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      processor.validateEntityKind({
+        ...validTemplate(),
+        spec: {
+          owner: 'team-a',
+          type: 'service',
+          taskQueue: 'q',
+          parameters: {},
+          do: [],
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('emits request Template, hidden execution Template, TemporalWorkflow, and owner relations', async () => {
+    const results: CatalogProcessorResult[] = [];
+    await processor.postProcessEntity(validTemplate(), location, r =>
+      results.push(r),
+    );
+
+    const emittedEntities = results
+      .filter(r => r.type === 'entity')
+      .map(r => (r as { type: 'entity'; entity: Entity }).entity);
+    expect(emittedEntities).toHaveLength(3);
+    expect(emittedEntities.map(e => `${e.kind}:${e.metadata.name}`)).toEqual([
+      'Template:service-approval',
+      'Template:service-approval--exec-scaffold',
+      'TemporalWorkflow:service-approval',
+    ]);
+    expect(emittedEntities[1].metadata.tags).toContain(
+      TEMPORAL_INTERNAL_EXECUTION_TAG,
+    );
+
+    const emittedRelations = results
+      .filter(r => r.type === 'relation')
+      .map(
+        r =>
+          (r as { type: 'relation'; relation: { type: string } }).relation.type,
+      );
+    expect(emittedRelations).toEqual(['ownedBy', 'ownerOf']);
+  });
+
+  it('registers both TemporalWorkflow and TemporalTemplate processors in catalogModuleTemporalWorkflowKind', async () => {
+    const addProcessor = jest.fn();
+    await startTestBackend({
+      extensionPoints: [[catalogProcessingExtensionPoint, { addProcessor }]],
+      features: [catalogModuleTemporalWorkflowKind],
+    });
+    expect(addProcessor).toHaveBeenCalledWith(
+      expect.any(TemporalWorkflowEntityProcessor),
+    );
+    expect(addProcessor).toHaveBeenCalledWith(
+      expect.any(TemporalTemplateEntityProcessor),
+    );
+  });
+});

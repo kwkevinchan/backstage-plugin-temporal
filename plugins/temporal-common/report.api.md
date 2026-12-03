@@ -68,6 +68,9 @@ export type DecodedPayload =
     };
 
 // @public
+export const DEFAULT_APPROVAL_SEARCH_ATTRIBUTE = 'ApprovalPending';
+
+// @public
 export function exampleArgs(example: JsonValue | undefined): JsonValue[];
 
 // @public
@@ -84,6 +87,11 @@ export interface ExternalPayload {
 
 // @public
 export function getDependsOnTemporalWorkflowRefs(entity: Entity): string[];
+
+// @public
+export function getTemporalWorkflowApproval(
+  entity: Entity,
+): TemporalWorkflowApprovalSpec | undefined;
 
 // @public
 export function getTemporalWorkflowDefinitionSpec(
@@ -119,6 +127,11 @@ export class InvalidTemporalWorkflowSpecError extends Error {
 
 // @public
 export function isTemporalAvailable(entity: Entity): boolean;
+
+// @public
+export function isTemporalTemplateEntity(
+  entity: Entity,
+): entity is TemporalTemplateEntityV1alpha1;
 
 // @public
 export function isTemporalWorkflowEntity(
@@ -201,10 +214,30 @@ export const SCHEDULES_PATH = '/schedules';
 export const TEMPORAL_DEFINITION_FORMATS: readonly ['serverless-workflow'];
 
 // @public
+export const TEMPORAL_INTERNAL_EXECUTION_ANNOTATION =
+  'temporal.io/internal-execution-template';
+
+// @public
+export const TEMPORAL_INTERNAL_EXECUTION_TAG = 'internal-only';
+
+// @public
 export const TEMPORAL_NAMESPACE_ANNOTATION = 'temporal.io/namespace';
 
 // @public
+export const TEMPORAL_PARENT_TEMPLATE_ANNOTATION =
+  'temporal.io/parent-template';
+
+// @public
+export const TEMPORAL_SCAFFOLDER_ACTIVITY_NAME = 'runScaffolderTemplate';
+
+// @public
 export const TEMPORAL_TASK_QUEUE_ANNOTATION = 'temporal.io/task-queue';
+
+// @public
+export const TEMPORAL_TEMPLATE_API_VERSION = 'temporal.io/v1alpha1';
+
+// @public
+export const TEMPORAL_TEMPLATE_KIND = 'TemporalTemplate';
 
 // @public
 export const TEMPORAL_WORKFLOW_API_VERSION = 'temporal.io/v1alpha1';
@@ -279,6 +312,54 @@ export interface TemporalScheduleNoteRequest {
 export type TemporalScheduleOperation = 'pause' | 'unpause' | 'trigger';
 
 // @public
+export interface TemporalTemplateEntityV1alpha1 extends Entity {
+  // (undocumented)
+  apiVersion: typeof TEMPORAL_TEMPLATE_API_VERSION;
+  // (undocumented)
+  kind: typeof TEMPORAL_TEMPLATE_KIND;
+  // (undocumented)
+  spec: {
+    owner: string;
+    type: string;
+    workflowType?: string;
+    taskQueue: string;
+    activityTaskQueue?: string;
+    namespace?: string;
+    system?: string;
+    lifecycle?: string;
+    definitionTarget?: string;
+    messages?: TemporalWorkflowMessagesSpec;
+    approval?: TemporalWorkflowApprovalSpec;
+    parameters: JsonObject | JsonObject[];
+    do: JsonObject[];
+    output?: JsonObject;
+  };
+}
+
+// @public
+export interface TemporalTemplateTranspileResult {
+  executionTemplates: Entity[];
+  requestTemplate: Entity;
+  workflowEntity: TemporalWorkflowEntityV1alpha1;
+  zigflowDocument: JsonObject;
+}
+
+// @public
+export type TemporalWorkflowApprovalAction = {
+  kind: 'signal' | 'update';
+  name: string;
+  args?: JsonObject;
+};
+
+// @public
+export type TemporalWorkflowApprovalSpec = {
+  searchAttribute?: string;
+  summaryQuery?: string;
+  approve: TemporalWorkflowApprovalAction;
+  reject: TemporalWorkflowApprovalAction;
+};
+
+// @public
 export const temporalWorkflowCancelPermission: ResourcePermission<'catalog-entity'>;
 
 // @public
@@ -304,6 +385,7 @@ export interface TemporalWorkflowEntityV1alpha1 extends Entity {
     dependsOn?: string[];
     exampleInput?: JsonValue;
     messages?: TemporalWorkflowMessagesSpec;
+    approval?: TemporalWorkflowApprovalSpec;
     definition?: {
       format: string;
       target: string;
@@ -353,6 +435,14 @@ export const temporalWorkflowTerminatePermission: ResourcePermission<'catalog-en
 
 // @public
 export const temporalWorkflowUpdatePermission: ResourcePermission<'catalog-entity'>;
+
+// @public
+export function translateTemplateExpressionsToJq(value: JsonValue): JsonValue;
+
+// @public
+export function transpileTemporalTemplate(
+  template: TemporalTemplateEntityV1alpha1,
+): TemporalTemplateTranspileResult;
 
 // @public
 export const WORKFLOW_STATUSES: readonly WorkflowStatusFilter[];
