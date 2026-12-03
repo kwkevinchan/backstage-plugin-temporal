@@ -182,11 +182,13 @@ Before the first run of the **Release** workflow, set up once:
    (`.github/workflows/release.yml`) with `dry_run: true` first to verify the
    full build, tests, API reports, and `pack --dry-run` output for all twelve
    packages on a clean `ubuntu-latest` runner.
-3. Run the **Release** workflow from `main` with `dry_run: false`. The workflow
-   runs in the `npm-release` GitHub environment with `id-token: write`, installs
-   without restoring a package-manager cache, runs the full verification suite,
-   and publishes in topological order with
-   `yarn workspaces foreach --all --no-private --topological npm publish --access public --provenance --tolerate-republish`.
+3. Run the **Release** workflow from `main` with `dry_run: false`. After a
+   maintainer approves deployment to the `npm-release` GitHub environment, the
+   workflow installs without restoring a package-manager cache, runs the full
+   verification suite, publishes in topological order with
+   `yarn workspaces foreach --all --no-private --topological npm publish --access public --provenance --tolerate-republish`,
+   and then tags the release commit automatically (`yarn changeset tag` and
+   `git push origin --tags`).
    - With npm Trusted Publishing configured on each package for
      `.github/workflows/release.yml` (environment `npm-release`), Yarn exchanges
      the GitHub OIDC token directly without a stored `NPM_TOKEN` secret.
@@ -194,7 +196,7 @@ Before the first run of the **Release** workflow, set up once:
      can be registered on npmjs.com), set a short-lived granular `NPM_TOKEN`
      secret in the `npm-release` environment, publish once with `--provenance`,
      register Trusted Publishing on all twelve packages, and delete the token.
-4. Tag the release commit with `yarn changeset tag` and `git push --follow-tags`.
+   - Dry runs (`dry_run: true`) skip both publishing and tagging.
 
 Private packages (`"private": true`) are not published. The development
 packages in `packages/` (`app`, `app-next`, `backend`, `example-worker`)
