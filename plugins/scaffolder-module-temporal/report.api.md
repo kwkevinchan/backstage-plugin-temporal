@@ -4,7 +4,14 @@
 
 ```ts
 import { FieldExtensionComponent } from '@backstage/plugin-scaffolder-react';
+import { JSX as JSX_2 } from 'react';
+import { ScaffolderTaskOutput } from '@backstage/plugin-scaffolder-react';
 import type { WorkflowStatusFilter } from '@kwkevinchan/backstage-plugin-temporal-common';
+
+// @public
+export function TemporalTemplateOutputs(props: {
+  output?: ScaffolderTaskOutput;
+}): JSX_2.Element;
 
 // @public
 export const TemporalWorkflowPickerFieldExtension: FieldExtensionComponent<

@@ -61,7 +61,7 @@ describe('Scaffolder Temporal module (new frontend system)', () => {
     );
   });
 
-  it('registers temporalWorkflowPickerFormField in the scaffolder module', () => {
+  it('registers temporalWorkflowPickerFormField and temporalTasksAutoRedirectExtension in the scaffolder module', () => {
     expect(scaffolderTemporalModule.$$type).toBe('@backstage/FrontendModule');
     expect(scaffolderTemporalModule.pluginId).toBe('scaffolder');
     const internal = scaffolderTemporalModule as unknown as {
@@ -70,6 +70,9 @@ describe('Scaffolder Temporal module (new frontend system)', () => {
     expect(internal.extensions).toEqual([
       expect.objectContaining({
         id: 'scaffolder-form-field:scaffolder/temporal-workflow-picker',
+      }),
+      expect.objectContaining({
+        id: 'sub-page:scaffolder/tasks',
       }),
     ]);
   });
