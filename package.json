@@ -37,6 +37,8 @@
     "check:docs:selftest": "node scripts/check-code-tour-refs.test.mjs",
     "sync:test-graphs": "node scripts/event-group-graphs.mjs",
     "sync:test-graphs:check": "node scripts/event-group-graphs.mjs --check",
+    "transpile:temporal-template": "node scripts/transpile-temporal-template.mjs",
+    "check:examples:temporal-template": "node scripts/transpile-temporal-template.mjs --check examples/temporal-template-approval/prod-service-request.yaml examples/temporal-template-approval/prod-service-request.zigflow.yaml",
     "changeset": "changeset",
     "prepare": "husky",
     "test:e2e:next": "SMOKE_APP=app-next playwright test"

@@ -1,17 +1,20 @@
 document:
   dsl: 1.0.0
-  namespace: default
-  name: prodServiceRequest
+  taskQueue: platform-approvals
+  workflowType: prodServiceRequest
   version: 1.0.0
+  title: Production Service Request (with Approval)
+  summary: Request a new production service, await platform approval, scaffold the repository, and register it in the catalog.
 do:
   - waitForApproval:
       listen:
         to:
-          one:
-            with:
-              - id: approve
+          any:
+            - with:
+                id: approve
                 type: signal
-              - id: reject
+            - with:
+                id: reject
                 type: signal
       export:
         as:
@@ -20,6 +23,7 @@ do:
       call: activity
       with:
         name: runScaffolderTemplate
+        taskQueue: scaffolder-activities
         arguments:
           - templateRef: template:default/prod-service-request--exec-createrepo
             values:
@@ -37,6 +41,7 @@ do:
       call: activity
       with:
         name: runScaffolderTemplate
+        taskQueue: scaffolder-activities
         arguments:
           - templateRef: template:default/prod-service-request--exec-registercatalog
             values:

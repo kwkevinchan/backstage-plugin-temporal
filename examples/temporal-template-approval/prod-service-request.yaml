@@ -12,6 +12,7 @@ spec:
   type: service
   namespace: default
   taskQueue: platform-approvals
+  activityTaskQueue: scaffolder-activities
   workflowType: prodServiceRequest
   definitionTarget: ./prod-service-request.zigflow.yaml
   messages:
@@ -70,11 +71,12 @@ spec:
     - waitForApproval:
         listen:
           to:
-            one:
-              with:
-                - id: approve
+            any:
+              - with:
+                  id: approve
                   type: signal
-                - id: reject
+              - with:
+                  id: reject
                   type: signal
         export:
           as:
