@@ -5,7 +5,7 @@
 ```ts
 import { FieldExtensionComponent } from '@backstage/plugin-scaffolder-react';
 import { JSX as JSX_2 } from 'react';
-import { ScaffolderTaskOutput } from '@backstage/plugin-scaffolder-react';
+import type { ScaffolderTaskOutput } from '@backstage/plugin-scaffolder-common';
 import type { WorkflowStatusFilter } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 // @public

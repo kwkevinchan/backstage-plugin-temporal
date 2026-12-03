@@ -57,6 +57,7 @@
     "@backstage/core-plugin-api": "backstage:^",
     "@backstage/frontend-plugin-api": "backstage:^",
     "@backstage/plugin-scaffolder": "backstage:^",
+    "@backstage/plugin-scaffolder-common": "backstage:^",
     "@backstage/plugin-scaffolder-react": "backstage:^",
     "@backstage/ui": "backstage:^",
     "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",

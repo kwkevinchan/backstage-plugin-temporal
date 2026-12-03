@@ -17,8 +17,12 @@
 import { createExtensionTester } from '@backstage/frontend-test-utils';
 import { FormFieldBlueprint } from '@backstage/plugin-scaffolder-react/alpha';
 import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
-import { ApiBlueprint } from '@backstage/frontend-plugin-api';
+import {
+  ApiBlueprint,
+  coreExtensionData,
+} from '@backstage/frontend-plugin-api';
 import scaffolderTemporalModule, {
+  temporalTasksAutoRedirectExtension,
   temporalWorkflowPickerFormField,
 } from './alpha';
 import { TemporalWorkflowPicker } from './components/TemporalWorkflowPicker';
@@ -59,6 +63,17 @@ describe('Scaffolder Temporal module (new frontend system)', () => {
         component: TemporalWorkflowPicker,
       }),
     );
+  });
+
+  it('preserves routePath and title on the overridden sub-page:scaffolder/tasks extension', () => {
+    const tester = createExtensionTester(
+      temporalTasksAutoRedirectExtension.override({
+        attachTo: { id: 'page:scaffolder', input: 'pages' },
+      }),
+    );
+    expect(tester.get(coreExtensionData.routePath)).toBe('tasks');
+    expect(tester.get(coreExtensionData.title)).toBe('Tasks');
+    expect(tester.get(coreExtensionData.reactElement)).toBeDefined();
   });
 
   it('registers temporalWorkflowPickerFormField and temporalTasksAutoRedirectExtension in the scaffolder module', () => {

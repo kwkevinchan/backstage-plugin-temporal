@@ -15,67 +15,102 @@
  */
 
 import { type ReactNode, useEffect, useRef } from 'react';
-import { Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import {
-  type ScaffolderTaskOutput,
-  useTaskEventStream,
-} from '@backstage/plugin-scaffolder-react';
+  Route,
+  Routes,
+  useHref,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
+import type { ScaffolderTaskOutput } from '@backstage/plugin-scaffolder-common';
+import { useTaskEventStream } from '@backstage/plugin-scaffolder-react';
 import { DefaultTemplateOutputs } from '@backstage/plugin-scaffolder-react/alpha';
+
+function normalizeBasename(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  return trimmed === '' || trimmed === '/' ? '' : trimmed;
+}
 
 /**
  * Extracts a safe, same-origin internal router path from a Scaffolder task's
- * `temporalWorkflowUrl` output. Rejects cross-origin URLs, protocol-relative
- * URLs (`//...`), and non-`http(s)` schemes.
+ * `temporalWorkflowUrl` output. Resolves via `new URL(trimmed, currentOrigin)`
+ * so protocol-relative (`//...`), backslash (`/\...`), control-character,
+ * cross-origin, and non-`http(s)` URLs are all rejected. Strips `basename`
+ * when present so `react-router-dom` `navigate()` does not double-prefix
+ * sub-path deployments (for example `app.baseUrl: https://host/backstage`).
  */
 export function extractSafeTemporalRedirectTarget(
   output: ScaffolderTaskOutput | undefined,
   currentOrigin: string = typeof window !== 'undefined'
     ? window.location.origin
     : '',
+  basename: string = '',
 ): string | undefined {
   if (!output || typeof output !== 'object') return undefined;
   const raw = (output as Record<string, unknown>).temporalWorkflowUrl;
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
-  if (!trimmed) return undefined;
+  if (!trimmed || !currentOrigin) return undefined;
 
-  if (trimmed.startsWith('/')) {
-    if (trimmed.startsWith('//')) return undefined;
-    return trimmed;
-  }
-
+  let parsed: URL;
   try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return undefined;
-    }
-    if (!currentOrigin || parsed.origin !== currentOrigin) {
-      return undefined;
-    }
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    parsed = new URL(trimmed, currentOrigin);
   } catch {
     return undefined;
   }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return undefined;
+  }
+  if (parsed.origin !== currentOrigin) {
+    return undefined;
+  }
+
+  let pathname = parsed.pathname;
+  const base = normalizeBasename(basename);
+  if (base && (pathname === base || pathname.startsWith(`${base}/`))) {
+    pathname = pathname.slice(base.length) || '/';
+  }
+
+  return `${pathname}${parsed.search}${parsed.hash}`;
 }
 
 function TemporalTaskRedirectWatcher() {
   const { taskId } = useParams();
   const taskStream = useTaskEventStream(taskId ?? '');
   const navigate = useNavigate();
+  const rootHref = useHref('/');
   const redirectedTaskRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (!taskId || !taskStream.completed || taskStream.error) return;
+    // Only redirect tasks that complete while the page is open. Re-opening an
+    // already-completed task (for example from /create/tasks or a shared link)
+    // has initial snapshot `task.status === 'completed'` and stays on the task
+    // page so step logs and Start Over remain accessible.
+    if (
+      !taskId ||
+      !taskStream.task ||
+      taskStream.task.status === 'completed' ||
+      !taskStream.completed ||
+      taskStream.error
+    ) {
+      return;
+    }
     if (redirectedTaskRef.current === taskId) return;
-    const target = extractSafeTemporalRedirectTarget(taskStream.output);
+    const target = extractSafeTemporalRedirectTarget(
+      taskStream.output,
+      typeof window !== 'undefined' ? window.location.origin : '',
+      rootHref,
+    );
     if (!target) return;
     redirectedTaskRef.current = taskId;
     navigate(target, { replace: true });
   }, [
     taskId,
+    taskStream.task,
     taskStream.completed,
     taskStream.error,
     taskStream.output,
+    rootHref,
     navigate,
   ]);
 
@@ -86,7 +121,7 @@ function TemporalTaskRedirectWatcher() {
  * Transparent wrapper around the Scaffolder `tasks` sub-page for the New
  * Frontend System. Preserves the original sub-page and all other plugins'
  * template output extensions, while redirecting with `replace: true` once a
- * task finishes with a same-origin `temporalWorkflowUrl` output.
+ * running task finishes with a same-origin `temporalWorkflowUrl` output.
  */
 export function TemporalTasksSubPageWrapper(props: { children: ReactNode }) {
   return (
@@ -102,24 +137,19 @@ export function TemporalTasksSubPageWrapper(props: { children: ReactNode }) {
 
 /**
  * Legacy Scaffolder `EXPERIMENTAL_TemplateOutputsComponent` that seamlessly
- * redirects with `replace: true` when a completed task outputs a same-origin
+ * redirects with `replace: true` when a live task completes with a same-origin
  * `temporalWorkflowUrl`, and falls back to `DefaultTemplateOutputs` for all
- * other tasks.
+ * other tasks (including already-completed tasks opened later).
  *
  * @public
  */
 export function TemporalTemplateOutputs(props: {
   output?: ScaffolderTaskOutput;
 }) {
-  const navigate = useNavigate();
-  const redirectedTargetRef = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    const target = extractSafeTemporalRedirectTarget(props.output);
-    if (!target || redirectedTargetRef.current === target) return;
-    redirectedTargetRef.current = target;
-    navigate(target, { replace: true });
-  }, [props.output, navigate]);
-
-  return <DefaultTemplateOutputs output={props.output} />;
+  return (
+    <>
+      <TemporalTaskRedirectWatcher />
+      <DefaultTemplateOutputs output={props.output} />
+    </>
+  );
 }

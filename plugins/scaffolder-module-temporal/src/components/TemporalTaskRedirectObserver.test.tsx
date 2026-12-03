@@ -42,7 +42,7 @@ function LocationProbe() {
 }
 
 describe('extractSafeTemporalRedirectTarget', () => {
-  it('accepts relative paths and same-origin URLs, rejecting cross-origin and unsafe URLs', () => {
+  it('accepts relative paths and same-origin URLs, strips basename, and rejects unsafe URLs', () => {
     expect(
       extractSafeTemporalRedirectTarget(
         {
@@ -57,32 +57,27 @@ describe('extractSafeTemporalRedirectTarget', () => {
       extractSafeTemporalRedirectTarget(
         {
           temporalWorkflowUrl:
-            'https://backstage.example.com/temporal/namespaces/default/workflows/w1/runs/r1?tab=graph',
+            'https://backstage.example.com/backstage/temporal/namespaces/default/workflows/w1/runs/r1?tab=graph',
         },
         'https://backstage.example.com',
+        '/backstage',
       ),
     ).toBe('/temporal/namespaces/default/workflows/w1/runs/r1?tab=graph');
 
-    expect(
-      extractSafeTemporalRedirectTarget(
-        { temporalWorkflowUrl: 'https://evil.example.com/phish' },
-        'https://backstage.example.com',
-      ),
-    ).toBeUndefined();
-
-    expect(
-      extractSafeTemporalRedirectTarget(
-        { temporalWorkflowUrl: '//evil.example.com/phish' },
-        'https://backstage.example.com',
-      ),
-    ).toBeUndefined();
-
-    expect(
-      extractSafeTemporalRedirectTarget(
-        { temporalWorkflowUrl: 'ftp://backstage.example.com/x' },
-        'https://backstage.example.com',
-      ),
-    ).toBeUndefined();
+    for (const bad of [
+      'https://evil.example.com/phish',
+      '//evil.example.com/phish',
+      '/\\evil.example.com/phish',
+      '/\t/evil.example.com/phish',
+      'ftp://backstage.example.com/x',
+    ]) {
+      expect(
+        extractSafeTemporalRedirectTarget(
+          { temporalWorkflowUrl: bad },
+          'https://backstage.example.com',
+        ),
+      ).toBeUndefined();
+    }
   });
 });
 
@@ -91,18 +86,25 @@ describe('TemporalTasksSubPageWrapper (NFS)', () => {
     mockUseTaskEventStream.mockReset();
   });
 
-  it('redirects with replace: true when a task completes with temporalWorkflowUrl while preserving children', async () => {
+  it('redirects with replace: true when a live processing task completes, stripping app basename', async () => {
     mockUseTaskEventStream.mockReturnValue({
+      task: { status: 'processing' },
       completed: true,
       error: undefined,
       output: {
         temporalWorkflowUrl:
-          '/temporal/namespaces/default/workflows/wf-1/runs/run-1',
+          '/backstage/temporal/namespaces/default/workflows/wf-1/runs/run-1',
       },
     });
 
     render(
-      <MemoryRouter initialEntries={['/create', '/create/tasks/task-42']}>
+      <MemoryRouter
+        basename="/backstage"
+        initialEntries={[
+          '/backstage/create',
+          '/backstage/create/tasks/task-42',
+        ]}
+      >
         <Routes>
           <Route
             path="/create/tasks/*"
@@ -127,17 +129,48 @@ describe('TemporalTasksSubPageWrapper (NFS)', () => {
     });
   });
 
-  it('does not redirect for normal Scaffolder tasks without temporalWorkflowUrl', () => {
+  it('does not redirect when opening an already-completed task', () => {
     mockUseTaskEventStream.mockReturnValue({
+      task: { status: 'completed' },
       completed: true,
       error: undefined,
       output: {
-        links: [{ title: 'Repo', url: 'https://github.com/org/repo' }],
+        temporalWorkflowUrl:
+          '/temporal/namespaces/default/workflows/wf-old/runs/run-old',
       },
     });
 
     render(
-      <MemoryRouter initialEntries={['/create/tasks/task-99']}>
+      <MemoryRouter initialEntries={['/create/tasks/task-old']}>
+        <Routes>
+          <Route
+            path="/create/tasks/*"
+            element={
+              <TemporalTasksSubPageWrapper>
+                <div data-testid="original-tasks">Original Tasks SubPage</div>
+              </TemporalTasksSubPageWrapper>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('original-tasks')).toBeInTheDocument();
+  });
+
+  it('does not redirect when the task stream has an error or no temporalWorkflowUrl', () => {
+    mockUseTaskEventStream.mockReturnValue({
+      task: { status: 'processing' },
+      completed: true,
+      error: new Error('step failed'),
+      output: {
+        temporalWorkflowUrl:
+          '/temporal/namespaces/default/workflows/wf-err/runs/run-err',
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/create/tasks/task-err']}>
         <Routes>
           <Route
             path="/create/tasks/*"
@@ -156,7 +189,21 @@ describe('TemporalTasksSubPageWrapper (NFS)', () => {
 });
 
 describe('TemporalTemplateOutputs (Legacy)', () => {
-  it('redirects when temporalWorkflowUrl is present and falls back to DefaultTemplateOutputs otherwise', async () => {
+  beforeEach(() => {
+    mockUseTaskEventStream.mockReset();
+  });
+
+  it('stays on DefaultTemplateOutputs when already completed, and redirects when live task completes', async () => {
+    mockUseTaskEventStream.mockReturnValue({
+      task: { status: 'completed' },
+      completed: true,
+      error: undefined,
+      output: {
+        temporalWorkflowUrl:
+          '/temporal/namespaces/default/workflows/wf-2/runs/run-2',
+      },
+    });
+
     const { rerender } = render(
       <MemoryRouter initialEntries={['/create/tasks/task-1']}>
         <Routes>
@@ -164,7 +211,10 @@ describe('TemporalTemplateOutputs (Legacy)', () => {
             path="/create/tasks/:taskId"
             element={
               <TemporalTemplateOutputs
-                output={{ links: [{ title: 'Normal', url: '/catalog' }] }}
+                output={{
+                  temporalWorkflowUrl:
+                    '/temporal/namespaces/default/workflows/wf-2/runs/run-2',
+                }}
               />
             }
           />
@@ -179,6 +229,16 @@ describe('TemporalTemplateOutputs (Legacy)', () => {
     expect(screen.getByTestId('default-outputs')).toHaveTextContent(
       'has-output',
     );
+
+    mockUseTaskEventStream.mockReturnValue({
+      task: { status: 'processing' },
+      completed: true,
+      error: undefined,
+      output: {
+        temporalWorkflowUrl:
+          '/temporal/namespaces/default/workflows/wf-2/runs/run-2',
+      },
+    });
 
     rerender(
       <MemoryRouter initialEntries={['/create/tasks/task-2']}>
