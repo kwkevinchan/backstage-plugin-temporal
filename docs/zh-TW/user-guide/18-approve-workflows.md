@@ -12,7 +12,7 @@
 - 在目標 Temporal Namespace 登錄 `spec.approval.searchAttribute` 使用的布林型（`Bool`）Search Attribute（預設 `ApprovalPending`），並讓流程在等待簽核時設為 `true`、決定後設為 `false`。
 - 授予簽核者 `temporal.workflow.list`、`temporal.workflow.read` 以及 `temporal.workflow.signal` 或 `temporal.workflow.update` 權限（若有設定 `summaryQuery`，另須 `temporal.workflow.query`）。
 - 若需切換多個 Namespace，請在 `app-config.yaml` 設定 `temporal.connection.namespaces`；若需使用 **Initiated by me** 篩選，請設定 `temporal.searchAttributes.initiator`。
-- 若使用混合版 `kind: TemporalTemplate`，必須在 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`，並設定 Backstage Permission Policy 鎖定 `internal-only` 執行範本（見[權限參考（英文）](../../reference/permissions.md#locking-internal-execution-templates)與 [permissionPolicy.snippet.ts](../../../examples/temporal-template-approval/permissionPolicy.snippet.ts)）。
+- 若使用混合版 `kind: TemporalTemplate`，必須在 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`，先在 Backstage Permission Policy 呼叫 `restrictInternalTemporalTemplates` 鎖定 `internal-only` 執行範本，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。詳細範例見[權限參考（英文）](../../reference/permissions.md#locking-internal-execution-templates)、[permissionPolicy.snippet.ts](../../../examples/temporal-template-approval/permissionPolicy.snippet.ts) 與[任務 19](19-configure-rbac-with-keycloak.md)。
 
 ## 步驟
 

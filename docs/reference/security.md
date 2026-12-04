@@ -152,11 +152,13 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     `Access-Control-Allow-Origin` (not `*`), and strict deployments must add
     the Codec Server origin to `backend.csp.connect-src`.
   - **Hybrid `TemporalTemplate` execution templates.** `internal-only` is only
-    a catalog tag; `TemporalTemplateEntityProcessor` is enabled by default in
-    `temporal-backend`. Always configure a Permission Policy denying
-    `catalogEntityReadPermission` on `temporal.io/internal-execution-template: 'true'`
-    for regular users (allowing only the Temporal Worker service principal);
-    see [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
+    a catalog tag; `TemporalTemplateEntityProcessor` is disabled by default
+    (`temporal.templates.enabled: false`). Before enabling it, configure a
+    Permission Policy denying `catalogEntityReadPermission` on
+    `temporal.io/internal-execution-template: 'true'` for regular users
+    (service principals bypass `PermissionPolicy` via
+    `ServerPermissionClient`); see
+    [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
   - **Approval `userField` attribution.** `userField` records the signed-in
     Backstage user ref in the Signal or Update object payload for audit
     attribution only (and only for object-argument handlers). Do not treat it

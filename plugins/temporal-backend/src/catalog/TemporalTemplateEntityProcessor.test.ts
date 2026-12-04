@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse, stringify } from 'yaml';
-import { startTestBackend } from '@backstage/backend-test-utils';
+import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import type { Entity } from '@backstage/catalog-model';
 import {
   catalogProcessingExtensionPoint,
@@ -154,7 +154,7 @@ describe('TemporalWorkflowEntityProcessor spec.approval validation', () => {
 });
 
 describe('TemporalTemplateEntityProcessor', () => {
-  const processor = new TemporalTemplateEntityProcessor();
+  const processor = new TemporalTemplateEntityProcessor({ enabled: true });
 
   it('validates TemporalTemplate entities and ignores other kinds', async () => {
     await expect(processor.validateEntityKind(validTemplate())).resolves.toBe(
@@ -210,19 +210,70 @@ describe('TemporalTemplateEntityProcessor', () => {
     expect(emittedRelations).toEqual(['ownedBy', 'ownerOf']);
   });
 
-  it('registers both TemporalWorkflow and TemporalTemplate processors in catalogModuleTemporalWorkflowKind', async () => {
-    const addProcessor = jest.fn();
+  it('disables TemporalTemplate processing by default with an actionable error and enables it when temporal.templates.enabled is true', async () => {
+    const disabledProcessors: unknown[] = [];
     await startTestBackend({
-      extensionPoints: [[catalogProcessingExtensionPoint, { addProcessor }]],
+      extensionPoints: [
+        [
+          catalogProcessingExtensionPoint,
+          { addProcessor: (p: unknown) => disabledProcessors.push(p) },
+        ],
+      ],
       features: [catalogModuleTemporalWorkflowKind],
     });
-    expect(addProcessor).toHaveBeenCalledWith(
+    expect(disabledProcessors).toContainEqual(
       expect.any(TemporalWorkflowEntityProcessor),
     );
-    expect(addProcessor).toHaveBeenCalledWith(
-      expect.any(TemporalTemplateEntityProcessor),
+    const disabledTemplateProc = disabledProcessors.find(
+      p => p instanceof TemporalTemplateEntityProcessor,
+    ) as TemporalTemplateEntityProcessor;
+    expect(disabledTemplateProc).toBeDefined();
+
+    await expect(
+      disabledTemplateProc.validateEntityKind(validTemplate()),
+    ).rejects.toThrow(/temporal\.templates\.enabled/);
+    await expect(
+      disabledTemplateProc.validateEntityKind({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'other' },
+        spec: { type: 'service', owner: 'a', lifecycle: 'production' },
+      }),
+    ).resolves.toBe(false);
+    const emittedWhenDisabled: CatalogProcessorResult[] = [];
+    await disabledTemplateProc.postProcessEntity(validTemplate(), location, r =>
+      emittedWhenDisabled.push(r),
     );
+    expect(emittedWhenDisabled).toHaveLength(0);
+
+    const enabledProcessors: unknown[] = [];
+    await startTestBackend({
+      extensionPoints: [
+        [
+          catalogProcessingExtensionPoint,
+          { addProcessor: (p: unknown) => enabledProcessors.push(p) },
+        ],
+      ],
+      features: [
+        catalogModuleTemporalWorkflowKind,
+        mockServices.rootConfig.factory({
+          data: { temporal: { templates: { enabled: true } } },
+        }),
+      ],
+    });
+    const enabledTemplateProc = enabledProcessors.find(
+      p => p instanceof TemporalTemplateEntityProcessor,
+    ) as TemporalTemplateEntityProcessor;
+    await expect(
+      enabledTemplateProc.validateEntityKind(validTemplate()),
+    ).resolves.toBe(true);
+    const emittedWhenEnabled: CatalogProcessorResult[] = [];
+    await enabledTemplateProc.postProcessEntity(validTemplate(), location, r =>
+      emittedWhenEnabled.push(r),
+    );
+    expect(emittedWhenEnabled.filter(r => r.type === 'entity')).toHaveLength(3);
   });
+
   it('keeps examples/temporal-template-approval/prod-service-request.zigflow.yaml in sync with transpileTemporalTemplate', async () => {
     const exampleDir = resolve(
       __dirname,
