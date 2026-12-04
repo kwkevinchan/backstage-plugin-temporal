@@ -395,6 +395,12 @@ Documentation uses the shared [Glossary](docs/glossary.md)
 ([繁體中文](docs/zh-TW/glossary.md)). English is the primary version;
 Traditional Chinese translations live under `docs/zh-TW/`.
 
+AI coding assistants and contributors can also read the repository's two
+documentation skills:
+
+- [`.claude/skills/asd-ste100-docs/SKILL.md`](.claude/skills/asd-ste100-docs/SKILL.md) — bilingual ASD-STE100 style rules and mode selection (`Strict` vs `Plain`).
+- [`.claude/skills/plugin-docs/SKILL.md`](.claude/skills/plugin-docs/SKILL.md) — layered documentation layout, Excalidraw SVG standards, npm README rules, and verification commands.
+
 ### Style rules
 
 Write English documentation by ASD-STE100 principles:
@@ -426,9 +432,9 @@ Both languages share these rules:
 ### Code tour pages
 
 The [Code tour](docs/code-tour/README.md)
-([繁體中文](docs/zh-TW/code-tour/README.md)) covers the codebase in 10 focused
-perspectives. Each page answers one question and locates code by `path#symbol`
-(for example,
+([繁體中文](docs/zh-TW/code-tour/README.md)) covers the core plugin, optional
+module families, and test/CI gates in focused perspectives. Each page answers
+one question and locates code by `path#symbol` (for example,
 `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`). Treat
 line numbers as references for the cited commit only.
 
