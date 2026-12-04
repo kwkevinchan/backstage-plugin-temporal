@@ -22,7 +22,13 @@ Approvals、Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 
 ## 結論
 
-八個選用模組一律透過公開介面邊界接到核心外掛：`temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui`，以及 Zigflow 舊系統分頁從 `temporal` 根入口匯入的 `temporalPlugin`。Scaffolder 與 Actions 兩個後端模組絕不直連 Temporal，而是透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，共用核心權限與稽核；Scaffolder 前端模組另支援任務完成後自動跳轉至 `temporalWorkflowUrl`。兩個寫入後端模組預設都會擋下非使用者主體的寫入操作（`allowServiceWrites: false`）。Approvals 前端模組讀取 catalog `TemporalWorkflow` 的 `spec.approval`，透過 `temporalApiRef` 與 `temporal/ui` 查詢及送出簽核。Zigflow 後端模組掛在 `pluginId: 'temporal'` 上，透過 `temporalAccessServiceRef` 授權並以沙盒規則讀取定義檔；前端模組重用 `temporal/ui` 排版元件，把執行狀態疊到 YAML 定義圖上。LLM 後端模組透過 `temporalGraphExtensionPoint` 加入 graph enricher，並掛上一條經 `temporalHistoryStepsServiceRef` 讀取步驟的模型呼叫路由；LLM 前端模組則以步驟擴充接進流程圖、側欄與時間軸。
+八個選用模組一律透過公開介面接到核心外掛。介面包含 `temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui` 與 `temporalPlugin`（Zigflow 舊系統分頁）。
+
+- **Scaffolder 與 Actions 後端模組**：透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，不直連 Temporal，因此套用核心權限與稽核。兩者預設拒絕非使用者寫入（`allowServiceWrites: false`）。
+- **Scaffolder 前端模組**：提供流程選擇器，並在任務完成後自動跳轉至 `temporalWorkflowUrl`。
+- **Approvals 前端模組**：讀取 `TemporalWorkflow` 的 `spec.approval`，透過 `temporalApiRef` 查詢並送出簽核，並用 `temporal/ui` 顯示表單與 Payload。
+- **Zigflow 模組**：後端掛在 `pluginId: 'temporal'`，透過 `temporalAccessServiceRef` 授權並以沙盒讀取定義檔。前端重用 `temporal/ui`，將執行狀態疊加到 YAML 定義圖。
+- **LLM 模組**：後端透過 `temporalGraphExtensionPoint` 加入 graph enricher，並經 `temporalHistoryStepsServiceRef` 提供模型呼叫路由。前端以步驟擴充接進流程圖、側欄與時間軸。
 
 ## 敘述
 
