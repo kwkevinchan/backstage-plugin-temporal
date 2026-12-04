@@ -22,13 +22,13 @@ How do the Approvals, Zigflow, Scaffolder, Actions, and LLM modules connect to t
 
 ## Summary
 
-The eight optional modules connect to the core plugin only through public boundaries: `temporal-common`, `temporal-node`, `temporal-react`, `temporal/ui`, and `temporalPlugin` (for Zigflow's legacy tab).
+The eight optional modules connect to the core plugin only through public boundaries: `temporal-common`, `temporal-node`, `temporal-react`, `temporal/ui`, and `temporalPlugin` (for Zigflow's legacy tab). Each module family also has its own dedicated deep-dive page:
 
-- **Scaffolder and Actions backend modules**: Call `/api/temporal/...` through `TemporalPluginClient` with `onBehalfOf` tokens instead of calling Temporal directly, so core permissions and audits apply. Both block non-user writes by default (`allowServiceWrites: false`).
-- **Scaffolder frontend module**: Provides the workflow picker and redirects finished tasks to `temporalWorkflowUrl`.
-- **Approvals frontend module**: Reads `spec.approval` from catalog `TemporalWorkflow` entities, then queries runs and sends decisions through `temporalApiRef`. It uses `temporal/ui` for forms and payload display.
-- **Zigflow modules**: The backend mounts its route on `pluginId: 'temporal'`, authorizes via `temporalAccessServiceRef`, and sandboxes file, URL, and YAML reads. The frontend uses `temporal/ui` to overlay live run state onto parsed YAML.
-- **LLM modules**: The backend registers a graph enricher via `temporalGraphExtensionPoint` and reads steps through `temporalHistoryStepsServiceRef`. The frontend plugs into the graph, drawer, and timeline as a step extension.
+- **Approvals ([Code tour 11](11-module-approvals.md))**: Reads `spec.approval` from catalog `TemporalWorkflow` entities, then queries runs and sends decisions through `temporalApiRef`. Uses `temporal/ui` for forms and payload display.
+- **Scaffolder ([Code tour 12](12-module-scaffolder.md))**: Calls `/api/temporal/...` through `TemporalPluginClient` with `onBehalfOf` tokens so core permissions and audits apply (`allowServiceWrites: false` by default). The frontend provides the workflow picker and redirects finished tasks to `temporalWorkflowUrl`.
+- **Actions Registry ([Code tour 13](13-module-actions.md))**: Exposes five AI and MCP actions over `TemporalPluginClient` so core permissions and audits apply (`allowServiceWrites: false` by default). Strips payloads in `get-workflow` and masks 5xx errors.
+- **Zigflow ([Code tour 14](14-module-zigflow.md))**: Mounts its sandboxed definition route on `pluginId: 'temporal'` with `temporalAccessServiceRef`, and overlays live run state onto parsed YAML via `temporal/ui`.
+- **LLM ([Code tour 15](15-module-llm.md))**: Registers a graph enricher via `temporalGraphExtensionPoint`, reads steps through `temporalHistoryStepsServiceRef`, and extends the graph, drawer, and timeline as a step extension.
 
 ## Narrative
 
