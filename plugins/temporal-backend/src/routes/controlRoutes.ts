@@ -274,12 +274,16 @@ export function createControlRouter(
   function startAttributes(
     entityRef: string | undefined,
     credentials: BackstageCredentials,
-  ): Record<string, string> {
+    approvers?: string[],
+  ): Record<string, string | string[]> {
     const names = options.temporal.getSearchAttributeNames();
-    const values: Record<string, string> = {};
+    const values: Record<string, string | string[]> = {};
     if (names.entityRef && entityRef) values[names.entityRef] = entityRef;
     const initiator = principalRef(credentials);
     if (names.initiator && initiator) values[names.initiator] = initiator;
+    if (names.approvers && approvers && approvers.length > 0) {
+      values[names.approvers] = approvers;
+    }
     return values;
   }
 
@@ -575,6 +579,34 @@ export function createControlRouter(
     res.json(result === undefined ? {} : { result });
   });
 
+  const MAX_APPROVER_LENGTH = 255;
+
+  function parseApprovers(value: unknown): string[] | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (!Array.isArray(value)) {
+      throw new InputError('approvers must be an array of non-empty strings');
+    }
+    if (value.length > 50) {
+      throw new InputError('approvers may contain at most 50 entries');
+    }
+    const out: string[] = [];
+    for (const item of value) {
+      if (typeof item !== 'string') {
+        throw new InputError('approvers must be an array of non-empty strings');
+      }
+      const trimmed = item.trim();
+      if (!trimmed || trimmed.length > MAX_APPROVER_LENGTH) {
+        throw new InputError(
+          `each approver must be a non-empty string of at most ${MAX_APPROVER_LENGTH} characters`,
+        );
+      }
+      if (!out.includes(trimmed)) {
+        out.push(trimmed);
+      }
+    }
+    return out.length > 0 ? out : undefined;
+  }
+
   function parseStart(req: Request) {
     const b = requestBody(req);
     const workflowType = optionalText(
@@ -602,6 +634,7 @@ export function createControlRouter(
       workflowIdReusePolicy: parseWorkflowIdReusePolicy(
         b.workflowIdReusePolicy,
       ),
+      approvers: parseApprovers(b.approvers),
     };
   }
 
@@ -671,7 +704,11 @@ export function createControlRouter(
             workflowId: start.workflowId,
             workflowIdReusePolicy: start.workflowIdReusePolicy,
             identity: identityOf(credentials),
-            searchAttributes: startAttributes(context.entityRef, credentials),
+            searchAttributes: startAttributes(
+              context.entityRef,
+              credentials,
+              start.approvers,
+            ),
           });
           // Known only after the start, including an id the backend generated.
           setMeta({
@@ -786,7 +823,11 @@ export function createControlRouter(
           workflowId: start.workflowId,
           workflowIdReusePolicy: start.workflowIdReusePolicy,
           identity: identityOf(credentials),
-          searchAttributes: startAttributes(undefined, credentials),
+          searchAttributes: startAttributes(
+            undefined,
+            credentials,
+            start.approvers,
+          ),
         });
         // Known only after the start, including an id the backend generated.
         setMeta({

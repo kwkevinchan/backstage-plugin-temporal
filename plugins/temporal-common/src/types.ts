@@ -103,6 +103,13 @@ export interface WorkflowSummary {
    */
   initiator?: string;
   /**
+   * Expected approver entity references for this run, from the `KeywordList`
+   * search attribute `temporal.searchAttributes.approvers` when configured;
+   * used to filter and display runs in the approvals inbox (not an
+   * authorization boundary).
+   */
+  approvers?: string[];
+  /**
    * The `TemporalWorkflow` entity this run matches, when it is listed for or
    * opened through an entity that depends on one. The permission checks of
    * the operations include this entity.

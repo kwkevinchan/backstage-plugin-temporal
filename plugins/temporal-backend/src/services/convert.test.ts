@@ -442,6 +442,32 @@ describe('search attributes and memo', () => {
     expect(Object.keys(detail.searchAttributes!)).toEqual(sortedKeys);
   });
 
+  it('decodes approvers from the configured KeywordList search attribute', () => {
+    const detail = detailOf(
+      {
+        ...shuffled,
+        ApprovalGroups: jsonPayload([
+          'group:default/platform-approvers',
+          'user:default/alice',
+        ]),
+      },
+      { approversAttribute: 'ApprovalGroups' },
+    );
+    expect(detail.approvers).toEqual([
+      'group:default/platform-approvers',
+      'user:default/alice',
+    ]);
+
+    const single = detailOf(
+      {
+        ...shuffled,
+        ApprovalGroups: jsonPayload('group:default/sec'),
+      },
+      { approversAttribute: 'ApprovalGroups' },
+    );
+    expect(single.approvers).toEqual(['group:default/sec']);
+  });
+
   it('gives the payload maps of a history event by key', () => {
     const event = toHistoryEvent({
       eventId: '1',

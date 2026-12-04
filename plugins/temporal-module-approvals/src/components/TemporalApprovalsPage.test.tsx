@@ -42,9 +42,10 @@ import {
 import {
   buildApprovalEntityIndex,
   buildDecisionArgs,
-  isOwnedByUser,
+  isAwaitingMyApproval,
   listApprovalCandidates,
   matchApprovalItemsByAttribute,
+  resolveItemApprovers,
 } from './approvalModel';
 import { TemporalApprovalsPage } from './TemporalApprovalsPage';
 import { TemporalPendingApprovalsCard } from './TemporalPendingApprovalsCard';
@@ -54,7 +55,7 @@ function b64(text: string): string {
 }
 
 describe('approvalModel unit rules', () => {
-  it('isolates same workflowType across namespaces and respects defaultNamespace', () => {
+  it('isolates same workflowType across namespaces and matches explicit approvers without falling back to spec.owner', () => {
     const entities = [
       {
         apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
@@ -64,6 +65,7 @@ describe('approvalModel unit rules', () => {
           owner: 'group:platform',
           workflowType: 'deployWorkflow',
           approval: {
+            approvers: ['group:platform-approvers'],
             approve: { kind: 'signal', name: 'approveDefault' },
             reject: { kind: 'signal', name: 'rejectDefault' },
           },
@@ -117,6 +119,7 @@ describe('approvalModel unit rules', () => {
               runId: 'r-prod',
               workflowType: 'deployWorkflow',
               status: 'Running',
+              approvers: ['group:default/sec-reviewers'],
             },
           ],
         },
@@ -130,8 +133,25 @@ describe('approvalModel unit rules', () => {
     expect(matched[1].entityInfo).toBeUndefined();
     expect(matched[1].approval).toBeUndefined();
     expect(matched[2].approval?.approve.name).toBe('approveProd');
-    // `owner: group:platform` resolves to `group:default/platform`
-    expect(isOwnedByUser(matched[0], ['group:default/platform'])).toBe(true);
+    // Static `spec.approval.approvers` normalizes `group:platform-approvers` -> `group:default/platform-approvers`
+    expect(resolveItemApprovers(matched[0])).toEqual([
+      'group:platform-approvers',
+    ]);
+    expect(
+      isAwaitingMyApproval(matched[0], ['group:default/platform-approvers']),
+    ).toBe(true);
+    // `spec.owner` (`group:default/platform`) is NEVER treated as an approver
+    expect(isAwaitingMyApproval(matched[0], ['group:default/platform'])).toBe(
+      false,
+    );
+    // Per-run `workflow.approvers` takes precedence and matches `Awaiting my approval`
+    expect(resolveItemApprovers(matched[2])).toEqual([
+      'group:default/sec-reviewers',
+    ]);
+    expect(
+      isAwaitingMyApproval(matched[2], ['group:default/sec-reviewers']),
+    ).toBe(true);
+    expect(isAwaitingMyApproval(matched[2], ['group:default/sre'])).toBe(false);
   });
 
   it('enforces form -> action.args -> userField precedence so identity and decision fields cannot be forged', () => {
@@ -239,6 +259,7 @@ describe('TemporalApprovalsPage', () => {
       approval: {
         searchAttribute: 'ApprovalPending',
         summaryQuery: 'getApprovalSummary',
+        approvers: ['group:default/platform-approvers'],
         approve: { kind: 'update', name: 'decide', args: { approved: true } },
         reject: { kind: 'update', name: 'decide', args: { approved: false } },
       },
@@ -297,7 +318,10 @@ describe('TemporalApprovalsPage', () => {
       getBackstageIdentity: jest.fn().mockResolvedValue({
         type: 'user',
         userEntityRef: 'user:default/bob',
-        ownershipEntityRefs: ['user:default/bob', 'group:default/platform'],
+        ownershipEntityRefs: [
+          'user:default/bob',
+          'group:default/platform-approvers',
+        ],
       }),
     } as unknown as IdentityApi;
 
@@ -341,18 +365,26 @@ describe('TemporalApprovalsPage', () => {
     );
     expect(temporalApi.queryWorkflow).not.toHaveBeenCalled();
 
-    // Owned by me matches `owner: group:platform`
-    await userEvent.click(screen.getByRole('button', { name: /Owned by me/i }));
+    // Awaiting my approval matches `spec.approval.approvers` (`group:default/platform-approvers`), not `spec.owner`
+    await userEvent.click(
+      screen.getByRole('button', { name: /Awaiting my approval/i }),
+    );
     expect(screen.getByTestId('approval-row-req-001')).toBeInTheDocument();
     expect(
       screen.queryByTestId('approval-row-req-002'),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Approvers: group:default\/platform-approvers/i),
+    ).toBeInTheDocument();
 
     // Open drawer -> lazily calls summaryQuery and decodes via codecApi
     await userEvent.click(screen.getByRole('button', { name: 'Review' }));
     await waitFor(() => {
       expect(screen.getByText(/"service": "payments-v2"/)).toBeInTheDocument();
     });
+    expect(screen.getByTestId('approval-drawer')).toHaveTextContent(
+      'group:default/platform-approvers',
+    );
     expect(codecApi.decode).toHaveBeenCalledWith('default', [encryptedRaw]);
 
     const commentField = screen.getByLabelText(/Review comment/i);

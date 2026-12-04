@@ -85,20 +85,21 @@ export interface StartRequest {
   taskQueue: string;
   args?: JsonValue[];
   workflowIdReusePolicy?: WorkflowIdReusePolicy;
-  /** Keyword search attributes to set, by name. */
-  searchAttributes: Record<string, string>;
+  /** Keyword or KeywordList search attributes to set, by name. */
+  searchAttributes: Record<string, string | string[]>;
   identity: string;
 }
 
-/** Keyword search attributes: JSON payloads with the `Keyword` type. */
+/** Keyword / KeywordList search attributes: JSON payloads with their Temporal type. */
 function keywordAttributes(
-  values: Record<string, string>,
+  values: Record<string, string | string[]>,
 ): Record<string, TemporalJsonPayload> {
   const indexedFields: Record<string, TemporalJsonPayload> = {};
   for (const [name, value] of Object.entries(values)) {
     const [payload] = encodeJsonPayloads([value]).payloads;
+    const type = Array.isArray(value) ? 'KeywordList' : 'Keyword';
     indexedFields[name] = {
-      metadata: { ...payload.metadata, type: Buffer.from('Keyword') },
+      metadata: { ...payload.metadata, type: Buffer.from(type) },
       data: payload.data,
     };
   }

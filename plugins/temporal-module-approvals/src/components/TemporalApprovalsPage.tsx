@@ -51,11 +51,12 @@ import {
   describeAttributeFailures,
   filterPendingApprovals,
   formatWaitingDuration,
+  isAwaitingMyApproval,
   isInitiatedByUser,
-  isOwnedByUser,
   listApprovalCandidates,
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
+  resolveItemApprovers,
 } from './approvalModel';
 
 /**
@@ -201,8 +202,8 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
   const counts = useMemo(
     () => ({
       all: activeItems.length,
-      owned: activeItems.filter(i =>
-        isOwnedByUser(i, identity.ownershipEntityRefs),
+      awaiting: activeItems.filter(i =>
+        isAwaitingMyApproval(i, identity.ownershipEntityRefs),
       ).length,
       initiated: activeItems.filter(i =>
         isInitiatedByUser(i, identity.userEntityRef),
@@ -279,11 +280,11 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
               {`All pending (${counts.all})`}
             </Button>
             <Button
-              variant={tab === 'owned' ? 'primary' : 'secondary'}
+              variant={tab === 'awaiting' ? 'primary' : 'secondary'}
               size="small"
-              onPress={() => setTab('owned')}
+              onPress={() => setTab('awaiting')}
             >
-              {`Owned by me (${counts.owned})`}
+              {`Awaiting my approval (${counts.awaiting})`}
             </Button>
             <Button
               variant={tab === 'initiated' ? 'primary' : 'secondary'}
@@ -295,7 +296,7 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
           </Flex>
           <SearchField
             aria-label="Search approvals"
-            placeholder="Search workflow ID, type, or initiator"
+            placeholder="Search workflow ID, type, initiator, or approver"
             value={search}
             onChange={setSearch}
           />
@@ -339,50 +340,58 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
                 </Text>
               ) : (
                 <Flex direction="column" gap="2">
-                  {visibleItems.map(item => (
-                    <div
-                      key={`${item.workflow.workflowId}:${item.workflow.runId}`}
-                      data-testid={`approval-row-${item.workflow.workflowId}`}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 12,
-                        padding: '10px 12px',
-                        borderRadius: 6,
-                        border:
-                          selectedRunId === item.workflow.runId
-                            ? '1px solid var(--bui-border-strong, #666)'
-                            : '1px solid var(--bui-border, #ddd)',
-                      }}
-                    >
-                      <Flex direction="column" gap="1">
-                        <Text as="span" variant="body-medium" weight="bold">
-                          {item.entityInfo?.title ?? item.workflow.workflowType}
-                        </Text>
-                        <Text
-                          as="span"
-                          variant="body-x-small"
-                          color="secondary"
-                        >
-                          {`${item.workflow.workflowId} · ${
-                            item.workflow.workflowType
-                          } · Initiator: ${
-                            item.workflow.initiator ?? 'unknown'
-                          } · Waiting: ${formatWaitingDuration(
-                            item.workflow.startTime,
-                          )}`}
-                        </Text>
-                      </Flex>
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        onPress={() => setSelectedRunId(item.workflow.runId)}
+                  {visibleItems.map(item => {
+                    const approvers = resolveItemApprovers(item);
+                    return (
+                      <div
+                        key={`${item.workflow.workflowId}:${item.workflow.runId}`}
+                        data-testid={`approval-row-${item.workflow.workflowId}`}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '10px 12px',
+                          borderRadius: 6,
+                          border:
+                            selectedRunId === item.workflow.runId
+                              ? '1px solid var(--bui-border-strong, #666)'
+                              : '1px solid var(--bui-border, #ddd)',
+                        }}
                       >
-                        Review
-                      </Button>
-                    </div>
-                  ))}
+                        <Flex direction="column" gap="1">
+                          <Text as="span" variant="body-medium" weight="bold">
+                            {item.entityInfo?.title ??
+                              item.workflow.workflowType}
+                          </Text>
+                          <Text
+                            as="span"
+                            variant="body-x-small"
+                            color="secondary"
+                          >
+                            {`${item.workflow.workflowId} · ${
+                              item.workflow.workflowType
+                            } · Initiator: ${
+                              item.workflow.initiator ?? 'unknown'
+                            }${
+                              approvers.length > 0
+                                ? ` · Approvers: ${approvers.join(', ')}`
+                                : ''
+                            } · Waiting: ${formatWaitingDuration(
+                              item.workflow.startTime,
+                            )}`}
+                          </Text>
+                        </Flex>
+                        <Button
+                          variant="secondary"
+                          size="small"
+                          onPress={() => setSelectedRunId(item.workflow.runId)}
+                        >
+                          Review
+                        </Button>
+                      </div>
+                    );
+                  })}
                 </Flex>
               )}
             </PanelCard>

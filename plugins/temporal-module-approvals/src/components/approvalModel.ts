@@ -17,7 +17,6 @@
 import {
   type Entity,
   parseEntityRef,
-  RELATION_OWNED_BY,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import type { JsonObject, JsonValue } from '@backstage/types';
@@ -33,13 +32,12 @@ import {
   type WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 
-export type ApprovalFilterTab = 'all' | 'owned' | 'initiated';
+export type ApprovalFilterTab = 'all' | 'awaiting' | 'initiated';
 
 export interface ApprovalEntityInfo {
   entity: TemporalWorkflowEntityV1alpha1;
   entityRef: string;
   namespace: string;
-  ownerRef: string;
   title: string;
   approval?: TemporalWorkflowApprovalSpec;
 }
@@ -51,18 +49,6 @@ export interface PendingApprovalItem {
   approval?: TemporalWorkflowApprovalSpec;
   /** The search attribute query that surfaced this workflow. */
   matchedSearchAttribute: string;
-}
-
-function resolveOwnerRef(entity: TemporalWorkflowEntityV1alpha1): string {
-  const relation = entity.relations?.find(r => r.type === RELATION_OWNED_BY);
-  if (relation?.targetRef) {
-    return relation.targetRef.toLocaleLowerCase('en-US');
-  }
-  const parsed = parseEntityRef(entity.spec.owner, {
-    defaultKind: 'group',
-    defaultNamespace: entity.metadata.namespace || 'default',
-  });
-  return stringifyEntityRef(parsed).toLocaleLowerCase('en-US');
 }
 
 /**
@@ -84,7 +70,6 @@ export function buildApprovalEntityIndex(
       entity,
       entityRef: stringifyEntityRef(entity),
       namespace: ns,
-      ownerRef: resolveOwnerRef(entity),
       title: entity.metadata.title || entity.metadata.name,
       approval: getTemporalWorkflowApproval(entity),
     };
@@ -219,15 +204,56 @@ export function matchApprovalItemsByAttribute(
   return out;
 }
 
-export function isOwnedByUser(
+function normalizeApproverRef(
+  ref: string,
+  defaultNamespace: string = 'default',
+): string {
+  const trimmed = ref.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = parseEntityRef(trimmed, {
+      defaultKind: 'group',
+      defaultNamespace,
+    });
+    return stringifyEntityRef(parsed).toLocaleLowerCase('en-US');
+  } catch {
+    return trimmed.toLocaleLowerCase('en-US');
+  }
+}
+
+/**
+ * Returns the explicit approver entity references (`group:...` / `user:...`)
+ * for a pending run: per-run `workflow.approvers` (from the `approvers` search
+ * attribute) takes precedence, falling back to static `spec.approval.approvers`
+ * on the `TemporalWorkflow` entity. `spec.owner` is intentionally never used.
+ */
+export function resolveItemApprovers(item: PendingApprovalItem): string[] {
+  if (item.workflow.approvers && item.workflow.approvers.length > 0) {
+    return item.workflow.approvers;
+  }
+  if (item.approval?.approvers && item.approval.approvers.length > 0) {
+    return item.approval.approvers;
+  }
+  return [];
+}
+
+export function isAwaitingMyApproval(
   item: PendingApprovalItem,
   ownershipEntityRefs: string[],
 ): boolean {
-  if (!item.entityInfo?.ownerRef || ownershipEntityRefs.length === 0) {
+  const approvers = resolveItemApprovers(item);
+  if (approvers.length === 0 || ownershipEntityRefs.length === 0) {
     return false;
   }
-  return ownershipEntityRefs.some(
-    ref => ref.trim().toLocaleLowerCase('en-US') === item.entityInfo!.ownerRef,
+  const defaultNamespace =
+    item.entityInfo?.entity.metadata.namespace || 'default';
+  const normalizedClaims = new Set(
+    ownershipEntityRefs
+      .map(ref => ref.trim().toLocaleLowerCase('en-US'))
+      .filter(Boolean),
+  );
+  return approvers.some(ref =>
+    normalizedClaims.has(normalizeApproverRef(ref, defaultNamespace)),
   );
 }
 
@@ -255,7 +281,7 @@ export function filterPendingApprovals(
   const q = options.search.trim().toLocaleLowerCase('en-US');
 
   return items.filter(item => {
-    if (options.tab === 'owned' && !isOwnedByUser(item, ownership)) {
+    if (options.tab === 'awaiting' && !isAwaitingMyApproval(item, ownership)) {
       return false;
     }
     if (
@@ -271,6 +297,7 @@ export function filterPendingApprovals(
       item.workflow.initiator ?? '',
       item.entityInfo?.title ?? '',
       item.workflow.entityRef ?? '',
+      ...resolveItemApprovers(item),
     ]
       .join(' ')
       .toLocaleLowerCase('en-US');

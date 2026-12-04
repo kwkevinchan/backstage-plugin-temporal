@@ -66,6 +66,12 @@ export const temporalWorkflowApprovalSchema = {
       description:
         'Optional read-only Temporal query name called lazily when opening the approval drawer.',
     },
+    approvers: {
+      type: 'array',
+      items: { type: 'string', minLength: 1 },
+      description:
+        'Expected approver entity references (group:... or user:...), used to filter and display runs in the approvals inbox (not an authorization boundary).',
+    },
     approve: temporalWorkflowApprovalActionSchema,
     reject: temporalWorkflowApprovalActionSchema,
   },

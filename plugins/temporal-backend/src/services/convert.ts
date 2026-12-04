@@ -228,7 +228,11 @@ function withOwnAttributesFirst(
   attributes: JsonObject,
   options: ConvertOptions,
 ): JsonObject {
-  const first = [options.entityRefAttribute, options.initiatorAttribute];
+  const first = [
+    options.entityRefAttribute,
+    options.initiatorAttribute,
+    options.approversAttribute,
+  ];
   const out: JsonObject = {};
   for (const name of first) {
     if (name && name in attributes) out[name] = attributes[name];
@@ -242,10 +246,26 @@ function firstString(value: JsonValue | undefined): string | undefined {
   return undefined;
 }
 
+function stringList(value: JsonValue | undefined): string[] | undefined {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? [trimmed] : undefined;
+  }
+  if (Array.isArray(value)) {
+    const list = value
+      .filter((v): v is string => typeof v === 'string')
+      .map(v => v.trim())
+      .filter(Boolean);
+    return list.length > 0 ? list : undefined;
+  }
+  return undefined;
+}
+
 export interface ConvertOptions {
   namespace: string;
   entityRefAttribute?: string;
   initiatorAttribute?: string;
+  approversAttribute?: string;
   webUiUrl?: (ref: {
     namespace: string;
     workflowId: string;
@@ -263,6 +283,7 @@ export function convertOptionsOf(
     namespace,
     entityRefAttribute: attributes.entityRef,
     initiatorAttribute: attributes.initiator,
+    approversAttribute: attributes.approvers,
     webUiUrl: ref => temporal.getWebUiUrl(ref),
   };
 }
@@ -295,6 +316,11 @@ export function toWorkflowSummary(
   if (options.initiatorAttribute) {
     summary.initiator = firstString(
       searchAttributes[options.initiatorAttribute],
+    );
+  }
+  if (options.approversAttribute) {
+    summary.approvers = stringList(
+      searchAttributes[options.approversAttribute],
     );
   }
   const webUiUrl = options.webUiUrl?.({

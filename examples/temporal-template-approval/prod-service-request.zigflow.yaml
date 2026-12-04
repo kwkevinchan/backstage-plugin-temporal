@@ -9,6 +9,10 @@ do:
   - waitForApproval:
       metadata:
         timeout: 24h
+        searchAttributes:
+          ApprovalPending:
+            type: bool
+            value: true
       listen:
         to:
           any:
@@ -18,6 +22,14 @@ do:
             - with:
                 id: reject
                 type: signal
+  - clearApprovalPending:
+      metadata:
+        searchAttributes:
+          ApprovalPending:
+            type: bool
+            value: false
+      set:
+        approvalPending: false
   - checkApproval:
       switch:
         - rejected:

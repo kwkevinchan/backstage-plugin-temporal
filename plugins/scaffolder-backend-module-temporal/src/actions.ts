@@ -217,6 +217,13 @@ export function createTemporalWorkflowStartAction(
             .describe(
               'Arguments: an array is the argument list, any other value the only argument',
             ),
+        approvers: z =>
+          z
+            .array(z.string().min(1))
+            .optional()
+            .describe(
+              'Expected approver entity references (group:... or user:...), written to temporal.searchAttributes.approvers when configured to filter the approvals inbox',
+            ),
       },
       output: {
         namespace: z => z.string(),
@@ -227,8 +234,14 @@ export function createTemporalWorkflowStartAction(
       },
     },
     async handler(ctx) {
-      const { entityRef, workflowType, taskQueue, namespace, workflowId } =
-        ctx.input;
+      const {
+        entityRef,
+        workflowType,
+        taskQueue,
+        namespace,
+        workflowId,
+        approvers,
+      } = ctx.input;
       if (!entityRef && (!workflowType || !taskQueue)) {
         throw new InputError('Give entityRef, or workflowType and taskQueue');
       }
@@ -279,6 +292,7 @@ export function createTemporalWorkflowStartAction(
                 namespace: entityRef ? undefined : namespace,
                 workflowId: id,
                 args,
+                ...(approvers && approvers.length > 0 ? { approvers } : {}),
                 ...(usingDefaultId
                   ? { workflowIdReusePolicy: 'REJECT_DUPLICATE' as const }
                   : {}),

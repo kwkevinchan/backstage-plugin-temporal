@@ -97,6 +97,13 @@ export interface WorkflowStartRequest {
   workflowId?: string;
   /** Policy for reusing the workflow ID of an earlier closed run. */
   workflowIdReusePolicy?: WorkflowIdReusePolicy;
+  /**
+   * Expected approver entity references (`group:...` or `user:...`), written
+   * to `temporal.searchAttributes.approvers` when configured and used to filter
+   * and display runs in the approvals inbox (authorization is enforced by your
+   * Backstage Permission Policy).
+   */
+  approvers?: string[];
 }
 
 /**

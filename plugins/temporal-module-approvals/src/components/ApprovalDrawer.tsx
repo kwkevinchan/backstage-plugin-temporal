@@ -43,6 +43,7 @@ import {
   findMessageSpec,
   formatWaitingDuration,
   type PendingApprovalItem,
+  resolveItemApprovers,
   toApprovalMessageDefinition,
 } from './approvalModel';
 
@@ -225,6 +226,8 @@ export function ApprovalDrawer(props: {
     runId: workflow.runId,
   })}`;
 
+  const approvers = resolveItemApprovers(item);
+
   return (
     <PanelCard
       title={entityInfo?.title ?? workflow.workflowType}
@@ -241,6 +244,7 @@ export function ApprovalDrawer(props: {
             ['Workflow type', workflow.workflowType],
             ['Namespace', workflow.namespace],
             ['Initiator', workflow.initiator ?? '—'],
+            ['Approvers', approvers.length > 0 ? approvers.join(', ') : '—'],
             ['Waiting', formatWaitingDuration(workflow.startTime)],
           ]}
         />

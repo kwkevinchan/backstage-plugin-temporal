@@ -232,6 +232,7 @@ async function start(options?: {
     getSearchAttributeNames: () => ({
       entityRef: 'BackstageEntityRef',
       initiator: 'BackstageInitiator',
+      approvers: 'ApprovalGroups',
     }),
     getWebUiUrl: () => undefined,
   };
@@ -1133,6 +1134,34 @@ describe('workflow controls', () => {
           runId: res.body.runId,
         }),
       });
+    });
+
+    it('writes approvers as a KeywordList search attribute when configured and rejects invalid approvers', async () => {
+      const { server, workflowService } = await start();
+      await request(server)
+        .post('/api/temporal/entities/component/default/orders/workflows')
+        .send({
+          approvers: [
+            'group:default/platform-approvers',
+            'user:default/alice',
+            'group:default/platform-approvers',
+          ],
+        })
+        .expect(201);
+      const started = workflowService.startWorkflowExecution.mock.calls[0][0];
+      const field = started.searchAttributes.indexedFields.ApprovalGroups;
+      expect(Buffer.from(field.metadata.type).toString('utf8')).toBe(
+        'KeywordList',
+      );
+      expect(decode(field)).toEqual([
+        'group:default/platform-approvers',
+        'user:default/alice',
+      ]);
+
+      await request(server)
+        .post('/api/temporal/entities/component/default/orders/workflows')
+        .send({ approvers: 'group:default/platform-approvers' })
+        .expect(400);
     });
 
     it('records the given workflow id and the run id when an entity start sends workflowId', async () => {
