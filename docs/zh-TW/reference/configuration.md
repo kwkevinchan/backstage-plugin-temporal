@@ -68,9 +68,13 @@ temporal:
   # 選用（actions registry 後端模組）：是否允許service 主體呼叫寫入動作。預設：false。
   actions:
     allowServiceWrites: false
-  # 選用（Scaffolder 後端模組）：是否允許service 主體呼叫寫入範本動作。預設：false。
+  # 選用（Scaffolder 後端模組）：是否允許 service 主體呼叫寫入範本動作。預設：false。
   scaffolder:
     allowServiceWrites: false
+  # 選用（Catalog 模組）：是否啟用混合式 kind: TemporalTemplate 處理。預設：false；
+  # 開啟前請先於 Permission Policy 鎖定隱藏執行範本。
+  templates:
+    enabled: false
   # 選用：前端掛載 Temporal 頁的路徑，供 Scaffolder 與 Actions 回傳 workflowUrl 使用。預設：/temporal。
   pagePath: /temporal
 ```

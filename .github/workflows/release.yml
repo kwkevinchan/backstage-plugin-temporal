@@ -64,6 +64,8 @@ jobs:
           yarn backstage-cli repo fix --check --publish
           yarn backstage-cli config:check --lax
           yarn prettier:check
+          yarn check:docs:selftest && yarn check:docs
+          yarn check:examples:temporal-template
           yarn sync:test-graphs:check
           yarn lint:openapi
           yarn tsc:full

@@ -153,6 +153,11 @@ jobs:
       - name: Code tour and glossary refs
         run: yarn check:docs:selftest && yarn check:docs
 
+      # The TemporalTemplate example transpiles cleanly against the current transpiler.
+      - name: TemporalTemplate example
+        if: needs.changes.outputs.docs_only != 'true'
+        run: yarn check:examples:temporal-template
+
       # The graph responses of the frontend tests, written from the recorded
       # histories by the backend's graph builder, are up to date.
       - name: Test graphs
