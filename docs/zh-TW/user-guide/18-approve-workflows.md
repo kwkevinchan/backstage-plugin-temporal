@@ -53,7 +53,7 @@
 
    完整的 `TemporalTemplate` 轉置規則見[流程和 catalog 的對應](../catalog-model.md#temporaltemplate混合式簽核範本)，端對端範例見 [temporal-template-approval 範例目錄](../../../examples/temporal-template-approval/README.md)。
 
-   若要在進入等待審核時通知審核對象，可在 `listen` 步驟前加上 `notify` Activity，將同一份 `approvers` 清單送給 Backstage Notifications API（`@backstage/plugin-notifications`）或團隊自有通知通道。
+   若要在進入等待審核時通知審核對象，可在 `listen` 步驟前加上自訂的通知 Activity，將同一份 `approvers` 清單送給 Backstage Notifications API（`@backstage/plugin-notifications`）或團隊自有通知通道。
 
 2. 從 Backstage 側邊欄開啟 **Approvals**（`/temporal-approvals`），或從首頁的 `TemporalPendingApprovalsCard` 點選 **View all**。
 

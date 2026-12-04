@@ -581,6 +581,51 @@ function allocateClearStepName(usedNames: Set<string>): string {
   return chosen;
 }
 
+function makeClearApprovalTask(
+  attrName: string,
+  usedNames: Set<string>,
+  thenDirective?: JsonValue,
+): JsonObject {
+  const clearStepName = allocateClearStepName(usedNames);
+  const body: JsonObject = {
+    metadata: {
+      searchAttributes: {
+        [attrName]: {
+          type: 'bool',
+          value: false,
+        },
+      },
+    },
+    set: {
+      approvalPending: false,
+    },
+  };
+  if (thenDirective !== undefined) {
+    body.then = thenDirective;
+  }
+  return { [clearStepName]: body };
+}
+
+function hasApprovalListenTask(
+  tasks: JsonObject[],
+  approval: TemporalWorkflowApprovalSpec,
+): boolean {
+  for (const entry of tasks) {
+    if (!isRecord(entry)) continue;
+    const keys = Object.keys(entry);
+    if (keys.length !== 1) continue;
+    const taskBody = entry[keys[0]];
+    if (!isRecord(taskBody)) continue;
+    if (isApprovalListenTask(taskBody, approval)) {
+      return true;
+    }
+    for (const nested of collectNestedTaskLists(taskBody)) {
+      if (hasApprovalListenTask(nested, approval)) return true;
+    }
+  }
+  return false;
+}
+
 function injectApprovalSearchAttributes(
   tasks: JsonObject[],
   approval: TemporalWorkflowApprovalSpec,
@@ -610,8 +655,9 @@ function injectApprovalSearchAttributes(
       const existingAttrs = isRecord(existingMeta.searchAttributes)
         ? existingMeta.searchAttributes
         : {};
+      const { then: listenThen, ...restBody } = taskBody;
       const updatedBody: JsonObject = {
-        ...taskBody,
+        ...restBody,
         metadata: {
           ...existingMeta,
           searchAttributes: {
@@ -624,23 +670,13 @@ function injectApprovalSearchAttributes(
         },
       };
       result.push({ [stepName]: updatedBody });
-
-      const clearStepName = allocateClearStepName(usedNames);
-      result.push({
-        [clearStepName]: {
-          metadata: {
-            searchAttributes: {
-              [attrName]: {
-                type: 'bool',
-                value: false,
-              },
-            },
-          },
-          set: {
-            approvalPending: false,
-          },
-        },
-      });
+      result.push(
+        makeClearApprovalTask(
+          attrName,
+          usedNames,
+          listenThen as JsonValue | undefined,
+        ),
+      );
       continue;
     }
 
@@ -655,6 +691,9 @@ function injectApprovalSearchAttributes(
       );
       modified = true;
     }
+    const tryHasApproval =
+      Array.isArray(taskBody.try) &&
+      hasApprovalListenTask(taskBody.try as JsonObject[], approval);
     if (Array.isArray(taskBody.try)) {
       nextBody.try = injectApprovalSearchAttributes(
         taskBody.try as JsonObject[],
@@ -665,14 +704,17 @@ function injectApprovalSearchAttributes(
       modified = true;
     }
     if (isRecord(taskBody.catch) && Array.isArray(taskBody.catch.do)) {
+      const transformedCatchDo = injectApprovalSearchAttributes(
+        taskBody.catch.do as JsonObject[],
+        approval,
+        attrName,
+        usedNames,
+      );
       nextBody.catch = {
         ...taskBody.catch,
-        do: injectApprovalSearchAttributes(
-          taskBody.catch.do as JsonObject[],
-          approval,
-          attrName,
-          usedNames,
-        ),
+        do: tryHasApproval
+          ? [makeClearApprovalTask(attrName, usedNames), ...transformedCatchDo]
+          : transformedCatchDo,
       };
       modified = true;
     }

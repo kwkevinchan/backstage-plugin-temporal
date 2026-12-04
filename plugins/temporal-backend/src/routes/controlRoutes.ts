@@ -579,6 +579,8 @@ export function createControlRouter(
     res.json(result === undefined ? {} : { result });
   });
 
+  const MAX_APPROVER_LENGTH = 255;
+
   function parseApprovers(value: unknown): string[] | undefined {
     if (value === undefined || value === null) return undefined;
     if (!Array.isArray(value)) {
@@ -593,9 +595,9 @@ export function createControlRouter(
         throw new InputError('approvers must be an array of non-empty strings');
       }
       const trimmed = item.trim();
-      if (!trimmed || trimmed.length > MAX_START_NAME_LENGTH) {
+      if (!trimmed || trimmed.length > MAX_APPROVER_LENGTH) {
         throw new InputError(
-          `each approver must be a non-empty string of at most ${MAX_START_NAME_LENGTH} characters`,
+          `each approver must be a non-empty string of at most ${MAX_APPROVER_LENGTH} characters`,
         );
       }
       if (!out.includes(trimmed)) {

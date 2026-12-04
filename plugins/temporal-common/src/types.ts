@@ -103,9 +103,10 @@ export interface WorkflowSummary {
    */
   initiator?: string;
   /**
-   * Entity references of the groups or users who may approve this run, from
-   * the `KeywordList` search attribute `temporal.searchAttributes.approvers`,
-   * when configured.
+   * Expected approver entity references for this run, from the `KeywordList`
+   * search attribute `temporal.searchAttributes.approvers` when configured;
+   * used to filter and display runs in the approvals inbox (not an
+   * authorization boundary).
    */
   approvers?: string[];
   /**

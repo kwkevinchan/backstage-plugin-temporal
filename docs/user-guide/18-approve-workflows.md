@@ -53,7 +53,7 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 
    See [Catalog model](../catalog-model.md#temporaltemplate-hybrid-approval-templates) for full `TemporalTemplate` transpilation details and [`examples/temporal-template-approval/`](../../examples/temporal-template-approval/) for a runnable end-to-end example.
 
-   To notify approvers when a run enters the waiting state, add a `notify` activity before the `listen` step that sends the same `approvers` list to the Backstage Notifications API (`@backstage/plugin-notifications`) or your team's chat channel.
+   To notify approvers when a run enters the waiting state, add a custom notification activity before the `listen` step that sends the same `approvers` list to the Backstage Notifications API (`@backstage/plugin-notifications`) or your team's chat channel.
 
 2. Open **Approvals** (`/temporal-approvals`) from the Backstage sidebar (or select **View all** from `TemporalPendingApprovalsCard` on your Home page).
 

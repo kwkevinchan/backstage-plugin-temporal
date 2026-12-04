@@ -17,7 +17,6 @@
 import {
   type Entity,
   parseEntityRef,
-  RELATION_OWNED_BY,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import type { JsonObject, JsonValue } from '@backstage/types';
@@ -39,7 +38,6 @@ export interface ApprovalEntityInfo {
   entity: TemporalWorkflowEntityV1alpha1;
   entityRef: string;
   namespace: string;
-  ownerRef: string;
   title: string;
   approval?: TemporalWorkflowApprovalSpec;
 }
@@ -51,18 +49,6 @@ export interface PendingApprovalItem {
   approval?: TemporalWorkflowApprovalSpec;
   /** The search attribute query that surfaced this workflow. */
   matchedSearchAttribute: string;
-}
-
-function resolveOwnerRef(entity: TemporalWorkflowEntityV1alpha1): string {
-  const relation = entity.relations?.find(r => r.type === RELATION_OWNED_BY);
-  if (relation?.targetRef) {
-    return relation.targetRef.toLocaleLowerCase('en-US');
-  }
-  const parsed = parseEntityRef(entity.spec.owner, {
-    defaultKind: 'group',
-    defaultNamespace: entity.metadata.namespace || 'default',
-  });
-  return stringifyEntityRef(parsed).toLocaleLowerCase('en-US');
 }
 
 /**
@@ -84,7 +70,6 @@ export function buildApprovalEntityIndex(
       entity,
       entityRef: stringifyEntityRef(entity),
       namespace: ns,
-      ownerRef: resolveOwnerRef(entity),
       title: entity.metadata.title || entity.metadata.name,
       approval: getTemporalWorkflowApproval(entity),
     };

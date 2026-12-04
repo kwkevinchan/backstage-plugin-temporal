@@ -86,10 +86,10 @@ export type TemporalWorkflowApprovalSpec = {
    */
   summaryQuery?: string;
   /**
-   * Explicit Backstage entity references (`group:...` or `user:...`) who may
-   * approve runs of this workflow. Used by the approvals UI for the
-   * "Awaiting my approval" filter when a run does not set a per-run
-   * `approvers` search attribute. `spec.owner` is never used as approvers.
+   * Expected approver entity references (`group:...` or `user:...`), used to
+   * filter and display runs in the "Awaiting my approval" tab when a run does
+   * not set a per-run `approvers` search attribute. `spec.owner` is never used
+   * as approvers; authorization is enforced by your Backstage Permission Policy.
    */
   approvers?: string[];
   /** Decision action sent when the approver clicks Approve. */

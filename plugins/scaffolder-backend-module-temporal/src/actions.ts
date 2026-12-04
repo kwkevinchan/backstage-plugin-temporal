@@ -222,7 +222,7 @@ export function createTemporalWorkflowStartAction(
             .array(z.string().min(1))
             .optional()
             .describe(
-              'Entity references (group:... or user:...) who may approve this run, written to temporal.searchAttributes.approvers when configured',
+              'Expected approver entity references (group:... or user:...), written to temporal.searchAttributes.approvers when configured to filter the approvals inbox',
             ),
       },
       output: {

@@ -78,10 +78,12 @@ export interface Config {
        */
       initiator?: string;
       /**
-       * KeywordList attribute that holds the entity references (`group:...` or
-       * `user:...`) of who may approve a workflow. When set, workflows started
-       * with `approvers` carry them in this attribute, and the backend exposes
-       * them on `WorkflowSummary.approvers`.
+       * KeywordList attribute that holds expected approver entity references
+       * (`group:...` or `user:...`), used to filter and display runs in the
+       * approvals inbox. When set, workflows started with `approvers` carry
+       * them in this attribute, and the backend exposes them on
+       * `WorkflowSummary.approvers`. Authorization is enforced by your
+       * Backstage Permission Policy.
        */
       approvers?: string;
     };

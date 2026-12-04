@@ -39,7 +39,7 @@ export interface TemporalSearchAttributeNames {
   entityRef?: string;
   /** Keyword attribute with the user who started a workflow. */
   initiator?: string;
-  /** KeywordList attribute with the groups or users who may approve a workflow. */
+  /** KeywordList attribute with expected approvers, used to filter the approvals inbox. */
   approvers?: string;
 }
 

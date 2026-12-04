@@ -438,7 +438,7 @@ components:
           type: array
           items:
             type: string
-          description: Entity references of the groups or users who may approve this run, from the search attribute `temporal.searchAttributes.approvers`, when configured.
+          description: Expected approver entity references for this run, from the search attribute `temporal.searchAttributes.approvers` when configured; used to filter and display runs in the approvals inbox (not an authorization boundary).
         workflowEntityRef:
           type: string
           description: The `TemporalWorkflow` entity this run matches, when it is listed for or opened through an entity that depends on one. The permission checks of the operations include this entity.
@@ -490,7 +490,7 @@ components:
           type: array
           items:
             type: string
-          description: Entity references of the groups or users who may approve this run, from the search attribute `temporal.searchAttributes.approvers`, when configured.
+          description: Expected approver entity references for this run, from the search attribute `temporal.searchAttributes.approvers` when configured; used to filter and display runs in the approvals inbox (not an authorization boundary).
         workflowEntityRef:
           type: string
           description: The `TemporalWorkflow` entity this run matches, when it is listed for or opened through an entity that depends on one. The permission checks of the operations include this entity.
@@ -1257,7 +1257,7 @@ components:
             type: string
             minLength: 1
             maxLength: 255
-          description: Optional Backstage entity references (`group:...` or `user:...`) who may approve this run, written to `temporal.searchAttributes.approvers` when configured. `null` is treated as if the field was omitted.
+          description: Optional expected approver entity references (`group:...` or `user:...`), written to `temporal.searchAttributes.approvers` when configured and used to filter and display runs in the approvals inbox (authorization is enforced by your Backstage Permission Policy). `null` is treated as if the field was omitted.
     WorkflowStartResponse:
       type: object
       required:

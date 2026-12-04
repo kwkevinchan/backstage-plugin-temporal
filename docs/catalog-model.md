@@ -190,11 +190,14 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
   `Bool` attributes are supported; custom worker workflows must upsert it to
   `true` while awaiting approval and `false` once decided (workflows transpiled
   from `TemporalTemplate` inject this automatically).
-- `approvers` _(optional)_: Explicit Backstage entity references (`group:...` or
-  `user:...`) who may approve runs of this workflow. Used by the **Awaiting my
-  approval** filter in `/temporal-approvals` when a run does not set a per-run
+- `approvers` _(optional)_: Expected approver entity references (`group:...` or
+  `user:...`), used to filter and display runs in the **Awaiting my approval**
+  tab of `/temporal-approvals` when a run does not set a per-run
   `temporal.searchAttributes.approvers` value. `spec.owner` identifies the
-  workflow maintainer only and is never treated as an approver.
+  workflow maintainer only and is never treated as an approver. `approvers` is
+  for inbox filtering and display only — authorization of who may approve is
+  enforced by your Backstage Permission Policy, and callers who can start a
+  workflow can supply their own per-run `approvers` value.
 - `summaryQuery` _(optional)_: Name of a read-only Temporal Query returning a
   structured summary for the approval drawer (falls back to workflow start input
   when omitted).

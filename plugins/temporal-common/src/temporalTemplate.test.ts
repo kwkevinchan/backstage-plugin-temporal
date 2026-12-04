@@ -536,6 +536,83 @@ describe('transpileTemporalTemplate', () => {
     expect(manual.zigflowDocument.do).toHaveLength(1);
   });
 
+  it('moves then from approval listen onto clearApprovalPending and clears ApprovalPending in catch.do for try/catch', () => {
+    const withThen = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        do: [
+          {
+            waitForApproval: {
+              listen: {
+                to: {
+                  any: [
+                    { with: { id: 'approve', type: 'signal' } },
+                    { with: { id: 'reject', type: 'signal' } },
+                  ],
+                },
+              },
+              then: 'checkApproval',
+            },
+          },
+          {
+            checkApproval: {
+              set: { done: true },
+            },
+          },
+        ],
+      },
+    });
+    const withThenDo = withThen.zigflowDocument.do as any[];
+    expect(withThenDo[0].waitForApproval.then).toBeUndefined();
+    expect(withThenDo[1].clearApprovalPending.then).toBe('checkApproval');
+    expect(
+      withThenDo[1].clearApprovalPending.metadata.searchAttributes
+        .ApprovalPending,
+    ).toEqual({ type: 'bool', value: false });
+
+    const withTryCatch = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        do: [
+          {
+            guardedApproval: {
+              try: [
+                {
+                  waitForApproval: {
+                    metadata: { timeout: '24h' },
+                    listen: {
+                      to: {
+                        any: [
+                          { with: { id: 'approve', type: 'signal' } },
+                          { with: { id: 'reject', type: 'signal' } },
+                        ],
+                      },
+                    },
+                  },
+                },
+              ],
+              catch: {
+                do: [{ autoReject: { set: { timedOut: true } } }],
+              },
+            },
+          },
+        ],
+      },
+    });
+    const guarded = (withTryCatch.zigflowDocument.do as any[])[0]
+      .guardedApproval;
+    expect(guarded.try).toHaveLength(2);
+    expect(guarded.try[1].clearApprovalPending).toBeDefined();
+    expect(guarded.catch.do).toHaveLength(2);
+    expect(
+      guarded.catch.do[0].clearApprovalPending2.metadata.searchAttributes
+        .ApprovalPending,
+    ).toEqual({ type: 'bool', value: false });
+    expect(guarded.catch.do[1].autoReject).toEqual({ set: { timedOut: true } });
+  });
+
   it('keeps bracket access to steps inside the same scaffolder block', () => {
     const { executionTemplates } = transpileTemporalTemplate({
       ...sampleTemplate,

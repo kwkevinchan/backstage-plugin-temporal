@@ -70,7 +70,7 @@ export const temporalWorkflowApprovalSchema = {
       type: 'array',
       items: { type: 'string', minLength: 1 },
       description:
-        'Explicit Backstage entity references (group:... or user:...) who may approve runs of this workflow.',
+        'Expected approver entity references (group:... or user:...), used to filter and display runs in the approvals inbox (not an authorization boundary).',
     },
     approve: temporalWorkflowApprovalActionSchema,
     reject: temporalWorkflowApprovalActionSchema,

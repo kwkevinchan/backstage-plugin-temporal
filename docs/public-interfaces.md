@@ -793,7 +793,7 @@ Defaults and meanings are in the [README](reference/configuration.md#configurati
 | `connection.auth.token`                                                                                                         | backend; secret                                                                                                                                        |                        |
 | `connection.defaultNamespace`                                                                                                   | backend, frontend, Scaffolder backend module                                                                                                           | yes                    |
 | `webUi.baseUrl`                                                                                                                 | backend, frontend                                                                                                                                      | yes                    |
-| `searchAttributes.entityRef`, `searchAttributes.initiator`                                                                      | backend                                                                                                                                                |                        |
+| `searchAttributes.entityRef`, `searchAttributes.initiator`, `searchAttributes.approvers`                                        | backend                                                                                                                                                |                        |
 | `control.enabled`                                                                                                               | backend (mounts the operation routes), frontend (shows the buttons)                                                                                    | yes                    |
 | `control.pauseEnabled`                                                                                                          | backend (mounts pause and unpause), frontend (shows Pause and Unpause). Default false. Needs Temporal Server 1.30+ and `frontend.WorkflowPauseEnabled` | yes                    |
 | `control.allowedSignals`, `control.allowedUpdates`                                                                              | backend (rejects), frontend (offers)                                                                                                                   | yes                    |
@@ -849,17 +849,23 @@ Other systems can read these, so they are interfaces too:
   API, Scaffolder) get the entity reference in
   `temporal.searchAttributes.entityRef` (start from an entity) and the user
   in `temporal.searchAttributes.initiator`, when those keys are set. Both
-  must be `Keyword` attributes registered in Temporal. A rerun keeps the
-  original run's attributes, except the ones Temporal sets itself (names
-  starting with `Temporal`), and sets the initiator.
+  must be `Keyword` attributes registered in Temporal. When
+  `temporal.searchAttributes.approvers` (a `KeywordList` attribute registered
+  in Temporal) is set and the start request supplies `approvers`, the backend
+  writes those expected approver references on start and exposes them on
+  `WorkflowSummary.approvers` for approvals inbox filtering and display only
+  (authorization is enforced by your Backstage Permission Policy). A rerun
+  keeps the original run's attributes, except the ones Temporal sets itself
+  (names starting with `Temporal`), and sets the initiator.
 
-  The plugin reads both attributes on **every** workflow, whoever set them:
+  The plugin reads these attributes on **every** workflow, whoever set them:
   the entity reference adds the workflow to that entity's list and decides
-  on which entity its permissions are checked, and the initiator is what the
-  `IS_INITIATOR` rule compares. Trust in both attributes matches trust in
-  whoever can start workflows or write search attributes in the configured
-  Temporal namespaces, so restrict namespace write access or omit these keys if
-  external writers must not influence entity matching or `IS_INITIATOR`.
+  on which entity its permissions are checked, the initiator is what the
+  `IS_INITIATOR` rule compares, and `approvers` filters `/temporal-approvals`.
+  Trust in these attributes matches trust in whoever can start workflows or
+  write search attributes in the configured Temporal namespaces, so restrict
+  namespace write access or omit these keys if external writers must not
+  influence entity matching or `IS_INITIATOR`.
 
 - **Identity.** Operations pass `backstage:<user entity ref>` (or
   `backstage:<service subject>`) as the Temporal identity, shown in the
@@ -951,7 +957,7 @@ runs the template (they may run in another backend than the plugin):
 
 | Action                     | Input                                                                                                                                               | Output                                            |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `temporal:workflow:start`  | `entityRef`, or `workflowType` and `taskQueue`; `namespace`, `workflowId`, `args`                                                                   | `namespace`, `workflowId`, `runId`, `workflowUrl` |
+| `temporal:workflow:start`  | `entityRef`, or `workflowType` and `taskQueue`; `namespace`, `workflowId`, `args`, `approvers`                                                      | `namespace`, `workflowId`, `runId`, `workflowUrl` |
 | `temporal:workflow:wait`   | `workflowId`, `runId`, `namespace`, `entityRef`; `untilSearchAttribute`, `timeoutSeconds`, `intervalSeconds`, `failIfNotCompleted`, `includeResult` | `status`, `runId`, `result`, `searchAttributes`   |
 | `temporal:workflow:signal` | `workflowId`, `runId`, `namespace`, `entityRef`; `name`, `args`                                                                                     | `runId`                                           |
 | `temporal:workflow:update` | `workflowId`, `runId`, `namespace`, `entityRef`; `name`, `args`                                                                                     | `result`, `runId`                                 |
