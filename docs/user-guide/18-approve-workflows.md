@@ -80,4 +80,4 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 | **Initiated by me** filter is empty                    | Ensure `temporal.searchAttributes.initiator` is configured and workflows set that Search Attribute on start.                                                  |
 | Regular users can see or run Template 2+ in `/create`  | `internal-only` is only a tag; add a Permission Policy denying `catalogEntityReadPermission` on `temporal.io/internal-execution-template: 'true'` users.      |
 
-Previous: [17. Decode encrypted payloads with a Codec Server](17-configure-codec-server.md) | Back to [User guide](README.md)
+Previous: [17. Decode encrypted payloads with a Codec Server](17-configure-codec-server.md) | Next: [19. Configure Temporal approval roles with Keycloak and Backstage RBAC](19-configure-rbac-with-keycloak.md)

@@ -18,7 +18,7 @@ contribute. For installation and configuration see the
 
 ## Packages
 
-![The twelve packages: in the Backstage app, temporal-react (web library), temporal and its three modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its four modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-zigflow and temporal-module-llm depend on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.excalidraw.svg)
+![The thirteen packages: in the Backstage app, temporal-react (web library), temporal and its four modules; in the middle, temporal-common (shared library); in the Backstage backend, temporal-node (node library), temporal-backend and its four modules. Backend modules depend on temporal-node and temporal-common; scaffolder-module-temporal depends on temporal-react and temporal-common; temporal-module-approvals, temporal-module-zigflow and temporal-module-llm depend on temporal, temporal-react and temporal-common. The frontend calls the backend over HTTP.](images/package-map.excalidraw.svg)
 
 All names carry the prefix `@kwkevinchan/backstage-plugin-`. Teal is the
 core and library packages, purple the optional modules. The [README](../README.md#packages) has
@@ -26,7 +26,8 @@ the table with the role of each package and
 [which ones to install](../README.md#packages).
 
 - **Shared library** (`temporal-common`): permissions, HTTP API types and
-  paths, annotation constants and `TemporalWorkflow` entity helpers (`.`),
+  paths, annotation constants, `TemporalWorkflow` entity helpers, and the
+  `TemporalTemplate` transpiler (`.`),
   plus experimental types and internal helpers shared by the packages of this
   plugin (`./alpha`). Both sides depend on it directly.
 - **Node library** (`temporal-node`): the shared Temporal client service
@@ -35,7 +36,8 @@ the table with the role of each package and
   permission resource ref, and visibility query helpers (`./alpha`). Backend
   modules depend on `temporal-node` and `temporal-common`, not on
   `temporal-backend`.
-- **Web library** (`temporal-react`): `temporalApiRef`, `TemporalApi`, and
+- **Web library** (`temporal-react`): `temporalApiRef`, `TemporalApi`,
+  `temporalCodecApiRef`, `TemporalCodecApi`, and
   the legacy extension definition and prop types (`.`), plus the five
   workflow/schedule/step extension blueprints (`./alpha`). Frontend plugins and
   modules import `temporal-react` directly without triggering
@@ -67,16 +69,17 @@ the table with the role of each package and
 
 What works with what:
 
-| You install                                                      | What you get                                                                                                                                                                               |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `temporal-backend` only                                          | The API (reads, Query, operations unless `temporal.control.enabled` is false), the `TemporalWorkflow` kind, and the shared client and extension points for your own backend code.          |
-| `temporal-backend` in a backend without the catalog plugin       | The same without the kind: the backend skips the catalog module.                                                                                                                           |
-| `temporal` and `temporal-backend`                                | Every page of the plugin in both frontend systems; no Definition tab, no LLM panel, and no Scaffolder field.                                                                               |
-| `temporal` without a reachable `temporal-backend`                | The pages load and show an error that names `@kwkevinchan/backstage-plugin-temporal-backend` (or the error of the request when the backend cannot be reached); nothing works.              |
-| LLM frontend module and LLM backend module                       | Model and tool call nodes, timeline badges, and the LLM panel on the workflow graph (experimental). Without the backend module, steps remain plain steps.                                  |
-| Zigflow frontend module without the Zigflow backend module       | The Definition tab says that the backend serves no workflow definitions.                                                                                                                   |
-| Zigflow backend module without `temporal-backend` (same backend) | The backend skips the module; the route does not exist.                                                                                                                                    |
-| Scaffolder backend module                                        | The four actions, calling a reachable `temporal-backend` (possibly another backend) as the user. With the operations turned off there, `start`, `signal` and `update` fail with a message. |
+| You install                                                      | What you get                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `temporal-backend` only                                          | The API (reads, Query, operations unless `temporal.control.enabled` is false), the `TemporalWorkflow` kind (plus `TemporalTemplate` when `temporal.templates.enabled` is true), and the shared client and extension points for your own backend code. |
+| `temporal-backend` in a backend without the catalog plugin       | The same without the kind: the backend skips the catalog module.                                                                                                                                                                                      |
+| `temporal` and `temporal-backend`                                | Every core page of the plugin in both frontend systems (plus browser-side Codec Server decoding when `temporal.codec.endpoint` is set); no `/temporal-approvals` page, no Definition tab, no LLM panel, and no Scaffolder field.                      |
+| `temporal` without a reachable `temporal-backend`                | The pages load and show an error that names `@kwkevinchan/backstage-plugin-temporal-backend` (or the error of the request when the backend cannot be reached); nothing works.                                                                         |
+| Approvals frontend module (`temporal-module-approvals`)          | Standalone `/temporal-approvals` inbox, decision drawer, and Home pending approvals card; uses `temporal-backend` directly with no extra backend module.                                                                                              |
+| LLM frontend module and LLM backend module                       | Model and tool call nodes, timeline badges, and the LLM panel on the workflow graph (experimental). Without the backend module, steps remain plain steps.                                                                                             |
+| Zigflow frontend module without the Zigflow backend module       | The Definition tab says that the backend serves no workflow definitions.                                                                                                                                                                              |
+| Zigflow backend module without `temporal-backend` (same backend) | The backend skips the module; the route does not exist.                                                                                                                                                                                               |
+| Scaffolder backend module                                        | The four actions, calling a reachable `temporal-backend` (possibly another backend) as the user. With the operations turned off there, `start`, `signal` and `update` fail with a message.                                                            |
 
 ### Why two core packages
 

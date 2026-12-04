@@ -12,7 +12,7 @@ The core of the plugin, for the Backstage backend:
   pause, resume and run now on schedules), each checked with the permission
   framework and the
   operations recorded with the auditor;
-- the `TemporalWorkflow` catalog kind;
+- the `TemporalWorkflow` catalog kind (and optional `TemporalTemplate` processing when `temporal.templates.enabled: true`);
 - for other backend code: the shared Temporal client, the extension points
   for modules, and the permissions and types.
 
@@ -49,7 +49,12 @@ backend.add(import('@kwkevinchan/backstage-plugin-temporal-backend'));
 
 It needs the catalog and the permission framework, and
 `temporal.connection` in the app config. Allow the kind in the catalog
-rules to use `TemporalWorkflow` entities. In a backend without the catalog
+rules to use `TemporalWorkflow` entities (and before setting
+`temporal.templates.enabled: true` for hybrid `TemporalTemplate` entities,
+restrict hidden `internal-only` execution templates in your Permission Policy
+with `restrictInternalTemporalTemplates`; see
+[Locking internal execution templates](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/permissions.md#locking-internal-execution-templates)).
+In a backend without the catalog
 plugin the catalog module is skipped. Payloads that workers store in S3
 with Temporal External Storage are shown by their location (`s3://bucket/key`
 and the SHA-256); the backend never reads the bucket, so it needs no
@@ -65,7 +70,7 @@ Temporal SDK.
 | Entry point | Exports                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.`         | Default: a feature loader with the plugin, the default factories of its access and history steps services, and the catalog module. Named: `temporalPlugin`, `catalogModuleTemporalWorkflowKind`, to add them one by one; `temporalPlugin` needs `temporalAccessServiceFactory` and `temporalHistoryStepsServiceFactory` (`./alpha`), or factories of your own for `temporalAccessServiceRef` and `temporalHistoryStepsServiceRef`, next to it. |
-| `./alpha`   | `temporalAccessServiceFactory`, `temporalHistoryStepsServiceFactory`, `temporalWorkflowPermissionRules`, `temporalWorkflowConditions` and `createTemporalWorkflowConditionalDecision` for permission policies.                                                                                                                                                                                                                                 |
+| `./alpha`   | `temporalAccessServiceFactory`, `temporalHistoryStepsServiceFactory`, `temporalWorkflowPermissionRules`, `temporalWorkflowConditions`, `createTemporalWorkflowConditionalDecision`, `restrictInternalTemporalTemplates`, and `excludeInternalTemporalTemplatesCondition` for permission policies.                                                                                                                                              |
 
 For backend modules and other backend code:
 
@@ -76,8 +81,8 @@ For backend modules and other backend code:
   `temporalGraphExtensionPoint`, `temporalWorkflowPermissionResourceRef`,
   `inCondition`, `quote` (`./alpha`).
 - [`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md):
-  the permissions, annotation constants, `TemporalWorkflow` kind helpers, and
-  HTTP API types and paths.
+  the permissions, annotation constants, `TemporalWorkflow` kind helpers,
+  `TemporalTemplate` transpiler, and HTTP API types and paths.
 
 `./alpha` does not load the plugin itself. See
 [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md)
@@ -95,6 +100,7 @@ in the repository README for examples.
 | GET    | `/namespaces/:namespace/workflows/:workflowId`                      | `temporal.workflow.read` or list              |
 | GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId`          | `temporal.workflow.read`                      |
 | GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/history`  | `temporal.workflow.read`                      |
+| GET    | `.../workflows/:workflowId/runs/:runId/events/:eventId/payloads`    | `temporal.workflow.read`                      |
 | GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/result`   | `temporal.workflow.read`                      |
 | GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/graph`    | `temporal.workflow.read`                      |
 | GET    | `/namespaces/:namespace/workflows/:workflowId/runs/:runId/progress` | `temporal.workflow.read`                      |

@@ -13,7 +13,7 @@
   - `plugins/temporal-backend/src/services/convert.ts`
   - `plugins/temporal-backend/src/lib/payloads.ts`
   - `plugins/temporal-backend/src/lib/storageReference.ts`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題

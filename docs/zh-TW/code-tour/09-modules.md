@@ -4,6 +4,7 @@
 
 - **涵蓋路徑**：
   - `plugins/temporal-node/src/client.ts`
+  - `plugins/temporal-module-approvals/src/`
   - `plugins/temporal-backend-module-zigflow/src/`
   - `plugins/temporal-module-zigflow/src/`
   - `plugins/scaffolder-backend-module-temporal/src/`
@@ -12,32 +13,34 @@
   - `plugins/temporal-backend-module-llm/src/`
   - `plugins/temporal-module-llm/src/`
   - `plugins/temporal/src/ui.ts`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題
 
-Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
+Approvals、Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 
 ## 結論
 
-七個選用模組一律透過公開介面邊界接到核心外掛：`temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui`，以及 Zigflow 舊系統分頁從 `temporal` 根入口匯入的 `temporalPlugin`。Scaffolder 與 Actions 兩個後端模組絕不直連 Temporal，而是透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，共用核心權限與稽核。兩者預設都會擋下非使用者主體的寫入操作（`allowServiceWrites: false`）。Zigflow 後端模組掛在 `pluginId: 'temporal'` 上，透過 `temporalAccessServiceRef` 授權並以沙盒規則讀取定義檔。Zigflow 前端模組則重用 `temporal/ui` 排版元件，把執行狀態疊到 YAML 定義圖上。LLM 後端模組透過 `temporalGraphExtensionPoint` 加入 graph enricher，並掛上一條經 `temporalHistoryStepsServiceRef` 讀取步驟的模型呼叫路由；LLM 前端模組則以步驟擴充接進流程圖、側欄與時間軸。
+八個選用模組一律透過公開介面邊界接到核心外掛：`temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui`，以及 Zigflow 舊系統分頁從 `temporal` 根入口匯入的 `temporalPlugin`。Scaffolder 與 Actions 兩個後端模組絕不直連 Temporal，而是透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，共用核心權限與稽核；Scaffolder 前端模組另支援任務完成後自動跳轉至 `temporalWorkflowUrl`。兩個寫入後端模組預設都會擋下非使用者主體的寫入操作（`allowServiceWrites: false`）。Approvals 前端模組讀取 catalog `TemporalWorkflow` 的 `spec.approval`，透過 `temporalApiRef` 與 `temporal/ui` 查詢及送出簽核。Zigflow 後端模組掛在 `pluginId: 'temporal'` 上，透過 `temporalAccessServiceRef` 授權並以沙盒規則讀取定義檔；前端模組重用 `temporal/ui` 排版元件，把執行狀態疊到 YAML 定義圖上。LLM 後端模組透過 `temporalGraphExtensionPoint` 加入 graph enricher，並掛上一條經 `temporalHistoryStepsServiceRef` 讀取步驟的模型呼叫路由；LLM 前端模組則以步驟擴充接進流程圖、側欄與時間軸。
 
 ## 敘述
 
-開發者在 Backstage 軟體範本裡用流程選擇器啟動核准流程，接著等待核准並開啟 **Definition** 分頁檢視 YAML 定義。Scaffolder 後端動作先確認啟動者是一般使用者，再代表該使用者透過 HTTP 呼叫核心後端啟動流程。流程執行期間，`temporal:workflow:wait` 持續輪詢狀態與 `ApprovalPending` 屬性，即使流程被暫停也不會誤判結束。使用者切換到 **Definition** 分頁時，Zigflow 後端驗證權限與網址白名單，並在安全上限內解析 YAML。前端則將執行中步驟的狀態上色疊加在定義圖上。
+開發者在 Backstage 軟體範本裡用流程選擇器啟動核准流程，接著等待核准並開啟 **Definition** 分頁檢視 YAML 定義。Scaffolder 後端動作先確認啟動者是一般使用者，再代表該使用者透過 HTTP 呼叫核心後端啟動流程。流程執行期間，簽核人在 `/temporal-approvals` 檢視摘要查詢並送出核准，同時 `temporal:workflow:wait` 持續輪詢狀態與 `ApprovalPending` 屬性，即使流程被暫停也不會誤判結束。使用者切換到 **Definition** 分頁時，Zigflow 後端驗證權限與網址白名單，並在安全上限內解析 YAML。前端則將執行中步驟的狀態上色疊加在定義圖上。
 
 ## 流程圖
 
-![Scaffolder、Actions、Zigflow 與 LLM 模組對接核心外掛的流程](../images/code-tour-09-modules.excalidraw.svg)
+![Approvals、Scaffolder、Actions、Zigflow 與 LLM 模組對接核心外掛的流程](../images/code-tour-09-modules.excalidraw.svg)
 
 ## 逐步解釋
 
-1. **挑選流程並執行 Scaffolder 啟動動作。**
-   - **做什麼**：`TemporalWorkflowPicker` 以目前登入者身分透過 `temporalApiRef` 列出流程。執行 `createTemporalWorkflowStartAction`（`temporal:workflow:start`）時，除非 `temporal.scaffolder.allowServiceWrites` 為 `true`，否則拒絕非使用者主體。通過後在 `ctx.checkpoint` 內以確定性 Workflow ID 與 `REJECT_DUPLICATE` 啟動流程。
-   - **為什麼**：防止 service token 繞過使用者政策，並避免範本重試時重複啟動兩筆流程。
+1. **挑選流程、執行 Scaffolder 啟動動作並在完成後自動跳轉。**
+   - **做什麼**：`TemporalWorkflowPicker` 以目前登入者身分透過 `temporalApiRef` 列出流程。執行 `createTemporalWorkflowStartAction`（`temporal:workflow:start`）時，除非 `temporal.scaffolder.allowServiceWrites` 為 `true`，否則拒絕非使用者主體，通過後在 `ctx.checkpoint` 內以確定性 Workflow ID、`REJECT_DUPLICATE` 與選用 `approvers` 啟動流程。當任務輸出 `temporalWorkflowUrl` 時，`TemporalTemplateOutputs`（舊系統）或 `temporalTasksAutoRedirectExtension`（`./alpha`）以 `extractSafeTemporalRedirectTarget` 驗證站內 `/temporal/...` 路徑並跳轉。
+   - **為什麼**：防止 service token 繞過使用者政策、避免重試時重複啟動，並在阻絕開放式轉址的前提下直接帶使用者看流程。
    - **在哪裡**：
      - `plugins/scaffolder-module-temporal/src/components/TemporalWorkflowPicker.tsx#TemporalWorkflowPicker`
+     - `plugins/scaffolder-module-temporal/src/components/TemporalTaskRedirectObserver.tsx#TemporalTemplateOutputs`
+     - `plugins/scaffolder-module-temporal/src/alpha.ts#temporalTasksAutoRedirectExtension`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowStartAction`
 2. **代表原呼叫者轉發 HTTP 請求。**
@@ -93,6 +96,14 @@ Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
      - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
      - `plugins/temporal-module-llm/src/components/LlmPanel.tsx#LlmPanel`
      - `plugins/temporal-module-llm/src/api.ts#LlmCallClient`
+9. **在 `/temporal-approvals` 集中檢視與簽核待審流程。**
+   - **做什麼**：`TemporalApprovalsPage`（或 `./alpha` 的 `temporalApprovalsPage`，以及首頁用的 `TemporalPendingApprovalsCard`）掃描含 `spec.approval` 的 `TemporalWorkflow` 實體，透過 `temporalApiRef` 依各 `searchAttribute` 查詢執行中的待審流程，並結合登入者 `ownershipEntityRefs` 與 `approvers`／`initiator` 屬性支援 **Awaiting my approval**、**Initiated by me** 與 **All pending** 三種篩選。點開列後由 `ApprovalDrawer` 執行選用 `summaryQuery`、預檢 Signal／Update 權限，並透過 `temporal/ui` 送出 `approve` 或 `reject` 訊息。
+   - **為什麼**：不需額外後端模組即可提供統一簽核收件匣，且所有簽核動作照走 `temporal-backend` 既有權限與稽核。
+   - **在哪裡**：
+     - `plugins/temporal-module-approvals/src/alpha.tsx#temporalApprovalsPage`
+     - `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.tsx#TemporalApprovalsPage`
+     - `plugins/temporal-module-approvals/src/components/ApprovalDrawer.tsx#ApprovalDrawer`
+     - `plugins/temporal-module-approvals/src/components/TemporalPendingApprovalsCard.tsx#TemporalPendingApprovalsCard`
 
 ## 規則表
 
@@ -105,9 +116,10 @@ Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 | Zigflow 拒絕 `%3f`／`%23`、強制網址白名單、`realpath`/`O_NOFOLLOW`、限流與 YAML `RangeError` 上限        | `plugins/temporal-backend-module-zigflow/src/service/definition.test.ts`、`plugins/temporal-backend-module-zigflow/src/service/definitionYaml.rangeError.test.ts`、`plugins/temporal-backend-module-zigflow/src/router.test.ts` |
 | `DefinitionGraph` 捕捉 `layoutSteps` 拋出的 `RangeError`，且 TB 座標符合 `definitionLayoutBaseline.ts`   | `plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.test.tsx`、`plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`                                                            |
 | Zigflow 分頁元件由 prop 接收 `DefinitionSource`，不自行建立 client                                       | `.dependency-cruiser.cjs`（`yarn lint:deps`）、`plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.test.tsx`                                                                                           |
-| `TemporalWorkflowPicker` 依 `workflowId` 去重並使用登入者的 `temporalApiRef`                             | `plugins/scaffolder-module-temporal/src/picker.test.tsx`、`plugins/scaffolder-module-temporal/src/alpha.test.tsx`                                                                                                               |
+| `TemporalWorkflowPicker` 依 `workflowId` 去重，且任務自動跳轉只導向安全的站內 `/temporal/...` 路徑       | `plugins/scaffolder-module-temporal/src/picker.test.tsx`、`plugins/scaffolder-module-temporal/src/components/TemporalTaskRedirectObserver.test.tsx`、`plugins/scaffolder-module-temporal/src/alpha.test.tsx`                    |
 | LLM 模型呼叫路由驗證 `eventId`、檢查讀取權限、404 時註明截斷，並遮蔽 5xx 內部細節                        | `plugins/temporal-backend-module-llm/src/router.test.ts`、`plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`、`plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts`                             |
 | LLM 前端模組在兩套前端系統都註冊步驟擴充                                                                 | `plugins/temporal-module-llm/src/alpha.test.tsx`、`plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                                                     |
+| `TemporalApprovalsPage` 比對 `spec.approval` 實體、依 `ownershipEntityRefs` 篩選、預檢權限並發送簽核訊息 | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx`、`plugins/temporal-module-approvals/src/alpha.test.tsx`                                                                                       |
 
 ## 延伸
 

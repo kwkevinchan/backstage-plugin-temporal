@@ -10,7 +10,7 @@ English | [繁體中文](../zh-TW/code-tour/01-map.md)
   - `plugins/temporal-backend/src/plugin.ts`
   - `packages/backend/src/index.ts`
   - `packages/app-next/src/App.tsx`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `structure`
 
 ## Question
@@ -33,7 +33,7 @@ keeping plugin boundaries clean. Two automated checks (`yarn constraints` and
 A platform engineer adds one line to the Backstage backend to install the
 Temporal plugin. Backstage loads the default export, which is a feature loader
 rather than a single plugin. That loader registers four pieces at once: the
-catalog processor for the `TemporalWorkflow` kind, the shared access service
+catalog module for `TemporalWorkflow` (and optional `TemporalTemplate`), the shared access service
 factory, the history steps service factory, and the Temporal backend plugin
 itself. Because the two service factories depend only on Backstage core
 services and `temporalServiceRef`, any optional module can start before the
@@ -56,10 +56,12 @@ error handler.
    - **What**: The default feature loader returns `[temporalPlugin, temporalAccessServiceFactory, temporalHistoryStepsServiceFactory, catalogModuleTemporalWorkflowKind]`.
    - **Why**: Callers do not have to wire four separate backend imports manually.
    - **Where**: `plugins/temporal-backend/src/index.ts#temporalPlugin`
-3. **Register the `TemporalWorkflow` catalog kind.**
-   - **What**: The catalog module attaches `TemporalWorkflowEntityProcessor` to Backstage's catalog processing extension point.
-   - **Why**: Catalog ingestion validates `TemporalWorkflow` entities against their JSON schema on load.
-   - **Where**: `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
+3. **Register the `TemporalWorkflow` (and optional `TemporalTemplate`) catalog kinds.**
+   - **What**: The catalog module attaches `TemporalWorkflowEntityProcessor` to Backstage's catalog processing extension point, and also attaches `TemporalTemplateEntityProcessor` when `temporal.templates.enabled` is `true`.
+   - **Why**: Catalog ingestion validates `TemporalWorkflow` entities against their JSON schema on load and optionally transpiles `TemporalTemplate` entities into Scaffolder templates and `TemporalWorkflow` definitions.
+   - **Where**:
+     - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
+     - `plugins/temporal-backend/src/catalog/TemporalTemplateEntityProcessor.ts#TemporalTemplateEntityProcessor`
 4. **Provide the shared access and history steps services.**
    - **What**: `temporalAccessServiceFactory` constructs `DefaultTemporalAccessService` for `temporalAccessServiceRef`. `temporalHistoryStepsServiceFactory` provides `temporalHistoryStepsServiceRef`, which reads a run's history with the plugin's event cap and decoder and returns parsed steps.
    - **Why**: Modules such as Zigflow and LLM can authorize requests and read parsed steps through `temporal-node/alpha` without importing `temporal-backend`.

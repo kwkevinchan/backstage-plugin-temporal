@@ -5,6 +5,7 @@
 - **涵蓋路徑**：
   - `plugins/temporal-backend/src/catalog/`
   - `plugins/temporal-common/src/workflowEntity.ts`
+  - `plugins/temporal-common/src/temporalTemplate.ts`
   - `plugins/temporal-common/src/annotations.ts`
   - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
   - `plugins/temporal-backend/src/services/EntityWorkflowSources.ts`
@@ -12,7 +13,7 @@
   - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
   - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`
   - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題
@@ -21,7 +22,7 @@
 
 ## 結論
 
-流程執行存在 Temporal 裡，不進 Backstage catalog；外掛透過標註、`TemporalWorkflow` 規格、`dependsOn` 關係與選用 Search Attribute 把流程對到實體。匯入 catalog 時，`TemporalWorkflowEntityProcessor` 驗證規格並建立標準擁有與相依關係。開啟實體時，`DefaultTemporalAccessService` 只展開一層、最多 20 個同 Namespace 且已授權的相關 `TemporalWorkflow` 實體。`EntityWorkflowSources` 把來源編成清單用的 visibility 查詢與單筆歸屬檢查（子流程最多追 3 層父流程）。三個不同欄位嚴格區分授權依據（`matchedEntityRef`）、相關實體操作預檢（`workflowEntityRef`）與純顯示連結（`workflowTypeEntityRef`）。
+流程執行存在 Temporal 裡，不進 Backstage catalog；外掛透過標註、`TemporalWorkflow` 規格、`dependsOn` 關係與選用 Search Attribute 把流程對到實體。匯入 catalog 時，`TemporalWorkflowEntityProcessor` 驗證規格（包含選用的 `spec.approval`）並建立標準擁有與相依關係；在 `temporal.templates.enabled` 為 `true` 時，`TemporalTemplateEntityProcessor` 還會將 `TemporalTemplate` 轉置為 Scaffolder `Template`、`TemporalWorkflow` 與隱藏的內部執行範本。開啟實體時，`DefaultTemporalAccessService` 只展開一層、最多 20 個同 Namespace 且已授權的相關 `TemporalWorkflow` 實體。`EntityWorkflowSources` 把來源編成清單用的 visibility 查詢與單筆歸屬檢查（子流程最多追 3 層父流程）。三個不同欄位嚴格區分授權依據（`matchedEntityRef`）、相關實體操作預檢（`workflowEntityRef`）與純顯示連結（`workflowTypeEntityRef`）。
 
 ## 敘述
 
@@ -33,13 +34,15 @@
 
 ## 逐步解釋
 
-1. **在 catalog 匯入時驗證 `TemporalWorkflow` 實體。**
-   - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體，並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。
-   - **為什麼**：不合法的規格在匯入階段即攔截，並融入 Backstage 原生關聯圖。
+1. **在 catalog 匯入時驗證 `TemporalWorkflow`（與選用的 `TemporalTemplate`）實體。**
+   - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體（含 `spec.approval`），並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。當 `temporal.templates.enabled` 為 `true` 時，一併註冊 `TemporalTemplateEntityProcessor`，透過 `transpileTemporalTemplate` 驗證並發出轉置後的 catalog 實體。
+   - **為什麼**：不合法的規格在匯入階段即攔截，並融入 Backstage 原生關聯圖與 Scaffolder。
    - **在哪裡**：
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
      - `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.ts#TemporalWorkflowEntityProcessor`
      - `plugins/temporal-backend/src/catalog/temporalWorkflowEntitySchema.ts#temporalWorkflowEntityV1alpha1Schema`
+     - `plugins/temporal-backend/src/catalog/TemporalTemplateEntityProcessor.ts#TemporalTemplateEntityProcessor`
+     - `plugins/temporal-common/src/temporalTemplate.ts#transpileTemporalTemplate`
 2. **授權主實體並單層展開 `dependsOn`。**
    - **做什麼**：`DefaultTemporalAccessService.loadEntity` 先查主實體權限，並用 `getDependsOnTemporalWorkflowRefs` 取出 `TemporalWorkflow` 參照。清單截斷至 `MAX_RELATED_WORKFLOW_ENTITIES`（20），批次授權並靜默排除無權限實體。
    - **為什麼**：限制 catalog 與 Visibility 查詢擴散量，也不洩漏無權讀取的實體流程。
@@ -77,15 +80,15 @@
 
 ## 規則表
 
-| 規則                                                                                                     | 守住它的測試                                                                                                          |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `TemporalWorkflow` JSON Schema 驗證與雙向 catalog 關係成立                                               | `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.test.ts`                                        |
-| 標註與規格解析、`getTemporalWorkflowSource` 與 `isTemporalAvailable` 行為一致                            | `plugins/temporal-common/src/common.test.ts`、`plugins/temporal-common/src/workflowSource.test.ts`                    |
-| `dependsOn` 展開上限 20 個（`MAX_RELATED_WORKFLOW_ENTITIES`）、僅展開一層、排除無權限與跨 Namespace 實體 | `plugins/temporal-backend/src/plugin.test.ts`、`plugins/temporal-backend/src/access/temporalAccessService.test.ts`    |
-| visibility 查詢跳脫、`matchesSource`、`matchedWorkflowEntity` 優先序與排程歸屬成立                       | `plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                                       |
-| 子流程追溯止於 `MAX_PARENT_DEPTH`（3）或缺少 `parent.runId`                                              | `plugins/temporal-backend/src/plugin.test.ts`                                                                         |
-| `matchedEntityRef !== context.entityRef` 時操作觸發雙重實體授權                                          | `plugins/temporal-backend/src/conditionalPermissions.test.ts`、`plugins/temporal-backend/src/controls.test.ts`        |
-| `workflowTypeEntityRef` 精確 `taskQueue` 優先、平手省略、絕不參與授權；子流程不繼承父 `spec.messages`    | `plugins/temporal-backend/src/plugin.test.ts`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.test.ts` |
+| 規則                                                                                                     | 守住它的測試                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TemporalWorkflow` JSON Schema 驗證（含 `spec.approval`）、雙向關係與 `TemporalTemplate` 轉置成立        | `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.test.ts`、`plugins/temporal-backend/src/catalog/TemporalTemplateEntityProcessor.test.ts`、`plugins/temporal-common/src/temporalTemplate.test.ts` |
+| 標註與規格解析、`getTemporalWorkflowSource` 與 `isTemporalAvailable` 行為一致                            | `plugins/temporal-common/src/common.test.ts`、`plugins/temporal-common/src/workflowSource.test.ts`                                                                                                                     |
+| `dependsOn` 展開上限 20 個（`MAX_RELATED_WORKFLOW_ENTITIES`）、僅展開一層、排除無權限與跨 Namespace 實體 | `plugins/temporal-backend/src/plugin.test.ts`、`plugins/temporal-backend/src/access/temporalAccessService.test.ts`                                                                                                     |
+| visibility 查詢跳脫、`matchesSource`、`matchedWorkflowEntity` 優先序與排程歸屬成立                       | `plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                                                                                                                                        |
+| 子流程追溯止於 `MAX_PARENT_DEPTH`（3）或缺少 `parent.runId`                                              | `plugins/temporal-backend/src/plugin.test.ts`                                                                                                                                                                          |
+| `matchedEntityRef !== context.entityRef` 時操作觸發雙重實體授權                                          | `plugins/temporal-backend/src/conditionalPermissions.test.ts`、`plugins/temporal-backend/src/controls.test.ts`                                                                                                         |
+| `workflowTypeEntityRef` 精確 `taskQueue` 優先、平手省略、絕不參與授權；子流程不繼承父 `spec.messages`    | `plugins/temporal-backend/src/plugin.test.ts`、`plugins/temporal-backend/src/services/CatalogWorkflowQueries.test.ts`                                                                                                  |
 
 ## 延伸
 

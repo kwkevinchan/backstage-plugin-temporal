@@ -52,4 +52,4 @@ Diagnose why a page shows an empty list, a permission error, an undecodable payl
 | HTTP 503 `Temporal did not answer in time`           | Temporal exceeded the read (10 s) or list (15 s) deadline, or returned `RESOURCE_EXHAUSTED`. |
 | **Open in Temporal UI** is missing or points wrongly | Check `temporal.webUi.baseUrl` in `app-config.yaml`.                                         |
 
-Previous: [15. View YAML workflow definitions and run status (Zigflow)](15-view-yaml-definition.md) | Back to [User guide](README.md)
+Previous: [15. View YAML workflow definitions and run status (Zigflow)](15-view-yaml-definition.md) | Next: [17. Decode encrypted payloads with a Codec Server](17-configure-codec-server.md)

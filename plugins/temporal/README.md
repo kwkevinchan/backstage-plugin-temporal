@@ -18,7 +18,12 @@ in the graph with an LLM panel when you install the separate
 [`@kwkevinchan/backstage-plugin-temporal-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-llm/README.md)
 and
 [`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md)
-packages (experimental shape). The buttons that start, signal, update, cancel, terminate and
+packages (experimental shape). A standalone `/temporal-approvals` inbox and
+Home card for workflows declaring `spec.approval` live in
+[`@kwkevinchan/backstage-plugin-temporal-module-approvals`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-approvals/README.md).
+When `temporal.codec.endpoint` is set, the browser lazily decodes encrypted
+step inputs/outputs, marker details, and query/update results against your
+Temporal Codec Server without giving decryption keys to the backend. The buttons that start, signal, update, cancel, terminate and
 rerun workflows, run custom backend actions, and pause, resume and run
 schedules come with the plugin; they show nothing when
 `temporal.control.enabled` is false (the backend then serves none of those
@@ -43,7 +48,7 @@ the configuration.
 
 New frontend system (`@kwkevinchan/backstage-plugin-temporal/alpha`):
 the default export is the plugin, with the entity content, the Temporal
-page, the entity cards, the API and the buttons of the operations
+page, the entity cards, the APIs (`api:temporal`, `api:temporal/codec`) and the buttons of the operations
 (`temporal-workflow-action:temporal/controls`,
 `temporal-workflow-list-action:temporal/start` and
 `temporal-schedule-action:temporal/controls`). To turn the operations off,
@@ -70,16 +75,17 @@ in the repository README.
 
 Legacy frontend system:
 
-| Export                                                                                | What it is                                         |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `temporalPlugin`                                                                      | The plugin.                                        |
-| `EntityTemporalContent`                                                               | Entity tab: workflow executions and details.       |
-| `TemporalPage`                                                                        | Temporal page: Workflows and Executions tabs.      |
-| `EntityTemporalWorkflowSummaryCard`                                                   | Workflow type card of a `TemporalWorkflow` entity. |
-| `EntityTemporalRelatedWorkflowsCard`                                                  | Workflow types a component depends on.             |
-| `isTemporalAvailable`, `isTemporalWorkflowEntity`, `getDependsOnTemporalWorkflowRefs` | Conditions for entity pages.                       |
-| `TemporalClient`                                                                      | Client of the backend API (`TemporalApi`).         |
-| `createTemporalControlActionDef`                                                      | A button that runs a custom backend action.        |
+| Export                                                                                | What it is                                             |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `temporalPlugin`                                                                      | The plugin.                                            |
+| `EntityTemporalContent`                                                               | Entity tab: workflow executions and details.           |
+| `TemporalPage`                                                                        | Temporal page: Workflows and Executions tabs.          |
+| `EntityTemporalWorkflowSummaryCard`                                                   | Workflow type card of a `TemporalWorkflow` entity.     |
+| `EntityTemporalRelatedWorkflowsCard`                                                  | Workflow types a component depends on.                 |
+| `isTemporalAvailable`, `isTemporalWorkflowEntity`, `getDependsOnTemporalWorkflowRefs` | Conditions for entity pages.                           |
+| `TemporalClient`                                                                      | Client of the backend API (`TemporalApi`).             |
+| `TemporalCodecClient`                                                                 | Browser-side Codec Server client (`TemporalCodecApi`). |
+| `createTemporalControlActionDef`                                                      | A button that runs a custom backend action.            |
 
 `EntityTemporalContent` and `TemporalPage` show the buttons of the
 operations first; the `workflowActions`, `workflowListActions` and
@@ -87,7 +93,8 @@ operations first; the `workflowActions`, `workflowListActions` and
 
 ## Extension points
 
-The frontend API ref (`temporalApiRef`, `TemporalApi`), the legacy extension
+The frontend API refs (`temporalApiRef`, `TemporalApi`, `temporalCodecApiRef`,
+`TemporalCodecApi`), the legacy extension
 definition and prop types (`TemporalWorkflowActionDef`,
 `TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`,
 `TemporalScheduleActionDef`, `TemporalStepExtensionDef`,
@@ -105,9 +112,9 @@ plugin with another `pluginId` still triggers
 The permissions, the annotation constants and the response types of the
 backend API (`WorkflowDetail`, `WorkflowSummary` and the others) are in
 `@kwkevinchan/backstage-plugin-temporal-common`. `./ui`
-has building blocks of the pages for companion packages such as the Zigflow
-module (alpha: a change that breaks them comes in a minor version while the
-plugin is `0.x`, never in a patch).
+has building blocks of the pages for companion packages such as the Approvals,
+Zigflow, and LLM modules (alpha: a change that breaks them comes in a minor
+version while the plugin is `0.x`, never in a patch).
 
 See [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) in the repository README for
 examples.

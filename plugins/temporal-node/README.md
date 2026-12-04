@@ -8,7 +8,8 @@ unofficial Backstage Temporal plugin:
   `readTemporalServiceOptions`, `TemporalPluginClient`, `buildWorkflowUrl`,
   `continuedAsNewRunIdOf`, and `resolveWorkflowNamespace`.
 - `./alpha` (`@kwkevinchan/backstage-plugin-temporal-node/alpha`):
-  `temporalAccessServiceRef`, `temporalControlExtensionPoint`,
+  `temporalAccessServiceRef`, `temporalHistoryStepsServiceRef`,
+  `temporalControlExtensionPoint`, `temporalGraphExtensionPoint`,
   `temporalWorkflowPermissionResourceRef`, `inCondition`, and `quote`.
 
 See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) and

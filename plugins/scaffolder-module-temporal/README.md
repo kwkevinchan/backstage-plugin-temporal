@@ -1,18 +1,23 @@
 # @kwkevinchan/backstage-plugin-scaffolder-module-temporal
 
-Scaffolder form field of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md):
-`TemporalWorkflowPicker` lists workflows to choose from, for the template
-actions of
-[`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](https://github.com/kwkevinchan/backstage-plugin-temporal/tree/main/plugins/scaffolder-backend-module-temporal).
-The workflows are listed with the permissions of the user filling in the
-form. Needs the Temporal frontend plugin to provide `temporalApiRef` (from
-`@kwkevinchan/backstage-plugin-temporal-react`).
+Scaffolder frontend module of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md):
+
+- `TemporalWorkflowPicker` lists workflows to choose from, for the template
+  actions of
+  [`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](https://github.com/kwkevinchan/backstage-plugin-temporal/tree/main/plugins/scaffolder-backend-module-temporal).
+  The workflows are listed with the permissions of the user filling in the
+  form. Needs the Temporal frontend plugin to provide `temporalApiRef` (from
+  `@kwkevinchan/backstage-plugin-temporal-react`).
+- Automatic redirect when a Scaffolder task finishes with a same-origin
+  `temporalWorkflowUrl` output (for example from a hybrid `kind: TemporalTemplate`
+  or a `temporal:workflow:start` output link).
 
 ```sh
 yarn --cwd packages/app add @kwkevinchan/backstage-plugin-scaffolder-module-temporal
 ```
 
-New frontend system:
+New frontend system (`./alpha` registers both `TemporalWorkflowPicker` and
+zero-config task auto-redirect via `temporalTasksAutoRedirectExtension`):
 
 ```ts
 import temporalScaffolderModule from '@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha';
@@ -20,18 +25,34 @@ import temporalScaffolderModule from '@kwkevinchan/backstage-plugin-scaffolder-m
 export default createApp({ features: [/* ... */ temporalScaffolderModule] });
 ```
 
-Legacy frontend system:
+Legacy frontend system (`.`):
 
 ```tsx
 import { ScaffolderFieldExtensions } from '@backstage/plugin-scaffolder-react';
-import { TemporalWorkflowPickerFieldExtension } from '@kwkevinchan/backstage-plugin-scaffolder-module-temporal';
+import {
+  TemporalTemplateOutputs,
+  TemporalWorkflowPickerFieldExtension,
+} from '@kwkevinchan/backstage-plugin-scaffolder-module-temporal';
 
-<Route path="/create" element={<ScaffolderPage />}>
+<Route
+  path="/create"
+  element={
+    <ScaffolderPage
+      components={{
+        EXPERIMENTAL_TemplateOutputsComponent: TemporalTemplateOutputs,
+      }}
+    />
+  }
+>
   <ScaffolderFieldExtensions>
     <TemporalWorkflowPickerFieldExtension />
   </ScaffolderFieldExtensions>
 </Route>;
 ```
+
+`TemporalTemplateOutputs` redirects with `replace: true` when a completed task
+emits a same-origin `temporalWorkflowUrl` link and falls back to Backstage's
+`DefaultTemplateOutputs` for all other templates.
 
 ## Options
 

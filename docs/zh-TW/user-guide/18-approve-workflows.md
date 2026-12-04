@@ -2,11 +2,11 @@
 
 [English](../../user-guide/18-approve-workflows.md) | 繁體中文
 
-## 目標
+## 你要做的事
 
 安裝 Approvals 模組、在 `TemporalWorkflow` 或混合版 `TemporalTemplate` 宣告 `spec.approval`，並在 `/temporal-approvals` 頁面集中審核與核准或駁回待簽核流程。
 
-## 前置條件
+## 前提
 
 - 在 `packages/app` 安裝 `@kwkevinchan/backstage-plugin-temporal-module-approvals`（見[任務 4](04-install-optional-modules.md)）。
 - 在目標 Temporal Namespace 登錄 `spec.approval.searchAttribute` 使用的布林型（`Bool`）Search Attribute（預設 `ApprovalPending`）。自寫 worker 流程須自行在等待簽核時設為 `true`、決定後設為 `false`；使用 `TemporalTemplate` 轉譯出的流程會自動注入這兩步。
@@ -63,13 +63,13 @@
    - 抽屜會顯示解析後的 **Approvers**，懶載入 `spec.approval.summaryQuery`（未設定時改顯示流程起始輸入），若已設定 `temporal.codec.endpoint` 則自動於瀏覽器端解密。
    - 切換 **Approve** 或 **Reject**、填寫依 schema 產生的欄位（若有設定 `userField`，會自動帶入目前登入的 Backstage 使用者 ref 並鎖定為唯讀），送出決定。
 
-## 預期結果
+## 結果
 
 - 外掛透過 `/api/temporal` 送出對應的 Signal 或 Update，並執行 Backstage 權限檢查與寫入稽核紀錄。
 - 已送出的執行會先在清單中樂觀隱藏，直到 Temporal 更新 Search Attribute，並以提示訊息確認送出結果。
 - `userField` **僅作稽核署名用途**（且僅適用於物件參數的 handler），誰有資格簽核一律由 Backstage Permission Policy 決定。
 
-## 排錯對照表
+## 出問題時
 
 | 現象                                            | 原因與排法                                                                                                                                                   |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -80,4 +80,4 @@
 | **Initiated by me** 篩選結果為空                | 確認已設定 `temporal.searchAttributes.initiator`，且流程啟動時有寫入該 Search Attribute。                                                                    |
 | 一般使用者在 `/create` 看得到或能跑 Template 2+ | `internal-only` 只是 tag，必須設定 Permission Policy 針對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`。 |
 
-上一篇：[17. 設定瀏覽器端 Codec Server 解密加密 Payload](17-configure-codec-server.md) | 回到[使用手冊](README.md)
+上一篇：[17. 設定瀏覽器端 Codec Server 解密加密 Payload](17-configure-codec-server.md) ｜ 下一篇：[19. 使用 Keycloak 與 Backstage RBAC 設定 Temporal 審核角色](19-configure-rbac-with-keycloak.md)

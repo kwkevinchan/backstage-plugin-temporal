@@ -15,7 +15,7 @@
   - `plugins/temporal/src/components/graph/GroupNode.tsx`
   - `plugins/temporal/src/components/styles/graph.module.css`
   - `plugins/temporal/src/components/graph/layoutBaseline.ts`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`behavior`（看行為不看算式）
 
 ## 問題

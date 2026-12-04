@@ -482,8 +482,11 @@ The plugin of the new system has these extensions. Change one with
 | `temporal-workflow-list-action:temporal/start` | Start workflow                                                                             |
 | `temporal-schedule-action:temporal/controls`   | Pause, Resume, Run now                                                                     |
 
-The modules add `entity-content:temporal/definition` (Zigflow) and
-`scaffolder-form-field:scaffolder/temporal-workflow-picker` (Scaffolder).
+The modules add `page:temporal/approvals` (Approvals),
+`temporal-step-extension:temporal/llm` (LLM, experimental),
+`entity-content:temporal/definition` (Zigflow), and
+`scaffolder-form-field:scaffolder/temporal-workflow-picker` plus an override
+of `sub-page:scaffolder/tasks` for auto-redirect (Scaffolder).
 Extensions you make with the blueprints get IDs of the form
 `<kind>:<plugin ID>/<name>`, for example
 `temporal-control-action:temporal/escalate` for the button of
@@ -831,19 +834,19 @@ The kind: `apiVersion: temporal.io/v1alpha1`, `kind: TemporalWorkflow`
 (`TemporalWorkflowEntityV1alpha1`; the catalog module validates it with
 its JSON schema), one entity per workflow type.
 
-| `spec` field   | Required | Meaning                                                                                                                                              |
-| -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`        | yes      | Owner reference (`ownedBy` / `ownerOf`)                                                                                                              |
-| `workflowType` | yes      | The workflow type                                                                                                                                    |
-| `taskQueue`    |          | Its task queue                                                                                                                                       |
-| `namespace`    |          | Its namespace; default `connection.defaultNamespace`                                                                                                 |
-| `system`       |          | System reference (`partOf` / `hasPart`)                                                                                                              |
-| `lifecycle`    |          | As on components                                                                                                                                     |
-| `dependsOn`    |          | References (`dependsOn` / `dependencyOf`)                                                                                                            |
-| `exampleInput` |          | Arguments filled in "Start workflow"                                                                                                                 |
-| `messages`     |          | `signals`, `updates`, `queries`: `name`, `description`, `inputSchema`, `example`, `userField`                                                        |
-| `approval`     |          | `searchAttribute` (default `ApprovalPending`), `actions` (`label`, `messageKind`, `messageName`, `color?`, `inputSchema?`) for `/temporal-approvals` |
-| `definition`   |          | `format` (`serverless-workflow`), `target` (Definition tab)                                                                                          |
+| `spec` field   | Required | Meaning                                                                                                                                                |
+| -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `owner`        | yes      | Owner reference (`ownedBy` / `ownerOf`)                                                                                                                |
+| `workflowType` | yes      | The workflow type                                                                                                                                      |
+| `taskQueue`    |          | Its task queue                                                                                                                                         |
+| `namespace`    |          | Its namespace; default `connection.defaultNamespace`                                                                                                   |
+| `system`       |          | System reference (`partOf` / `hasPart`)                                                                                                                |
+| `lifecycle`    |          | As on components                                                                                                                                       |
+| `dependsOn`    |          | References (`dependsOn` / `dependencyOf`)                                                                                                              |
+| `exampleInput` |          | Arguments filled in "Start workflow"                                                                                                                   |
+| `messages`     |          | `signals`, `updates`, `queries`: `name`, `description`, `inputSchema`, `example`, `userField`                                                          |
+| `approval`     |          | `searchAttribute` (default `ApprovalPending`), `summaryQuery?`, `approvers?`, `approve`, `reject` (`{ kind, name, args? }`), for `/temporal-approvals` |
+| `definition`   |          | `format` (`serverless-workflow`), `target` (Definition tab)                                                                                            |
 
 Other entities link to a workflow entity with the standard `spec.dependsOn`
 (`temporalworkflow:default/order-workflow`). When `temporal.templates.enabled`

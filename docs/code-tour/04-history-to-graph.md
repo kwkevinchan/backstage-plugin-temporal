@@ -13,7 +13,7 @@ English | [繁體中文](../zh-TW/code-tour/04-history-to-graph.md)
   - `plugins/temporal-backend/src/services/convert.ts`
   - `plugins/temporal-backend/src/lib/payloads.ts`
   - `plugins/temporal-backend/src/lib/storageReference.ts`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `structure`
 
 ## Question
