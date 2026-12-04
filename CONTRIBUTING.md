@@ -469,23 +469,28 @@ theme against the smoke environment, then refresh the SVG overlays:
 
 ```sh
 APP_CONFIG_temporal_control_pauseEnabled=true \
+  APP_CONFIG_temporal_codec_endpoint=http://localhost:8888 \
   CAPTURE_USER_GUIDE_SCREENSHOTS=1 SMOKE_APP=app yarn test:e2e e2e-tests/user-guide-screenshots.test.ts
 node scripts/update-user-guide-overlays.mjs
 ```
 
 The script starts one `ug-ticket-*` workflow for the dialogs and terminates it
-at the end of the run, so a recapture leaves nothing running.
+at the end of the run, so a recapture leaves nothing running. The Approvals
+screenshots (`ug-18-*`) use the `example-approval-*` run of the example worker
+and open the drawer without sending a decision.
 
-Five screenshots need data that the example worker does not create. The
-capture script skips them when the data is missing, and the overlay script
-then keeps their old screenshot, lists them, and exits with code 1. Prepare
-the data first, or pass `--allow-missing` to accept the old screenshots:
+Six screenshots need data or settings that `yarn workspace example-worker start`
+does not create. The capture script skips them when the data is missing, and
+the overlay script then keeps their old screenshot, lists them, and exits with
+code 1. Prepare the data first, or pass `--allow-missing` to accept the old
+screenshots:
 
-| Screenshots                                      | Data the script looks for                                                                                                                                                                                                                          |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ug-09-event-groups`, `ug-09-event-groups-tab`   | A `groupLoop` run whose workflow ID starts with `example-event-groups-loop`. The `groupLoop` workflow is in `scripts/record-fixtures/sdk-1.25/event-groups/workflows.js`; run it on a worker and start it with that ID.                            |
-| `ug-12-schedules-list`, `ug-12-schedule-actions` | A Temporal Schedule in the default Namespace that starts `orderWorkflow` on the `backstage-example` task queue, so it shows on the Temporal tab of `example-orders`. Create it with `temporal schedule create`.                                    |
-| `ug-16-undecodable-payload`                      | A run whose workflow ID starts with `example-encrypted-payload` and whose start input uses the `binary/encrypted` encoding (a codec that encrypts, as in the `codec-loop` scenario of `scripts/record-fixtures/sdk-1.25/event-groups/record.mjs`). |
+| Screenshots                                      | Data the script looks for                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ug-09-event-groups`, `ug-09-event-groups-tab`   | A `groupLoop` run whose workflow ID starts with `example-event-groups-loop`. The `groupLoop` workflow is in `scripts/record-fixtures/sdk-1.25/event-groups/workflows.js`; run it on a worker and start it with that ID.                                                                                                                                   |
+| `ug-12-schedules-list`, `ug-12-schedule-actions` | A Temporal Schedule in the default Namespace that starts `orderWorkflow` on the `backstage-example` task queue, so it shows on the Temporal tab of `example-orders`. Create it with `temporal schedule create`.                                                                                                                                           |
+| `ug-16-undecodable-payload`                      | A run whose workflow ID starts with `example-encrypted-payload` and whose start input uses the `binary/encrypted` encoding (a codec that encrypts, as in the `codec-loop` scenario of `scripts/record-fixtures/sdk-1.25/event-groups/record.mjs`).                                                                                                        |
+| `ug-17-codec-decoded`                            | A run whose workflow ID starts with `example-codec-`, and Backstage started with `APP_CONFIG_temporal_codec_endpoint=http://localhost:8888`. `yarn workspace example-worker codec` starts that run and keeps the Codec Server running until Ctrl+C. It only decodes its own key ID, so `ug-16-undecodable-payload` stays undecodable in the same capture. |
 
 The two slots of the Scaffolder page, `ug-14-scaffolder-picker` and
 `ug-14-scaffolder-task`, have no screenshot: the development app has no

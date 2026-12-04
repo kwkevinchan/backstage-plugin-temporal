@@ -29,10 +29,12 @@ import { expect, Locator, Page, test } from '@playwright/test';
  *
  * `temporal.control.pauseEnabled` shows the Pause button (tasks 3 and 11).
  * Screens whose data the example worker does not make (a schedule, an Event
- * Groups run, a payload the plugin cannot decode) are skipped when that data
- * is not there; `scripts/update-user-guide-overlays.mjs` then reports the
- * missing images. The ticket workflow the script starts is terminated at the
- * end of the run.
+ * Groups run, a payload the plugin cannot decode, a run decoded by a Codec
+ * Server) are skipped when that data is not there;
+ * `scripts/update-user-guide-overlays.mjs` then reports the missing images.
+ * The decoded step panel (task 17) needs `yarn workspace example-worker codec`
+ * and `APP_CONFIG_temporal_codec_endpoint=http://localhost:8888`. The ticket
+ * workflow the script starts is terminated at the end of the run.
  *
  * Output directory defaults to `docs/images/user-guide` (override with
  * `USER_GUIDE_SHOT_DIR`). Numbered callouts are layered as separate SVG
@@ -533,6 +535,104 @@ test('captures every user guide screen at 1920x1080 light theme', async ({
       drawer: page.getByTestId('step-drawer'),
     });
     await capture(page, 'ug-16-undecodable-payload');
+  }
+
+  // ug-17: a step of an encrypted run, decoded by the example Codec Server
+  await page.goto('/temporal?tab=executions');
+  await page
+    .getByRole('textbox', { name: 'Workflow ID starts with' })
+    .fill('example-codec-');
+  await page.getByRole('button', { name: 'Search' }).click();
+  const codecRow = table(page, 'Workflow executions')
+    .getByRole('row')
+    .filter({ hasText: 'example-codec-' })
+    .first();
+  if (await isSoonVisible(codecRow)) {
+    await codecRow.getByRole('link').first().click();
+    await expect(page.getByTestId('workflow-graph')).toBeVisible();
+    await graphSettled(page);
+    const reserve = page
+      .getByTestId('workflow-graph')
+      .getByRole('button', { name: /^reserveStock/ })
+      .first();
+    await reserve.click();
+    const codecDrawer = page.getByTestId('step-drawer');
+    await expect(codecDrawer).toBeVisible();
+    // Without temporal.codec.endpoint the payloads stay encrypted: skip.
+    if (await isSoonVisible(codecDrawer.getByText('BOOK-1').first())) {
+      await expect(
+        codecDrawer.getByText('Decoding payload with codec server...'),
+      ).toHaveCount(0);
+      await graphSettled(page);
+      await recordBoxes('ug-17-codec-decoded', {
+        step: reserve,
+        drawer: codecDrawer,
+        input: codecDrawer.getByTestId('step-input'),
+        output: codecDrawer.getByTestId('step-output'),
+      });
+      await capture(page, 'ug-17-codec-decoded');
+    }
+  }
+
+  // ug-18: the Approvals page and its drawer, on the example approval run
+  await page.goto('/temporal-approvals');
+  await expect(page.getByRole('heading', { name: 'Approvals' })).toBeVisible({
+    timeout: 120_000,
+  });
+  const approvalRow = page
+    .locator('[data-testid^="approval-row-example-approval-"]')
+    .first();
+  if (await isSoonVisible(approvalRow, 60_000)) {
+    const awaiting = page.getByRole('button', {
+      name: /^Awaiting my approval/,
+    });
+    await awaiting.click();
+    await expect(approvalRow).toBeVisible();
+    await waitForNoProgress(page);
+    await recordBoxes('ug-18-approvals-list', {
+      nav: page.getByRole('link', { name: 'Approvals', exact: true }),
+      all: page.getByRole('button', { name: /^All pending/ }),
+      awaiting,
+      initiated: page.getByRole('button', { name: /^Initiated by me/ }),
+      search: page.getByRole('searchbox', { name: 'Search approvals' }),
+      row: approvalRow,
+      review: approvalRow.getByRole('button', { name: 'Review' }),
+    });
+    await capture(page, 'ug-18-approvals-list');
+
+    await approvalRow.getByRole('button', { name: 'Review' }).click();
+    const approvalDrawer = page.getByTestId('approval-drawer');
+    await expect(approvalDrawer).toBeVisible();
+    // The request summary: the start input of the run.
+    await expect(approvalDrawer.getByText('requestId').first()).toBeVisible({
+      timeout: 30_000,
+    });
+    // The Reject form: Reason, and Rejected by filled with the signed-in user.
+    await approvalDrawer
+      .getByRole('button', { name: 'Reject', exact: true })
+      .click();
+    await approvalDrawer
+      .getByRole('textbox', { name: /Reason/ })
+      .fill('The amount is over the team budget');
+    await expect(
+      approvalDrawer.getByRole('textbox', { name: /Rejected by/ }),
+    ).toHaveValue('user:default/guest');
+    await recordBoxes('ug-18-approval-drawer', {
+      drawer: approvalDrawer,
+      approvers: approvalDrawer.getByText('Approvers', { exact: true }),
+      summary: approvalDrawer.getByText('Request summary', { exact: true }),
+      approve: approvalDrawer.getByRole('button', {
+        name: 'Approve',
+        exact: true,
+      }),
+      reject: approvalDrawer.getByRole('button', {
+        name: 'Reject',
+        exact: true,
+      }),
+      form: approvalDrawer.getByTestId('message-form'),
+      confirm: approvalDrawer.getByRole('button', { name: 'Confirm Reject' }),
+    });
+    await capture(page, 'ug-18-approval-drawer');
   }
 
   // ug-09: Event Groups on groupLoop

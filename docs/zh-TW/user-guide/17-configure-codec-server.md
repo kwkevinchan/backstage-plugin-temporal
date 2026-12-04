@@ -12,6 +12,7 @@
 - 已安裝 `@kwkevinchan/backstage-plugin-temporal` 與 `@kwkevinchan/backstage-plugin-temporal-backend`（見[任務 1](01-install-and-connect.md)）。
 - CORS、CSP 與憑證規則見[Payload 解密（Codec Server）](../reference/configuration.md#payload-解密codec-server)與[安全說明（英文）](../../reference/security.md)。
 - Payload Codec 名詞見[名詞表 — 資料](../glossary.md#資料)。
+- 想在開發環境試用時，執行 `yarn workspace example-worker codec`：它會在 `http://localhost:8888` 起一個 Codec Server（CORS 允許 `http://localhost:3000`），並啟動一筆加密的執行 `example-codec-…`。啟動 Backstage 時加上 `APP_CONFIG_temporal_codec_endpoint=http://localhost:8888`。這個 Codec Server 的金鑰是寫死的範例值，只供本機示範。
 
 ## 步驟
 
@@ -44,6 +45,10 @@
 4. _（選用）_ 若 Codec Server 需要自訂 Bearer Token 或標頭而非 cookie，請在前端 App 覆寫 `temporalCodecApiRef`。預設的 `TemporalCodecClient` 絕不會把 Backstage 的 `Authorization` token 傳給 Codec Server。
 
 5. 打開一筆使用加密 Payload Codec（例如 `binary/encrypted`）的流程執行，點選步驟節點打開右側抽屜，或執行回傳加密內容的 Query／Update。
+
+<!-- screenshot-id: ug-17-codec-decoded -->
+
+![加密的 example-codec 執行中 reserveStock 的步驟面板。編號 5 標示瀏覽器透過 Codec Server 解密後的 Input 與 Output。](../../images/user-guide/ug-17-codec-decoded.excalidraw.svg)
 
 ## 結果
 

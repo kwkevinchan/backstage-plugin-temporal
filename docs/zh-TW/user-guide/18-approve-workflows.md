@@ -12,6 +12,7 @@
 - 在目標 Temporal Namespace 登錄 `spec.approval.searchAttribute` 使用的布林型（`Bool`）Search Attribute（預設 `ApprovalPending`）。自寫 worker 流程須自行在等待簽核時設為 `true`、決定後設為 `false`；使用 `TemporalTemplate` 轉譯出的流程會自動注入這兩步。
 - 若需針對單筆執行指定動態審核對象（例如透過 `${{ parameters.approverGroup }}`），請在 Temporal Namespace 登錄一個 `KeywordList` Search Attribute（例如 `ApprovalGroups`），並在 `app-config.yaml` 設定 `temporal.searchAttributes.approvers: ApprovalGroups`。
 - 授予簽核者 `temporal.workflow.list`、`temporal.workflow.read` 以及 `temporal.workflow.signal` 或 `temporal.workflow.update` 權限（若有設定 `summaryQuery`，另須 `temporal.workflow.query`）。
+- 開發環境已備好一組：`examples/entities.yaml` 的 `example-approval-workflow` 實體（審核人 `group:default/guests`，核准用 `approve` Update，駁回用 `reject` Signal），以及 `yarn workspace example-worker start` 啟動的 `example-approval-…` 執行。
 - 若需切換多個 Namespace，請在 `app-config.yaml` 設定 `temporal.connection.namespaces`；若需使用 **Initiated by me** 篩選，請設定 `temporal.searchAttributes.initiator`。
 - 若使用混合版 `kind: TemporalTemplate`，必須在 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`，先在 Backstage Permission Policy 呼叫 `restrictInternalTemporalTemplates` 鎖定 `internal-only` 執行範本，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。詳細範例見[權限參考（英文）](../../reference/permissions.md#locking-internal-execution-templates)、[permissionPolicy.snippet.ts](../../../examples/temporal-template-approval/permissionPolicy.snippet.ts) 與[任務 19](19-configure-rbac-with-keycloak.md)。
 
@@ -59,9 +60,17 @@
 
 3. 使用上方控制列切換 Namespace（有設定多個 `temporal.connection.namespaces` 時），或切換篩選條件：**All pending**、**Awaiting my approval**（優先比對單筆執行的 `workflow.approvers`（來自 `temporal.searchAttributes.approvers`），未設時退回靜態 `spec.approval.approvers`，與登入者 `ownershipEntityRefs` 有交集即顯示）或 **Initiated by me**（需設定 `temporal.searchAttributes.initiator`）。
 
-4. 點選一筆待簽核流程開啟 **ApprovalDrawer**：
+<!-- screenshot-id: ug-18-approvals-list -->
+
+![以 Awaiting my approval 篩選的 Approvals 頁面。編號 2 標示側邊欄的 Approvals；編號 3 標示 All pending、Awaiting my approval、Initiated by me 篩選；編號 4 標示一筆待簽核列與它的 Review 按鈕。](../../images/user-guide/ug-18-approvals-list.excalidraw.svg)
+
+4. 在待簽核列按 **Review** 開啟 **ApprovalDrawer**：
    - 抽屜會顯示解析後的 **Approvers**，懶載入 `spec.approval.summaryQuery`（未設定時改顯示流程起始輸入），若已設定 `temporal.codec.endpoint` 則自動於瀏覽器端解密。
-   - 切換 **Approve** 或 **Reject**、填寫依 schema 產生的欄位（若有設定 `userField`，會自動帶入目前登入的 Backstage 使用者 ref 並鎖定為唯讀），送出決定。
+   - 切換 **Approve** 或 **Reject**、填寫依 schema 產生的欄位（若有設定 `userField`，會自動帶入目前登入的 Backstage 使用者 ref 並鎖定為唯讀），再按 **Confirm Approve** 或 **Confirm Reject** 送出。
+
+<!-- screenshot-id: ug-18-approval-drawer -->
+
+![範例簽核流程的 ApprovalDrawer，已選 Reject。編號 4 標示 Approvers、取自起始輸入的 Request summary、Approve 與 Reject 按鈕、Reason 欄位、唯讀的 Rejected by 欄位與 Confirm Reject。](../../images/user-guide/ug-18-approval-drawer.excalidraw.svg)
 
 ## 結果
 

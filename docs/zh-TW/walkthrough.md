@@ -180,9 +180,15 @@ YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 
 
 ![時間軸分頁：群組列，以及 Expand groups、Collapse groups 按鈕。](../images/timeline.png)
 
-2. **待簽核清單（`/temporal-approvals`）。** 從側邊欄打開 **Approvals**，檢視宣告 `spec.approval` 的待簽核流程，依 **Awaiting my approval** 或 **Initiated by me** 篩選，並在右側抽屜送出核准或駁回。見[任務 18：在 `/temporal-approvals` 審核與簽核流程](user-guide/18-approve-workflows.md)。
+2. **待簽核清單（`/temporal-approvals`）。** 從側邊欄打開 **Approvals**，檢視宣告 `spec.approval` 的待簽核流程，依 **Awaiting my approval** 或 **Initiated by me** 篩選，並在右側抽屜送出核准或駁回。`example-approval-…` 這筆執行會列在這裡：它的實體 `example-approval-workflow` 宣告了 `spec.approval`，審核人是 guest 使用者所屬的 `group:default/guests`。見[任務 18：在 `/temporal-approvals` 審核與簽核流程](user-guide/18-approve-workflows.md)。
 
-3. **瀏覽器端 Codec Server 解密（選用）。** 若 Worker 使用加密 Payload Codec，在 `app-config.yaml` 設定 `temporal.codec.endpoint` 並在 Codec Server 開啟 CORS 後，打開步驟抽屜或執行 Query／Update 時會在瀏覽器懶載入解密。見[任務 17：設定瀏覽器端 Codec Server 解密加密 Payload](user-guide/17-configure-codec-server.md)。
+![以 Awaiting my approval 篩選的 Approvals 頁面：待簽核的 example-approval 執行與它的 Review 按鈕。](../images/user-guide/ug-18-approvals-list.excalidraw.svg)
+
+![範例簽核執行的 ApprovalDrawer：Approvers、請求摘要，以及含 Reason 和唯讀 Rejected by 欄位的 Reject 表單。](../images/user-guide/ug-18-approval-drawer.excalidraw.svg)
+
+3. **瀏覽器端 Codec Server 解密（選用）。** 若 Worker 使用加密 Payload Codec，在 `app-config.yaml` 設定 `temporal.codec.endpoint` 並在 Codec Server 開啟 CORS 後，打開步驟抽屜或執行 Query／Update 時會在瀏覽器懶載入解密。見[任務 17：設定瀏覽器端 Codec Server 解密加密 Payload](user-guide/17-configure-codec-server.md)。在這個環境試用時，執行 `yarn workspace example-worker codec`（在 8888 埠起本機 Codec Server，並啟動一筆加密的執行 `example-codec-…`），再加上 `APP_CONFIG_temporal_codec_endpoint=http://localhost:8888` 重新啟動 Backstage。
+
+![加密的 example-codec 執行中 reserveStock 的步驟面板，Input 與 Output 已由 Codec Server 解密。](../images/user-guide/ug-17-codec-decoded.excalidraw.svg)
 
 ## 8. 從 Temporal 這一側看
 
