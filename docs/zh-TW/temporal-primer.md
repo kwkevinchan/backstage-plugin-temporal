@@ -65,7 +65,7 @@ Task Queue 不用事先建立。第一次有 Worker 或 Client 用到某個名�
 2. 若這條佇列上有 Worker 正在長輪詢，它會立刻拿到任務（sync match：不存進資料庫）。沒人輪詢時，任務會存進資料庫排著（backlog），由 Worker 之後來取。
 3. Worker 執行流程程式碼，回報指令，例如「排 `sendEmail`」（圖上方橫跨的線，經 Frontend）。History 把它們記成事件，並在 Activity Task 佇列放一個 Activity Task。
 4. 任何一個輪詢這條佇列的 Worker 都可以拿走它。同一條佇列上的兩個 Worker 分攤工作，一個任務只給一個 Worker。
-5. 跑過某個流程的 Worker 會把狀態留在記憶體。之後伺服器優先把下一個 Workflow Task 送到專屬的 "sticky" 佇列，省掉重播紀錄。那個 Worker 如果沒有及時來拿，任務就退回一般佇列，任何 Worker 都可以拿。Activity Task 不使用 sticky 佇列。
+5. 跑過某個流程的 Worker 會把狀態留在記憶體。之後伺服器會優先把這個流程的下一個 Workflow Task，送到只有這個 Worker 在輪詢的 "sticky" 佇列，省掉重播紀錄。那個 Worker 如果沒有及時來拿，任務就退回一般佇列，任何 Worker 都可以拿。Activity Task 不使用 sticky 佇列。
 
 每條佇列內部會切成幾個分區（partition）來分散負載，不用你設定，但可能影響任務交出去的先後順序。細節見 [Task Queues](https://docs.temporal.io/task-queue) 和 [Tasks](https://docs.temporal.io/tasks)。
 

@@ -37,7 +37,7 @@ Temporal Web UI 提供哪些功能取決於它的版本，請看 [Temporal 文�
 
 ## 什麼時候用哪一個
 
-- **用外掛**：回答「我的服務的流程現在怎樣了？」。也能讓人不用 Temporal 存取權就啟動或推動流程，並讓權限和稽核紀錄遵守 Backstage 規則。
+- **用外掛**：回答「我的服務的流程現在怎樣了？」。也能讓人不用 Temporal 存取權就啟動或推動流程。權限和稽核紀錄必須遵守 Backstage 規則時，也用外掛。
 - **用 Temporal Web UI**（或 CLI）：Reset 流程、批次操作、建立或編輯 Schedule，或查看 Worker 和 Task Queue。需要看叢集裡所有流程、不論誰擁有時也用它。
 - **兩個一起用**：除錯時先在外掛打開一次執行，再用 **Open in Temporal UI** 到同一筆執行，看外掛沒顯示的部分。
 

@@ -30,7 +30,7 @@ Run a Backstage Software Template with Temporal actions from **Create** to pick 
 
 <!-- screenshot-id: ug-14-scaffolder-task -->
 
-5. Wait for the task to finish. If the template outputs a same-origin workflow link (`workflowUrl` from `temporal:workflow:start`), `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` redirects you to the workflow details page. This replaces the task history entry. Re-opening an already-completed task URL stays on the Scaffolder task page.
+5. Wait for the task to finish. If the template outputs a same-origin Temporal workflow link (`workflowUrl` from `temporal:workflow:start`), `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` redirects you to the workflow details page. This replaces the task history entry. Re-opening an already-completed task URL stays on the Scaffolder task page.
 
 ## Result
 

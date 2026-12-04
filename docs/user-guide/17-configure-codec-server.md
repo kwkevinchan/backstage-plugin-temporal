@@ -42,7 +42,7 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
        connect-src: ["'self'", 'http:', 'https:', 'https://codec.example.com']
    ```
 
-4. _(Optional)_ If your Codec Server uses a custom bearer token or header instead of browser cookies, override `temporalCodecApiRef`. The default `TemporalCodecClient` never forwards the Backstage `Authorization` token to the Codec Server.
+4. _(Optional)_ If your Codec Server uses a custom bearer token or header instead of browser cookies, override `temporalCodecApiRef` in your Backstage frontend app. The default `TemporalCodecClient` never forwards the Backstage `Authorization` token to the Codec Server.
 
 5. Open a workflow execution whose payloads use a custom Payload Codec (such as `binary/encrypted`). Select a step node to open the right drawer. You can also run a Query or Update that returns an encrypted payload.
 
@@ -53,7 +53,7 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
 ## Result
 
 - The Backstage backend never holds decryption keys and never decodes encrypted payloads.
-- Opening an encrypted step lazily fetches raw base64 payloads from `GET /api/temporal/.../events/:eventId/payloads` (first 5,000 history events). The browser sends them directly to `POST <endpoint>/decode`.
+- Opening an encrypted step lazily fetches raw base64 payloads from `GET /api/temporal/.../events/:eventId/payloads` (limited to the first 5,000 history events). The browser sends them directly to `POST <endpoint>/decode`.
 - Encrypted Query and Update results decode inline from the response `raw` payloads.
 - Decoded plaintext stays in browser memory only.
 

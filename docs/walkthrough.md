@@ -91,7 +91,7 @@ builds.
 
    It starts a set of workflows for the `example-orders` component on the
    `backstage-example` task queue (successful, failed, running, retries, a
-   timer, a child workflow, Continue-As-New, and loops) and prints their workflow
+   timer, a child workflow, Continue-As-New, loops and so on) and prints their workflow
    IDs. They look like `example-order-<suffix>`, where the suffix is the start
    time in base 36.
    The command runs a worker until the finished ones complete, sends one

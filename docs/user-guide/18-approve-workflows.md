@@ -12,7 +12,7 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 - Register the Boolean Search Attribute used by `spec.approval.searchAttribute` (default `ApprovalPending`, type `Bool`) on your Temporal Namespace. Custom worker workflows must upsert it to `true` while awaiting approval and `false` once decided. Workflows transpiled from `TemporalTemplate` inject both updates automatically.
 - If you assign per-run dynamic approvers (for example via `${{ parameters.approverGroup }}`), register a `KeywordList` Search Attribute on your Temporal Namespace (such as `ApprovalGroups`). Then set `temporal.searchAttributes.approvers: ApprovalGroups` in `app-config.yaml`.
 - Grant approvers `temporal.workflow.list`, `temporal.workflow.read`, and `temporal.workflow.signal` or `temporal.workflow.update` (plus `temporal.workflow.query` if `summaryQuery` is configured).
-- The development environment includes the `example-approval-workflow` entity in `examples/entities.yaml` (approvers `group:default/guests`, `approve` Update, `reject` Signal). Running `yarn workspace example-worker start` starts the `example-approval-…` run.
+- The development environment includes the `example-approval-workflow` entity in `examples/entities.yaml` (approvers `group:default/guests`, approve with the `approve` Update, reject with the `reject` Signal). Running `yarn workspace example-worker start` starts the `example-approval-…` run.
 - Configure `temporal.connection.namespaces` in `app-config.yaml` if approvers need to switch between multiple Namespaces, and `temporal.searchAttributes.initiator` if using the **Initiated by me** filter.
 - If you use hybrid `kind: TemporalTemplate` entities, configure `catalog.rules` to allow `TemporalTemplate`, `Template`, and `TemporalWorkflow`. Restrict hidden `internal-only` execution templates with `restrictInternalTemporalTemplates`, then set `temporal.templates.enabled: true` in `app-config.yaml`. For setup examples, see [Permissions](../reference/permissions.md#locking-internal-execution-templates), [permissionPolicy.snippet.ts](../../examples/temporal-template-approval/permissionPolicy.snippet.ts), and [Task 19](19-configure-rbac-with-keycloak.md).
 
@@ -58,7 +58,7 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 
 2. Open **Approvals** (`/temporal-approvals`) from the Backstage sidebar (or select **View all** from `TemporalPendingApprovalsCard` on your Home page).
 
-3. Use the top controls to switch Namespace when multiple `temporal.connection.namespaces` are configured. You can filter the queue by **All pending**, **Awaiting my approval**, or **Initiated by me** (requires `temporal.searchAttributes.initiator`). **Awaiting my approval** matches per-run `workflow.approvers` (from `temporal.searchAttributes.approvers`) against your signed-in `ownershipEntityRefs`. If unset, it falls back to static `spec.approval.approvers`.
+3. Use the top controls to switch Namespace when multiple `temporal.connection.namespaces` are configured. You can filter the queue by **All pending**, **Awaiting my approval**, or **Initiated by me** (requires `temporal.searchAttributes.initiator`). **Awaiting my approval** matches per-run `workflow.approvers` (from `temporal.searchAttributes.approvers`) against your signed-in `ownershipEntityRefs`. If the run has no per-run approvers, it falls back to static `spec.approval.approvers`.
 
 <!-- screenshot-id: ug-18-approvals-list -->
 

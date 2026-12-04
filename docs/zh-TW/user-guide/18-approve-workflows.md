@@ -58,7 +58,7 @@
 
 2. 從 Backstage 側邊欄開啟 **Approvals**（`/temporal-approvals`），或從首頁的 `TemporalPendingApprovalsCard` 點選 **View all**。
 
-3. 使用上方控制列切換 Namespace（有設定多個 `temporal.connection.namespaces` 時）。你也可切換篩選：**All pending**、**Awaiting my approval** 或 **Initiated by me**（需設定 `temporal.searchAttributes.initiator`）。**Awaiting my approval** 會比對登入者 `ownershipEntityRefs` 與單筆 `workflow.approvers`（來自 `temporal.searchAttributes.approvers`）。若未設定，則退回靜態 `spec.approval.approvers`。
+3. 使用上方控制列切換 Namespace（有設定多個 `temporal.connection.namespaces` 時）。你也可切換篩選：**All pending**、**Awaiting my approval** 或 **Initiated by me**（需設定 `temporal.searchAttributes.initiator`）。**Awaiting my approval** 會比對登入者 `ownershipEntityRefs` 與單筆 `workflow.approvers`（來自 `temporal.searchAttributes.approvers`）。這筆執行沒有自己的 approvers 時，退回靜態 `spec.approval.approvers`。
 
 <!-- screenshot-id: ug-18-approvals-list -->
 

@@ -62,7 +62,7 @@
    yarn workspace example-worker start
    ```
 
-   它會替 `example-orders` 元件，在 `backstage-example` Task Queue 上啟動一批流程（成功、失敗、執行中、重試、Timer、子流程、Continue-As-New 與迴圈），並印出 workflow ID。ID 長得像 `example-order-<suffix>`，suffix 是啟動時間的 36 進位表示。這個指令會先跑一個 Worker，直到已結束的流程都完成。接著它對 approval 流程送一個 `comment` Signal，等 deployment 流程出現重試中的 Activity，幾十秒後結束。deployment 和 approval 流程則會一直開著。
+   它會替 `example-orders` 元件，在 `backstage-example` Task Queue 上啟動一批流程（成功、失敗、執行中、重試、Timer、子流程、Continue-As-New、迴圈等等），並印出 workflow ID。ID 長得像 `example-order-<suffix>`，suffix 是啟動時間的 36 進位表示。這個指令會先跑一個 Worker，直到已結束的流程都完成。接著它對 approval 流程送一個 `comment` Signal，等 deployment 流程出現重試中的 Activity，幾十秒後結束。deployment 和 approval 流程則會一直開著。
 
 5. Signal、Update、Query，以及從 Backstage 啟動的流程，都需要一個持續輪詢的 Worker。在第三個終端機（或第四個）讓它一直跑到你做完為止：
 

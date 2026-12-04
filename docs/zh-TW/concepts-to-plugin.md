@@ -158,7 +158,7 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### 訊息說明
 
-`TemporalWorkflow` 實體可以在 `spec.messages` 描述流程的 Signal、Update 和 Query。填上說明、範例和參數的 JSON Schema 後，對話框會顯示表單，不再只是 JSON 欄位。見 [Workflow controls](../reference/permissions.md#workflow-controls)。
+`TemporalWorkflow` 實體可以在 `spec.messages` 描述流程的 Signal、Update 和 Query。描述內容包含說明、範例和參數的 JSON Schema。參數有 JSON Schema 時，對話框會顯示表單，而不是 JSON 欄位。見 [Workflow controls](../reference/permissions.md#workflow-controls)。
 
 ### 擴充點
 
