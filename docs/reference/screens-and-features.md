@@ -7,17 +7,17 @@ Detailed behavior of the Temporal page, workflow details, model calls, Event Gro
 Steps: [Screen tour](../user-guide/05-screen-tour.md) and [Find a workflow execution](../user-guide/06-find-a-workflow.md).
 
 The **Temporal** page (`/temporal`) has two tabs. The tab is in the URL
-(`?tab=executions`); without it the page opens on **Workflows**.
+(`?tab=executions`). Without it, the page opens on **Workflows**.
 
 - **Workflows** lists the `TemporalWorkflow` entities of the catalog, by
   name, 25 to a page. A row shows the workflow (title and description), its
   owner and system, the numbers below, the latest run, the mean duration of
-  the last 50 runs and the last failure of the last 7 days; a click opens
+  the last 50 runs, and the last failure of the last 7 days. A click opens
   the entity. Lifecycle, namespace and task queue, the entities that use
   the workflow (`dependencyOf`) and tags are optional columns (**Columns**).
-  The filters are owner, system, lifecycle and name; the owner is **My
+  The filters are owner, system, lifecycle and name. The owner is **My
   teams** by default, the groups of the signed-in user (all owners for a
-  user of no group). The rows come from the catalog; entities whose
+  user of no group). The rows come from the catalog. Entities whose
   workflows the user may not read (`temporal.workflow.read` on the entity,
   as on the entity tab) are left out and their runs are not counted.
 - **Executions** is the list of every workflow execution of the default
@@ -33,8 +33,8 @@ The numbers `Running / Completed / Failed`, such as `3 / 120 / 2`:
 
 They are approximate: Temporal's visibility store is eventually consistent,
 and the backend keeps the numbers for 60 seconds. The page says how old they
-are. The latest run and the mean duration come from the 50 most recent runs;
-runs that continued as new are left out, as in the run lists.
+are. The latest run and the mean duration come from the 50 most recent runs.
+Runs that continued as new are left out, as in the run lists.
 
 The tab reads Temporal one page at a time: the numbers of a page come in one
 request to the backend (`POST /api/temporal/workflow-types/overview`, at most
@@ -50,13 +50,13 @@ second in a namespace, for all users together on each backend process. The
 calls wait in a queue, the one with the earliest deadline first, so the rows
 of the request that came first are served first. The 15 seconds of a list
 deadline are counted from the start of the row, and the queue time is part of
-them; a call that has started also has its own 15 seconds, so a row can take
+them. A call that has started also has its own 15 seconds, so a row can take
 up to about 30 seconds. At the default rate an uncached page of 25 rows needs
 10 to 15 seconds to load (50 to 75 calls at 5 per second). Rows whose calls do
 not start within 15 seconds show `Temporal did not answer in time`, although
-no call to Temporal was made for them; the backend writes one warning for
+no call to Temporal was made for them. The backend writes one warning for
 each request that has such rows. The result is kept for 60 seconds by
-namespace and visibility query; the permission is checked on every request.
+namespace and visibility query. The permission is checked on every request.
 Concurrency, the rate limit and the cache are per backend process, so `N`
 replicas can start up to `N × maxVisibilityCallsPerSecond` calls per second.
 Temporal limits visibility calls by itself: `frontend.namespaceRPS.visibility`
@@ -85,9 +85,10 @@ The details page of a run shows, from top to bottom:
   step it failed at), the run of the execution chain (`Run 2 of 3`, with
   links to the run before and after and an explanation of continue-as-new),
   workflow type, duration and start time. Running workflows reload every
-  ten seconds while the tab is in front. The step graph is fetched when the
-  run changed (new events, another status or run, or a change in its pending
-  activities; a heartbeat alone does not count) and at least once a minute.
+  ten seconds while the tab is in front. The step graph is fetched at least
+  once a minute and whenever the run changes (new events, another status or
+  run, or changed pending activities). A heartbeat alone does not trigger a
+  fetch.
   The **Auto refresh** switch turns this off. The **Raw** events are the
   exception: they are loaded when opened and again when you press **Refresh**
   or finish an action (or the page moves to another run), not by the
@@ -97,7 +98,7 @@ The details page of a run shows, from top to bottom:
   the status, running steps pulse, waiting steps are dashed, retried
   activities show their attempt (`×3`), and a child workflow links to its own
   details. Arrows take the color of the kind of step they lead to, the same
-  hues as the boxes but strong enough to read against the background; start,
+  hues as the boxes but strong enough to read against the background. Start,
   end and wait stay gray. The moving arrow into a running step and the dashed
   arrow of a tool call keep their own colors. The graph can be zoomed, panned
   and fitted to the view. Selecting a step opens a panel with its input,
@@ -118,15 +119,15 @@ The **Timeline** tab draws the steps of the run on a time axis, one row per
 step, oldest first, with offsets from the start of the run (`+1m 30s`):
 
 - activities and child workflows: a light bar for the time the step waited
-  for a worker (scheduled to started; for a retried activity this includes
-  the earlier attempts and the retry backoff) and a solid bar for the time it
+  for a worker (scheduled to started, including earlier attempts and retry
+  backoff for a retried activity) and a solid bar for the time it
   ran (started to closed). The label counts retries (`2 retries`).
 - colors follow the status like the graph: failed and timed-out steps are
-  red. Timers and waits are dashed; signals, updates and the end of the run
+  red. Timers and waits are dashed. Signals, updates and the end of the run
   are points.
 - the first row is the whole run. For a running workflow, open steps reach
   to now (a vertical line) and grow while the page refreshes.
-- the steps of an event group sit under a row with the group's bar; groups
+- the steps of an event group sit under a row with the group's bar. Groups
   can be expanded and collapsed one at a time, or all at once (**Expand
   groups**, **Collapse groups**). See [Event groups](#event-groups).
 - zooming, panning, hovering and opening a step: see
@@ -146,19 +147,19 @@ The backend builds the steps from the history (`GET .../graph`):
 
 Workflow task events are internal steps, hidden unless a workflow task
 failed (the grouped event view can show them). A step B follows a step A when
-B started after A ended (by event ID); steps whose time ranges overlap, like
+B started after A ended (by event ID). Steps whose time ranges overlap, like
 activities scheduled together, become parallel branches. A running workflow
 with nothing open gets a **Waiting** step. Its text comes from a search
 attribute whose name ends with `Pending` and whose value is true, for example
-`ApprovalPending` gives "Waiting for approval"; without one it says "Waiting
-for an external event (signal or update)", since the history does not tell
-which signal or update handler the workflow waits for.
+`ApprovalPending` gives "Waiting for approval". Without one, it says "Waiting
+for an external event (signal or update)". The history does not tell which
+signal or update handler the workflow waits for.
 
 Limits: Temporal records only the last attempt of an activity and the
 failure of the attempt before it, so earlier attempts are not listed.
 Updates rejected by a validator are not written to the history. The backend
 reads at most 5000 events per run for the graph and for the records of model
-calls (`GET .../llm-calls/:eventId`); the graph of a longer history shows its
+calls (`GET .../llm-calls/:eventId`). The graph of a longer history shows its
 start and says so. The backend does not cache these histories: every request
 reads them again. To bound that load, use Backstage's rate limit for the
 Temporal plugin only:
@@ -188,11 +189,11 @@ that run. A run that continued as new says so, with a link to the run it
 continued as. A closed run that is not the latest of its workflow ID says
 so, with a link to the runs of the ID (read with your permissions, so only
 runs you may see count). A signal refused because the run continued as
-new links to the run it continued as; an operation that finds no run reloads
+new links to the run it continued as. An operation that finds no run reloads
 the page. An address with only the workflow ID
 (`…/namespaces/:namespace/workflows/:workflowId`, for example a link to a
-child workflow that has not started yet) opens the run list of the ID: with
-one run, that run opens in its place; with several, they are listed, the
+child workflow that has not started yet) opens the run list of the ID. With
+one run, that run opens in its place. With several, they are listed, the
 latest first. In the entity tab, the list has only the runs that are the
 entity's workflows (not their child workflows).
 
@@ -200,7 +201,7 @@ Workflow lists keep their filters, page and page size in the URL
 (`?status=Running&page=2&pageSize=50`), so the browser's back button and the
 **← Workflow executions** link of the details page return to the same page, at the
 same scroll position. Temporal's page tokens are kept in the browser's
-session storage; when they are gone (another tab), the list opens on the
+session storage. When they are gone (another tab), the list opens on the
 first page and says so.
 
 The details page keeps its tab and selected step in the URL
@@ -208,15 +209,15 @@ The details page keeps its tab and selected step in the URL
 A tab or step the run does not have is ignored.
 
 Workflow lists start with the status, then the workflow ID, the run ID, the
-workflow type and the progress; the task queue, start time, duration and
+workflow type and the progress. The task queue, start time, duration and
 entity follow where the list has them. **Show all runs** also lists the earlier runs of workflows that
-continued as new; without it each execution chain shows its latest run.
+continued as new. Without it, each execution chain shows its latest run.
 A page size from the URL that is not one of the offered sizes
 (`?pageSize=5`) is added to the **Per page** choices.
 
 Workflow lists show a progress column (done steps and the current step or
 failure). It is loaded for the rows on screen only, with at most four
-requests at a time; the backend reads at most 1000 events per run for it and
+requests at a time. The backend reads at most 1000 events per run for it and
 keeps the progress of closed runs in memory.
 
 <a id="llm-steps"></a>
@@ -259,16 +260,16 @@ What the plugin shows:
   agent loop reads as model call, tools, model call. Retries of a tool show
   on its box.
 - selecting a model call opens the LLM panel: **Input** (system
-  instructions and messages as a chat, long texts collapsed; at most 50,000
-  characters of a text and 200 messages, parts of a message or tool calls
-  are put on the page, with a note and a copy button for the rest),
+  instructions and messages as a chat, long texts collapsed),
   **Thinking** (collapsed), **Output**, **Tool calls** (name, arguments, response,
   status, and a button to the step of the tool), **Usage** (input, output,
   reasoning, cached and cache write tokens, duration) and **Details** (the
   response ID, the call parameters such as the temperature, and the tool
-  definitions sent to the model). The header names the model, the finish
+  definitions sent to the model). **Input** displays at most 50,000
+  characters per text and 200 messages, message parts, or tool calls, with a
+  note and a copy button for the rest. The header names the model, the finish
   reason and the framework (`vercel-ai-sdk` or `openai-agents`). Every
-  section has a copy button; **Raw JSON** shows the input and result the
+  section has a copy button. **Raw JSON** shows the input and result the
   record was read from.
   A tool step links back to its model call.
 - the **Timeline** marks model and tool calls.
@@ -282,7 +283,7 @@ with the tool's name (ignoring case and separators, so `search_docs` runs
 as `searchDocs`), preferring the one with the same arguments. Inferred links
 are marked with a link icon (**Inferred link** in its tooltip and in the step
 panel). Two calls of one tool with the same arguments
-in parallel cannot be told apart; they are paired in the order the steps
+in parallel cannot be told apart. They are paired in the order the steps
 were scheduled.
 
 The graph and the timeline show names and numbers the backend module reads from
@@ -316,7 +317,7 @@ Known limits:
   falls back to the name alone, the first step of that name, so when one
   tool is called several times the links may be wrong.
 - only the TypeScript integrations were checked against recorded histories.
-  The streamed calls show their result; the stream itself
+  The streamed calls show their result. The stream itself
   (`__temporal_workflow_stream_publish` signals) stays a list of signals.
 - the provider is not in the history of either integration, so it is not
   shown.
@@ -334,7 +335,7 @@ workflows, local activities) into
 for example one group for a loop and one for each of its rounds. Temporal
 records the groups of each command on its event (`eventGroupMarkers`), and
 the Temporal Web UI filters the history by them. The backend reads them
-into the graph (`GET .../graph`); the worker does not change for the
+into the graph (`GET .../graph`). The worker does not change for the
 plugin.
 
 This needs Temporal server 1.32 or later and an SDK that writes Event
@@ -346,15 +347,15 @@ as before, without groups.
 What the graph response has:
 
 - `eventGroups`: each group of the run, in the order it started, with its
-  key (`label:<id>`, `event:<event ID>` for the commands of a signal
-  handler, `update:<update ID>` for those of an update handler; the same
-  keys as the `groups` parameter of the Temporal UI), its name, its steps
-  (`nodeIds`), its parent and child groups, its status, its start and
-  end, and the tokens of the model calls in it.
+  key, name, steps (`nodeIds`), parent and child groups, status, start and
+  end, and the tokens of its model calls. Keys use `label:<id>`,
+  `event:<event ID>` for a signal handler's commands, or
+  `update:<update ID>` for an update handler's commands, matching the
+  Temporal UI `groups` parameter.
 - `groups` on each step: the keys of its groups, outer groups first.
 
 The steps of a group can include internal steps (for example a memo
-upsert or a cancel request to another workflow); the frontend decides
+upsert or a cancel request to another workflow). The frontend decides
 which to show. A group is Running while a step of it is open, Failed when
 a step failed, Canceled when a step was canceled, else Completed. Once the
 run has ended, a group with a step left open (an activity abandoned by a
@@ -364,8 +365,8 @@ Canceled, and it ends when the run ended. While the status of the run is
 unknown, the status comes from the steps.
 
 The name is the label of the group, cut like the summary of a step to its
-first line, trimmed; else its ID; a signal handler's group
-is `<signal name> (<event ID>)`, an update handler's
+first line and trimmed, or its ID if there is no label. A signal handler's
+group is `<signal name> (<event ID>)`, and an update handler's is
 `<update name> (<update ID>)`, as in the Temporal UI. A payload codec
 encodes the label (not the ID): the backend cannot read it, so the group is
 named by its ID and marked `labelUnreadable`.
@@ -373,22 +374,22 @@ named by its ID and marked `labelUnreadable`.
 Temporal records no parent of a group: the events list the groups of a
 step as one flat list, outer groups first. The backend infers the nesting.
 A group is inside another when every step of it is also in the other one
-and the other one comes first in the groups of each of these steps; of
-several such groups, the innermost one. So:
+and the other one comes first in the groups of each of these steps. Of
+several such groups, the innermost one is the parent. So:
 
 - two groups whose steps overlap without one containing the other (for
-  example two tags on some of the same steps) have no parent;
-- two groups on the same steps nest in the order of the list;
+  example two tags on some of the same steps) have no parent.
+- two groups on the same steps nest in the order of the list.
 - a group that a workflow puts on a single step inside another group reads
   as nested in it, since the history looks the same.
 
 Commands of a signal or update handler carry only the handler's group, not
 the group the workflow was in at that time. A child workflow's step has
-the groups of the parent's event; the child's own history has only its own
+the groups of the parent's event. The child's own history has only its own
 groups. Groups do not continue across continue-as-new: each run has its
 own, and the continued-as-new event counts in the group it was called in.
 The groups, their names and their tokens are shown to anyone who may read
-the workflow. A run has at most 1000 groups and a step 32; more are left
+the workflow. A run has at most 1000 groups and a step 32. More are left
 out (`eventGroupsTruncated`).
 
 On the workflow page:
@@ -398,11 +399,11 @@ On the workflow page:
   see "Where a box cannot be drawn"). The title bar has the name,
   `×3` when three groups are directly inside, the status (in the colors of
   the steps), the duration (the time so far while it runs) and the tokens
-  of its model calls; a narrow frame shows the name and the status, and the
+  of its model calls. A narrow frame shows the name and the status, and the
   rest in its tooltip. A signal or update group has a dashed border, a mail
   or edit icon and a button that selects the signal or update that started
   it. A lock next to the name says that the label could not be read.
-  Internal steps are left out; a group without a step shown has no box.
+  Internal steps are left out. A group without a step shown has no box.
   Arrows into and out of a box turn outside it and cross its border
   straight.
 - **Signals and updates.** While the group of a signal handler, or of an
@@ -425,16 +426,16 @@ On the workflow page:
   inside). Signal and update groups have the color of messages. A
   collapsed box shows the same color in its background and icon, a label
   in its background and border, and the rows of the timeline and the
-  Event Groups tab in a small square; the borders, titles and indents say
+  Event Groups tab in a small square. The borders, titles and indents say
   the same without it. The borders of collapsed boxes keep the color of
   their status.
 - **Expand and collapse.** The arrow in the title bar collapses a group
-  into one box with the same facts and its number of steps; pressing the
+  into one box with the same facts and its number of steps. Pressing the
   box expands it. Collapsing a group hides the groups inside it. At first
-  the outermost groups are expanded; of several groups in one group (the
-  rounds of a loop) only the running one, else the last failed one, is
-  expanded, the others are a row of collapsed boxes; groups four deep
-  start collapsed. A step picked in another tab or in the step panel opens
+  the outermost groups are expanded. Among nested groups (such as loop
+  rounds), only the running one or the last failed one is expanded. The
+  other nested groups appear as a row of collapsed boxes, and groups four
+  deep start collapsed. A step picked in another tab or in the step panel opens
   its groups.
 - **Large runs.** The open frames hold at most 300 boxes (steps and
   collapsed groups directly in them) for the groups the user expanded,
@@ -442,7 +443,7 @@ On the workflow page:
   expanding a group can collapse another group that was open by default,
   and as a running workflow grows, open groups can collapse or turn into
   labels. A group the user expands without room stays collapsed and a line
-  above the graph says why; only collapsing a group the user expanded makes
+  above the graph says why. Only collapsing a group the user expanded makes
   room. The line goes away when the graph is pressed. A step picked in
   another tab inside a group without room is shown by its collapsed group,
   which is selected.
@@ -456,7 +457,7 @@ On the workflow page:
   group without being in it (for example the steps of a signal handler)
   is drawn outside the box, above or below it. Of two groups that share
   steps without one being inside the other, the one that started first
-  gets the box; the other one is shown as a label on the top edge of its
+  gets the box. The other one is shown as a label on the top edge of its
   steps, and so are groups more than five deep. A group whose box would
   cover other steps in the layout is shown as labels too.
 - **Timeline.** The steps of a group are grouped under a row with the
@@ -479,7 +480,7 @@ Workflows written in YAML (CNCF Serverless Workflow DSL 1.0, as
 [Zigflow](https://github.com/zigflow/zigflow) runs it on Temporal) can show
 their definition on a **Definition** tab of their `TemporalWorkflow` entity:
 the YAML next to its graph, with a run laid over it. The tab is not part of
-this plugin; it comes in two separate packages, so apps without Zigflow do
+this plugin. It comes in two separate packages, so apps without Zigflow do
 not carry it:
 
 | Package                                                         | Adds                                                               |
@@ -504,7 +505,7 @@ configured, a payload that is not JSON shows what kind of payload it is, its
 encoding and size, and its other metadata. When `temporal.codec.endpoint` is
 configured, the browser lazily fetches raw payloads on demand (or reads inline
 `raw` payloads on query and update results) and sends them directly to your
-Codec Server; see
+Codec Server. See
 [Payload decoding (Codec Server)](configuration.md#payload-decoding-codec-server).
 The kind comes from the `encoding` of the payload:
 
@@ -549,7 +550,7 @@ without conditions. Each one is recorded with the auditor
 changing schedules is left to code or the Temporal UI.
 
 The Temporal page lists schedules for users that may list every workflow
-(`temporal.workflow.list` without conditions); an entity's list needs
+(`temporal.workflow.list` without conditions). An entity's list needs
 `temporal.workflow.read` on the entity. At most the first 500 schedules of a
 namespace are read, and the list of an entity describes at most 100 of the
 schedules whose task queue decides (the list is then marked `truncated`). A schedule whose memo or arguments cannot be decoded
@@ -569,6 +570,6 @@ The actions run as the user who runs the template, through the plugin's own
 routes, so the same permissions and audit records apply. `start`, `signal` and
 `update` refuse a task that does not run as a user (for example one started with a
 static token) unless `temporal.scaffolder.allowServiceWrites` is `true`, since
-the permission framework does not apply the policy to service principals;
+the permission framework does not apply the policy to service principals.
 `wait` only reads and accepts any initiator. Other plugins can
 do the same from the frontend with `temporalApiRef`.

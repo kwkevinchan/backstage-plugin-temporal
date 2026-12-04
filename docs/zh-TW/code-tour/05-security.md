@@ -21,7 +21,7 @@
 
 ## 結論
 
-防線從 HTTP 驗證一路排到輸出消毒，讓無權限者無法探測 Namespace、catalog 實體或隱藏流程。功能開關（`temporal.control.enabled`、`pauseEnabled`、`temporal.templates.enabled` 與模組 `allowServiceWrites`）會在任何處理器執行前關閉寫入或範本路徑。權限檢查一律早於 catalog 讀取、Namespace 白名單與自訂操作查詢，且有條件的 visibility 規則採 fail-closed。實體歸屬檢查會把無權限流程收斂成與不存在相同的 404；Zigflow 則以白名單、`O_NOFOLLOW` 與 YAML 上限隔離讀檔。最後所有錯誤都經過固定訊息轉換與 5xx 攔截器，不外洩 Temporal 內部細節。
+防線從 HTTP 驗證一路排到輸出消毒，讓無權限者無法探測 Namespace、catalog 實體或隱藏流程。功能開關（`temporal.control.enabled`、`pauseEnabled`、`temporal.templates.enabled` 與模組 `allowServiceWrites`）會在任何處理器執行前關閉寫入或範本路徑。權限檢查一律早於 catalog 讀取、Namespace 白名單與自訂操作查詢，且有條件的 visibility 規則採 fail-closed。實體歸屬檢查會把無權限流程收斂成與不存在相同的 404。Zigflow 則以白名單、`O_NOFOLLOW` 與 YAML 上限隔離讀檔。最後所有錯誤都經過固定訊息轉換與 5xx 攔截器，不外洩 Temporal 內部細節。
 
 ## 敘述
 
@@ -34,7 +34,7 @@
 ## 逐步解釋
 
 1. **驗證身分與功能開關。**
-   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由；`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`（啟用前，部署者要在自己的 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 或使用 `excludeInternalTemporalTemplatesCondition` 隱藏內部執行範本；外掛不會自動套用）。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
+   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由。`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`。啟用前，部署者必須在自己的 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 或 `excludeInternalTemporalTemplatesCondition` 隱藏內部執行範本。外掛不會自動套用。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
    - **為什麼**：關閉的功能完全不可達，並預設防止 service token 繞過使用者權限政策。
    - **在哪裡**：
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
@@ -42,7 +42,7 @@
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **拒絕不合法路徑段與網址參數。**
-   - **做什麼**：`encodePathSegment` 與 `isValidPathId` 拒絕空字串、`.` 與 `..`；`isValidPathId` 另擋超過 1,000 字元的 ID。Zigflow 的 `resolveDefinitionTarget` 另拒絕控制字元、編碼後的 `?`／`#`、反斜線、網址帳密、非 YAML 副檔名與跨 repo 路徑跳脫。
+   - **做什麼**：`encodePathSegment` 與 `isValidPathId` 拒絕空字串、`.` 與 `..`。`isValidPathId` 另擋超過 1,000 字元的 ID。Zigflow 的 `resolveDefinitionTarget` 另拒絕控制字元、編碼後的 `?`／`#`、反斜線、網址帳密、非 YAML 副檔名與跨 repo 路徑跳脫。
    - **為什麼**：在進入內部查詢或外部讀取前封鎖路徑穿越與網址混淆。
    - **在哪裡**：
      - `plugins/temporal-common/src/pathSegment.ts#encodePathSegment`
@@ -74,7 +74,7 @@
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
 7. **消毒錯誤訊息、Payload 與 External Storage 輸出。**
-   - **做什麼**：`errors.ts` 以 `TEMPORAL_ERROR_MESSAGES` 取代原始 gRPC 訊息，`unexpectedErrorHandler` 將未捕捉 5xx 改為 `'Internal server error'`。`payloads.ts` 在流程圖回應隱藏無法解碼的位元組（原始信封只出現在通過讀取授權的 `/events/:eventId/payloads`，以及 Query 與 Update 結果的 `raw` 欄位，供瀏覽器端 `TemporalCodecClient` 解碼，後端不持有解密金鑰），`storageReference.ts` 只解析 S3 參照中繼資料而不讀 S3。
+   - **做什麼**：`errors.ts` 以 `TEMPORAL_ERROR_MESSAGES` 取代原始 gRPC 訊息，`unexpectedErrorHandler` 將未捕捉 5xx 改為 `'Internal server error'`。`payloads.ts` 在流程圖回應隱藏無法解碼的位元組。原始信封只出現在通過讀取授權的 `/events/:eventId/payloads`，以及 Query 與 Update 結果的 `raw` 欄位。瀏覽器端 `TemporalCodecClient` 據此解碼，後端不持有解密金鑰。`storageReference.ts` 只解析 S3 參照中繼資料而不讀 S3。
    - **為什麼**：確保伺服器細節、mTLS 路徑、解密金鑰與物件儲存憑證不外洩到後端回應與 log。
    - **在哪裡**：
      - `plugins/temporal-backend/src/lib/errorMessages.ts#TEMPORAL_ERROR_MESSAGES`

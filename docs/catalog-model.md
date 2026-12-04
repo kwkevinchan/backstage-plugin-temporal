@@ -7,7 +7,7 @@ Terminology follows the [Glossary](glossary.md).
 This guide explains why the catalog holds workflow types but not workflow
 executions, how the plugin decides which entity a workflow belongs to, and who
 can declare that. The settings themselves are in the
-[README](reference/configuration.md#workflow-entities); this guide explains the design
+[README](reference/configuration.md#workflow-entities). This guide explains the design
 behind them.
 
 - [What is in the catalog](#what-is-in-the-catalog)
@@ -110,7 +110,7 @@ The second check happens only for a match through `dependsOn`. When another
 entity matches the same executions by its own annotations or by the search
 attribute, only that entity is checked, and the policies on the
 `TemporalWorkflow` entity are not used. To make the owner's policies apply,
-limit who can declare such matches; see
+limit who can declare such matches. See
 [the last section](#who-can-declare-that-a-workflow-belongs-to-an-entity).
 
 An operation on a workflow opened without an entity (from the Temporal page)
@@ -175,7 +175,7 @@ applied:
   `temporal.searchAttributes.entityRef` when other writers should not decide
   ownership.
 
-The plugin cannot check these claims against each other; it shows what the
+The plugin cannot check these claims against each other. It shows what the
 catalog and Temporal declare. The [Security](reference/security.md) section of
 the README lists all trust boundaries of the plugin.
 
@@ -187,9 +187,9 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
 
 - `searchAttribute`: Boolean (`Bool`) Search Attribute name (default
   `ApprovalPending`, max 64 characters, matching `SEARCH_ATTRIBUTE_NAME`). Only
-  `Bool` attributes are supported; custom worker workflows must upsert it to
-  `true` while awaiting approval and `false` once decided (workflows transpiled
-  from `TemporalTemplate` inject this automatically).
+  `Bool` attributes are supported. Custom worker workflows must upsert it to
+  `true` while awaiting approval and `false` once decided. Workflows transpiled
+  from `TemporalTemplate` inject this automatically.
 - `approvers` _(optional)_: Expected approver entity references (`group:...` or
   `user:...`), used to filter and display runs in the **Awaiting my approval**
   tab of `/temporal-approvals` when a run does not set a per-run
@@ -254,7 +254,7 @@ Key constraints:
 - **Mandatory Permission Policy**: `internal-only` is only a tag. Before
   setting `temporal.templates.enabled: true`, you **must** configure a Backstage
   Permission Policy denying `catalogEntityReadPermission` on entities annotated
-  with `temporal.io/internal-execution-template: 'true'` for regular users
-  (service principals bypass `PermissionPolicy` via `ServerPermissionClient`;
-  see [Permissions](reference/permissions.md#locking-internal-execution-templates)
-  and [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../examples/temporal-template-approval/permissionPolicy.snippet.ts)).
+  with `temporal.io/internal-execution-template: 'true'` for regular users.
+  Service principals bypass `PermissionPolicy` via `ServerPermissionClient`. See
+  [Permissions](reference/permissions.md#locking-internal-execution-templates)
+  and [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../examples/temporal-template-approval/permissionPolicy.snippet.ts).

@@ -58,7 +58,7 @@ if (
 ```
 
 The permission backend sends this conditional decision to the catalog to
-resolve; this is covered by an integration test in the backend plugin.
+resolve. This is covered by an integration test in the backend plugin.
 
 ### Workflow conditions
 
@@ -75,7 +75,7 @@ resource type, used by `temporal.workflow.list`:
 For the Temporal page, the conditions become a Temporal visibility query
 that is added to the list query (`allOf` with AND, `anyOf` with OR).
 `IN_NAMESPACE` is decided for the namespace being listed, because a
-visibility query cannot filter on the namespace; a list whose conditions
+visibility query cannot filter on the namespace. A list whose conditions
 match no workflow of the namespace is refused (403). `not` is only accepted
 around `IN_NAMESPACE`. `IS_INITIATOR` allows nothing when the initiator
 search attribute is not configured. A workflow opened without an entity is
@@ -130,10 +130,10 @@ temporal:
 ```
 
 The backend then serves none of those routes (they answer 404 without a body), ignores the
-custom actions that modules add (with a warning in the log; the modules
+custom actions that modules add (with a warning in the log, while the modules
 still start), and the pages show no buttons for them. Reading, Query and the
 Definition tab are not affected. The Scaffolder steps `temporal:workflow:start`,
-`temporal:workflow:signal` and `temporal:workflow:update` fail with a message that names the key;
+`temporal:workflow:signal` and `temporal:workflow:update` fail with a message that names the key.
 `temporal:workflow:wait` keeps working. Query needs `temporal.workflow.query`
 and is never turned off by this key.
 
@@ -150,23 +150,23 @@ older than 1.30 reject a visibility filter of `ExecutionStatus = 'Paused'`.
 
 The details page has an action bar with the operations that fit the run:
 
-- running: **Signal…**, **Update…**, **Cancel** and **Terminate**, and **Pause** when `pauseEnabled` is true;
-- paused: **Signal…**, **Cancel**, **Terminate**, and **Unpause** when `pauseEnabled` is true; **Update…** stays visible and disabled;
-- closed: **Rerun** (not offered while the run is paused);
+- running: **Signal…**, **Update…**, **Cancel**, **Terminate**, and **Pause** when `pauseEnabled` is true.
+- paused: **Signal…**, **Cancel**, **Terminate**, and **Unpause** when `pauseEnabled` is true. **Update…** stays visible and disabled.
+- closed: **Rerun** (not offered while the run is paused).
 - always: **Query…** (also when `temporal.control.enabled` is false). A query of a paused run answers 409.
 
 Pause and Unpause ask for confirmation and take an optional reason, kept
 in the history with the caller's identity.
 
-Cancel and Terminate ask for confirmation; Terminate needs a reason, which is
+Cancel and Terminate ask for confirmation. Terminate needs a reason, which is
 kept in the history. Rerun starts a new workflow with the input, workflow
 type, task queue, memo, timeouts, retry policy and search attributes of the
 run's start event, under a new workflow ID, and opens it. The Signal, Update
-and Query dialogs offer the names the workflow defines (read with the
-`__temporal_workflow_metadata` query of the Temporal SDKs; any name can be
-typed; the backend lists them at `GET .../message-definitions`), take the arguments as
-JSON and show the result or the error, for example the message of an update
-validator.
+and Query dialogs offer the names the workflow defines, take the arguments as
+JSON, and show the result or error (such as an update validator message). The
+backend reads those names with the Temporal SDK `__temporal_workflow_metadata`
+query and lists them at `GET .../message-definitions`, and any name can be
+typed.
 
 ![The Terminate dialog on a running deployment workflow.](../images/controls.png)
 
@@ -179,7 +179,7 @@ whose JSON is larger than 64 KiB (65536 characters) or nested more than 32
 levels deep, a schema that cannot be compiled, or a form that fails while
 it is shown gives the JSON field with a note instead. `userField` names a
 property of the argument that is filled with the signed-in user's entity
-reference and cannot be changed in the form; the workflow should still check
+reference and cannot be changed in the form. The workflow should still check
 it, since a request can be sent without the form. Message definitions the entity
 describes are listed even when no worker answers the metadata query.
 
@@ -206,7 +206,7 @@ spec:
 
 The backend reads the entity of the run (the entity the page is shown for,
 one it depends on, or the one that matches the workflow type and task queue)
-with the caller's permissions; an entity the caller cannot read describes
+with the caller's permissions. An entity the caller cannot read describes
 nothing.
 
 **Start workflow** is on the Temporal tab of `TemporalWorkflow` entities and
@@ -240,30 +240,31 @@ belongs to the page's entity through a `TemporalWorkflow` entity it depends on,
 that entity must allow the permission too. A workflow without
 an entity (opened from the Temporal page) is only controlled when the policy
 allows the permission without conditions. Starting from the Temporal page
-also needs `temporal.workflow.list`. The operations on one workflow, and
-queries, first load it with the read checks: `temporal.workflow.read` on the
-entity (with `entityRef`; the workflow must belong to it, 404 otherwise), or
-`temporal.workflow.list` for a workflow it covers when no `entityRef` is
-given, else `temporal.workflow.read` on the entity of the search attribute.
+also needs `temporal.workflow.list`. Operations on one workflow and
+queries first load it with the read checks. With `entityRef`, the backend checks
+`temporal.workflow.read` on that entity and requires the workflow to belong to
+it (404 otherwise). Without `entityRef`, it checks `temporal.workflow.list` if
+that covers the workflow, or `temporal.workflow.read` on the search-attribute
+entity.
 A user with `temporal.workflow.signal` but without read access gets 403.
-Queries only read the workflow; they need `temporal.workflow.query` besides
+Queries only read the workflow. They need `temporal.workflow.query` besides
 the read permission. Denied requests answer 403. Terminate, cancel and
 update apply to the workflow's execution chain (`firstExecutionRunId` without
 `runId`), so they reach whichever run in the chain is currently running even
-after Continue-As-New; their permissions and entity membership are still checked
-on the opened run (assuming runs in one chain belong to the same entity —
-while the workflow ID stays constant and Temporal preserves search attributes
-when omitted, workflow code can change workflow type, task queue or search
-attributes on Continue-As-New, which can associate a continued run with another
-entity in environments that match entities or permissions on those fields).
+after Continue-As-New. Their permissions and entity membership are still checked
+on the opened run, assuming runs in one chain belong to the same entity.
+While the workflow ID stays constant and Temporal preserves omitted search
+attributes, workflow code can change workflow type, task queue, or search
+attributes on Continue-As-New. That can associate a continued run with another
+entity in environments that match entities or permissions on those fields.
 Signal stays locked to the opened run because Temporal's signal API has no
 chain check: signal answers 409 (with `continuedAsNewRunId` when continued as
 new) if that run is not running. Update and terminate answer 409 when
-the chain has ended or the workflow ID now belongs to a different chain; cancel
-answers 202 when the chain has ended, because Temporal does nothing for it; when
+the chain has ended or the workflow ID now belongs to a different chain. Cancel
+answers 202 when the chain has ended, because Temporal does nothing for it. When
 the Temporal server does not report the chain ID, these operations act on the
-opened run only; start
-and rerun answer 409 when the workflow ID is taken; schedule operations answer
+opened run only. Start
+and rerun answer 409 when the workflow ID is taken. Schedule operations answer
 409 when Temporal refuses the operation in the state of the schedule. Each
 operation is recorded with the auditor service (`workflow-start`,
 `workflow-signal`, `workflow-update`, `workflow-query`, `workflow-cancel`,
@@ -393,6 +394,6 @@ a custom TypeScript policy.
   `temporal.workflow.query` if `spec.approval.summaryQuery` is configured.
 - `userField` on a Signal or Update definition (which pre-fills the signed-in
   user ref read-only in the UI) is **audit attribution only** and only applies
-  to object-argument handlers. Never rely on `userField` for authorization; your
+  to object-argument handlers. Never rely on `userField` for authorization. Your
   Backstage Permission Policy decides who is allowed to send the approval
   Signal or Update.

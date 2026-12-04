@@ -55,7 +55,7 @@ container so modal dialogs always float above the canvas.
 ## Step-by-step
 
 1. **Filter visible steps and apply step extensions.**
-   - **What**: `WorkflowGraph` calls `visibleSteps` (via `hideSteps`) to drop internal steps and hidden markers, bridging `A → X → B` without transitive shortcuts. It then asks each registered `TemporalStepExtensionDef` for `extraEdges` between visible steps and for custom node sizes via `nodeSize`. The core adds no LLM edges itself: with the optional `temporal-module-llm` installed, `temporalLlmStepExtension` links each model call to its tool calls with edges styled dashed by `temporal-llm-tool-edge`, and enlarges model-call and tool-call boxes.
+   - **What**: `WorkflowGraph` calls `visibleSteps` (via `hideSteps`) to drop internal steps and hidden markers, bridging `A → X → B` without transitive shortcuts. It then asks each registered `TemporalStepExtensionDef` for `extraEdges` between visible steps and for custom node sizes via `nodeSize`. The core adds no LLM edges itself. With the optional `temporal-module-llm` installed, `temporalLlmStepExtension` links each model call to its tool calls with dashed `temporal-llm-tool-edge` edges and enlarges model-call and tool-call boxes.
    - **Why**: Keeps layout clean while preserving true execution order, and keeps module-specific edges and sizes out of the core layout code.
    - **Where**:
      - `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`

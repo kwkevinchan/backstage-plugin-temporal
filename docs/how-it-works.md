@@ -24,27 +24,27 @@ permission framework decides what the user may see.
 Teal is the read path. Orange is the operation path (the routes that change
 workflows, unless `temporal.control.enabled` is false). Both go through the
 same access check. After that, a read goes to a query service and
-`TemporalReadRepository`; an operation passes a second, operation permission,
-runs inside an audit record, and `WorkflowCommands` hands it to
-`TemporalWriteRepository` (an operation on a schedule to
-`TemporalScheduleRepository`). The repositories make every call to Temporal,
+`TemporalReadRepository`. An operation passes a second, operation permission
+and runs inside an audit record. `WorkflowCommands` then hands it to
+`TemporalWriteRepository` (or to `TemporalScheduleRepository` for a schedule
+operation). The repositories make every call to Temporal,
 all on the same shared connection. The layers are described in
 [Architecture](architecture.md#the-layers).
 
 ### Read: open the details page
 
-1. The page calls the backend with `TemporalClient`; Backstage's `fetchApi`
+1. The page calls the backend with `TemporalClient`. Backstage's `fetchApi`
    attaches the user's token.
 2. `routes/router.ts` identifies the user and takes the namespace and workflow
-   ID from the URL. It makes no decisions; it hands over.
-3. `TemporalAccessService.loadWorkflow()` runs the checks: the namespace is in the
-   allowed list (otherwise `400`); the user has the read permission on the entity
-   the page belongs to (otherwise `403`); the entity exists in the catalog and
-   the user may see it, and the workflow belongs to that entity (otherwise
-   `404`). A workflow opened without an entity (from the Temporal page) is
-   allowed by the list permission instead; if that does not apply, the
-   workflow's `entityRef` search attribute decides which entity the permission
-   is checked on.
+   ID from the URL. It makes no decisions. It hands over.
+3. `TemporalAccessService.loadWorkflow()` checks the request:
+   - The namespace is in the allowed list (otherwise `400`).
+   - The user has the read permission on the page's entity (otherwise `403`).
+   - The entity exists in the catalog, the user can see it, and the workflow
+     belongs to it (otherwise `404`).
+     A workflow opened without an entity (from the Temporal page) uses the list
+     permission instead. If that does not apply, the workflow's `entityRef`
+     search attribute decides which entity the permission is checked on.
 4. `WorkflowQueries` reads the workflow through `TemporalReadRepository` and turns
    the Temporal data into the plugin's own API types. A payload that a worker
    stored in S3 is not read: the plugin shows its location from the reference in
@@ -113,7 +113,7 @@ server:
 - **No database.** The plugin is a layer in front of Temporal. Every request asks
   Temporal and uses Backstage permissions to decide what to show.
 - **One access check.** The backend plugin provides `TemporalAccessService`
-  (`temporalAccessServiceRef`); the routes that change workflows and the
+  (`temporalAccessServiceRef`). The routes that change workflows and the
   modules use it. There are not two copies that could disagree.
 - **The operate column can be turned off.** With `temporal.control.enabled:
 false` the backend has no route that changes a workflow, and the pages are
@@ -123,7 +123,7 @@ false` the backend has no route that changes a workflow, and the pages are
 
 This scenario follows a Scaffolder template that starts a workflow, waits until
 the workflow asks for a decision, and then an update that gives the decision.
-The workflow code is yours; the figure uses no workflow of this repository.
+The workflow code is yours. The figure uses no workflow of this repository.
 
 ![Time runs downward in four phases. The user runs a template, whose step starts a workflow through the plugin as that user. A second step waits until the workflow sets a search attribute. An update is sent through the plugin and delivered to the workflow, which then completes. Every plugin call passes the permission checks.](images/request-sequence.excalidraw.svg)
 
@@ -155,7 +155,7 @@ Temporal doing their own work, and dashed lines are replies. Time runs downward.
 
 - **The plugin appears three times:** starting the workflow, letting the template
   poll its state, and delivering the update. Every time it checks permissions
-  first. The workflow itself runs in your Worker; while it waits for a decision it
+  first. The workflow itself runs in your Worker. While it waits for a decision, it
   just sits there, and Temporal keeps its state.
 - **Template steps run as the user who runs the template**, not as the Scaffolder's
   own identity, so permissions and audit records count against that user. That
@@ -175,12 +175,12 @@ Temporal doing their own work, and dashed lines are replies. Time runs downward.
   [Notify when a decision is needed](../plugins/scaffolder-backend-module-temporal/README.md#notify-when-a-decision-is-needed).
 - **A decision can arrive by different routes with different checks.** Through the
   plugin's update endpoint, which is what the dialog and the template step use, the
-  checks are the update permission and `allowedUpdates`; whether the user is
+  checks are the update permission and `allowedUpdates`. Whether the user is
   _entitled_ to decide is up to the update handler in your workflow, so check it
-  there (the entity's `spec.messages` can prefill the signed-in user into an
-  argument with `userField`, but a request can be made without the form). If you
-  need an extra rule at the plugin, register your own control action, which goes
-  through the same two permission checks and audit and can add its own rules; see
+  there. The entity's `spec.messages` can prefill the signed-in user into an
+  argument with `userField`, but a request can be made without the form. If you
+  need an extra rule at the plugin, register your own control action. It goes
+  through the same two permission checks and audit and can add its own rules. See
   [Extension points](architecture.md#extension-points).
 
 ## Where the optional modules attach

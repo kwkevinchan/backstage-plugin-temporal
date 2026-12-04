@@ -22,11 +22,11 @@
 
 ## 結論
 
-後端以同一套步驟摺疊邏輯將事件紀錄轉成兩種產物：詳細頁流程圖與清單頁進度摘要。`WorkflowHistoryReader` 在固定事件數上限內分頁讀取歷史，截斷時重用快取的結束事件。`readSteps` 單次掃描把相關事件摺成步驟節點，並疊上 `describe` 回傳的 Pending Activity。詳細頁流程圖還會跑後端模組透過 `temporalGraphExtensionPoint` 註冊的 graph enricher（例如選用的 LLM 模組）、`EventGroupCollector` 群組彙總，以及上限 5,000 條的雙指標箭頭計算。清單進度則略過 Payload、enricher、群組與箭頭，並將已結束 Run 的結果快取在記憶體中。
+後端以同一套步驟摺疊邏輯將事件紀錄轉成兩種產物：詳細頁流程圖與清單頁進度摘要。`WorkflowHistoryReader` 在固定事件數上限內分頁讀取歷史，截斷時重用快取的結束事件。`readSteps` 單次掃描把相關事件摺成步驟節點，並疊上 `describe` 回傳的 Pending Activity。詳細頁流程圖還會跑後端模組經 `temporalGraphExtensionPoint` 註冊的 graph enricher（例如選用的 LLM 模組）。接著由 `EventGroupCollector` 彙總群組，並以雙指標計算上限 5,000 條箭頭。清單進度則略過 Payload、enricher、群組與箭頭，並將已結束 Run 的結果快取在記憶體中。
 
 ## 敘述
 
-一筆 AI 流程先後重試了一個不穩定的 Activity、等待 Timer、啟動子流程，並標記了巢狀 Event Group。開發者打開詳細頁時，後端最多讀取 5,000 筆事件。同一工作從排定、開始到完成的多筆事件，會摺成單一步驟方塊。接著合併 `describe` 的 Pending Activity，讓重試中的步驟顯示嘗試次數與前次錯誤。若裝了 `temporal-backend-module-llm`，它的 graph enricher 會辨識模型與工具呼叫，並彙總各 Event Group 的 token 用量，最後依區間補上循序與平行箭頭。
+一筆 AI 流程先後重試了一個不穩定的 Activity、等待 Timer、啟動子流程，並標記了巢狀 Event Group。開發者打開詳細頁時，後端最多讀取 5,000 筆事件。同一工作從排定、開始到完成的多筆事件，會摺成單一步驟方塊。接著合併 `describe` 的 Pending Activity，讓重試中的步驟顯示嘗試次數與前次錯誤。若裝了 `temporal-backend-module-llm`，它的 graph enricher 會辨識模型與工具呼叫，並彙總各 Event Group 的 token 用量。最後依區間補上循序與平行箭頭。
 
 ## 流程圖
 
@@ -49,8 +49,8 @@
      - `plugins/temporal-backend/src/lib/storageReference.ts#referenceOf`
      - `plugins/temporal-common/src/types.ts#DecodedPayload`
 3. **執行選用的 graph enricher（例如 LLM 模型與工具呼叫）。**
-   - **做什麼**：`buildWorkflowGraph` 對後端模組經 `temporalGraphExtensionPoint` 加入的每個 `TemporalGraphEnricher` 呼叫 `enrichSteps`；enricher 拋錯時以 `onEnricherError` 回報，核心流程圖照常建出。選用的 `temporal-backend-module-llm` 註冊 `createLlmGraphEnricher`，其中 `readLlmSteps` 透過 `readModelCall` 與 `readToolCall` 依序呼叫 adapter（`vercelAiSdkAdapter`、`openaiAgentsAdapter`），把結果寫進 `node.extensions.llm`。工具步驟以 `toolCallId` 或有界推論配對（上限 `MAX_INFERRED_TOOL_REQUESTS = 2000`、`canonicalJson` 深度上限 64）。
-   - **為什麼**：核心流程圖不含特定 SDK 的解析；沒有 AI 流程的 app 完全不必帶 LLM 程式，adapter 也只留在模組內部。
+   - **做什麼**：`buildWorkflowGraph` 對後端模組經 `temporalGraphExtensionPoint` 加入的每個 `TemporalGraphEnricher` 呼叫 `enrichSteps`。enricher 拋錯時以 `onEnricherError` 回報，核心流程圖照常建出。選用的 `temporal-backend-module-llm` 註冊 `createLlmGraphEnricher`，其中 `readLlmSteps` 透過 `readModelCall` 與 `readToolCall` 依序呼叫 adapter（`vercelAiSdkAdapter`、`openaiAgentsAdapter`），把結果寫進 `node.extensions.llm`。工具步驟以 `toolCallId` 或有界推論配對（上限 `MAX_INFERRED_TOOL_REQUESTS = 2000`、`canonicalJson` 深度上限 64）。
+   - **為什麼**：核心流程圖不含特定 SDK 的解析。沒有 AI 流程的 app 完全不必帶 LLM 程式，adapter 也只留在模組內部。
    - **在哪裡**：
      - `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`
      - `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
@@ -60,14 +60,14 @@
      - `plugins/temporal-backend-module-llm/src/service/llm/vercelAiSdk.ts#vercelAiSdkAdapter`
      - `plugins/temporal-backend-module-llm/src/service/llm/openaiAgents.ts#openaiAgentsAdapter`
 4. **建立 Event Group 巢狀階層與統計。**
-   - **做什麼**：`EventGroupCollector.build` 用 `inferEventGroupParents` 推導父子關係，套用上限（`MAX_EVENT_GROUPS = 1000`、`MAX_GROUPS_PER_STEP = 32`），由 `stepsStatus` 算出群組狀態。有群組時再執行各 enricher 的 `enrichEventGroups`；LLM enricher 把 token 用量與模型呼叫次數寫進 `group.extensions.llm`。
-   - **為什麼**：提供可收合的迴圈與階段外框，同時防止無限巢狀，也讓模組專屬的統計不進核心群組模型。
+   - **做什麼**：`EventGroupCollector.build` 用 `inferEventGroupParents` 推導父子關係，套用上限（`MAX_EVENT_GROUPS = 1000`、`MAX_GROUPS_PER_STEP = 32`），由 `stepsStatus` 算出群組狀態。有群組時再執行各 enricher 的 `enrichEventGroups`。LLM enricher 把 token 用量與模型呼叫次數寫進 `group.extensions.llm`。
+   - **為什麼**：提供可收合的迴圈與階段外框，同時防止無限巢狀。模組專屬統計也因此不進核心群組模型。
    - **在哪裡**：
      - `plugins/temporal-backend/src/services/eventGroups.ts#EventGroupCollector`
      - `plugins/temporal-backend/src/services/eventGroups.ts#inferEventGroupParents`
      - `plugins/temporal-backend/src/services/stepStatus.ts#stepsStatus`
 5. **計算執行狀態、合成 `Waiting` 節點與目前進度文字。**
-   - **做什麼**：`readRunState` 濾掉內部 Workflow Task，以 `waitingHint` 讀取 `*Pending` Search Attribute。若執行中流程未截斷且無進行中步驟，會補上合成 `Waiting` 節點。最後統計 `STEP_KINDS` 產出 `current` 摘要（如 `Paused` 或 `Failed at …`）。
+   - **做什麼**：`readRunState` 濾掉內部 Workflow Task，以 `waitingHint` 讀取 `*Pending` Search Attribute。若執行中流程未截斷且無未結束步驟，會補上合成 `Waiting` 節點。最後統計 `STEP_KINDS` 產出 `current` 摘要（如 `Paused` 或 `Failed at …`）。
    - **為什麼**：讓使用者一眼看出執行中流程正在等什麼，不留空白。
    - **在哪裡**：
      - `plugins/temporal-backend/src/services/graphProgress.ts#readRunState`

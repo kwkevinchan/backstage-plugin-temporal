@@ -18,9 +18,9 @@ A standard app that uses `createBackend()` therefore provides
 `metricsServiceRef` to the plugin.
 
 `metricsServiceRef` itself has no default factory. A custom backend that never
-registers that factory can still start this plugin and serve its routes; the
-metrics below are then not recorded. A failure while recording a metric never
-changes the Temporal call or the HTTP response.
+registers that factory can still start this plugin and serve its routes. In that
+case, the plugin does not record the metrics below. A failure while recording a
+metric never changes the Temporal call or the HTTP response.
 
 Attribute values are low-cardinality: operation names, namespaces, gRPC
 status names or error names, and fixed result or reason labels. Workflow
@@ -35,7 +35,7 @@ used as attributes.
 
 `temporal.call.duration` is recorded for every Temporal RPC that goes through
 the plugin, including a connection that cannot be opened. The plugin does not
-record its own HTTP server metrics; HTTP request metrics come from Backstage
+record its own HTTP server metrics. HTTP request metrics come from Backstage
 and OpenTelemetry auto-instrumentation when enabled.
 
 ### Why only three metrics

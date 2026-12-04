@@ -7,8 +7,8 @@ Terminology follows the [Glossary](glossary.md).
 This guide answers: which packages make up the plugin and what does each layer
 do, where can you extend it, and why is it built this way? It is the map to read
 before you choose packages, write a backend module or a permission policy, or
-contribute. For installation and configuration see the
-[README](../README.md); for the contributor workflow see
+contribute. For installation and configuration, see the
+[README](../README.md). For the contributor workflow, see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 - [Packages](#packages)
@@ -96,15 +96,15 @@ the app.
 The cost:
 
 - **Operating is on by default.** The plugin can change workflows as soon as
-  it is installed; who may do so is decided by the permission policy, or the
-  key turns it off (see [Security](reference/security.md)).
+  it is installed. The permission policy decides who may do so, or the key
+  turns it off (see [Security](reference/security.md)).
 
 ## The layers
 
 A request in `temporal-backend` goes down four folders in order
 ([Figure 1](how-it-works.md#figure-1-one-request-through-the-layers)). The table
 and the classes are described in
-[CONTRIBUTING.md](../CONTRIBUTING.md#backend-layout); in short:
+[CONTRIBUTING.md](../CONTRIBUTING.md#backend-layout). In short:
 
 | Layer           | Responsibility                                                                                                                                                                                                                                                                                | In clean-architecture terms |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -114,14 +114,14 @@ and the classes are described in
 | `repositories/` | `TemporalReadRepository` (the read calls), `TemporalWriteRepository` (the operations), `TemporalScheduleRepository` (schedules), `callTemporal` (the deadline and the error mapping of every call) and the Temporal error mapping.                                                            | Gateways                    |
 
 The model (the API types) is in `temporal-common`, and the shared client and
-extension points are in `temporal-node`. The classes are plain; `plugin.ts`
+extension points are in `temporal-node`. The classes are plain. `plugin.ts`
 creates and wires them, and
 there is no repository interface and no dependency-injection container inside
 the plugin. The routes that change workflows are their own router
 (`routes/controlRoutes.ts`), mounted by `plugin.ts` unless
 `temporal.control.enabled` is false. Every call to Temporal is made by one
 of the three repositories, through `callTemporal` (see
-[Deadlines](#deadlines)); the services are given the repositories. What both
+[Deadlines](#deadlines)). The services are given the repositories. What both
 layers need (payload formats, the deadlines, the fixed error messages) is
 in `lib/`. The experimental LLM adapters and call-detail route live in the
 separate backend module `temporal-backend-module-llm`, wired through
@@ -131,8 +131,8 @@ separate backend module `temporal-backend-module-llm`, wired through
 
 The Temporal client sets no deadline on a call: a call to a server that does
 not answer would wait for ever. Every call of the backend has one, set by
-`callTemporal` in `repositories/` with `connection.withDeadline`; it covers
-every gRPC request made inside the call, those of a schedule client too.
+`callTemporal` in `repositories/` with `connection.withDeadline`. It covers
+every gRPC request made inside the call, including those of a schedule client.
 The deadlines are constants, not settings:
 
 | Calls                                                                                                         | Deadline  |
@@ -147,8 +147,8 @@ The deadlines are constants, not settings:
 The Temporal server ends a query that no worker answers after 30 seconds,
 and answers the send or a poll of an update after at most 20 seconds, with
 the update's stage when it is not finished yet. The deadlines of queries and
-updates are a little longer, so that the server's own answer arrives first;
-an update that is slow but finishes within its polls succeeds.
+updates are a little longer so that the server's own answer arrives first.
+An update that is slow but finishes within its polls succeeds.
 
 A call that misses its deadline answers `503` ("Temporal did not answer in
 time", or "No worker answered in time" for a query, an update or an
@@ -161,9 +161,9 @@ browser abandons still waits for its call to end.
 The access service sits between routes and services but also uses the query
 services (it has to read a workflow to decide who may see it). Among the query
 services, `EntityWorkflowSources` is used by `WorkflowHistoryReader`,
-`WorkflowQueries` and `WorkflowListQueries`, and `WorkflowHistoryReader` by
-`WorkflowQueries` and `WorkflowListQueries` (and exposed to backend modules
-such as `temporal-backend-module-llm` via `temporalHistoryStepsServiceRef`);
+`WorkflowQueries`, and `WorkflowListQueries`. `WorkflowHistoryReader` is used by
+`WorkflowQueries` and `WorkflowListQueries`, and exposed to backend modules
+such as `temporal-backend-module-llm` via `temporalHistoryStepsServiceRef`.
 `CatalogWorkflowQueries` uses `WorkflowQueries` and `WorkflowListQueries`.
 None depends on a class that uses it.
 
@@ -175,7 +175,7 @@ render nothing when it is false, in both frontend systems. The screens use
 ## Extension points
 
 You can extend the plugin without changing it. The usage and examples are in
-[Extending](public-interfaces.md); this table lists what exists.
+[Extending](public-interfaces.md). This table lists what exists.
 
 | You want to                                           | Use                                                                                                                                                                           | Where                                               |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -197,7 +197,7 @@ A custom action receives a Temporal client that carries the backend's connection
 and its credentials: it reaches every workflow of the namespace, and any other
 namespace those credentials can reach, while the permission was only checked for
 the workflow of the request. An action that touches other workflows must check
-permissions for those itself; see [Extending](public-interfaces.md).
+permissions for those itself. See [Extending](public-interfaces.md).
 
 ## Design decisions
 
@@ -267,18 +267,18 @@ false` removes the routes that change workflows (404, not 403) and their
   entering dagre and directs users to the Steps tab alongside
   `COMPOUND_LIMIT` (`1000`).
 - **The SDK's major is the plugin's major.** The backend uses `@temporalio/client`
-  1.x, one minor at a time (`~`); a new major of it is a new major of the
+  1.x, one minor at a time (`~`). A new major of it is a new major of the
   plugin packages ([Compatibility](../README.md#compatibility)).
 - **Optional packages stay out of apps that do not need them.** The Zigflow tab
   and the LLM views for the official Temporal AI integrations each ship as
   separate frontend and backend module pairs (`temporal-module-zigflow` /
   `temporal-backend-module-zigflow` and `temporal-module-llm` /
-  `temporal-backend-module-llm`), so apps without them carry no YAML editor or
-  LLM UI; Event Groups remain built into the core and are read from the history
+  `temporal-backend-module-llm`). Apps without them carry no YAML editor or
+  LLM UI. Event Groups remain built into the core and are read from the history
   directly.
 - **Formats written by workers are tested on both sides.** Official Temporal AI
   integration payloads and Event Groups are recorded as histories
-  (`test-fixtures/llm-integrations`, `test-fixtures/event-groups`); the backend
+  (`test-fixtures/llm-integrations`, `test-fixtures/event-groups`). The backend
   reads them with its own code, and the frontend tests of those views read graph
   responses built from the same histories.
 - **Synchronous `llmCall` history reads stay well under 200 ms.**
@@ -293,12 +293,12 @@ false` removes the routes that change workflows (404, not 403) and their
 - **Large-payload `buildWorkflowGraph` timings stay unguarded (decoded eagerly without a size cap).**
   Temporal defaults enforce a 2 MB single-payload limit (warning at 512 KB) and
   a 50 MB / 51,200-event history limit (warnings at 10 MB / 10,240 events).
-  Benchmarking compiled `plugins/temporal-backend/dist/services/graph.cjs.js`
-  in-process on Node `v24.22.2` (3 warmups + 10 timed iterations; uninstrumented
+  We benchmarked compiled `plugins/temporal-backend/dist/services/graph.cjs.js`
+  in-process on Node `v24.22.2` against synthetic histories from
+  `plugins/temporal-backend/src/__testUtils__/syntheticHistory.ts`.
+  Each run used 3 warmups and 10 timed iterations with uninstrumented
   `buildWorkflowGraph` + `JSON.stringify`, plus an instrumented pass wrapping
-  `convert.decodePayloads` with zero `toDisplayJson` calls) against synthetic
-  histories from
-  `plugins/temporal-backend/src/__testUtils__/syntheticHistory.ts` measured:
+  `convert.decodePayloads` with zero `toDisplayJson` calls:
 
   | Scenario                                                     | `buildWorkflowGraph` med / max | `decodePayloads` med | Other med  | `JSON.stringify` med / max | Response JSON               |
   | ------------------------------------------------------------ | ------------------------------ | -------------------- | ---------- | -------------------------- | --------------------------- |

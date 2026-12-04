@@ -27,7 +27,7 @@ entities via annotations, `TemporalWorkflow` specs, `dependsOn` relations, and
 optional search attributes. During catalog ingestion,
 `TemporalWorkflowEntityProcessor` validates each `TemporalWorkflow` entity
 (including optional `spec.approval` definitions) and emits standard ownership
-and dependency relations; when `temporal.templates.enabled` is `true`,
+and dependency relations. When `temporal.templates.enabled` is `true`,
 `TemporalTemplateEntityProcessor` also transpiles each `TemporalTemplate` into a
 Scaffolder `Template`, a `TemporalWorkflow` entity, and a hidden execution
 template. When a caller opens an entity, `DefaultTemporalAccessService` expands
@@ -57,7 +57,7 @@ permissions on both entities.
 ## Step-by-step
 
 1. **Validate `TemporalWorkflow` (and optional `TemporalTemplate`) entities on catalog ingestion.**
-   - **What**: `catalogModuleTemporalWorkflowKind` registers `TemporalWorkflowEntityProcessor`, which validates `temporal.io/v1alpha1` entities (including `spec.approval`) against `temporalWorkflowEntityV1alpha1Schema` and emits bidirectional `ownedBy`, `partOf`, and `dependsOn` relations. It always registers `TemporalTemplateEntityProcessor` too; unless `temporal.templates.enabled` is `true`, it rejects `TemporalTemplate` entities. When enabled, it validates `TemporalTemplate` entities and emits transpiled catalog entities via `transpileTemporalTemplate`.
+   - **What**: `catalogModuleTemporalWorkflowKind` registers `TemporalWorkflowEntityProcessor`, which validates `temporal.io/v1alpha1` entities (including `spec.approval`) against `temporalWorkflowEntityV1alpha1Schema` and emits bidirectional `ownedBy`, `partOf`, and `dependsOn` relations. It always registers `TemporalTemplateEntityProcessor` too. Unless `temporal.templates.enabled` is `true`, it rejects `TemporalTemplate` entities. When enabled, it validates `TemporalTemplate` entities and emits transpiled catalog entities via `transpileTemporalTemplate`.
    - **Why**: Ensures malformed `TemporalWorkflow` or `TemporalTemplate` specs fail at ingestion and integrates with Backstage's catalog graph and Scaffolder.
    - **Where**:
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
@@ -90,7 +90,7 @@ permissions on both entities.
      - `plugins/temporal-backend/src/services/WorkflowQueries.ts#assertBelongs`
      - `plugins/temporal-backend/src/services/visibilityQuery.ts#matchedWorkflowEntity`
 6. **Separate `matchedEntityRef`, `workflowEntityRef`, and `workflowTypeEntityRef`.**
-   - **What**: `matchedEntityRef` drives dual-entity permission checks. `workflowEntityRef` exposes a matched related entity on API responses for frontend permission previews. `WorkflowTypeEntities.link` resolves display-only `workflowTypeEntityRef` (exact `taskQueue` beats wildcard; ties return `undefined`).
+   - **What**: `matchedEntityRef` drives dual-entity permission checks. `workflowEntityRef` exposes a matched related entity on API responses for frontend permission previews. `WorkflowTypeEntities.link` resolves display-only `workflowTypeEntityRef`, where exact `taskQueue` beats wildcard and ties return `undefined`.
    - **Why**: Prevents a display convenience link from ever widening authorization or guessing when two entities share a workflow type.
    - **Where**:
      - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts#WorkflowTypeEntities`

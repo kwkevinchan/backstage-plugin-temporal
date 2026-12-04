@@ -81,7 +81,7 @@ temporal:
 
 ### 欄位對照表
 
-所有設定鍵都在 `temporal` 底下。前端只讀取 `connection.defaultNamespace`、`connection.namespaces`、`webUi`、`control`、`externalStorage.objectUrl` 與 `codec`；`connection.auth.token` 永遠留在後端。
+所有設定鍵都在 `temporal` 底下。前端只讀取 `connection.defaultNamespace`、`connection.namespaces`、`webUi`、`control`、`externalStorage.objectUrl` 與 `codec`。`connection.auth.token` 永遠留在後端。
 
 | 設定鍵                                 | 讀取端             | 預設值               | 說明                                                                                                                                                                                                                                                                                                                                                                              |
 | -------------------------------------- | ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,15 +119,15 @@ temporal:
 
 使用 `auth.type: bearer` 時，後端對 Temporal 的每次呼叫都會帶上 `Authorization: Bearer <token>`（例如 Temporal Cloud API key）。Token 為 secret，不會送到瀏覽器。
 
-若你的叢集需要 **mTLS 用戶端憑證**或動態刷新憑證，請透過 `temporalServiceRef` 註冊自訂連線 factory，見[公開介面 — 自己提供 `temporalServiceRef`](../public-interfaces.md#自己提供-temporalserviceref)。
+若你的叢集需要 **mTLS 用戶端憑證**或動態刷新憑證，請透過 `temporalServiceRef` 註冊自訂連線 factory。詳見[公開介面 — 自己提供 `temporalServiceRef`](../public-interfaces.md#自己提供-temporalserviceref)。
 
 ## 大型 Payload（External Storage）
 
-外掛**不會**讀取 S3 或物件儲存內容，也不需要雲端憑證；畫面只從 Event History 裡的參照顯示大小、`s3://bucket/key` 與 SHA-256。設定 `temporal.externalStorage.objectUrl` 後，面板會在位置旁顯示 **Open** 連結，由該主控台本身的權限決定使用者能否存取物件。詳細規則見英文版 [Large payloads (External Storage)](../../reference/configuration.md#large-payloads-external-storage)。
+外掛**不會**讀取 S3 或物件儲存內容，也不需要雲端憑證。畫面只從 Event History 裡的參照顯示大小、`s3://bucket/key` 與 SHA-256。設定 `temporal.externalStorage.objectUrl` 後，面板會在位置旁顯示 **Open** 連結，由該主控台本身的權限決定使用者能否存取物件。詳細規則見英文版 [Large payloads (External Storage)](../../reference/configuration.md#large-payloads-external-storage)。
 
 ## Payload 解密（Codec Server）
 
-外掛後端不持有解密金鑰，也不會解密 Payload。設定 `temporal.codec.endpoint` 後，瀏覽器會在你打開加密步驟面板（透過 `GET .../events/:eventId/payloads` 懶載入原密文）或執行加密的 Query／Update（由回應中的 inline `raw` 取得）時，直接呼叫 `POST <endpoint>/decode` 解密，明文僅留在前端記憶體中。預設 `TemporalCodecClient` 絕不會把 Backstage 的 `Authorization` token 傳給 Codec Server；若需送出獨立的 Codec 認證標頭，可在 App 中覆寫 `temporalCodecApiRef`。
+外掛後端不持有解密金鑰，也不會解密 Payload。設定 `temporal.codec.endpoint` 後，打開加密步驟面板時，瀏覽器透過 `GET .../events/:eventId/payloads` 懶載入原密文。執行加密的 Query／Update 時，瀏覽器改從回應的 inline `raw` 取得密文。兩種情況都由瀏覽器直接呼叫 `POST <endpoint>/decode` 解密，明文僅留在前端記憶體中。預設 `TemporalCodecClient` 絕不會把 Backstage 的 `Authorization` token 傳給 Codec Server。若需送出獨立的 Codec 認證標頭，可在 App 中覆寫 `temporalCodecApiRef`。
 
 Codec Server 必須針對 Backstage 前端來源設定 CORS：
 

@@ -28,16 +28,16 @@ result／reason 標籤。絕不會把 workflow ID、run ID、entity reference、
 | `temporal.limiter.rejected` | counter   |      | `reason`：`queue_deadline` 表示任務在等候併發名額時超過期限，或進入佇列前就已過期；`rate_limit` 表示在等候 limiter 的 token bucket 時超過期限                                                                            |
 | `temporal.definition.reads` | counter   |      | `result`：`ok`、`rate_limited`、`too_large`、`not_found` 或 `error`。由 Zigflow 後端模組在讀取 `TemporalWorkflow` 定義檔時記錄。                                                                                         |
 
-只要 Temporal RPC 經過此外掛，就會記錄 `temporal.call.duration`，連線開不起來也包括在內。此外掛不另外記錄 HTTP 伺服器指標；HTTP 請求指標由 Backstage 與 OpenTelemetry auto-instrumentation 提供。
+只要 Temporal RPC 經過此外掛，就會記錄 `temporal.call.duration`，連線開不起來也包括在內。此外掛不另外記錄 HTTP 伺服器指標。HTTP 請求指標由 Backstage 與 OpenTelemetry auto-instrumentation 提供。
 
 ### 為什麼只有這三個指標
 
 指標刻意收斂在三條，目的是維持低基數，並避免重複記錄既有基礎設施已經產生的遙測資料：
 
 - **HTTP 流量指標**（`/api/temporal/*` 的 QPS、延遲、4xx／5xx 比例）由 Backstage 與 OpenTelemetry auto-instrumentation 統一提供。
-- **Temporal 執行健康度**（流程執行量、Task Queue 積壓、Activity 重試率）應由 Temporal 伺服器與 Worker 本身的指標提供，而不是從 Backstage 讀取層間接推算。
-- **`temporal.call.duration`** 是帶有 `operation`、`namespace`、`error.type` 屬性的 histogram，單靠這一條即可同時算出 RPC 呼叫量（`_count`）、依 gRPC 狀態分類的錯誤率，以及 P50／P95／P99 延遲。
-- **`temporal.limiter.rejected`** 與 **`temporal.definition.reads`** 補的是外掛內部獨有的保護機制（overview 佇列節流與 Zigflow 定義檔讀取限制），這些狀態在 HTTP 指標或 Temporal 伺服器端都看不到。
+- **Temporal 執行健康度**（流程執行量、Task Queue 積壓、Activity 重試率）應由 Temporal 伺服器與 Worker 本身的指標提供。不要從 Backstage 讀取層間接推算。
+- **`temporal.call.duration`** 是帶有 `operation`、`namespace`、`error.type` 屬性的 histogram。單靠這一條即可算出 RPC 呼叫量（`_count`）、依 gRPC 狀態分類的錯誤率，以及 P50／P95／P99 延遲。
+- **`temporal.limiter.rejected`** 與 **`temporal.definition.reads`** 補的是外掛內部獨有的保護機制，涵蓋 overview 佇列節流與 Zigflow 定義檔讀取限制。這些狀態在 HTTP 指標或 Temporal 伺服器端都看不到。
 
 ## Tracing 與錯誤日誌
 
@@ -52,7 +52,7 @@ Temporal 的 gRPC 呼叫，以及 outbound fetch 建立 span，後端 log 也可
 
 Backstage 的 readiness（`/.backstage/health/v1/readiness`）不反映此外掛能否連上 Temporal 伺服器。Temporal 連線失敗會在需要該呼叫的路由上回傳，不會讓 readiness 檢查失敗。
 
-外掛回傳 HTTP `503` 時（例如連不上 Temporal、超過期限、遭限流、後端憑證無效，或 Query 無 worker 回答），外掛本身以 `warn` 或 `debug` 記錄呼叫失敗，但 Backstage 預設的根層錯誤中介軟體會對所有 `statusCode >= 500` 的回應輸出 `level=error` 日誌（`Request failed with status 503`）。
+連不上 Temporal、超過期限、遭限流、後端憑證無效，或 Query 無 worker 回答時，外掛回傳 HTTP `503`。外掛本身以 `warn` 或 `debug` 記錄這類呼叫失敗。Backstage 預設的根層錯誤中介軟體則會對所有 `statusCode >= 500` 的回應輸出 `level=error` 日誌（`Request failed with status 503`）。
 
 ### Warning 與 Error 日誌清單
 
