@@ -123,7 +123,7 @@ Catalog 處理時，`transpileTemporalTemplate` 會產出：
 
 1. 給使用者執行的 `Template`（`Template 1`）：呼叫 `temporal:workflow:start`，並輸出 `workflowUrl`。搭配 `scaffolder-module-temporal` 可達成零設定自動跳轉。若宣告了 `spec.approval.approvers`，會連同 `${{ parameters.* }}` 運算式一併傳入 `approvers`。
 2. 每個 `scaffolder:` 區塊各產出一份隱藏執行 `Template`（`Template 2+`）：附帶 `internal-only` tag 與 `temporal.io/internal-execution-template: 'true'` 標註。
-3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval` 與選填 `spec.definition`。若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all`，會自動推導 `spec.approval`。自動推導時僅保留靜態非運算式的 `approvers`。
+3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval` 與選填 `spec.definition`。若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all`，會自動推導 `spec.approval`。`spec.approval` 只保留靜態、非運算式的 `approvers`，不論是明寫或自動推導。
 4. 純 CNCF Serverless Workflow `.zigflow.yaml`（透過 `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>` 產出）。有顯式或推導的 `spec.approval` 且作者未手動宣告該 `searchAttribute` 時，轉譯器會自動處理。它會在審核 `listen` 步驟注入 `metadata.searchAttributes.<searchAttribute> = { type: bool, value: true }`。緊接其後插入 `clearApprovalPending` 步驟，在核准與駁回兩條路徑將屬性重設為 `false`。
 
 重要限制：

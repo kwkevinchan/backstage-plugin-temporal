@@ -432,10 +432,10 @@ On the workflow page:
 - **Expand and collapse.** The arrow in the title bar collapses a group
   into one box with the same facts and its number of steps. Pressing the
   box expands it. Collapsing a group hides the groups inside it. At first
-  the outermost groups are expanded. Among nested groups (such as loop
-  rounds), only the running one or the last failed one is expanded. The
-  other nested groups appear as a row of collapsed boxes, and groups four
-  deep start collapsed. A step picked in another tab or in the step panel opens
+  the outermost groups are expanded. When one group holds several groups
+  (such as the rounds of a loop), only the running one is expanded. If none
+  is running, only the last failed one is expanded. The others appear as a
+  row of collapsed boxes. Groups four deep start collapsed. A step picked in another tab or in the step panel opens
   its groups.
 - **Large runs.** The open frames hold at most 300 boxes (steps and
   collapsed groups directly in them) for the groups the user expanded,

@@ -34,7 +34,7 @@
 ## 逐步解釋
 
 1. **驗證身分與功能開關。**
-   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由。`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`。啟用前，部署者必須在自己的 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 或 `excludeInternalTemporalTemplatesCondition` 隱藏內部執行範本。外掛不會自動套用。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
+   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由。`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`。啟用前，部署者必須在自己的 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 或使用 `excludeInternalTemporalTemplatesCondition` 隱藏內部執行範本。外掛不會自動套用。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
    - **為什麼**：關閉的功能完全不可達，並預設防止 service token 繞過使用者權限政策。
    - **在哪裡**：
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`

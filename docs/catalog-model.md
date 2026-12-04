@@ -228,10 +228,11 @@ During catalog processing, `transpileTemporalTemplate` emits:
 2. One hidden execution `Template` (`Template 2+`) per `scaffolder:` block,
    tagged `internal-only` and annotated with
    `temporal.io/internal-execution-template: 'true'`.
-3. A `TemporalWorkflow` entity carrying `spec.messages`, `spec.approval`
-   (auto-derived when `do:` contains a `listen.to.any` or `listen.to.all` step
-   matching `approve`/`reject`, keeping only static non-expression `approvers`),
-   and optional `spec.definition`.
+3. A `TemporalWorkflow` entity carrying `spec.messages`, `spec.approval`, and
+   optional `spec.definition`. `spec.approval` is auto-derived when `do:`
+   contains a `listen.to.any` or `listen.to.all` step matching
+   `approve`/`reject`. Declared or derived, `spec.approval` keeps only static
+   non-expression `approvers`.
 4. A pure CNCF Serverless Workflow `.zigflow.yaml` document (generated via
    `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>`).
    When `spec.approval` is present (explicit or derived) and `do:` does not
