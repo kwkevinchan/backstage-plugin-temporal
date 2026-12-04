@@ -24,8 +24,8 @@ Home card for workflows declaring `spec.approval` live in
 When `temporal.codec.endpoint` is set, the browser lazily decodes encrypted
 step inputs/outputs, marker details, and query/update results against your
 Temporal Codec Server without giving decryption keys to the backend. The buttons that start, signal, update, cancel, terminate and
-rerun workflows, run custom backend actions, and pause, resume and run
-schedules come with the plugin; they show nothing when
+rerun workflows, run custom backend actions, and pause, resume, and run
+schedules come with the plugin. They show nothing when
 `temporal.control.enabled` is false (the backend then serves none of those
 routes).
 
@@ -39,7 +39,7 @@ It needs the backend plugin
 [`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/README.md):
 without it the pages show an error that says the backend does not serve the
 Temporal plugin and names that package. This package does not depend on the
-backend package; shared types, permissions and annotations live in
+backend package. Shared types, permissions, and annotations live in
 [`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md).
 See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) for the setup of both frontend systems and
 the configuration.
@@ -54,7 +54,7 @@ page, the entity cards, the APIs (`api:temporal`, `api:temporal/codec`) and the 
 `temporal-schedule-action:temporal/controls`). To turn the operations off,
 set `temporal.control.enabled: false`. Disable the three button extensions in
 `app.extensions` only to remove individual buttons. The plugin's extensions
-are not exported by name; to change one, use
+are not exported by name. To change one, use
 `plugin.getExtension('page:temporal').override(...)` with
 `plugin.withOverrides(...)` (see
 [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md)
@@ -88,7 +88,7 @@ Legacy frontend system:
 | `createTemporalControlActionDef`                                                      | A button that runs a custom backend action.            |
 
 `EntityTemporalContent` and `TemporalPage` show the buttons of the
-operations first; the `workflowActions`, `workflowListActions` and
+operations first. The `workflowActions`, `workflowListActions`, and
 `scheduleActions` props add yours after them.
 
 ## Extension points

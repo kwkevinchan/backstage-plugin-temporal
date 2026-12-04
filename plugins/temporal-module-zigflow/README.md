@@ -72,8 +72,8 @@ import { EntityTemporalDefinitionContent } from '@kwkevinchan/backstage-plugin-t
 </EntityLayout.Route>;
 ```
 
-`EntityTemporalDefinitionContent` is the only export of the package root;
-the new frontend system uses the default export of `./alpha`.
+`EntityTemporalDefinitionContent` is the only export of the package root.
+The new frontend system uses the default export of `./alpha`.
 
 The YAML is shown in a read-only [CodeMirror 6](https://codemirror.net/)
 editor, using only its official packages (`@codemirror/view`, `state`,
@@ -145,18 +145,18 @@ links to the source from the `backstage.io/source-location` and
 - The backend reads remote URLs through Backstage's URL reader, so the
   host must also be allowed by a configured integration (or
   `backend.reading.allow`). `temporal.definitions.allow` checks only the initial
-  URL; redirects are governed by the `UrlReader` implementation
+  URL. Redirects are governed by the `UrlReader` implementation
   (`FetchUrlReader` validates redirects against `backend.reading.allow`,
   `HarnessUrlReader` allows same-origin or `backend.reading.allow`, and SCM
   integration readers follow default `fetch` redirects).
 - Files above `temporal.definitions.maxBytes` (default 1 MiB, at most 8 MiB)
-  are not read; the backend stops reading at the limit.
+  are not read. The backend stops reading at the limit.
 - A successful read of a URL is kept in memory for
   `temporal.definitions.cacheTtlSeconds` (default 30 seconds), so a change in
   the repository shows after at most that time. Failed reads are not cached.
   Simultaneous requests for one URL share one read, and
   `maxConcurrentReads` and `maxReadsPerMinute` cap the reads to the source
-  host. The cache is per backend process; instances do not share it.
+  host. The cache is per backend process. Instances do not share it.
 - A `serverless-workflow` target must be a `.yaml` or `.yml` file.
 - The YAML is parsed without running anything: YAML 1.2 core schema, no
   custom tags, no merge keys, unique keys, at most 20 aliases, at most 64
@@ -193,7 +193,7 @@ links to the source from the `backstage.io/source-location` and
 | `raise`                      | A box without an arrow out                                                                |
 | anything else                | A plain box marked **unsupported**; the rest of the graph is drawn as usual               |
 
-`then: continue | exit | end | <task>` on tasks and cases are followed;
+`then: continue | exit | end | <task>` on tasks and cases are followed.
 `if` and the retry policy of `metadata.activityOptions` show as badges.
 
 ## A run on top
@@ -221,7 +221,7 @@ has no name), `raise`, the boxes of `do`, `for` and `try`, and tasks that
 run inside a child workflow (fork branches, switch targets). A name that two
 tasks share (two `call: activity` of the same activity) is not marked
 either, since the history cannot tell them apart. Steps of the run that
-match no task are counted under the legend; if no step matches any task, the
+match no task are counted under the legend. If no step matches any task, the
 tab warns and marks identifiable tasks `Unknown` instead of `Not reached`.
 
 ## Configuration

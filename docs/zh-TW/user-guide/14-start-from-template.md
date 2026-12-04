@@ -30,13 +30,13 @@
 
 <!-- screenshot-id: ug-14-scaffolder-task -->
 
-5. 任務完成後，若範本輸出了同源的 Temporal 流程連結（`temporal:workflow:start` 產生的 `workflowUrl`），`@kwkevinchan/backstage-plugin-scaffolder-module-temporal` 會自動以 `replace` 方式跳轉到該筆 Workflow Execution 詳細頁；重新開啟已完成的任務網址則會留在 Scaffolder 任務頁。
+5. 等待任務完成。若範本輸出同源 Temporal 流程連結（`temporal:workflow:start` 產生的 `workflowUrl`），`@kwkevinchan/backstage-plugin-scaffolder-module-temporal` 會自動跳轉。跳轉會以 `replace` 方式開啟該筆 Workflow Execution 詳細頁。重新開啟已完成的任務網址則會留在 Scaffolder 任務頁。
 
 ## 結果
 
 - 範本動作以登入使用者身分（`onBehalfOf`）呼叫 `/api/temporal`。後端套用與頁面相同的權限檢查與稽核紀錄。
 - 即使流程處於 `Paused` 狀態，`temporal:workflow:wait` 也會繼續等待而不會誤判流程已結束。
-- 新前端系統安裝 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` 即自動啟用跳轉；舊前端系統可在 `ScaffolderPage` 傳入 `TemplateOutputsComponent={TemporalTemplateOutputs}`。
+- 新前端系統安裝 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` 即自動啟用跳轉。舊前端系統可在 `ScaffolderPage` 傳入 `TemplateOutputsComponent={TemporalTemplateOutputs}`。
 
 ## 出問題時
 

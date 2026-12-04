@@ -9,7 +9,7 @@ Inspect model calls, prompts, reasoning, tool calls, and token usage for officia
 ## Prerequisites
 
 - Install `@kwkevinchan/backstage-plugin-temporal-backend-module-llm` and `@kwkevinchan/backstage-plugin-temporal-module-llm` (see [Task 4](04-install-optional-modules.md)).
-- Hold read permission for the target workflow (same as `/graph`; no extra permission or config key is needed).
+- Hold read permission for the target workflow (same as `/graph`). No extra permission or config key is needed.
 - See [Model calls and tool calls](../reference/screens-and-features.md#model-calls-and-tool-calls) for supported integrations and limits.
 - See [Glossary — Plugin terms](../glossary.md#plugin-terms) for model and tool call terms.
 

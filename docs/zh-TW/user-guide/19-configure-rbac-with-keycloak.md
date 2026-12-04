@@ -4,7 +4,7 @@
 
 ## 你要做的事
 
-將 Keycloak 群組（Group）串接到 Backstage RBAC 角色（Role），讓管理員無須撰寫客製 TypeScript Policy 程式，即可控管誰能啟動、列出、審核 Temporal 流程，並鎖住隱藏的 `TemporalTemplate` 執行範本。
+將 Keycloak 群組（Group）串接到 Backstage RBAC 角色（Role），無須撰寫客製 TypeScript Policy。管理員可控管誰能啟動、列出、審核 Temporal 流程，並鎖住隱藏的 `TemporalTemplate` 執行範本。
 
 ## 前提
 
@@ -57,7 +57,7 @@
    ```
 
 4. **啟用 `temporal.templates.enabled: true` 前，授予帶排除條件的 `catalog.entity.read`（鎖住 `Template 2+`）**：
-   Backstage RBAC 採**預設拒絕（default-deny）**，因此每一個需要讀取 Catalog 或打開 `/temporal-approvals` 的人類角色（包含 `temporal-developer` 與 `temporal-approver`）都必須加上排除 `temporal.io/internal-execution-template: 'true'` 的 `catalog.entity.read` 條件策略。請務必使用具名寫法（`name: catalog.entity.read`、`action: read`），**不要**只寫 `- read`，否則同屬 `catalog-entity` + `read` 的 `temporal.workflow.read` 與 `temporal.workflow.query` 也會被一併放行：
+   Backstage RBAC 採**預設拒絕（default-deny）**。每個要讀取 Catalog 或打開 `/temporal-approvals` 的人類角色（含 `temporal-developer` 與 `temporal-approver`）都須設定 `catalog.entity.read`。該條件策略必須排除 `temporal.io/internal-execution-template: 'true'`。請務必使用具名寫法（`name: catalog.entity.read`、`action: read`），**不要**只寫 `- read`，否則同屬 `catalog-entity` + `read` 的 `temporal.workflow.read` 與 `temporal.workflow.query` 也會被一併放行：
 
    ```yaml
    # 所有要讀取 Catalog 的人類角色（包含 temporal-developer 與 temporal-approver）都要加這條
@@ -104,7 +104,7 @@
 
 ## 結果
 
-- Keycloak `developers` 群組成員可檢視流程與在 `/create` 送出申請，看不到也無法直接執行隱藏的 `internal-only` 執行範本，也無法送出核准／駁回。
+- Keycloak `developers` 群組成員可檢視流程與在 `/create` 送出申請。他們看不到也無法直接執行隱藏的 `internal-only` 執行範本，也無法送出核准／駁回。
 - Keycloak `platform-approvers` 群組成員可讀取 `TemporalWorkflow` 實體、開啟 `/temporal-approvals` 審核並送出核准／駁回，且同樣無法透過 `Template 2+` 繞過審核。
 - Service principal（例如持 `backend.auth.externalAccess` token 的 Temporal Worker）不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行（仍受該 token 的 `accessRestrictions` 約束），因此可正常執行 `Template 2+`。
 

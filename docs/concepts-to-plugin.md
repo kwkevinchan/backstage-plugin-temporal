@@ -7,7 +7,7 @@ Terminology follows the [Glossary](glossary.md).
 This guide answers two questions: where does each Temporal concept appear in
 the plugin, and what does the plugin add that Temporal does not have? It
 assumes the vocabulary of the [Temporal primer](temporal-primer.md). Settings,
-permissions and extension APIs are only named here; the
+permissions, and extension APIs are only named here. The
 [README](../README.md) has the reference for each.
 
 - [Where to find things on the details page](#where-to-find-things-on-the-details-page)
@@ -22,13 +22,18 @@ which lists **Workflow executions**, then select a Workflow ID.
 
 ![A screenshot of the details page of a failed run with six numbered callouts: 1 Workflow ID and Run ID, 2 the summary row, 3 the action buttons, 4 the Steps graph, 5 the step panel, 6 the tabs below the graph.](images/screen-map.excalidraw.svg)
 
-The numbers mark, in order: the Workflow ID (your business key) and the Run ID
-(new for every Continue-As-New); the summary row with the status and the step
-the run stopped at; the actions; the step graph; the step panel with attempt,
-error, input and output; and the tabs below the graph: **Steps** (a table of the steps),
-**Timeline**, **Events** and **Details**. The screenshot shows a run that has closed, so only
-**Query…** and **Rerun** are offered; a running workflow also has **Signal…**,
-**Update…**, **Cancel** and **Terminate**.
+The numbers mark six areas in order:
+
+1. The Workflow ID (your business key) and the Run ID (new for every Continue-As-New).
+2. The summary row with the status and the step where the run stopped.
+3. The action buttons.
+4. The step graph.
+5. The step panel with attempt, error, input, and output.
+6. The tabs below the graph: **Steps** (a table of the steps), **Timeline**, **Events**, and **Details**.
+
+The screenshot shows a run that has closed, so only **Query…** and **Rerun** are
+offered. A running workflow also has **Signal…**, **Update…**, **Cancel**, and
+**Terminate**.
 
 ## Concept by concept
 
@@ -124,11 +129,11 @@ Backstage.
 A catalog kind where **one entity stands for one Workflow Type** and its
 definition. It gives a workflow type an owner, a system, dependencies and a place
 in the catalog graph. The `temporal.io/v1alpha1` API version is chosen by this
-plugin; it is not defined by Temporal. A component that uses a workflow lists it
+plugin, not defined by Temporal. A component that uses a workflow lists it
 in the standard `spec.dependsOn`, and the component's Temporal tab then lists
 the workflow types it depends on and their executions. The merged list
-includes at most 20 of those types (in the order of their entity references);
-when there are more, the tab says so, and the rest are opened from **Workflow
+includes at most 20 of those types (in the order of their entity references).
+When there are more, the tab says so, and the rest are opened from **Workflow
 types** above. Only one level is followed: `dependsOn` of a `TemporalWorkflow`
 entity is not followed, and a TemporalWorkflow entity's own tab lists only that
 type. The reasons for using
@@ -187,13 +192,13 @@ ends (`packages/example-worker/src/workflows.js`).
 Every request passes the Backstage permission framework, and every operation is
 recorded with the auditor. Most permissions are resource permissions on the
 catalog entity, so a policy can reuse catalog rules ("only the owners of the
-component may terminate"); the list permission applies to workflows themselves,
+component may terminate"). The list permission applies to workflows themselves,
 with rules of its own. The Temporal history records who acted
-(`backstage:user:default/jane`). The permission table, policy examples and
+(`backstage:user:default/jane`). The permission table, policy examples, and
 conditions are in [Permissions](reference/permissions.md#permissions) and
 [Workflow controls](reference/permissions.md#workflow-controls). With no policy, or the
-allow-all policy, everyone who is signed in can read and operate everything;
-write a policy before you enable the plugin for people who should not. How the
+allow-all policy, everyone who is signed in can read and operate everything.
+Write a policy before you enable the plugin for people who should not. How the
 checks are layered is in [How it works](how-it-works.md).
 
 ### Controls, schedules and templates
@@ -228,10 +233,10 @@ token usage, without a setting. See
 [Model calls and tool calls](reference/screens-and-features.md#model-calls-and-tool-calls).
 
 Workflows can group their steps themselves with Temporal Event Groups
-(experimental in Temporal; server 1.32, TypeScript SDK 1.23 or later). The
-Temporal Web UI filters the history by group; the plugin draws each group
-as a box around its steps, nested and collapsible, with `×3` for three
-groups inside, and adds an **Event Groups** tab, without a setting. See
+(experimental in Temporal, requiring server 1.32 and TypeScript SDK 1.23 or
+later). The Temporal Web UI filters the history by group. The plugin draws each
+group as a box around its steps, nested and collapsible, with `×3` for three
+groups inside. It also adds an **Event Groups** tab without any setting. See
 [Event groups](reference/screens-and-features.md#event-groups).
 
 ## What the plugin does not do

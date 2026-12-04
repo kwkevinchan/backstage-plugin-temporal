@@ -9,7 +9,7 @@ Expand and collapse nested groups and loop iterations in the step graph, the **E
 ## Prerequisites
 
 - Run the workflow on Temporal Server 1.32 or later with an SDK that writes Event Groups (TypeScript SDK 1.23 or later).
-- Event Groups work out of the box with no extra config keys; see [Event groups](../reference/screens-and-features.md#event-groups).
+- Event Groups work out of the box with no extra config keys. See [Event groups](../reference/screens-and-features.md#event-groups).
 - See [Glossary — Steps inside a workflow](../glossary.md#steps-inside-a-workflow) for step and group terms.
 
 ## Steps

@@ -20,10 +20,10 @@ backend.add(
 The actions call the routes of the Temporal backend plugin **as the user who
 runs the template**, so its permission checks, audit records and search
 attributes (`entityRef`, `initiator`) apply as when the user uses the pages.
-The Temporal backend plugin can run in another backend; the actions reach
+The Temporal backend plugin can run in another backend. The actions reach
 it through the discovery service and only over HTTP. The module depends on
 `@kwkevinchan/backstage-plugin-temporal-node` for the HTTP client and
-`@kwkevinchan/backstage-plugin-temporal-common` for the shared definitions; it
+`@kwkevinchan/backstage-plugin-temporal-common` for the shared definitions. It
 does not depend on the backend plugin package at runtime (a backend that runs
 only the Scaffolder still installs `@temporalio/client` via `-node`). Starting, signals and updates need its
 operations: when `temporal.control.enabled` is false there, `start` and
@@ -35,9 +35,9 @@ lasts about an hour from when the task is created, so `wait` is limited to
 A task that does not run as a user (for example one started with a static
 token from `backend.auth.externalAccess`) acts as a service principal, and the
 permission framework allows such a principal without asking the policy. So
-`temporal:workflow:start`, `temporal:workflow:signal` and
+`temporal:workflow:start`, `temporal:workflow:signal`, and
 `temporal:workflow:update` refuse an initiator that is not a user, with a message that names the setting
-below; per-user permissions then apply to every change. `temporal:workflow:wait`
+below. Per-user permissions then apply to every change. `temporal:workflow:wait`
 only reads and keeps accepting any initiator. To let service-initiated tasks
 change workflows, accept that the permission policy does not apply to them
 and set:
@@ -73,9 +73,9 @@ another plugin and fail with `NotAllowedError`.
 `args` is an array of arguments, or one value for one argument. Optional `approvers` is an array of Backstage entity references (`group:...` or `user:...`) written to `temporal.searchAttributes.approvers` when configured (for inbox filtering and display on `/temporal-approvals`). `start` with
 an `entityRef` uses the namespace of the entity (the `temporal.io/namespace`
 annotation, or `spec.namespace` of a `TemporalWorkflow`) and ignores the
-`namespace` input; without an `entityRef` it uses `namespace`, else the
-default. `wait`, `signal` and `update` use `namespace`; without it the namespace of the
-`entityRef`; without either the default. The default is the one of the
+`namespace` input. Without an `entityRef`, it uses `namespace`, or else the
+default. `wait`, `signal`, and `update` use `namespace`. Without `namespace`,
+they use the namespace of `entityRef`, or else the default. The default is the one of the
 Temporal backend plugin, `temporal.connection.defaultNamespace` (`default`
 when it is not set), read from the app-config of the backend that runs the
 Scaffolder, so it must be the same there when the Temporal plugin runs in
@@ -101,10 +101,10 @@ child workflows: pass `runId` in both cases. `wait` follows a run that continued
 to the run it continued as and outputs the run it ended on. A Bool
 `untilSearchAttribute` ends the wait for a scalar `true` and for a
 single-element array `[true]`. `signal` outputs
-the run it sent to; when the run it looked up continued as new before the
+the run it sent to. When the run it looked up continued as new before the
 signal arrived (a 409 that names the run it continued as), it sends once more
 to that run. A given `runId` is never replaced. `update` outputs the run it used to
-locate the execution chain; the update acts on the run of the chain that is
+locate the execution chain. The update acts on the run of the chain that is
 currently running, so it needs no second send. `result` is set when the update
 returns a value, including `null`, and left out when it returns none. That
 value is the JSON the update returned, not a payload shell.
@@ -128,8 +128,8 @@ Several payloads are an array of those shells. An empty payload list is
     includeResult: true
 ```
 
-`wait`, `signal` and `update` read the entity from the catalog as the user who runs the
-template; an entity that cannot be read is an error, not the default
+`wait`, `signal`, and `update` read the entity from the catalog as the user who runs the
+template. An entity that cannot be read causes an error instead of falling back to the default
 namespace. Pass the `namespace` output of `start` to `wait`, `signal` and `update`: it
 saves that read and cannot differ from where the workflow runs. Because
 `temporal:workflow:wait` writes `searchAttributes` and (when `includeResult` is
@@ -202,8 +202,8 @@ steps:
 ```
 
 `workflowUrl` links to the Temporal page of the frontend plugin
-(`/temporal/...` under `app.baseUrl`; set `temporal.pagePath` when the app
-mounts the page elsewhere).
+(`/temporal/...` under `app.baseUrl`). Set `temporal.pagePath` when the app
+mounts the page elsewhere.
 
 ## Notify when a decision is needed
 
@@ -265,7 +265,7 @@ the `Authorization` header
 ([Service-to-service auth: Static Tokens](https://backstage.io/docs/auth/service-to-service-auth#static-tokens)).
 In `@backstage/plugin-notifications-backend@0.6.10` (Backstage 1.56),
 `POST /api/notifications` is a deprecated alias of
-`POST /api/notifications/notifications`; both work in that version, and the
+`POST /api/notifications/notifications`. Both work in that version, and the
 latter is the current path. A minimal activity:
 
 ```ts

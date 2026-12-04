@@ -22,7 +22,7 @@ operate them with Backstage permissions and auditor records.
 - **Workflow controls**: Start, signal, update, query, cancel, terminate, pause, unpause, and rerun workflows, with custom actions ([Permissions and controls](docs/reference/permissions.md#workflow-controls)).
 - **Schedules**: List, pause, unpause, and trigger Temporal Schedules from entity pages or the standalone page ([Schedules](docs/reference/screens-and-features.md#schedules)).
 - **Catalog model and Temporal page**: `TemporalWorkflow` and hybrid `TemporalTemplate` entities plus a standalone `/temporal` page for workflows and cross-entity executions ([Catalog model](docs/catalog-model.md), [Configuration](docs/reference/configuration.md#workflow-entities)).
-- **Browser-side Payload decoding (optional)**: Decode encrypted Temporal Payloads lazily in the browser through your team's Codec Server without giving decryption keys to the Backstage backend ([Codec Server](docs/user-guide/17-configure-codec-server.md)).
+- **Browser-side Payload decoding (optional)**: Decode encrypted Temporal Payloads lazily in the browser through your team's Codec Server. The Backstage backend never receives decryption keys ([Codec Server](docs/user-guide/17-configure-codec-server.md)).
 - **Approvals inbox (optional)**: Dedicated `/temporal-approvals` page and Home card to review and approve or reject workflows declaring `spec.approval` ([Approve workflows](docs/user-guide/18-approve-workflows.md)).
 - **AI model and tool calls (optional, experimental)**: Inspect prompts, thinking, tool calls, and token usage for official Temporal AI integrations ([Model calls](docs/reference/screens-and-features.md#model-calls-and-tool-calls)).
 - **YAML workflow definitions (optional)**: Side-by-side Serverless Workflow YAML and flow diagram with run overlay for Zigflow ([Workflow definitions](docs/reference/screens-and-features.md#workflow-definitions)).
@@ -79,8 +79,8 @@ for entry points and module wiring.
 The screens use `@backstage/ui` (the app must load
 `import '@backstage/ui/css/styles.css'`). Light and dark themes follow the app
 theme. The step graph uses [React Flow](https://reactflow.dev) (`@xyflow/react`)
-and [dagre](https://github.com/dagrejs/dagre) (both MIT); the Zigflow module
-parses YAML with [`yaml`](https://eemeli.org/yaml/) (ISC); `@rjsf/*` matches
+and [dagre](https://github.com/dagrejs/dagre) (both MIT). The Zigflow module
+parses YAML with [`yaml`](https://eemeli.org/yaml/) (ISC). `@rjsf/*` matches
 Backstage 1.56's Scaffolder (`5.24.13`).
 
 ## Installation

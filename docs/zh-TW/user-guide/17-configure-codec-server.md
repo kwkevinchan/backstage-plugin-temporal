@@ -4,7 +4,7 @@
 
 ## 你要做的事
 
-設定瀏覽器端 Temporal Payload 解密，讓使用者能在 Backstage 內直接檢視加密的步驟輸入、輸出與 Query／Update 結果，同時不把任何解密金鑰交給 Backstage 後端。
+設定瀏覽器端 Temporal Payload 解密，讓使用者在 Backstage 內直接檢視加密的步驟輸入、輸出與 Query／Update 結果。Backstage 後端不會取得任何解密金鑰。
 
 ## 前提
 
@@ -30,7 +30,7 @@
 2. 在 Codec Server 針對 Backstage 前端來源設定 CORS：
 
    - `Access-Control-Allow-Origin`：填入 Backstage 前端的實際來源（例如 `https://backstage.example.com`）。當 `includeCredentials` 為 `true` 時，瀏覽器會拒絕 `*`。
-   - `Access-Control-Allow-Credentials: true`（`includeCredentials: true` 時必填；若你的 Codec Server 不使用 cookie 且回應 `*`，請把 `temporal.codec.includeCredentials` 設為 `false`）。
+   - `Access-Control-Allow-Credentials: true`（`includeCredentials: true` 時必填）。若你的 Codec Server 不使用 cookie 且回應 `*`，請把 `temporal.codec.includeCredentials` 設為 `false`。
    - `Access-Control-Allow-Methods`：`POST, OPTIONS`。
    - `Access-Control-Allow-Headers`：`Content-Type`（若覆寫 `temporalCodecApiRef` 送出額外認證標頭，也一併允許）。
 
@@ -44,7 +44,7 @@
 
 4. _（選用）_ 若 Codec Server 需要自訂 Bearer Token 或標頭而非 cookie，請在前端 App 覆寫 `temporalCodecApiRef`。預設的 `TemporalCodecClient` 絕不會把 Backstage 的 `Authorization` token 傳給 Codec Server。
 
-5. 打開一筆使用加密 Payload Codec（例如 `binary/encrypted`）的流程執行，點選步驟節點打開右側抽屜，或執行回傳加密內容的 Query／Update。
+5. 打開一筆使用加密 Payload Codec（例如 `binary/encrypted`）的流程執行。點選步驟節點打開右側抽屜，或送出回傳加密內容的 Query／Update。
 
 <!-- screenshot-id: ug-17-codec-decoded -->
 

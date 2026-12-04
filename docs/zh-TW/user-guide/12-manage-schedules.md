@@ -8,7 +8,7 @@
 
 ## 前提
 
-- 檢視實體排程需要 `temporal.workflow.read` 權限；檢視整個 Namespace 的排程需要無條件的 `temporal.workflow.list` 權限。
+- 檢視實體排程需要 `temporal.workflow.read` 權限。檢視整個 Namespace 的排程需要無條件的 `temporal.workflow.list` 權限。
 - 操作排程需要 `temporal.workflow.start` 權限，且 `temporal.control.enabled` 未設為 `false`。
 - 排程與 overlap policy 說明見[名詞表 — Schedule、overlap policy](../glossary.md#scheduleoverlap-policy)與 [Schedules](../../reference/screens-and-features.md#schedules)。
 

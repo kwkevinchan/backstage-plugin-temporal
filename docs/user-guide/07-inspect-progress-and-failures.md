@@ -35,7 +35,7 @@ Open a workflow details page and use the step graph, step panel, and **Details**
 ## Result
 
 - You can pinpoint which step failed, how many times it retried, what inputs it received, and the root cause.
-- Running executions refresh every 10 seconds while the browser tab stays in front; toggle **Auto refresh** to pause updates.
+- Running executions refresh every 10 seconds while the browser tab stays in front. Toggle **Auto refresh** to pause updates.
 
 ## Troubleshooting
 
