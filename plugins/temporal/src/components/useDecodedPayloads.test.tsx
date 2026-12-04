@@ -333,4 +333,98 @@ describe('PayloadView with browser-side codec decoding', () => {
     });
     expect(codecApi.decode).not.toHaveBeenCalled();
   });
+
+  it('decodes map-shaped MarkerRecorded details (local activity) key-by-key and preserves plain entries', async () => {
+    const rawResult = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('cipher-local-result'),
+    };
+    const rawArg1 = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('cipher-local-arg-1'),
+    };
+    const temporalApi = {
+      getEventPayloads: jest.fn().mockResolvedValue({
+        eventId: '14',
+        eventType: 'MarkerRecorded',
+        payloads: {
+          'details.data': [
+            {
+              metadata: { encoding: b64('json/plain') },
+              data: b64('{"activityType":"fetchRate"}'),
+            },
+          ],
+          'details.result': [rawResult],
+          'details.args': [
+            {
+              metadata: { encoding: b64('json/plain') },
+              data: b64('"USD"'),
+            },
+            rawArg1,
+          ],
+        },
+      }),
+    } as unknown as TemporalApi;
+    const codecApi: TemporalCodecApi = {
+      enabled: true,
+      decode: jest.fn().mockResolvedValue([
+        { encoding: 'json/plain', value: { rate: 1.25 } },
+        { encoding: 'json/plain', value: { account: 'acct-9' } },
+      ]),
+    };
+
+    render(
+      <TestApiProvider
+        apis={[
+          [temporalApiRef, temporalApi],
+          [temporalCodecApiRef, codecApi],
+        ]}
+      >
+        <PayloadView
+          payload={{
+            data: {
+              encoding: 'json/plain',
+              value: { activityType: 'fetchRate' },
+            },
+            result: {
+              encoding: 'binary/encrypted',
+              size: 19,
+              undecodable: true,
+            },
+            args: [
+              { encoding: 'json/plain', value: 'USD' },
+              {
+                encoding: 'binary/encrypted',
+                size: 18,
+                undecodable: true,
+              },
+            ],
+          }}
+          open
+          codecContext={{
+            namespace: 'default',
+            workflowRef: {
+              namespace: 'default',
+              workflowId: 'w1',
+              runId: 'r1',
+            },
+            eventId: '14',
+            field: 'input',
+          }}
+        />
+      </TestApiProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/"rate": 1\.25/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/"activityType": "fetchRate"/)).toBeInTheDocument();
+    expect(screen.getByText(/"account": "acct-9"/)).toBeInTheDocument();
+    expect(screen.getByText(/"USD"/)).toBeInTheDocument();
+    expect(codecApi.decode).toHaveBeenCalledTimes(1);
+    expect(codecApi.decode).toHaveBeenCalledWith('default', [
+      rawResult,
+      rawArg1,
+    ]);
+  });
 });

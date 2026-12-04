@@ -59,3 +59,8 @@ export const temporalWorkflowConditions = conditions;
  */
 export const createTemporalWorkflowConditionalDecision =
   createConditionalDecision;
+
+export {
+  excludeInternalTemporalTemplatesCondition,
+  restrictInternalTemporalTemplates,
+} from './access/internalTemplates';

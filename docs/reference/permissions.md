@@ -323,46 +323,66 @@ Whoever may read a workflow sees its inputs and results (see
 
 ## Locking internal execution templates
 
-When you use hybrid `kind: TemporalTemplate` entities (processed by
-`TemporalTemplateEntityProcessor`, which `temporal-backend` registers by
-default), each embedded `scaffolder:` block emits a hidden execution `Template`
+Hybrid `kind: TemporalTemplate` processing (`TemporalTemplateEntityProcessor`)
+is **disabled by default** (`temporal.templates.enabled: false`). When enabled,
+each embedded `scaffolder:` block emits a hidden execution `Template`
 (`Template 2+`) tagged `internal-only` and annotated with
 `temporal.io/internal-execution-template: 'true'`.
 
-Because `internal-only` is only a tag, you **must** add a Backstage Permission
-Policy rule denying `catalogEntityReadPermission` (`@backstage/plugin-catalog-common/alpha`)
-on those entities for regular users while allowing service principals (`!user`,
-such as the Temporal Worker). Scaffolder resolves templates through the Catalog
-using the caller's credentials, so regular users cannot see Template 2+ in
-`/create` and cannot start tasks directly to bypass approval:
+Because `internal-only` is only a tag, you **must** restrict
+`catalog.entity.read` on those entities before setting
+`temporal.templates.enabled: true` in `app-config.yaml`. Scaffolder resolves
+templates through the Catalog using the caller's credentials, so regular users
+cannot see Template 2+ in `/create` and cannot start tasks directly to bypass
+approval. Service principals (such as the Temporal Worker) do not go through
+`PermissionPolicy` and are authorized directly by `ServerPermissionClient`
+(subject to any `accessRestrictions` on the token), while `!user` in a policy
+represents an unauthenticated call.
+
+### Using the built-in helper (recommended for custom `PermissionPolicy`)
+
+Call `restrictInternalTemporalTemplates` from
+`@kwkevinchan/backstage-plugin-temporal-backend/alpha` in
+`PermissionPolicy.handle(request, user)` (after any explicit `DENY` checks for
+`catalog.entity.read`, so returning `CONDITIONAL` early does not widen access):
 
 ```ts
-import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
-import {
-  catalogConditions,
-  createCatalogConditionalDecision,
-} from '@backstage/plugin-catalog-backend/alpha';
-import {
-  AuthorizeResult,
-  isPermission,
-} from '@backstage/plugin-permission-common';
-import { TEMPORAL_INTERNAL_EXECUTION_ANNOTATION } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { restrictInternalTemporalTemplates } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
 
-if (isPermission(request.permission, catalogEntityReadPermission)) {
-  if (!user) {
+export class MyPermissionPolicy implements PermissionPolicy {
+  async handle(
+    request: PolicyQuery,
+    user?: PolicyQueryUser,
+  ): Promise<PolicyDecision> {
+    const decision = restrictInternalTemporalTemplates(request, user);
+    if (decision) return decision;
+
+    // ...your other permission rules (e.g. approver group checks)...
     return { result: AuthorizeResult.ALLOW };
   }
-  return createCatalogConditionalDecision(request.permission, {
-    not: catalogConditions.hasAnnotation({
-      annotation: TEMPORAL_INTERNAL_EXECUTION_ANNOTATION,
-      value: 'true',
-    }),
-  });
 }
 ```
 
+If your policy already returns a custom `catalog.entity.read` conditional
+decision, combine `excludeInternalTemporalTemplatesCondition` with `allOf`
+instead of returning early:
+
+```ts
+import { excludeInternalTemporalTemplatesCondition } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
+
+return createCatalogConditionalDecision(request.permission, {
+  allOf: [
+    excludeInternalTemporalTemplatesCondition,
+    // ...your existing catalogConditions
+  ],
+});
+```
+
 See [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)
-for a complete policy combining template locking with approver group checks.
+for a complete policy combining template locking with approver group checks, or
+[Task 19: Configure Temporal approval roles with Keycloak and Backstage RBAC](../user-guide/19-configure-rbac-with-keycloak.md)
+if your organization uses `@backstage-community/plugin-rbac-backend` instead of
+a custom TypeScript policy.
 
 ## Approvals inbox permissions and `userField`
 

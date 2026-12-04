@@ -39,6 +39,8 @@ describe('entry points of temporal-backend', () => {
       const alpha = require('./alpha');
       expect(Object.keys(alpha).sort()).toEqual([
         'createTemporalWorkflowConditionalDecision',
+        'excludeInternalTemporalTemplatesCondition',
+        'restrictInternalTemporalTemplates',
         'temporalAccessServiceFactory',
         'temporalHistoryStepsServiceFactory',
         'temporalWorkflowConditions',

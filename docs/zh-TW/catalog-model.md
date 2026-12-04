@@ -114,7 +114,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 ## `TemporalTemplate`（混合式簽核範本）
 
-`temporal-backend` 預設會同時註冊 `TemporalWorkflowEntityProcessor` 與 `TemporalTemplateEntityProcessor`。單一 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` YAML 可整合：
+`TemporalTemplate` 處理**預設關閉**（`temporal.templates.enabled: false`）。請先設定 Backstage Permission Policy（例如呼叫 `restrictInternalTemporalTemplates` 或設定 RBAC 條件），再到 `app-config.yaml` 設 `temporal.templates.enabled: true` 啟用 `TemporalTemplateEntityProcessor`。單一 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` YAML 可整合：
 
 - Backstage Scaffolder `parameters`（支援原生 `OwnerPicker`、`RepoUrlPicker` 等 UI 欄位）。
 - CNCF Serverless Workflow `do:` 步驟：混合 Zigflow 任務（`listen`、`switch`、`wait`、`call`、`set`）與內嵌 `scaffolder:` 區塊，統一使用 `${{ ... }}` 運算式。
@@ -130,4 +130,4 @@ Catalog 處理時，`transpileTemporalTemplate` 會產出：
 
 - **`catalog.rules`**：請在 `app-config.yaml` 的 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`。
 - **運算式規則**：`scaffolder:` 區塊內僅支援點記法 `parameters.<name>`（外層 `steps[...]` 與 `parameters[...]` 中括號寫法會報錯；同區塊內步驟的 `steps['id']` 則原樣保留）。選填 `spec.activityTaskQueue` 可將 `runScaffolderTemplate` activity 路由至專用 task queue。
-- **必填 Permission Policy**：`internal-only` 只是 tag；因 `TemporalTemplateEntityProcessor` 預設啟用，**必須**設定 Backstage Permission Policy 對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`，僅放行 Temporal Worker 服務主體（見[權限參考（英文）](../reference/permissions.md#locking-internal-execution-templates)與 [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)）。
+- **必填 Permission Policy**：`internal-only` 只是 tag；在開啟 `temporal.templates.enabled: true` 之前，**必須**設定 Backstage Permission Policy 對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`（service principal 不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行；見[權限參考（英文）](../reference/permissions.md#locking-internal-execution-templates)與 [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)）。

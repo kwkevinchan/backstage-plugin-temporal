@@ -621,7 +621,7 @@ export function extractEventRawPayloads(
       const nested = extractList(v);
       if (nested.length > 0) {
         payloads[next] = nested;
-      } else if (k === 'outcome') {
+      } else if (!prefix && (k === 'outcome' || k === 'details')) {
         collect(next, v);
       }
     }

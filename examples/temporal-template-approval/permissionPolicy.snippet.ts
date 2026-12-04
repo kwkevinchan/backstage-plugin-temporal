@@ -3,13 +3,11 @@
  * templates (`temporal.io/internal-execution-template: 'true'` / tag
  * `internal-only`) so only the Temporal Worker service principal can execute
  * them, while regular users cannot bypass approval.
+ *
+ * Enable `temporal.templates.enabled: true` in `app-config.yaml` only after
+ * registering this policy (or an equivalent RBAC conditional policy).
  */
 
-import type { BackstageIdentityResponse } from '@backstage/plugin-auth-node';
-import {
-  catalogConditions,
-  createCatalogConditionalDecision,
-} from '@backstage/plugin-catalog-backend/alpha';
 import {
   AuthorizeResult,
   isPermission,
@@ -18,10 +16,10 @@ import {
 import type {
   PermissionPolicy,
   PolicyQuery,
+  PolicyQueryUser,
 } from '@backstage/plugin-permission-node';
-import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
+import { restrictInternalTemporalTemplates } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';
 import {
-  TEMPORAL_INTERNAL_EXECUTION_ANNOTATION,
   temporalWorkflowSignalPermission,
   temporalWorkflowUpdatePermission,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -31,24 +29,20 @@ const APPROVER_GROUP = 'group:default/platform-approvers';
 export class TemporalApprovalPermissionPolicy implements PermissionPolicy {
   async handle(
     request: PolicyQuery,
-    user?: BackstageIdentityResponse,
+    user?: PolicyQueryUser,
   ): Promise<PolicyDecision> {
-    // 1. Hide internal-only execution templates from non-service callers.
-    //    Scaffolder loads templates through the Catalog using the caller's
-    //    credentials, so denying catalog read hides Template 2+ from `/create`
-    //    and blocks direct task creation, while service principals (`!user`)
-    //    can still execute them.
-    if (isPermission(request.permission, catalogEntityReadPermission)) {
-      if (!user) {
-        // External service token (Temporal Worker) is allowed to read and execute Template 2+.
-        return { result: AuthorizeResult.ALLOW };
-      }
-      return createCatalogConditionalDecision(request.permission, {
-        not: catalogConditions.hasAnnotation({
-          annotation: TEMPORAL_INTERNAL_EXECUTION_ANNOTATION,
-          value: 'true',
-        }),
-      });
+    // 1. Hide internal-only execution templates from signed-in human users
+    //    (service principals such as the Temporal Worker bypass PermissionPolicy
+    //    and are authorized directly by ServerPermissionClient; `!user` leaves
+    //    unauthenticated calls untouched). Place this after any explicit DENY
+    //    rules for `catalog.entity.read`, or combine
+    //    `excludeInternalTemporalTemplatesCondition` with `allOf`.
+    const internalTemplateDecision = restrictInternalTemporalTemplates(
+      request,
+      user,
+    );
+    if (internalTemplateDecision) {
+      return internalTemplateDecision;
     }
 
     // 2. Only members of platform-approvers may send approve/reject signals or updates.
@@ -56,7 +50,7 @@ export class TemporalApprovalPermissionPolicy implements PermissionPolicy {
       isPermission(request.permission, temporalWorkflowSignalPermission) ||
       isPermission(request.permission, temporalWorkflowUpdatePermission)
     ) {
-      const refs = user?.identity.ownershipEntityRefs ?? [];
+      const refs = user?.info.ownershipEntityRefs ?? [];
       return refs.includes(APPROVER_GROUP)
         ? { result: AuthorizeResult.ALLOW }
         : { result: AuthorizeResult.DENY };

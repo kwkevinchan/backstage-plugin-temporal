@@ -157,6 +157,23 @@ export interface Config {
       maxVisibilityCallsPerSecond?: number;
     };
     /**
+     * Settings for hybrid `kind: TemporalTemplate` catalog processing.
+     */
+    templates?: {
+      /**
+       * Enable processing of hybrid `kind: TemporalTemplate` entities into
+       * request templates, hidden `internal-only` execution templates, and
+       * `TemporalWorkflow` entities. Defaults to `false`.
+       *
+       * Before enabling this option, configure your Backstage Permission
+       * Policy to restrict `temporal.io/internal-execution-template: 'true'`
+       * entities to service principals (for example using
+       * `restrictInternalTemporalTemplates` from
+       * `@kwkevinchan/backstage-plugin-temporal-backend/alpha`).
+       */
+      enabled?: boolean;
+    };
+    /**
      * Path of the Temporal page in the app, for the links to runs that the
      * Scaffolder and actions registry modules return. Defaults to
      * `/temporal`; set it when the app mounts the page somewhere else.

@@ -38,6 +38,11 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { temporalTemplateEntityV1alpha1Schema } from './temporalTemplateEntitySchema';
 
+const DISABLED_ERROR_MESSAGE =
+  'TemporalTemplate processing is disabled (temporal.templates.enabled is not true). ' +
+  "Configure your Backstage Permission Policy with restrictInternalTemporalTemplates() from '@kwkevinchan/backstage-plugin-temporal-backend/alpha', " +
+  'then set temporal.templates.enabled: true in app-config.yaml.';
+
 /**
  * Catalog processor for the hybrid `TemporalTemplate` kind
  * (`temporal.io/v1alpha1`). Validates the entity against the JSON schema,
@@ -46,15 +51,26 @@ import { temporalTemplateEntityV1alpha1Schema } from './temporalTemplateEntitySc
  * `Template`s, and `TemporalWorkflow` entity.
  */
 export class TemporalTemplateEntityProcessor implements CatalogProcessor {
+  readonly #enabled: boolean;
   readonly #validate = entityKindSchemaValidator(
     temporalTemplateEntityV1alpha1Schema,
   );
+
+  constructor(options?: { enabled?: boolean }) {
+    this.#enabled = options?.enabled ?? false;
+  }
 
   getProcessorName(): string {
     return 'TemporalTemplateEntityProcessor';
   }
 
   async validateEntityKind(entity: Entity): Promise<boolean> {
+    if (!this.#enabled) {
+      if (isTemporalTemplateEntity(entity)) {
+        throw new Error(DISABLED_ERROR_MESSAGE);
+      }
+      return false;
+    }
     return this.#validate(entity) !== false;
   }
 
@@ -63,6 +79,9 @@ export class TemporalTemplateEntityProcessor implements CatalogProcessor {
     location: LocationSpec,
     emit: CatalogProcessorEmit,
   ): Promise<Entity> {
+    if (!this.#enabled) {
+      return entity;
+    }
     if (
       !isTemporalTemplateEntity(entity) ||
       entity.apiVersion !== TEMPORAL_TEMPLATE_API_VERSION

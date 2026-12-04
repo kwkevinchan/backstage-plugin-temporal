@@ -13,7 +13,7 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 - If you assign per-run dynamic approvers (for example via `${{ parameters.approverGroup }}`), register a `KeywordList` Search Attribute on your Temporal Namespace (for example `ApprovalGroups`) and set `temporal.searchAttributes.approvers: ApprovalGroups` in `app-config.yaml`.
 - Grant approvers `temporal.workflow.list`, `temporal.workflow.read`, and `temporal.workflow.signal` or `temporal.workflow.update` (plus `temporal.workflow.query` if `summaryQuery` is configured).
 - Configure `temporal.connection.namespaces` in `app-config.yaml` if approvers need to switch between multiple Namespaces, and `temporal.searchAttributes.initiator` if using the **Initiated by me** filter.
-- If you use hybrid `kind: TemporalTemplate` entities, configure `catalog.rules` to allow `TemporalTemplate`, `Template`, and `TemporalWorkflow`, and add a Backstage Permission Policy locking `internal-only` execution templates (see [Permissions](../reference/permissions.md#locking-internal-execution-templates) and [permissionPolicy.snippet.ts](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)).
+- If you use hybrid `kind: TemporalTemplate` entities, configure `catalog.rules` to allow `TemporalTemplate`, `Template`, and `TemporalWorkflow`, restrict hidden `internal-only` execution templates with `restrictInternalTemporalTemplates`, and then set `temporal.templates.enabled: true` in `app-config.yaml`. For setup examples, see [Permissions](../reference/permissions.md#locking-internal-execution-templates), [permissionPolicy.snippet.ts](../../examples/temporal-template-approval/permissionPolicy.snippet.ts), and [Task 19](19-configure-rbac-with-keycloak.md).
 
 ## Steps
 
