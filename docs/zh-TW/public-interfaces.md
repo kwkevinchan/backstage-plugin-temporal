@@ -331,7 +331,7 @@ list action 收到 `{ entity?, workflowHref(ref) }`；schedule action 收到 `{ 
 | `temporal-workflow-list-action:temporal/start` | Start workflow                                                 |
 | `temporal-schedule-action:temporal/controls`   | Pause、Resume、Run now                                         |
 
-模組另外加上 `entity-content:temporal/definition`（Zigflow）和 `scaffolder-form-field:scaffolder/temporal-workflow-picker`（Scaffolder）。你用 blueprint 做的擴充，ID 的形式是 `<kind>:<plugin ID>/<name>`，例如 `temporal` 外掛的模組裡，`TemporalControlActionBlueprint.make({ name: 'escalate' })` 產生的按鈕是 `temporal-control-action:temporal/escalate`。
+模組另外加上 `page:temporal/approvals`（Approvals）、`temporal-step-extension:temporal/llm`（LLM，實驗性）、`entity-content:temporal/definition`（Zigflow），以及 `scaffolder-form-field:scaffolder/temporal-workflow-picker` 與覆寫 `sub-page:scaffolder/tasks` 的任務自動跳轉包裝（Scaffolder）。你用 blueprint 做的擴充，ID 的形式是 `<kind>:<plugin ID>/<name>`，例如 `temporal` 外掛的模組裡，`TemporalControlActionBlueprint.make({ name: 'escalate' })` 產生的按鈕是 `temporal-control-action:temporal/escalate`。
 
 ### 路由和連結
 
@@ -497,19 +497,19 @@ Scaffolder 和 actions registry 後端模組另外讀 Backstage 本身的 `app.b
 
 Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`TemporalWorkflowEntityV1alpha1`；catalog 模組用它的 JSON schema 驗證），一個實體對應一個 workflow type。
 
-| `spec` 欄位    | 必填 | 意思                                                                                                                                                     |
-| -------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`        | 是   | 擁有者 reference（`ownedBy` / `ownerOf`）                                                                                                                |
-| `workflowType` | 是   | Workflow type                                                                                                                                            |
-| `taskQueue`    |      | 它的 task queue                                                                                                                                          |
-| `namespace`    |      | 它的 namespace；預設是 `connection.defaultNamespace`                                                                                                     |
-| `system`       |      | System reference（`partOf` / `hasPart`）                                                                                                                 |
-| `lifecycle`    |      | 和 component 一樣                                                                                                                                        |
-| `dependsOn`    |      | Reference（`dependsOn` / `dependencyOf`）                                                                                                                |
-| `exampleInput` |      | 「Start workflow」預先填入的參數                                                                                                                         |
-| `messages`     |      | `signals`、`updates`、`queries`：`name`、`description`、`inputSchema`、`example`、`userField`                                                            |
-| `approval`     |      | `searchAttribute`（預設 `ApprovalPending`）、`actions`（`label`、`messageKind`、`messageName`、`color?`、`inputSchema?`），供 `/temporal-approvals` 使用 |
-| `definition`   |      | `format`（`serverless-workflow`）、`target`（Definition 分頁）                                                                                           |
+| `spec` 欄位    | 必填 | 意思                                                                                                                                                      |
+| -------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`        | 是   | 擁有者 reference（`ownedBy` / `ownerOf`）                                                                                                                 |
+| `workflowType` | 是   | Workflow type                                                                                                                                             |
+| `taskQueue`    |      | 它的 task queue                                                                                                                                           |
+| `namespace`    |      | 它的 namespace；預設是 `connection.defaultNamespace`                                                                                                      |
+| `system`       |      | System reference（`partOf` / `hasPart`）                                                                                                                  |
+| `lifecycle`    |      | 和 component 一樣                                                                                                                                         |
+| `dependsOn`    |      | Reference（`dependsOn` / `dependencyOf`）                                                                                                                 |
+| `exampleInput` |      | 「Start workflow」預先填入的參數                                                                                                                          |
+| `messages`     |      | `signals`、`updates`、`queries`：`name`、`description`、`inputSchema`、`example`、`userField`                                                             |
+| `approval`     |      | `searchAttribute`（預設 `ApprovalPending`）、`summaryQuery?`、`approvers?`、`approve`、`reject`（`{ kind, name, args? }`），供 `/temporal-approvals` 使用 |
+| `definition`   |      | `format`（`serverless-workflow`）、`target`（Definition 分頁）                                                                                            |
 
 其他實體用標準的 `spec.dependsOn` 連到流程實體（`temporalworkflow:default/order-workflow`）。當 `temporal.templates.enabled` 為 `true` 時，catalog 模組也會處理選用的 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` 實體（`TemporalTemplateEntityV1alpha1`），產生面向使用者的 Scaffolder `Template`、隱藏的 `internal-only` 執行 `Template`，以及 `TemporalWorkflow` 實體。這些對應關係（標註、`spec` 與 `spec.dependsOn`）由 catalog 實體的作者宣告，管理員應透過限制 catalog 的新增與編輯權限來控管邊界。細節和範例見[設定參考](../reference/configuration.md#workflow-entities)；設計的理由見[流程和 catalog 的對應](catalog-model.md)（含 `TemporalTemplate`）。
 

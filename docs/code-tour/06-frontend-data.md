@@ -6,14 +6,16 @@ English | [繁體中文](../zh-TW/code-tour/06-frontend-data.md)
   - `plugins/temporal/src/alpha.tsx`
   - `plugins/temporal/src/plugin.ts`
   - `plugins/temporal/src/api/TemporalClient.ts`
+  - `plugins/temporal/src/api/TemporalCodecClient.ts`
   - `plugins/temporal-react/src/api.ts`
   - `plugins/temporal/src/components/useWorkflowData.ts`
+  - `plugins/temporal/src/components/useDecodedPayloads.ts`
   - `plugins/temporal/src/components/feedback.tsx`
   - `plugins/temporal/src/components/detailState.ts`
   - `plugins/temporal/src/components/listState.ts`
   - `plugins/temporal/src/components/TemporalPage.tsx`
   - `plugins/temporal/src/components/WorkflowDetailPage.tsx`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `structure`
 
 ## Question
@@ -23,11 +25,14 @@ How does a page fetch data and display errors?
 ## Summary
 
 Both the New Frontend System and the Legacy Frontend System mount the same page
-components over `temporalApiRef`, backed by `TemporalClient`. List pages keep
+components over `temporalApiRef` (backed by `TemporalClient`) and
+`temporalCodecApiRef` (backed by `TemporalCodecClient`). List pages keep
 filter and pagination parameters in the URL query string and store opaque
 Temporal page tokens in `sessionStorage`. Every backend call runs through
 `TemporalClient`, which converts non-2xx responses into `ResponseError` (or a
-clear missing-backend error on raw 404). `ErrorAlert` extracts the backend's
+clear missing-backend error on raw 404), while `useDecodedPayload` lazily
+fetches raw event envelopes and decodes encrypted payloads directly against an
+optional Codec Server in the browser. `ErrorAlert` extracts the backend's
 structured message without leaking generic wrapper text, and partial failures
 preserve working tabs and already-loaded data. On detail pages,
 `useWorkflowData` drops stale responses via a generation counter, polls open
@@ -52,8 +57,8 @@ closes.
 ## Step-by-step
 
 1. **Mount the shared page under either frontend system.**
-   - **What**: `alpha.tsx` registers `temporalApi`, `temporalPage`, and `temporalWorkflowExtensionsApi` via New Frontend System blueprints; `plugin.ts` wires `temporalApiRef` and wraps `TemporalPageWithHeader` with `withControls`. Both render `TemporalPageContent`.
-   - **Why**: Both frontend architectures share identical data fetching, control actions, and error handling.
+   - **What**: `alpha.tsx` registers `temporalApi`, `temporalCodecApi`, `temporalPage`, and `temporalWorkflowExtensionsApi` via New Frontend System blueprints; `plugin.ts` wires `temporalApiRef` and `temporalCodecApiRef` and wraps `TemporalPageWithHeader` with `withControls`. Both render `TemporalPageContent`.
+   - **Why**: Both frontend architectures share identical data fetching, codec decoding, control actions, and error handling.
    - **Where**:
      - `plugins/temporal/src/alpha.tsx#TemporalControlActionBlueprint`
      - `plugins/temporal/src/plugin.ts#temporalPlugin`
@@ -65,12 +70,15 @@ closes.
      - `plugins/temporal/src/components/listState.ts#useWorkflowListState`
      - `plugins/temporal/src/components/WorkflowTypesList.tsx#WorkflowTypesList`
      - `plugins/temporal/src/components/AllWorkflowsList.tsx#AllWorkflowsList`
-3. **Send HTTP requests through `TemporalClient`.**
-   - **What**: `TemporalClient` resolves the backend base URL from `discoveryApi` (`'temporal'`) and calls `fetchApi.fetch` with encoded paths from `temporal-common`.
-   - **Why**: Centralizes auth token injection, URL encoding, and response error normalization.
+3. **Send HTTP requests through `TemporalClient` and decode payloads via `TemporalCodecClient`.**
+   - **What**: `TemporalClient` resolves the backend base URL from `discoveryApi` (`'temporal'`) and calls `fetchApi.fetch` with encoded paths from `temporal-common`. When a step or detail panel renders an undecodable payload and `temporal.codec.endpoint` is configured, `useDecodedPayload` fetches raw envelopes from `/events/:eventId/payloads` and sends them directly to the Codec Server `/decode` endpoint via `TemporalCodecClient`.
+   - **Why**: Centralizes backend auth token injection and URL encoding while keeping Codec Server decryption keys out of the Backstage backend.
    - **Where**:
      - `plugins/temporal-react/src/api.ts#temporalApiRef`
+     - `plugins/temporal-react/src/api.ts#temporalCodecApiRef`
      - `plugins/temporal/src/api/TemporalClient.ts#TemporalClient`
+     - `plugins/temporal/src/api/TemporalCodecClient.ts#TemporalCodecClient`
+     - `plugins/temporal/src/components/useDecodedPayloads.ts#useDecodedPayload`
 4. **Classify HTTP 503 and missing-backend 404 responses.**
    - **What**: On non-2xx responses, `TemporalClient` checks `hasErrorBody` on 404 to surface `BACKEND_MISSING_MESSAGE` or `OPERATION_NOT_SERVED_MESSAGE`. For HTTP 503 and structured plugin errors (400, 403, 404, 409, 501), it throws `ResponseError.fromResponse`.
    - **Why**: Tells operators clearly when the backend plugin or control routes are unmounted versus when Temporal is down.
@@ -107,6 +115,7 @@ closes.
 | Rule                                                                                                                                                     | Guarding test                                                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TemporalClient` distinguishes missing backend/control 404 from structured `ResponseError`                                                               | `plugins/temporal/src/api/TemporalClient.test.ts`, `plugins/temporal/src/components/noBackend.test.tsx`                                         |
+| `TemporalCodecClient` and `useDecodedPayload` validate HTTP(S) endpoints, send Temporal namespace headers, and deduplicate lazy browser decode calls     | `plugins/temporal/src/api/TemporalCodecClient.test.ts`, `plugins/temporal/src/components/useDecodedPayloads.test.tsx`                           |
 | `useWorkflowData` drops stale responses, reuses unchanged graphs within `GRAPH_MAX_AGE_MS`, pauses in hidden tabs, and polls `Running` and `Paused` only | `plugins/temporal/src/components/useWorkflowData.test.tsx`, `plugins/temporal/src/components/WorkflowDetailPage.test.tsx`                       |
 | Initial load failure shows Refresh + `ErrorAlert`; refresh and graph-only failures preserve existing data and controls                                   | `plugins/temporal/src/components/EntityTemporalContent.test.tsx`, `plugins/temporal/src/components/WorkflowDetailPage.test.tsx`                 |
 | URL list filters use `replace`; missing `sessionStorage` page token resets to page 1 with `LostPageNotice`                                               | `plugins/temporal/src/components/listState.test.tsx`                                                                                            |

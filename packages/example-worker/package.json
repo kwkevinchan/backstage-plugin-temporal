@@ -12,7 +12,8 @@
   "scripts": {
     "start": "node --require @backstage/cli/config/nodeTransform.cjs src/index.js",
     "serve": "node --require @backstage/cli/config/nodeTransform.cjs src/serve.js",
-    "zigflow": "node --require @backstage/cli/config/nodeTransform.cjs src/zigflow.js"
+    "zigflow": "node --require @backstage/cli/config/nodeTransform.cjs src/zigflow.js",
+    "codec": "node --require @backstage/cli/config/nodeTransform.cjs src/codec.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.350.0",
@@ -21,6 +22,7 @@
     "@temporalio/common": "~1.24.0",
     "@temporalio/external-storage-s3": "~1.24.0",
     "@temporalio/external-storage-s3-aws-sdk": "~1.24.0",
+    "@temporalio/proto": "~1.24.0",
     "@temporalio/worker": "~1.24.0",
     "@temporalio/workflow": "~1.24.0"
   },

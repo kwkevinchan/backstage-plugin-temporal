@@ -14,7 +14,7 @@ English | [繁體中文](../zh-TW/code-tour/02-read-request.md)
   - `plugins/temporal-backend/src/repositories/temporalCall.ts`
   - `plugins/temporal-backend/src/repositories/errors.ts`
   - `plugins/temporal-node/src/TemporalService.ts`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `structure`
 
 ## Question
@@ -52,7 +52,7 @@ returned workflow belongs to the entity, the backend attaches any matching
 
 1. **Match the HTTP route.**
    - **What**: Express matches `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId` and invokes `loadRequestWorkflow`.
-   - **Why**: All single-run routes share one entry helper so auth and validation stay uniform.
+   - **Why**: All single-run read routes (including `/graph`, `/query`, and `/events/:eventId/payloads`) share one entry helper so auth and validation stay uniform.
    - **Where**:
      - `plugins/temporal-backend/src/routes/router.ts#createRouter`
      - `plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`

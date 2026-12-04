@@ -10,7 +10,7 @@ English | [繁體中文](../zh-TW/code-tour/03-operation-request.md)
   - `plugins/temporal-backend/src/repositories/errors.ts`
   - `plugins/temporal-backend/src/services/ScheduleOwnership.ts`
   - `plugins/temporal-backend/src/repositories/TemporalScheduleRepository.ts`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `line-by-line`
 
 ## Question

@@ -112,18 +112,27 @@ async function notifyCustomerWorkflow(notice) {
 }
 
 const commentSignal = defineSignal('comment');
+const rejectSignal = defineSignal('reject');
 const approveUpdate = defineUpdate('approve');
 
 /**
- * Stays running until someone approves: waits for the `approve` update and
- * records `comment` signals. Sets the ApprovalPending search attribute,
+ * Stays running until someone decides: waits for the `approve` update (its
+ * argument is the approver) or the `reject` signal (`{ reason, rejectedBy }`)
+ * and records `comment` signals. Sets the ApprovalPending search attribute,
  * when it is registered, so the plugin shows "Waiting for approval".
  */
 async function approvalWorkflow(request) {
   const comments = [];
   let approver;
+  let rejection;
   setHandler(commentSignal, text => {
     comments.push(text);
+  });
+  setHandler(rejectSignal, decision => {
+    // The first decision counts.
+    if (approver === undefined && rejection === undefined) {
+      rejection = decision ?? {};
+    }
   });
   setHandler(
     approveUpdate,
@@ -140,9 +149,22 @@ async function approvalWorkflow(request) {
   const hasAttribute =
     'ApprovalPending' in (workflowInfo().searchAttributes ?? {});
   // Waits at most a day; the open timer is the time limit of the wait.
-  const approved = await condition(() => approver !== undefined, '24 hours');
+  const decided = await condition(
+    () => approver !== undefined || rejection !== undefined,
+    '24 hours',
+  );
   if (hasAttribute) upsertSearchAttributes({ ApprovalPending: [false] });
-  if (!approved) {
+  if (rejection !== undefined) {
+    throw ApplicationFailure.create({
+      message: `Request ${request.requestId} was rejected: ${
+        rejection.reason ?? 'no reason given'
+      }`,
+      type: 'ApprovalRejected',
+      nonRetryable: true,
+      details: [rejection],
+    });
+  }
+  if (!decided) {
     throw ApplicationFailure.create({
       message: `Request ${request.requestId} was not approved in time`,
       type: 'ApprovalTimedOut',

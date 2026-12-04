@@ -13,13 +13,13 @@
 
 ## 套件
 
-![十二個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的三個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的四個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-zigflow 與 temporal-module-llm 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.excalidraw.svg)
+![十三個套件：Backstage app 裡是 temporal-react（前端函式庫）、temporal 和它的四個模組；中間是 temporal-common（共用函式庫）；Backstage 後端裡是 temporal-node（後端函式庫）、temporal-backend 和它的四個模組。後端模組依賴 temporal-node 與 temporal-common；scaffolder-module-temporal 依賴 temporal-react 與 temporal-common；temporal-module-approvals、temporal-module-zigflow 與 temporal-module-llm 依賴 temporal、temporal-react 與 temporal-common。前端透過 HTTP 呼叫後端。](images/package-map.excalidraw.svg)
 
 所有套件名稱都有 `@kwkevinchan/backstage-plugin-` 前綴。青綠色是核心與函式庫套件，紫色是選用模組。每個套件的角色表在 [README](../../README.md#packages)，裡面也有[該裝哪些](../../README.md#packages)。
 
-- **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
+- **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具與 `TemporalTemplate` 轉置器（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
 - **Node 函式庫**（`temporal-node`）：共用的 Temporal client 服務（`temporalServiceRef`）、`TemporalPluginClient`（`.`），以及存取服務 ref、步驟紀錄讀取服務 ref、控制與步驟圖擴充點、權限 resource ref 與 visibility 查詢工具（`./alpha`）。後端模組只依賴 `temporal-node` 和 `temporal-common`，不依賴 `temporal-backend`。
-- **Web 函式庫**（`temporal-react`）：`temporalApiRef`、`TemporalApi`、舊前端系統的擴充定義與 props 型別（`.`），以及五個流程、排程與步驟 blueprint（`./alpha`）。其他前端外掛與模組可直接 import `temporal-react`，不會觸發 `@backstage/no-mixed-plugin-imports`。
+- **Web 函式庫**（`temporal-react`）：`temporalApiRef`、`TemporalApi`、`temporalCodecApiRef`、`TemporalCodecApi`、舊前端系統的擴充定義與 props 型別（`.`），以及五個流程、排程與步驟 blueprint（`./alpha`）。其他前端外掛與模組可直接 import `temporal-react`，不會觸發 `@backstage/no-mixed-plugin-imports`。
 - **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` 與 `TemporalTemplate` kind 加進 catalog，並匯出權限規則與條件（`./alpha`）。一行 `backend.add()` 就全部裝好。
 - **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁、瀏覽器端 Codec Server 解密和各操作的按鈕，兩套前端系統都支援。它需要後端。
 - **Approvals**（`temporal-module-approvals`）：獨立的 `/temporal-approvals` 待簽核清單、簽核抽屜與首頁待簽核卡片（供宣告 `spec.approval` 的流程使用），不需額外後端模組。
@@ -31,16 +31,17 @@
 
 哪些組合能用：
 
-| 你裝了                                                | 得到什麼                                                                                                                                                    |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 只有 `temporal-backend`                               | API（讀取、Query，以及各項操作（`temporal.control.enabled` 設為 false 時沒有））、`TemporalWorkflow` kind，以及給你自己的後端程式用的共用 client 和擴充點。 |
-| `temporal-backend`，但後端沒有 catalog 外掛           | 同上，但沒有 kind：後端略過 catalog 模組。                                                                                                                  |
-| `temporal` 加 `temporal-backend`                      | 兩套前端系統裡外掛的每一頁；沒有 Definition 分頁、沒有 LLM 面板，也沒有 Scaffolder 欄位。                                                                   |
-| `temporal`，但連不到 `temporal-backend`               | 頁面會載入，並顯示指名 `@kwkevinchan/backstage-plugin-temporal-backend` 的錯誤（後端整個連不到時，顯示請求本身的錯誤）；功能都不能用。                      |
-| LLM 前端模組加 LLM 後端模組                           | 步驟圖裡的模型與工具呼叫節點、時間軸標記與 LLM 面板（實驗性）。沒有後端模組時，步驟維持一般步驟。                                                           |
-| Zigflow 前端模組，但沒有 Zigflow 後端模組             | Definition 分頁說明後端沒有提供流程定義。                                                                                                                   |
-| Zigflow 後端模組，但同一個後端沒有 `temporal-backend` | 後端略過這個模組；路由不存在。                                                                                                                              |
-| Scaffolder 後端模組                                   | 四個 action，以使用者的身分呼叫連得到的 `temporal-backend`（可以在另一個後端）。那邊關掉操作時，`start`、`signal` 和 `update` 會失敗並說明原因。            |
+| 你裝了                                                | 得到什麼                                                                                                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 只有 `temporal-backend`                               | API（讀取、Query，以及各項操作（`temporal.control.enabled` 設為 false 時沒有））、`TemporalWorkflow` kind（開啟 `temporal.templates.enabled` 時含 `TemporalTemplate`），以及給你自己的後端程式用的共用 client 和擴充點。 |
+| `temporal-backend`，但後端沒有 catalog 外掛           | 同上，但沒有 kind：後端略過 catalog 模組。                                                                                                                                                                               |
+| `temporal` 加 `temporal-backend`                      | 兩套前端系統裡外掛的每個核心頁（設定 `temporal.codec.endpoint` 時含瀏覽器端 Codec Server 解密）；沒有 `/temporal-approvals` 頁、沒有 Definition 分頁、沒有 LLM 面板，也沒有 Scaffolder 欄位。                            |
+| `temporal`，但連不到 `temporal-backend`               | 頁面會載入，並顯示指名 `@kwkevinchan/backstage-plugin-temporal-backend` 的錯誤（後端整個連不到時，顯示請求本身的錯誤）；功能都不能用。                                                                                   |
+| Approvals 前端模組（`temporal-module-approvals`）     | 獨立的 `/temporal-approvals` 待簽核清單、簽核抽屜與首頁待簽核卡片；直接搭配 `temporal-backend`，不需額外後端模組。                                                                                                       |
+| LLM 前端模組加 LLM 後端模組                           | 步驟圖裡的模型與工具呼叫節點、時間軸標記與 LLM 面板（實驗性）。沒有後端模組時，步驟維持一般步驟。                                                                                                                        |
+| Zigflow 前端模組，但沒有 Zigflow 後端模組             | Definition 分頁說明後端沒有提供流程定義。                                                                                                                                                                                |
+| Zigflow 後端模組，但同一個後端沒有 `temporal-backend` | 後端略過這個模組；路由不存在。                                                                                                                                                                                           |
+| Scaffolder 後端模組                                   | 四個 action，以使用者的身分呼叫連得到的 `temporal-backend`（可以在另一個後端）。那邊關掉操作時，`start`、`signal` 和 `update` 會失敗並說明原因。                                                                         |
 
 ### 為什麼是兩個核心套件
 

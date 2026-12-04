@@ -286,8 +286,11 @@ encrypts, what lands in S3 is already encrypted.
   in the step panel, shown as JSON.
 - **Codec.** A step after the Data Converter that transforms a whole Payload,
   usually to encrypt or compress it. Once encrypted, neither the server nor any
-  UI can read it unless a Codec Server decodes it. Screen: the plugin shows the
-  kind, encoding and size of a payload it cannot decode; it does not decrypt.
+  UI can read it unless a Codec Server decodes it. Screen: the backend never
+  holds decryption keys or decrypts payloads; without a Codec Server, the plugin
+  shows the kind, encoding and size of an undecodable payload, and when
+  `temporal.codec.endpoint` is set, the browser lazily decodes it directly
+  against your Codec Server ([setup](reference/configuration.md#payload-decoding-codec-server)).
 - **External Storage.** An SDK feature (public preview) that stores payloads
   above a threshold in S3 and keeps a reference in the history. See
   [External Storage](https://docs.temporal.io/external-storage) for the

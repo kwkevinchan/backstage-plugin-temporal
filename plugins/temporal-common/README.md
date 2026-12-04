@@ -4,7 +4,9 @@ Shared definitions for the unofficial Backstage Temporal plugin:
 
 - `.` (`@kwkevinchan/backstage-plugin-temporal-common`): permissions and
   resource type constants, HTTP API types and path builders, catalog annotation
-  constants, and `TemporalWorkflow` entity helpers.
+  constants, `TemporalWorkflow` entity and `spec.approval` helpers, and the
+  hybrid `TemporalTemplate` transpiler (`transpileTemporalTemplate`,
+  `translateTemplateExpressionsToJq`).
 - `./alpha` (`@kwkevinchan/backstage-plugin-temporal-common/alpha`):
   experimental types (LLM calls, Event Groups) and internal helpers shared by
   the packages of this plugin. The internal helpers are not intended for

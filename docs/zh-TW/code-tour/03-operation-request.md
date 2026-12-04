@@ -10,7 +10,7 @@
   - `plugins/temporal-backend/src/repositories/errors.ts`
   - `plugins/temporal-backend/src/services/ScheduleOwnership.ts`
   - `plugins/temporal-backend/src/repositories/TemporalScheduleRepository.ts`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題

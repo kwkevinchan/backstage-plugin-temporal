@@ -10,7 +10,7 @@ Development only, never published. Starts example workflows on the
 | `paymentWorkflow`     | 1    | Fails, with a cause chain                                                                                                                                          | `example-orders`, `example-payment-workflow`, `example-checkout` |
 | `deploymentWorkflow`  | 1    | Keeps running, with a retrying activity                                                                                                                            | `example-orders`, `example-checkout`                             |
 | `fulfillmentWorkflow` | 1    | Completes: parallel activities, an activity retried twice, a timer and a child workflow (`notifyCustomerWorkflow`)                                                 | `example-orders`                                                 |
-| `approvalWorkflow`    | 1    | Keeps running, waiting for an `approve` update; gets one `comment` signal                                                                                          | `example-orders`                                                 |
+| `approvalWorkflow`    | 1    | Keeps running, waiting for an `approve` update or a `reject` signal; gets one `comment` signal                                                                     | `example-orders`, `example-approval-workflow`, Approvals page    |
 | `reportWorkflow`      | 1    | Completes with large outputs stored in S3 (only with `PAYLOAD_S3_ENDPOINT`)                                                                                        | `example-orders`                                                 |
 | `agentWorkflow`       | 1    | Completes: a fake LLM agent (no model), four rounds of model call and tools; a tool fails once; the last answer is about 170 KB (in S3 with `PAYLOAD_S3_ENDPOINT`) | `example-orders`                                                 |
 | `mixedAgentWorkflow`  | 1    | Completes: ordinary activities, two model calls, two tools in parallel and a child workflow (`summarizeResultsWorkflow`)                                           | `example-orders`                                                 |
@@ -36,6 +36,20 @@ repository README (Development) for the Zigflow container.
 
 ```sh
 yarn workspace example-worker zigflow
+```
+
+`codec` starts a local Codec Server on `http://localhost:8888` (`CODEC_PORT`;
+CORS for `CODEC_CORS_ORIGIN`, default `http://localhost:3000`) and one
+`orderWorkflow` run, `example-codec-<suffix>`, on the `backstage-example-codec`
+task queue, whose payloads are encrypted (`binary/encrypted`). It runs the
+worker of that run until it completes, then serves the Codec Server until
+Ctrl+C. Start Backstage with
+`APP_CONFIG_temporal_codec_endpoint=http://localhost:8888` to see the
+decrypted values in the step panels. The key is a fixed example value for local
+use only; the server decodes only payloads with its own key ID.
+
+```sh
+yarn workspace example-worker codec
 ```
 
 `serve` runs the worker until Ctrl+C without starting workflows. Workflows

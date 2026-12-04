@@ -6,14 +6,16 @@
   - `plugins/temporal/src/alpha.tsx`
   - `plugins/temporal/src/plugin.ts`
   - `plugins/temporal/src/api/TemporalClient.ts`
+  - `plugins/temporal/src/api/TemporalCodecClient.ts`
   - `plugins/temporal-react/src/api.ts`
   - `plugins/temporal/src/components/useWorkflowData.ts`
+  - `plugins/temporal/src/components/useDecodedPayloads.ts`
   - `plugins/temporal/src/components/feedback.tsx`
   - `plugins/temporal/src/components/detailState.ts`
   - `plugins/temporal/src/components/listState.ts`
   - `plugins/temporal/src/components/TemporalPage.tsx`
   - `plugins/temporal/src/components/WorkflowDetailPage.tsx`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題
@@ -22,7 +24,7 @@
 
 ## 結論
 
-新舊前端系統掛載的是同一組頁面元件，統一透過 `temporalApiRef` 與 `TemporalClient` 存取後端。清單頁把篩選與分頁參數放在網址查詢字串，並將 Temporal 分頁憑據存在 `sessionStorage`。`TemporalClient` 把非 2xx 回應轉成 `ResponseError`（無錯誤 body 的 404 則標示缺少後端或關閉操作）。`ErrorAlert` 擷取後端固定錯誤訊息，且局部失敗時會保留既有資料與可用分頁。詳細頁 `useWorkflowData` 用 generation 丟棄過期回應，分頁可見時輪詢 `Running`／`Paused`，未變動圖快取至多 60 秒。
+新舊前端系統掛載的是同一組頁面元件，統一透過 `temporalApiRef`（`TemporalClient`）存取後端，並透過 `temporalCodecApiRef`（`TemporalCodecClient`）與 `useDecodedPayload` 在瀏覽器端按需向選用 Codec Server 解碼加密 Payload。清單頁把篩選與分頁參數放在網址查詢字串，並將 Temporal 分頁憑據存在 `sessionStorage`。`TemporalClient` 把非 2xx 回應轉成 `ResponseError`（無錯誤 body 的 404 則標示缺少後端或關閉操作）。`ErrorAlert` 擷取後端固定錯誤訊息，且局部失敗時會保留既有資料與可用分頁。詳細頁 `useWorkflowData` 用 generation 丟棄過期回應，分頁可見時輪詢 `Running`／`Paused`，未變動圖快取至多 60 秒。
 
 ## 敘述
 
@@ -35,8 +37,8 @@
 ## 逐步解釋
 
 1. **從新舊前端系統掛載共用頁面。**
-   - **做什麼**：`alpha.tsx` 透過新前端系統 blueprint 註冊 `temporalApi`、`temporalPage` 與 `temporalWorkflowExtensionsApi`；`plugin.ts` 綁定 `temporalApiRef` 並以 `withControls` 包裝 `TemporalPageWithHeader`。兩者皆渲染 `TemporalPageContent`。
-   - **為什麼**：兩套前端架構共用同一份資料流、控制按鈕與錯誤顯示邏輯。
+   - **做什麼**：`alpha.tsx` 透過新前端系統 blueprint 註冊 `temporalApi`、`temporalCodecApi`、`temporalPage` 與 `temporalWorkflowExtensionsApi`；`plugin.ts` 綁定 `temporalApiRef` 與 `temporalCodecApiRef` 並以 `withControls` 包裝 `TemporalPageWithHeader`。兩者皆渲染 `TemporalPageContent`。
+   - **為什麼**：兩套前端架構共用同一份資料流、Codec 解碼、控制按鈕與錯誤顯示邏輯。
    - **在哪裡**：
      - `plugins/temporal/src/alpha.tsx#TemporalControlActionBlueprint`
      - `plugins/temporal/src/plugin.ts#temporalPlugin`
@@ -48,12 +50,15 @@
      - `plugins/temporal/src/components/listState.ts#useWorkflowListState`
      - `plugins/temporal/src/components/WorkflowTypesList.tsx#WorkflowTypesList`
      - `plugins/temporal/src/components/AllWorkflowsList.tsx#AllWorkflowsList`
-3. **透過 `TemporalClient` 發送 HTTP 請求。**
-   - **做什麼**：`TemporalClient` 從 `discoveryApi` 取得 `'temporal'` 後端基址，使用 `temporal-common` 路徑建構器與 `fetchApi.fetch` 發請求。
-   - **為什麼**：集中處理身分憑證注入、路徑編碼與錯誤正規化。
+3. **透過 `TemporalClient` 發送請求並以 `TemporalCodecClient` 解碼 Payload。**
+   - **做什麼**：`TemporalClient` 從 `discoveryApi` 取得 `'temporal'` 後端基址，使用 `temporal-common` 路徑建構器與 `fetchApi.fetch` 發請求。當畫面顯示無法解碼的 Payload 且設有 `temporal.codec.endpoint` 時，`useDecodedPayload` 向 `/events/:eventId/payloads` 抓取原始信封，再經由 `TemporalCodecClient` 直接傳給 Codec Server `/decode` 解密。
+   - **為什麼**：集中處理後端身分憑證與路徑編碼，同時讓解密金鑰不進 Backstage 後端。
    - **在哪裡**：
      - `plugins/temporal-react/src/api.ts#temporalApiRef`
+     - `plugins/temporal-react/src/api.ts#temporalCodecApiRef`
      - `plugins/temporal/src/api/TemporalClient.ts#TemporalClient`
+     - `plugins/temporal/src/api/TemporalCodecClient.ts#TemporalCodecClient`
+     - `plugins/temporal/src/components/useDecodedPayloads.ts#useDecodedPayload`
 4. **區分 HTTP 503 與未掛載後端的 404。**
    - **做什麼**：收到非 2xx 回應時，若 404 沒有 Backstage 結構化 body（`hasErrorBody`），拋出 `BACKEND_MISSING_MESSAGE` 或 `OPERATION_NOT_SERVED_MESSAGE`。503 與外掛結構化錯誤（400、403、404、409、501）則轉成 `ResponseError.fromResponse`。
    - **為什麼**：讓使用者清楚分辨「沒裝後端／關閉控制」與「Temporal 暫時不可用」。
@@ -90,6 +95,7 @@
 | 規則                                                                                                        | 守住它的測試                                                                                                                                    |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TemporalClient` 區分無 body 404（缺後端／關操作）與結構化 `ResponseError`                                  | `plugins/temporal/src/api/TemporalClient.test.ts`、`plugins/temporal/src/components/noBackend.test.tsx`                                         |
+| `TemporalCodecClient` 與 `useDecodedPayload` 驗證 HTTP(S) 端點、帶上 Namespace 標頭，並去重瀏覽器端解碼請求 | `plugins/temporal/src/api/TemporalCodecClient.test.ts`、`plugins/temporal/src/components/useDecodedPayloads.test.tsx`                           |
 | `useWorkflowData` 丟棄過期回應、未變動圖快取 `GRAPH_MAX_AGE_MS`、背景分頁暫停、僅輪詢 `Running` 與 `Paused` | `plugins/temporal/src/components/useWorkflowData.test.tsx`、`plugins/temporal/src/components/WorkflowDetailPage.test.tsx`                       |
 | 初次載入失敗顯示 Refresh 與 `ErrorAlert`；重整或單純圖表失敗保留既有資料與操作                              | `plugins/temporal/src/components/EntityTemporalContent.test.tsx`、`plugins/temporal/src/components/WorkflowDetailPage.test.tsx`                 |
 | 清單篩選採 `replace`；缺少 `sessionStorage` 分頁憑據時退回第 1 頁並顯示 `LostPageNotice`                    | `plugins/temporal/src/components/listState.test.tsx`                                                                                            |

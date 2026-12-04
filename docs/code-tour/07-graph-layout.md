@@ -15,7 +15,7 @@ English | [繁體中文](../zh-TW/code-tour/07-graph-layout.md)
   - `plugins/temporal/src/components/graph/GroupNode.tsx`
   - `plugins/temporal/src/components/styles/graph.module.css`
   - `plugins/temporal/src/components/graph/layoutBaseline.ts`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `behavior`
 
 ## Question

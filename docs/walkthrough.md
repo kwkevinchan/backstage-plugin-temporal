@@ -378,14 +378,26 @@ does not use Event Groups yet. See [Event groups](reference/screens-and-features
 2. **Approvals inbox (`/temporal-approvals`).** Open **Approvals** from the
    sidebar to inspect pending runs whose `TemporalWorkflow` declares
    `spec.approval`, filter by **Awaiting my approval** or **Initiated by me**, and
-   approve or reject from the right drawer. See
+   approve or reject from the right drawer. The `example-approval-…` run is
+   listed there: its entity `example-approval-workflow` declares
+   `spec.approval` with the approvers `group:default/guests`, the guest user's
+   group. See
    [Task 18: Approve or reject workflows](user-guide/18-approve-workflows.md).
+
+![The Approvals page filtered by Awaiting my approval, with the pending example-approval run and its Review button.](images/user-guide/ug-18-approvals-list.excalidraw.svg)
+
+![The ApprovalDrawer of the example approval run: Approvers, the request summary, and the Reject form with Reason and the read-only Rejected by field.](images/user-guide/ug-18-approval-drawer.excalidraw.svg)
 
 3. **Browser-side Codec Server decoding (optional).** If your Temporal workers
    encrypt payloads with a Payload Codec, set `temporal.codec.endpoint` in
    `app-config.yaml` and configure CORS on your Codec Server so encrypted step
    inputs, outputs, and Query/Update results decode lazily in the browser. See
    [Task 17: Decode encrypted payloads with a Codec Server](user-guide/17-configure-codec-server.md).
+   To try it here, run `yarn workspace example-worker codec` (a local Codec
+   Server on port 8888 and one encrypted run, `example-codec-…`) and restart
+   Backstage with `APP_CONFIG_temporal_codec_endpoint=http://localhost:8888`.
+
+![The step panel of reserveStock in the encrypted example-codec run, with the Input and Output decoded by the Codec Server.](images/user-guide/ug-17-codec-decoded.excalidraw.svg)
 
 ## 8. The Temporal side
 

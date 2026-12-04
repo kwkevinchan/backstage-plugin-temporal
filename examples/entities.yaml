@@ -97,6 +97,54 @@ spec:
       - name: state
         description: The title, priority, notes and status of the ticket
 ---
+# Waits for a decision; listed on the Approvals page (/temporal-approvals)
+# while its ApprovalPending search attribute is true. The `approve` update
+# takes the approver as a string; the `reject` signal takes an object, so
+# its `rejectedBy` field is filled with the signed-in user (userField).
+apiVersion: temporal.io/v1alpha1
+kind: TemporalWorkflow
+metadata:
+  name: example-approval-workflow
+  title: Example approval workflow
+  description: A purchase request that waits for an approver for at most a day.
+spec:
+  owner: guests
+  workflowType: approvalWorkflow
+  taskQueue: backstage-example
+  system: examples
+  lifecycle: experimental
+  messages:
+    signals:
+      - name: comment
+        description: Adds a comment to the request
+      - name: reject
+        description: Rejects the request; the workflow fails with ApprovalRejected
+        userField: rejectedBy
+        inputSchema:
+          type: object
+          required: [reason]
+          properties:
+            reason:
+              type: string
+              title: Reason
+              minLength: 1
+            rejectedBy:
+              type: string
+              title: Rejected by
+    updates:
+      - name: approve
+        description: Approves the request; the argument is the approver
+  approval:
+    searchAttribute: ApprovalPending
+    approvers:
+      - group:default/guests
+    approve:
+      kind: update
+      name: approve
+    reject:
+      kind: signal
+      name: reject
+---
 # Workflows written in YAML (CNCF Serverless Workflow DSL, as Zigflow runs
 # them). The Definition tab shows the file next to its graph; the backend
 # reads it next to this file (temporal.definitions.readFileLocations in

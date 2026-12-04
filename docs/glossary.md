@@ -5,7 +5,7 @@ English | [繁體中文](zh-TW/glossary.md)
 This glossary defines the terms used across all three documentation layers
 (user docs, guides, and code tour) and in the codebase.
 
-Reference commit: `f120ea7`.
+Reference commit: `df66215`.
 
 - [Writing conventions](#writing-conventions)
 - [Easily confused terms](#easily-confused-terms): query, namespace, workflow, worker, message/handler/definition, operation/action, permissions
@@ -599,8 +599,11 @@ or restarts.
   `Bool`, `Datetime`) and set on start or via `upsertSearchAttributes`.
 - **Analogy.** An indexed table column.
 - **In this plugin.** Two optional `Keyword` attributes store the owning entity
-  and initiator (`temporal.searchAttributes`). Attributes ending in `Pending`
-  render as `Waiting for …`. The **Details** tab lists all attributes.
+  and initiator, and one optional `KeywordList` attribute stores explicit
+  approver references (`temporal.searchAttributes`). Boolean (`Bool`) attributes
+  such as `ApprovalPending` drive `/temporal-approvals` (`spec.approval`), and
+  attributes ending in `Pending` render as `Waiting for …`. The **Details** tab
+  lists all attributes.
 
 #### Memo
 
@@ -640,8 +643,12 @@ or restarts.
   ([docs](https://docs.temporal.io/production-deployment/data-encryption)).
   Encrypted Payloads require a team-hosted
   [Codec Server](https://docs.temporal.io/codec-server) to read.
-- **In this plugin.** The plugin never decrypts Payloads. Undecodable Payloads
-  display only their encoding and byte size.
+- **In this plugin.** The backend never holds decryption keys and never decrypts
+  Payloads. Without `temporal.codec.endpoint`, undecodable Payloads display only
+  their encoding and byte size. When `temporal.codec.endpoint` is configured, the
+  browser lazily fetches raw base64 Payloads from `GET .../events/:eventId/payloads`
+  (or uses inline `raw` Payloads on Query and Update results) and decodes them
+  directly against your Codec Server (`POST <endpoint>/decode`).
 
 #### External Storage
 
@@ -682,66 +689,69 @@ or restarts.
 
 ## Backstage terms
 
-| Term                   | Meaning                                                                                    | Official documentation                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| catalog                | Backstage software catalog that stores all entities                                        | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| entity                 | Single catalog record such as a Component, System, API, or `TemporalWorkflow`              | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| kind                   | Entity type such as `Component`; this plugin adds `TemporalWorkflow`                       | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| entity ref             | Unique entity identifier in `kind:namespace/name` form                                     | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| annotation             | Key-value pair in `metadata.annotations`; this plugin defines three `temporal.io/*` keys   | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| relation, `dependsOn`  | Directed link between entities; `dependsOn` links an entity to `TemporalWorkflow` entities | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| processor              | Catalog ingestion step that validates and transforms entities                              | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| backend plugin         | Backend package that mounts its own HTTP router                                            | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| backend module         | Package that extends an existing backend plugin                                            | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| feature loader         | Wrapper that registers multiple backend plugins and modules together                       | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| extension point        | Interface a backend plugin exposes for modules to register extensions                      | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| service ref            | Identifier object used to declare backend service dependencies                             | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| credentials            | Caller identity token object passed across backend services                                | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| New Frontend System    | Declarative frontend architecture using `/alpha` entry points and blueprints               | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
-| Legacy Frontend System | Component-based frontend architecture wired manually in React routes                       | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
-| permission framework   | Authorization layer where plugins ask and policies decide                                  | [Permissions](https://backstage.io/docs/permissions/overview/)                  |
-| permission             | Named action that a policy can allow or deny                                               | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
-| resource permission    | Permission bound to a resource type so policies can inspect resource attributes            | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
-| policy                 | Deployment-defined authorization rules deciding each permission request                    | [Writing a Policy](https://backstage.io/docs/permissions/writing-a-policy/)     |
-| conditional decision   | Policy reply returning filter conditions for the plugin to apply                           | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
-| rule                   | Single predicate inside a conditional decision, such as entity ownership                   | [Custom Rules](https://backstage.io/docs/permissions/custom-rules/)             |
-| auditor                | Backstage core service that logs structured audit events                                   | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| metrics service        | Backstage metrics service (`metricsServiceRef`) for counters and histograms                | [OpenTelemetry Setup](https://backstage.io/docs/tutorials/setup-opentelemetry/) |
-| Scaffolder             | Backstage Software Templates engine executing sequences of actions                         | [Software Templates](https://backstage.io/docs/features/software-templates/)    |
-| actions registry       | Backstage registry of typed actions callable by AI agents and MCP clients                  | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| `config.d.ts`          | TypeScript config schema declaring keys, types, frontend visibility, and secrets           | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| `/alpha` entry point   | Secondary package export for evolving APIs and New Frontend System extensions              | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
-| API report             | Generated `report*.api.md` snapshot detecting public API surface changes                   | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| Term                   | Meaning                                                                                                      | Official documentation                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| catalog                | Backstage software catalog that stores all entities                                                          | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| entity                 | Single catalog record such as a Component, System, API, or `TemporalWorkflow`                                | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| kind                   | Entity type such as `Component`; this plugin adds `TemporalWorkflow` and optional `TemporalTemplate`         | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| entity ref             | Unique entity identifier in `kind:namespace/name` form                                                       | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| annotation             | Key-value pair in `metadata.annotations`; this plugin defines `temporal.io/*` keys for mapping and templates | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| relation, `dependsOn`  | Directed link between entities; `dependsOn` links an entity to `TemporalWorkflow` entities                   | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| processor              | Catalog ingestion step that validates and transforms entities                                                | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| backend plugin         | Backend package that mounts its own HTTP router                                                              | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| backend module         | Package that extends an existing backend plugin                                                              | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| feature loader         | Wrapper that registers multiple backend plugins and modules together                                         | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| extension point        | Interface a backend plugin exposes for modules to register extensions                                        | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| service ref            | Identifier object used to declare backend service dependencies                                               | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| credentials            | Caller identity token object passed across backend services                                                  | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| New Frontend System    | Declarative frontend architecture using `/alpha` entry points and blueprints                                 | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
+| Legacy Frontend System | Component-based frontend architecture wired manually in React routes                                         | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
+| permission framework   | Authorization layer where plugins ask and policies decide                                                    | [Permissions](https://backstage.io/docs/permissions/overview/)                  |
+| permission             | Named action that a policy can allow or deny                                                                 | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
+| resource permission    | Permission bound to a resource type so policies can inspect resource attributes                              | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
+| policy                 | Deployment-defined authorization rules deciding each permission request                                      | [Writing a Policy](https://backstage.io/docs/permissions/writing-a-policy/)     |
+| conditional decision   | Policy reply returning filter conditions for the plugin to apply                                             | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
+| rule                   | Single predicate inside a conditional decision, such as entity ownership                                     | [Custom Rules](https://backstage.io/docs/permissions/custom-rules/)             |
+| auditor                | Backstage core service that logs structured audit events                                                     | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| metrics service        | Backstage metrics service (`metricsServiceRef`) for counters and histograms                                  | [OpenTelemetry Setup](https://backstage.io/docs/tutorials/setup-opentelemetry/) |
+| Scaffolder             | Backstage Software Templates engine executing sequences of actions                                           | [Software Templates](https://backstage.io/docs/features/software-templates/)    |
+| actions registry       | Backstage registry of typed actions callable by AI agents and MCP clients                                    | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| `config.d.ts`          | TypeScript config schema declaring keys, types, frontend visibility, and secrets                             | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| `/alpha` entry point   | Secondary package export for evolving APIs and New Frontend System extensions                                | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
+| API report             | Generated `report*.api.md` snapshot detecting public API surface changes                                     | [Backend System](https://backstage.io/docs/backend-system/)                     |
 
 ## Plugin terms
 
-| Term                      | Meaning                                                                                                                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TemporalWorkflow` entity | Custom catalog kind where one entity represents one Workflow Type                                                                                               |
-| primary entity            | Catalog entity named directly in the request URL                                                                                                                |
-| related entities          | `TemporalWorkflow` entities linked from the primary entity via `dependsOn` (at most 20, `MAX_RELATED_WORKFLOW_ENTITIES`)                                        |
-| matched entity            | Entity a workflow actually matches: the primary entity or one related entity. Operations check both when they differ (`matchedEntityRef` / `workflowEntityRef`) |
-| `workflowTypeEntityRef`   | `TemporalWorkflow` entity matched by Namespace, Workflow Type, and Task Queue for UI links only; never used in authorization                                    |
-| source                    | Tuple of Namespace, Task Queue, and Workflow Type defining which workflows belong to an entity                                                                  |
-| `entityRef`, `initiator`  | Optional Search Attributes recording the owning entity and starting user                                                                                        |
-| `…Pending` attribute      | Search Attribute ending in `Pending`, rendered as `Waiting for …`                                                                                               |
-| Rerun                     | Plugin-implemented operation that starts a new Workflow ID with the same input                                                                                  |
-| `workflowIdReusePolicy`   | Optional start setting: `ALLOW_DUPLICATE`, `ALLOW_DUPLICATE_FAILED_ONLY`, or `REJECT_DUPLICATE`                                                                 |
-| step                      | Single node in the workflow graph representing an Activity, Timer, Child Workflow, Signal, Update, Pause/Unpause, or wait state                                 |
-| graph                     | Step nodes and directed edges computed from one Run's Event History                                                                                             |
-| progress                  | Summary shown in lists: completed step count and current step label                                                                                             |
-| stats                     | Visibility counts (running, succeeded, failed over `windowDays`) and average duration sampled from up to 50 recent closed runs                                  |
-| run chain, run position   | Sequence of Runs sharing one Workflow ID and a Run's index in it (`Run 2 of 3`)                                                                                 |
-| `spec.messages`           | Entity-level descriptions, JSON Schemas, and examples for Signals, Updates, and Queries                                                                         |
-| storage reference         | External Storage pointer (bucket, key, SHA-256, size) stored inside Event History                                                                               |
-| cause chain               | Linked list of `cause` errors on a failure; the plugin unwraps at most 20 levels (`MAX_CAUSE_DEPTH`)                                                            |
-| close event               | Final Event of a closed Run (Completed, Failed, TimedOut, Canceled, Terminated, or ContinuedAsNew), used by `/result` and truncated-history progress            |
-| control action            | Custom workflow operation registered through `temporalControlExtensionPoint`                                                                                    |
-| model call, tool call     | AI workflow steps recognized in Event History by the optional LLM modules (`temporal-backend-module-llm`, `temporal-module-llm`)                                |
-| Zigflow                   | YAML workflow definition tool supported by two optional modules                                                                                                 |
-| Temporal page             | Standalone sidebar page (list heading `Workflow executions`) for browsing workflows with `temporal.workflow.list`                                               |
-| shared library packages   | Three foundation packages: `temporal-common`, `temporal-node`, and `temporal-react`                                                                             |
-| core plugin               | `temporal-backend` and `temporal` packages, excluding the seven optional modules                                                                                |
+| Term                                  | Meaning                                                                                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TemporalWorkflow` entity             | Custom catalog kind where one entity represents one Workflow Type                                                                                                                                |
+| `TemporalTemplate` entity             | Optional hybrid catalog kind (`temporal.templates.enabled: true`) transpiled into a user-facing `Template`, hidden `internal-only` execution `Template`s, a `TemporalWorkflow`, and Zigflow YAML |
+| primary entity                        | Catalog entity named directly in the request URL                                                                                                                                                 |
+| related entities                      | `TemporalWorkflow` entities linked from the primary entity via `dependsOn` (at most 20, `MAX_RELATED_WORKFLOW_ENTITIES`)                                                                         |
+| matched entity                        | Entity a workflow actually matches: the primary entity or one related entity. Operations check both when they differ (`matchedEntityRef` / `workflowEntityRef`)                                  |
+| `workflowTypeEntityRef`               | `TemporalWorkflow` entity matched by Namespace, Workflow Type, and Task Queue for UI links only; never used in authorization                                                                     |
+| source                                | Tuple of Namespace, Task Queue, and Workflow Type defining which workflows belong to an entity                                                                                                   |
+| `entityRef`, `initiator`, `approvers` | Optional Search Attributes recording the owning entity, starting user, and explicit Backstage approver references (`group:...` / `user:...`)                                                     |
+| `…Pending` attribute                  | Search Attribute ending in `Pending`, rendered as `Waiting for …`                                                                                                                                |
+| Rerun                                 | Plugin-implemented operation that starts a new Workflow ID with the same input                                                                                                                   |
+| `workflowIdReusePolicy`               | Optional start setting: `ALLOW_DUPLICATE`, `ALLOW_DUPLICATE_FAILED_ONLY`, or `REJECT_DUPLICATE`                                                                                                  |
+| step                                  | Single node in the workflow graph representing an Activity, Timer, Child Workflow, Signal, Update, Pause/Unpause, or wait state                                                                  |
+| graph                                 | Step nodes and directed edges computed from one Run's Event History                                                                                                                              |
+| progress                              | Summary shown in lists: completed step count and current step label                                                                                                                              |
+| stats                                 | Visibility counts (running, succeeded, failed over `windowDays`) and average duration sampled from up to 50 recent closed runs                                                                   |
+| run chain, run position               | Sequence of Runs sharing one Workflow ID and a Run's index in it (`Run 2 of 3`)                                                                                                                  |
+| `spec.messages`                       | Entity-level descriptions, JSON Schemas, and examples for Signals, Updates, and Queries                                                                                                          |
+| `spec.approval`                       | Entity-level approval configuration (`searchAttribute`, `summaryQuery`, `approvers`, `approve`, `reject`) read by `/temporal-approvals`                                                          |
+| storage reference                     | External Storage pointer (bucket, key, SHA-256, size) stored inside Event History                                                                                                                |
+| cause chain                           | Linked list of `cause` errors on a failure; the plugin unwraps at most 20 levels (`MAX_CAUSE_DEPTH`)                                                                                             |
+| close event                           | Final Event of a closed Run (Completed, Failed, TimedOut, Canceled, Terminated, or ContinuedAsNew), used by `/result` and truncated-history progress                                             |
+| control action                        | Custom workflow operation registered through `temporalControlExtensionPoint`                                                                                                                     |
+| model call, tool call                 | AI workflow steps recognized in Event History by the optional LLM modules (`temporal-backend-module-llm`, `temporal-module-llm`)                                                                 |
+| Zigflow                               | YAML workflow definition tool supported by two optional modules                                                                                                                                  |
+| Temporal page                         | Standalone sidebar page (list heading `Workflow executions`) for browsing workflows with `temporal.workflow.list`                                                                                |
+| Approvals page                        | Standalone `/temporal-approvals` inbox page (`temporal-module-approvals`) for reviewing and approving or rejecting pending workflows                                                             |
+| shared library packages               | Three foundation packages: `temporal-common`, `temporal-node`, and `temporal-react`                                                                                                              |
+| core plugin                           | `temporal-backend` and `temporal` packages, excluding the eight optional modules                                                                                                                 |
 
 ## Codebase terms
 
@@ -757,6 +767,7 @@ These terms appear in the source tree and [Architecture](architecture.md). See
 | `TemporalService`      | Backend service (`temporalServiceRef`) managing the shared Temporal gRPC connection and namespace clients                                                                                                                               | `plugins/temporal-node/src/TemporalService.ts`                                                                                                                               |
 | `TemporalPluginClient` | HTTP client used by backend modules to call the plugin routes on behalf of the original caller                                                                                                                                          | `plugins/temporal-node/src/client.ts`                                                                                                                                        |
 | `TemporalApi`          | Frontend API interface (`temporalApiRef`) used by components and frontend modules                                                                                                                                                       | `plugins/temporal-react/src/api.ts`                                                                                                                                          |
+| `TemporalCodecApi`     | Browser-side Codec Server interface (`temporalCodecApiRef`) and default `TemporalCodecClient` posting encrypted Payloads to `POST <endpoint>/decode` without Backstage tokens                                                           | `plugins/temporal-react/src/api.ts#TemporalCodecApi`, `plugins/temporal/src/api/TemporalCodecClient.ts#TemporalCodecClient`                                                  |
 | `TemporalMetrics`      | Wrapper around `metricsServiceRef` emitting `temporal.call.duration` and `temporal.limiter.rejected`                                                                                                                                    | `plugins/temporal-backend/src/lib/metrics.ts`                                                                                                                                |
 | composition root       | Entry file that constructs and wires all services, repositories, and routers                                                                                                                                                            | `plugins/temporal-backend/src/plugin.ts`                                                                                                                                     |
 | entity context         | Result of loading an entity through the access service: primary entity, Namespace, and related entities                                                                                                                                 | `plugins/temporal-node/src/alpha.ts#TemporalEntityContext`                                                                                                                   |
@@ -765,9 +776,9 @@ These terms appear in the source tree and [Architecture](architecture.md). See
 | graph enricher         | Backend module hook (`TemporalGraphEnricher`) added through `temporalGraphExtensionPoint`; annotates steps and Event Groups under `extensions` while the graph is built                                                                 | `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`, `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`                                        |
 | history steps service  | Service (`temporalHistoryStepsServiceRef`) that reads one authorized Run's history with the plugin's caps and decoder and returns parsed steps, for module routes                                                                       | `plugins/temporal-node/src/alpha.ts#temporalHistoryStepsServiceRef`, `plugins/temporal-backend/src/temporalHistoryStepsServiceFactory.ts#temporalHistoryStepsServiceFactory` |
 | step extension         | Frontend hook (`TemporalStepExtensionDef`) that renders, sizes, labels, and links enriched steps in the graph, drawer, timeline, and Event Groups; registered with `TemporalStepExtensionBlueprint` or the legacy `stepExtensions` prop | `plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`, `plugins/temporal-react/src/blueprints.tsx#TemporalStepExtensionBlueprint`                              |
-| `DecodedPayload`       | Unified payload wrapper distinguishing decoded JSON (`value`), undecodable bytes (`undecodable: true`), and External Storage (`external`)                                                                                               | `plugins/temporal-common/src/types.ts#DecodedPayload`                                                                                                                        |
+| `DecodedPayload`       | Unified payload wrapper distinguishing decoded JSON (`value`), undecodable bytes (`undecodable: true`, with optional inline `raw` base64), and External Storage (`external`)                                                            | `plugins/temporal-common/src/types.ts#DecodedPayload`                                                                                                                        |
 | audit event            | Structured record created before permission checks on every plugin operation or Query. Invalid path values log `<invalid>`; module pre-checks do not emit one                                                                           | `plugins/temporal-backend/src/routes/shared.ts#audited`, `plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`                                                 |
-| service principal      | Service-authenticated caller (such as static `externalAccess` tokens) bypassing user permission policies. Actions module blocks writes unless `temporal.actions.allowServiceWrites` is `true`                                           | `plugins/temporal-backend-module-actions/src/actions.ts`                                                                                                                     |
+| service principal      | Service-authenticated caller (such as static `externalAccess` tokens) authorized by `ServerPermissionClient` without entering `PermissionPolicy`. Actions and Scaffolder modules block writes unless `allowServiceWrites` is `true`     | `plugins/temporal-backend-module-actions/src/actions.ts`, `plugins/temporal-backend/src/access/internalTemplates.ts#restrictInternalTemporalTemplates`                       |
 | layout baseline        | Golden coordinate files guarding unframed step graphs and Zigflow definition graphs                                                                                                                                                     | `plugins/temporal/src/components/graph/layoutBaseline.ts`, `plugins/temporal-module-zigflow/src/components/definition/definitionLayoutBaseline.ts`                           |
 | detail state           | URL query state on the detail page (`?tab=…&step=…`)                                                                                                                                                                                    | `plugins/temporal/src/components/detailState.ts`                                                                                                                             |
 | deadline               | Maximum wait time for one Temporal call (for example, 10 s read, 35 s query, 60 s custom action)                                                                                                                                        | `plugins/temporal-backend/src/lib/deadlines.ts#TEMPORAL_DEADLINES`                                                                                                           |

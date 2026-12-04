@@ -10,7 +10,7 @@
   - `plugins/temporal-backend/src/plugin.ts`
   - `packages/backend/src/index.ts`
   - `packages/app-next/src/App.tsx`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`structure`（讀結構）
 
 ## 問題
@@ -23,7 +23,7 @@
 
 ## 敘述
 
-平台工程師在 Backstage 後端加上一行 `backend.add()` 載入 Temporal 後端外掛。Backstage 拿到的預設匯出不是單一外掛，而是一個 feature loader。這個 loader 一次註冊四樣東西：`TemporalWorkflow` catalog 處理器、共用的授權服務 factory、history steps 服務 factory，以及 Temporal 後端外掛本體。這兩個服務 factory 只依賴 Backstage 核心服務與 `temporalServiceRef`，所以其他模組可以在核心外掛啟動前先載入。核心外掛啟動時建立 repository 與 service，註冊權限並依設定決定是否掛載控制路由。最後在自己的路由尾端掛上統一錯誤處理器。
+平台工程師在 Backstage 後端加上一行 `backend.add()` 載入 Temporal 後端外掛。Backstage 拿到的預設匯出不是單一外掛，而是一個 feature loader。這個 loader 一次註冊四樣東西：`TemporalWorkflow`（與選用的 `TemporalTemplate`）catalog 模組、共用的授權服務 factory、history steps 服務 factory，以及 Temporal 後端外掛本體。這兩個服務 factory 只依賴 Backstage 核心服務與 `temporalServiceRef`，所以其他模組可以在核心外掛啟動前先載入。核心外掛啟動時建立 repository 與 service，註冊權限並依設定決定是否掛載控制路由。最後在自己的路由尾端掛上統一錯誤處理器。
 
 ## 流程圖
 
@@ -39,10 +39,12 @@
    - **做什麼**：預設匯出的 feature loader 回傳 `[temporalPlugin, temporalAccessServiceFactory, temporalHistoryStepsServiceFactory, catalogModuleTemporalWorkflowKind]`。
    - **為什麼**：安裝者不必分別匯入四個後端元件。
    - **在哪裡**：`plugins/temporal-backend/src/index.ts#temporalPlugin`
-3. **註冊 `TemporalWorkflow` catalog kind。**
-   - **做什麼**：catalog 模組將 `TemporalWorkflowEntityProcessor` 掛進 Backstage catalog 處理擴充點。
-   - **為什麼**：匯入實體時以 JSON Schema 驗證 `TemporalWorkflow` 欄位。
-   - **在哪裡**：`plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
+3. **註冊 `TemporalWorkflow`（與選用的 `TemporalTemplate`）catalog kind。**
+   - **做什麼**：catalog 模組將 `TemporalWorkflowEntityProcessor` 掛進 Backstage catalog 處理擴充點，並一律掛上 `TemporalTemplateEntityProcessor`；`temporal.templates.enabled` 不是 `true` 時，它會拒絕 `TemporalTemplate` 實體。
+   - **為什麼**：匯入實體時以 JSON Schema 驗證 `TemporalWorkflow` 欄位，並可選將 `TemporalTemplate` 轉置為 Scaffolder 範本與 `TemporalWorkflow` 定義。
+   - **在哪裡**：
+     - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
+     - `plugins/temporal-backend/src/catalog/TemporalTemplateEntityProcessor.ts#TemporalTemplateEntityProcessor`
 4. **提供共用的授權與 history steps 服務。**
    - **做什麼**：`temporalAccessServiceFactory` 為 `temporalAccessServiceRef` 建立 `DefaultTemporalAccessService`。`temporalHistoryStepsServiceFactory` 提供 `temporalHistoryStepsServiceRef`，以外掛的事件上限與解碼器讀取一個 Run 的歷史並回傳解析好的步驟。
    - **為什麼**：Zigflow 與 LLM 模組可透過 `temporal-node/alpha` 做授權、讀取解析後的步驟，不必匯入 `temporal-backend`。

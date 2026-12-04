@@ -12,7 +12,7 @@ English | [繁體中文](../zh-TW/code-tour/05-security.md)
   - `plugins/temporal-backend-module-zigflow/src/`
   - `plugins/temporal-backend-module-actions/src/`
   - `plugins/scaffolder-backend-module-temporal/src/`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `line-by-line`
 
 ## Question
@@ -24,7 +24,7 @@ Where can a request be stopped?
 Defense runs in ordered gates from HTTP authentication down to output
 sanitization, so unauthorized callers cannot probe namespaces, catalog
 entities, or hidden workflows. Feature flags (`temporal.control.enabled`,
-`pauseEnabled`, and module `allowServiceWrites`) disable write paths before any
+`pauseEnabled`, `temporal.templates.enabled`, and module `allowServiceWrites`) disable write or template paths before any
 handler runs. Permission checks always execute before catalog reads, namespace
 allowlist checks, and custom action lookups, and conditional visibility rules
 fail closed on syntax tricks. Ownership checks return HTTP 404 for unauthorized
@@ -52,10 +52,11 @@ missing run.
 ## Step-by-step
 
 1. **Authenticate caller and check route feature flags.**
-   - **What**: `httpAuth.credentials(req)` verifies Backstage credentials. Control routes do not mount when `temporal.control.enabled` is `false`; Pause routes do not mount unless `pauseEnabled` is `true`. Actions and Scaffolder write actions reject non-user principals with `403` unless `allowServiceWrites` is `true`.
+   - **What**: `httpAuth.credentials(req)` verifies Backstage credentials. Control routes do not mount when `temporal.control.enabled` is `false`; Pause routes do not mount unless `pauseEnabled` is `true`; `TemporalTemplate` ingestion stays off unless `temporal.templates.enabled` is `true` (before enabling it, deployers call `restrictInternalTemporalTemplates` or use `excludeInternalTemporalTemplatesCondition` in their own Permission Policy to hide internal execution templates; the plugin does not apply it automatically). Actions and Scaffolder write actions reject non-user principals with `403` unless `allowServiceWrites` is `true`.
    - **Why**: Keeps disabled capabilities completely unreachable and prevents service tokens from bypassing user permission policies by default.
    - **Where**:
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal-backend/src/access/internalTemplates.ts#restrictInternalTemporalTemplates`
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **Reject malformed path segments and query parameters.**
@@ -91,8 +92,8 @@ missing run.
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
 7. **Sanitize errors, payloads, and External Storage outputs.**
-   - **What**: `errors.ts` replaces Temporal gRPC text with `TEMPORAL_ERROR_MESSAGES`, and `unexpectedErrorHandler` maps unhandled 5xx errors to `'Internal server error'`. `payloads.ts` strips raw bytes from undecodable payloads, and `storageReference.ts` exposes S3 location metadata without fetching S3.
-   - **Why**: Keeps server internals, mTLS details, encrypted payload bytes, and storage credentials out of responses and logs.
+   - **What**: `errors.ts` replaces Temporal gRPC text with `TEMPORAL_ERROR_MESSAGES`, and `unexpectedErrorHandler` maps unhandled 5xx errors to `'Internal server error'`. `payloads.ts` strips raw bytes from undecodable payloads in graph responses (raw envelopes appear only on authorized `/events/:eventId/payloads` reads and in the `raw` field of Query and Update results, so browser-side `TemporalCodecClient` can decode them without backend keys), and `storageReference.ts` exposes S3 location metadata without fetching S3.
+   - **Why**: Keeps server internals, mTLS details, decryption keys, and storage credentials out of backend responses and logs.
    - **Where**:
      - `plugins/temporal-backend/src/lib/errorMessages.ts#TEMPORAL_ERROR_MESSAGES`
      - `plugins/temporal-backend/src/routes/unexpectedErrors.ts#unexpectedErrorHandler`
@@ -107,7 +108,7 @@ missing run.
 | Unauthorized workflows collapse to uniform `404`; operations without `entityRef` re-verify linked entities                       | `plugins/temporal-backend/src/access/withoutEntityRef.test.ts`, `plugins/temporal-backend/src/operationsWithoutEntityRef.test.ts`                                                                                                      |
 | Conditional list rules fail closed on `not`, unknown rules, comments, unclosed quotes, and unbalanced parentheses                | `plugins/temporal-backend/src/access/workflowConditions.test.ts`, `plugins/temporal-backend/src/conditionalPermissions.test.ts`, `plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                       |
 | Empty, `.`, and `..` path segments are rejected in common builders and backend route params                                      | `plugins/temporal-common/src/paths.test.ts`, `plugins/temporal-backend/src/routes/params.test.ts`                                                                                                                                      |
-| Actions and Scaffolder modules block non-user write calls when `allowServiceWrites` is `false`                                   | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/scaffolder-backend-module-temporal/src/actions.test.ts`                                                                                                        |
+| Actions and Scaffolder modules block non-user write calls when `allowServiceWrites` is `false`; internal templates stay hidden   | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/scaffolder-backend-module-temporal/src/actions.test.ts`, `plugins/temporal-backend/src/access/internalTemplates.test.ts`                                       |
 | Zigflow enforces permission, URL allowlist, encoded `?`/`#` rejection, `O_NOFOLLOW` symlink checks, YAML limits, and rate limits | `plugins/temporal-backend-module-zigflow/src/router.test.ts`, `plugins/temporal-backend-module-zigflow/src/service/definition.test.ts`, `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.rangeError.test.ts`        |
 | Fixed error messages, `unexpectedErrorHandler`, undecodable payload masking, and S3 reference-only parsing hold                  | `plugins/temporal-backend/src/repositories/errors.test.ts`, `plugins/temporal-backend/src/failureVisibility.test.ts`, `plugins/temporal-backend/src/lib/payloads.test.ts`, `plugins/temporal-backend/src/lib/storageReference.test.ts` |
 

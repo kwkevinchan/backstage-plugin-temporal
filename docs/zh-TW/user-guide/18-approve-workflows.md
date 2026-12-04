@@ -2,16 +2,17 @@
 
 [English](../../user-guide/18-approve-workflows.md) | 繁體中文
 
-## 目標
+## 你要做的事
 
 安裝 Approvals 模組、在 `TemporalWorkflow` 或混合版 `TemporalTemplate` 宣告 `spec.approval`，並在 `/temporal-approvals` 頁面集中審核與核准或駁回待簽核流程。
 
-## 前置條件
+## 前提
 
 - 在 `packages/app` 安裝 `@kwkevinchan/backstage-plugin-temporal-module-approvals`（見[任務 4](04-install-optional-modules.md)）。
 - 在目標 Temporal Namespace 登錄 `spec.approval.searchAttribute` 使用的布林型（`Bool`）Search Attribute（預設 `ApprovalPending`）。自寫 worker 流程須自行在等待簽核時設為 `true`、決定後設為 `false`；使用 `TemporalTemplate` 轉譯出的流程會自動注入這兩步。
 - 若需針對單筆執行指定動態審核對象（例如透過 `${{ parameters.approverGroup }}`），請在 Temporal Namespace 登錄一個 `KeywordList` Search Attribute（例如 `ApprovalGroups`），並在 `app-config.yaml` 設定 `temporal.searchAttributes.approvers: ApprovalGroups`。
 - 授予簽核者 `temporal.workflow.list`、`temporal.workflow.read` 以及 `temporal.workflow.signal` 或 `temporal.workflow.update` 權限（若有設定 `summaryQuery`，另須 `temporal.workflow.query`）。
+- 開發環境已備好一組：`examples/entities.yaml` 的 `example-approval-workflow` 實體（審核人 `group:default/guests`，核准用 `approve` Update，駁回用 `reject` Signal），以及 `yarn workspace example-worker start` 啟動的 `example-approval-…` 執行。
 - 若需切換多個 Namespace，請在 `app-config.yaml` 設定 `temporal.connection.namespaces`；若需使用 **Initiated by me** 篩選，請設定 `temporal.searchAttributes.initiator`。
 - 若使用混合版 `kind: TemporalTemplate`，必須在 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`，先在 Backstage Permission Policy 呼叫 `restrictInternalTemporalTemplates` 鎖定 `internal-only` 執行範本，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。詳細範例見[權限參考（英文）](../../reference/permissions.md#locking-internal-execution-templates)、[permissionPolicy.snippet.ts](../../../examples/temporal-template-approval/permissionPolicy.snippet.ts) 與[任務 19](19-configure-rbac-with-keycloak.md)。
 
@@ -59,17 +60,25 @@
 
 3. 使用上方控制列切換 Namespace（有設定多個 `temporal.connection.namespaces` 時），或切換篩選條件：**All pending**、**Awaiting my approval**（優先比對單筆執行的 `workflow.approvers`（來自 `temporal.searchAttributes.approvers`），未設時退回靜態 `spec.approval.approvers`，與登入者 `ownershipEntityRefs` 有交集即顯示）或 **Initiated by me**（需設定 `temporal.searchAttributes.initiator`）。
 
-4. 點選一筆待簽核流程開啟 **ApprovalDrawer**：
-   - 抽屜會顯示解析後的 **Approvers**，懶載入 `spec.approval.summaryQuery`（未設定時改顯示流程起始輸入），若已設定 `temporal.codec.endpoint` 則自動於瀏覽器端解密。
-   - 切換 **Approve** 或 **Reject**、填寫依 schema 產生的欄位（若有設定 `userField`，會自動帶入目前登入的 Backstage 使用者 ref 並鎖定為唯讀），送出決定。
+<!-- screenshot-id: ug-18-approvals-list -->
 
-## 預期結果
+![以 Awaiting my approval 篩選的 Approvals 頁面。編號 2 標示側邊欄的 Approvals；編號 3 標示 All pending、Awaiting my approval、Initiated by me 篩選；編號 4 標示一筆待簽核列與它的 Review 按鈕。](../../images/user-guide/ug-18-approvals-list.excalidraw.svg)
+
+4. 在待簽核列按 **Review** 開啟 **ApprovalDrawer**：
+   - 抽屜會顯示解析後的 **Approvers**，懶載入 `spec.approval.summaryQuery`（未設定時改顯示流程起始輸入），若已設定 `temporal.codec.endpoint` 則自動於瀏覽器端解密。
+   - 切換 **Approve** 或 **Reject**、填寫依 schema 產生的欄位（若有設定 `userField`，會自動帶入目前登入的 Backstage 使用者 ref 並鎖定為唯讀），再按 **Confirm Approve** 或 **Confirm Reject** 送出。
+
+<!-- screenshot-id: ug-18-approval-drawer -->
+
+![範例簽核流程的 ApprovalDrawer，已選 Reject。編號 4 標示 Approvers、取自起始輸入的 Request summary、Approve 與 Reject 按鈕、Reason 欄位、唯讀的 Rejected by 欄位與 Confirm Reject。](../../images/user-guide/ug-18-approval-drawer.excalidraw.svg)
+
+## 結果
 
 - 外掛透過 `/api/temporal` 送出對應的 Signal 或 Update，並執行 Backstage 權限檢查與寫入稽核紀錄。
 - 已送出的執行會先在清單中樂觀隱藏，直到 Temporal 更新 Search Attribute，並以提示訊息確認送出結果。
 - `userField` **僅作稽核署名用途**（且僅適用於物件參數的 handler），誰有資格簽核一律由 Backstage Permission Policy 決定。
 
-## 排錯對照表
+## 出問題時
 
 | 現象                                            | 原因與排法                                                                                                                                                   |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -80,4 +89,4 @@
 | **Initiated by me** 篩選結果為空                | 確認已設定 `temporal.searchAttributes.initiator`，且流程啟動時有寫入該 Search Attribute。                                                                    |
 | 一般使用者在 `/create` 看得到或能跑 Template 2+ | `internal-only` 只是 tag，必須設定 Permission Policy 針對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`。 |
 
-上一篇：[17. 設定瀏覽器端 Codec Server 解密加密 Payload](17-configure-codec-server.md) | 回到[使用手冊](README.md)
+上一篇：[17. 設定瀏覽器端 Codec Server 解密加密 Payload](17-configure-codec-server.md) ｜ 下一篇：[19. 使用 Keycloak 與 Backstage RBAC 設定 Temporal 審核角色](19-configure-rbac-with-keycloak.md)

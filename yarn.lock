@@ -15381,6 +15381,7 @@ __metadata:
     "@temporalio/common": "npm:~1.24.0"
     "@temporalio/external-storage-s3": "npm:~1.24.0"
     "@temporalio/external-storage-s3-aws-sdk": "npm:~1.24.0"
+    "@temporalio/proto": "npm:~1.24.0"
     "@temporalio/worker": "npm:~1.24.0"
     "@temporalio/workflow": "npm:~1.24.0"
   languageName: unknown

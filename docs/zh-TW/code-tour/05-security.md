@@ -12,7 +12,7 @@
   - `plugins/temporal-backend-module-zigflow/src/`
   - `plugins/temporal-backend-module-actions/src/`
   - `plugins/scaffolder-backend-module-temporal/src/`
-- **對照 commit**：`f120ea7`
+- **對照 commit**：`df66215`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題
@@ -21,7 +21,7 @@
 
 ## 結論
 
-防線從 HTTP 驗證一路排到輸出消毒，讓無權限者無法探測 Namespace、catalog 實體或隱藏流程。功能開關（`temporal.control.enabled`、`pauseEnabled` 與模組 `allowServiceWrites`）會在任何處理器執行前關閉寫入路徑。權限檢查一律早於 catalog 讀取、Namespace 白名單與自訂操作查詢，且有條件的 visibility 規則採 fail-closed。實體歸屬檢查會把無權限流程收斂成與不存在相同的 404；Zigflow 則以白名單、`O_NOFOLLOW` 與 YAML 上限隔離讀檔。最後所有錯誤都經過固定訊息轉換與 5xx 攔截器，不外洩 Temporal 內部細節。
+防線從 HTTP 驗證一路排到輸出消毒，讓無權限者無法探測 Namespace、catalog 實體或隱藏流程。功能開關（`temporal.control.enabled`、`pauseEnabled`、`temporal.templates.enabled` 與模組 `allowServiceWrites`）會在任何處理器執行前關閉寫入或範本路徑。權限檢查一律早於 catalog 讀取、Namespace 白名單與自訂操作查詢，且有條件的 visibility 規則採 fail-closed。實體歸屬檢查會把無權限流程收斂成與不存在相同的 404；Zigflow 則以白名單、`O_NOFOLLOW` 與 YAML 上限隔離讀檔。最後所有錯誤都經過固定訊息轉換與 5xx 攔截器，不外洩 Temporal 內部細節。
 
 ## 敘述
 
@@ -34,10 +34,11 @@
 ## 逐步解釋
 
 1. **驗證身分與功能開關。**
-   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
+   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由；`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`（啟用前，部署者要在自己的 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 或使用 `excludeInternalTemporalTemplatesCondition` 隱藏內部執行範本；外掛不會自動套用）。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
    - **為什麼**：關閉的功能完全不可達，並預設防止 service token 繞過使用者權限政策。
    - **在哪裡**：
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
+     - `plugins/temporal-backend/src/access/internalTemplates.ts#restrictInternalTemporalTemplates`
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **拒絕不合法路徑段與網址參數。**
@@ -73,8 +74,8 @@
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
 7. **消毒錯誤訊息、Payload 與 External Storage 輸出。**
-   - **做什麼**：`errors.ts` 以 `TEMPORAL_ERROR_MESSAGES` 取代原始 gRPC 訊息，`unexpectedErrorHandler` 將未捕捉 5xx 改為 `'Internal server error'`。`payloads.ts` 隱藏無法解碼的位元組，`storageReference.ts` 只解析 S3 參照中繼資料而不讀 S3。
-   - **為什麼**：確保伺服器細節、mTLS 路徑、加密位元組與物件儲存憑證不外洩到回應與 log。
+   - **做什麼**：`errors.ts` 以 `TEMPORAL_ERROR_MESSAGES` 取代原始 gRPC 訊息，`unexpectedErrorHandler` 將未捕捉 5xx 改為 `'Internal server error'`。`payloads.ts` 在流程圖回應隱藏無法解碼的位元組（原始信封只出現在通過讀取授權的 `/events/:eventId/payloads`，以及 Query 與 Update 結果的 `raw` 欄位，供瀏覽器端 `TemporalCodecClient` 解碼，後端不持有解密金鑰），`storageReference.ts` 只解析 S3 參照中繼資料而不讀 S3。
+   - **為什麼**：確保伺服器細節、mTLS 路徑、解密金鑰與物件儲存憑證不外洩到後端回應與 log。
    - **在哪裡**：
      - `plugins/temporal-backend/src/lib/errorMessages.ts#TEMPORAL_ERROR_MESSAGES`
      - `plugins/temporal-backend/src/routes/unexpectedErrors.ts#unexpectedErrorHandler`
@@ -83,15 +84,15 @@
 
 ## 規則表
 
-| 規則                                                                                        | 守住它的測試                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 權限檢查早於 catalog、Namespace 與自訂操作查詢；操作執行雙重實體授權                        | `plugins/temporal-backend/src/access/temporalAccessService.test.ts`、`plugins/temporal-backend/src/controls.test.ts`                                                                                                                   |
-| 無權限流程統一回 `404`；無 `entityRef` 的操作重新驗證關聯實體                               | `plugins/temporal-backend/src/access/withoutEntityRef.test.ts`、`plugins/temporal-backend/src/operationsWithoutEntityRef.test.ts`                                                                                                      |
-| 有條件清單規則對 `not`、未知規則、註解、未閉合引號與不對稱括號採 fail-closed                | `plugins/temporal-backend/src/access/workflowConditions.test.ts`、`plugins/temporal-backend/src/conditionalPermissions.test.ts`、`plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                       |
-| 共用路徑建構器與後端路由參數一律拒絕空字串、`.` 與 `..`                                     | `plugins/temporal-common/src/paths.test.ts`、`plugins/temporal-backend/src/routes/params.test.ts`                                                                                                                                      |
-| `allowServiceWrites` 為 `false` 時，Actions 與 Scaffolder 模組擋下非使用者寫入              | `plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/scaffolder-backend-module-temporal/src/actions.test.ts`                                                                                                        |
-| Zigflow 執行權限、網址白名單、編碼 `?`/`#` 拒絕、`O_NOFOLLOW` 符號連結檢查、YAML 上限與限流 | `plugins/temporal-backend-module-zigflow/src/router.test.ts`、`plugins/temporal-backend-module-zigflow/src/service/definition.test.ts`、`plugins/temporal-backend-module-zigflow/src/service/definitionYaml.rangeError.test.ts`        |
-| 固定錯誤訊息、`unexpectedErrorHandler`、無法解碼 Payload 遮蔽與 S3 僅讀參照成立             | `plugins/temporal-backend/src/repositories/errors.test.ts`、`plugins/temporal-backend/src/failureVisibility.test.ts`、`plugins/temporal-backend/src/lib/payloads.test.ts`、`plugins/temporal-backend/src/lib/storageReference.test.ts` |
+| 規則                                                                                         | 守住它的測試                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 權限檢查早於 catalog、Namespace 與自訂操作查詢；操作執行雙重實體授權                         | `plugins/temporal-backend/src/access/temporalAccessService.test.ts`、`plugins/temporal-backend/src/controls.test.ts`                                                                                                                   |
+| 無權限流程統一回 `404`；無 `entityRef` 的操作重新驗證關聯實體                                | `plugins/temporal-backend/src/access/withoutEntityRef.test.ts`、`plugins/temporal-backend/src/operationsWithoutEntityRef.test.ts`                                                                                                      |
+| 有條件清單規則對 `not`、未知規則、註解、未閉合引號與不對稱括號採 fail-closed                 | `plugins/temporal-backend/src/access/workflowConditions.test.ts`、`plugins/temporal-backend/src/conditionalPermissions.test.ts`、`plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                       |
+| 共用路徑建構器與後端路由參數一律拒絕空字串、`.` 與 `..`                                      | `plugins/temporal-common/src/paths.test.ts`、`plugins/temporal-backend/src/routes/params.test.ts`                                                                                                                                      |
+| `allowServiceWrites` 為 `false` 時，Actions 與 Scaffolder 擋下非使用者寫入；內部範本維持隱藏 | `plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/scaffolder-backend-module-temporal/src/actions.test.ts`、`plugins/temporal-backend/src/access/internalTemplates.test.ts`                                       |
+| Zigflow 執行權限、網址白名單、編碼 `?`/`#` 拒絕、`O_NOFOLLOW` 符號連結檢查、YAML 上限與限流  | `plugins/temporal-backend-module-zigflow/src/router.test.ts`、`plugins/temporal-backend-module-zigflow/src/service/definition.test.ts`、`plugins/temporal-backend-module-zigflow/src/service/definitionYaml.rangeError.test.ts`        |
+| 固定錯誤訊息、`unexpectedErrorHandler`、無法解碼 Payload 遮蔽與 S3 僅讀參照成立              | `plugins/temporal-backend/src/repositories/errors.test.ts`、`plugins/temporal-backend/src/failureVisibility.test.ts`、`plugins/temporal-backend/src/lib/payloads.test.ts`、`plugins/temporal-backend/src/lib/storageReference.test.ts` |
 
 ## 延伸
 

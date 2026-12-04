@@ -50,4 +50,4 @@
 | 頁面回傳 503 且訊息為 `Temporal did not answer in time` | Temporal 伺服器回應超過期限（讀取 10 秒、清單 15 秒）或觸發限流（`RESOURCE_EXHAUSTED`）；稍後重試 |
 | 按 **Open in Temporal UI** 沒有出現或連結錯誤           | 請平台團隊確認 `app-config.yaml` 的 `temporal.webUi.baseUrl` 是否正確                             |
 
-上一篇：[15. 查看 YAML 流程定義與執行狀態（Zigflow）](15-view-yaml-definition.md) ｜ 回到[使用手冊索引](README.md)
+上一篇：[15. 查看 YAML 流程定義與執行狀態（Zigflow）](15-view-yaml-definition.md) ｜ 下一篇：[17. 設定瀏覽器端 Codec Server 解密加密 Payload](17-configure-codec-server.md)

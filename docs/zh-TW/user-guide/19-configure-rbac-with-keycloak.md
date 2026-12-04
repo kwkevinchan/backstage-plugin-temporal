@@ -2,11 +2,11 @@
 
 [English](../../user-guide/19-configure-rbac-with-keycloak.md) | 繁體中文
 
-## 目標
+## 你要做的事
 
 將 Keycloak 群組（Group）串接到 Backstage RBAC 角色（Role），讓管理員無須撰寫客製 TypeScript Policy 程式，即可控管誰能啟動、列出、審核 Temporal 流程，並鎖住隱藏的 `TemporalTemplate` 執行範本。
 
-## 前置條件
+## 前提
 
 - 已安裝 `@kwkevinchan/backstage-plugin-temporal-backend` 與 `@kwkevinchan/backstage-plugin-temporal`（見[任務 1](01-install-and-connect.md)）。
 - 已有管理使用者與群組的 Keycloak Realm（例如 `developers` 與 `platform-approvers`）。
@@ -102,13 +102,13 @@
        enabled: true
    ```
 
-## 預期結果
+## 結果
 
 - Keycloak `developers` 群組成員可檢視流程與在 `/create` 送出申請，看不到也無法直接執行隱藏的 `internal-only` 執行範本，也無法送出核准／駁回。
 - Keycloak `platform-approvers` 群組成員可讀取 `TemporalWorkflow` 實體、開啟 `/temporal-approvals` 審核並送出核准／駁回，且同樣無法透過 `Template 2+` 繞過審核。
 - Service principal（例如持 `backend.auth.externalAccess` token 的 Temporal Worker）不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行（仍受該 token 的 `accessRestrictions` 約束），因此可正常執行 `Template 2+`。
 
-## 排錯對照表
+## 出問題時
 
 | 現象                                                   | 原因與排法                                                                                                                                                                       |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,4 +117,4 @@
 | 開發者在 `/create` 仍然看得到 `Template 2+`            | 檢查是否有其他角色對人類使用者授予無條件的 `catalog.entity.read`（未排除 `HAS_ANNOTATION`）。                                                                                    |
 | Catalog 顯示 `TemporalTemplate processing is disabled` | 先啟用上述 RBAC 條件或 `restrictInternalTemporalTemplates`，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。                                                     |
 
-上一篇：[18. 在 `/temporal-approvals` 審核與簽核流程](18-approve-workflows.md) | 回到[使用手冊](README.md)
+上一篇：[18. 在 `/temporal-approvals` 審核與簽核流程](18-approve-workflows.md) ｜ 回到[使用手冊索引](README.md)

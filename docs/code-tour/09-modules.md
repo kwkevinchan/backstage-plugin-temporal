@@ -4,6 +4,7 @@ English | [繁體中文](../zh-TW/code-tour/09-modules.md)
 
 - **Covered paths**:
   - `plugins/temporal-node/src/client.ts`
+  - `plugins/temporal-module-approvals/src/`
   - `plugins/temporal-backend-module-zigflow/src/`
   - `plugins/temporal-module-zigflow/src/`
   - `plugins/scaffolder-backend-module-temporal/src/`
@@ -12,22 +13,25 @@ English | [繁體中文](../zh-TW/code-tour/09-modules.md)
   - `plugins/temporal-backend-module-llm/src/`
   - `plugins/temporal-module-llm/src/`
   - `plugins/temporal/src/ui.ts`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `line-by-line`
 
 ## Question
 
-How do the Zigflow, Scaffolder, Actions, and LLM modules connect to the core plugin?
+How do the Approvals, Zigflow, Scaffolder, Actions, and LLM modules connect to the core plugin?
 
 ## Summary
 
-The seven optional modules attach to the core plugin through public
+The eight optional modules attach to the core plugin through public
 library boundaries: `temporal-common`, `temporal-node`, `temporal-react`,
 `temporal/ui`, and `temporalPlugin` from `temporal` for Zigflow's legacy tab. Scaffolder and registry actions never call Temporal directly;
 both call `/api/temporal/...` via `TemporalPluginClient` with `onBehalfOf`
-tokens so core permissions and audits apply. Both write-capable backend modules
+tokens so core permissions and audits apply, and the Scaffolder frontend module
+can redirect finished tasks straight to `temporalWorkflowUrl`. Both write-capable backend modules
 block non-user service principals by default (`allowServiceWrites: false`). The
-Zigflow backend module mounts its definition route on `pluginId: 'temporal'`,
+Approvals frontend module reads `spec.approval` from catalog `TemporalWorkflow`
+entities and queries/sends decisions through `temporalApiRef` and `temporal/ui`.
+The Zigflow backend module mounts its definition route on `pluginId: 'temporal'`,
 authorizes via `temporalAccessServiceRef`, and sandboxes URL, file, and YAML
 reads. The Zigflow frontend module reuses `temporal/ui` graph helpers and
 overlays live run state onto parsed Serverless Workflow YAML. The LLM backend
@@ -41,7 +45,8 @@ extension.
 A developer picks an approval workflow in a Software Template, starts it, waits
 for approval, and opens its YAML definition tab. The Scaffolder backend action
 verifies the initiator is a user principal and calls the core Temporal backend
-over HTTP on the user's behalf. While the workflow runs,
+over HTTP on the user's behalf. While the workflow runs, an approver opens
+`/temporal-approvals` to inspect the summary query and approve it, while
 `temporal:workflow:wait` polls its status and `ApprovalPending` attribute,
 staying patient even if the workflow is paused. When the user opens the
 **Definition** tab, the Zigflow backend validates permissions, enforces URL
@@ -50,15 +55,17 @@ overlays the active run's steps onto the definition diagram.
 
 ## Diagram
 
-![How Scaffolder, Actions, Zigflow, and LLM modules connect to the core plugin](../images/code-tour-09-modules.excalidraw.svg)
+![How Approvals, Scaffolder, Actions, Zigflow, and LLM modules connect to the core plugin](../images/code-tour-09-modules.excalidraw.svg)
 
 ## Step-by-step
 
-1. **Pick a workflow and trigger a Scaffolder start action.**
-   - **What**: `TemporalWorkflowPicker` queries `temporalApiRef` as the signed-in user. On template execution, `createTemporalWorkflowStartAction` (`temporal:workflow:start`) rejects non-user principals unless `temporal.scaffolder.allowServiceWrites` is `true`. It then starts the run inside `ctx.checkpoint` with a deterministic workflow ID and `REJECT_DUPLICATE`.
-   - **Why**: Prevents service tokens from bypassing user policies and prevents duplicate starts on task retries.
+1. **Pick a workflow, trigger a Scaffolder start action, and redirect on completion.**
+   - **What**: `TemporalWorkflowPicker` queries `temporalApiRef` as the signed-in user. On template execution, `createTemporalWorkflowStartAction` (`temporal:workflow:start`) rejects non-user principals unless `temporal.scaffolder.allowServiceWrites` is `true`, then starts the run inside `ctx.checkpoint` with a deterministic workflow ID, `REJECT_DUPLICATE`, and optional `approvers`. When a task finishes with `output.temporalWorkflowUrl`, `TemporalTemplateOutputs` (legacy) or `temporalTasksAutoRedirectExtension` (`./alpha`) checks via `extractSafeTemporalRedirectTarget` that it is a same-origin `http(s)` URL, strips the app basename, and navigates to the run.
+   - **Why**: Prevents service tokens from bypassing user policies, avoids duplicate starts on retries, and safely redirects users without open-redirect risks.
    - **Where**:
      - `plugins/scaffolder-module-temporal/src/components/TemporalWorkflowPicker.tsx#TemporalWorkflowPicker`
+     - `plugins/scaffolder-module-temporal/src/components/TemporalTaskRedirectObserver.tsx#TemporalTemplateOutputs`
+     - `plugins/scaffolder-module-temporal/src/alpha.ts#temporalTasksAutoRedirectExtension`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowStartAction`
 2. **Delegate HTTP requests on behalf of the caller.**
@@ -114,21 +121,30 @@ overlays the active run's steps onto the definition diagram.
      - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
      - `plugins/temporal-module-llm/src/components/LlmPanel.tsx#LlmPanel`
      - `plugins/temporal-module-llm/src/api.ts#LlmCallClient`
+9. **List and decide pending workflow approvals in `/temporal-approvals`.**
+   - **What**: `TemporalApprovalsPage` (or `temporalApprovalsPage` in `./alpha`, plus `TemporalPendingApprovalsCard` for Home pages) indexes `TemporalWorkflow` catalog entities with `spec.approval`, queries running workflows matching each `searchAttribute` via `temporalApiRef`, and filters by **Awaiting my approval**, **Initiated by me**, or **All pending** using `ownershipEntityRefs` and `approvers` / `initiator` attributes. Opening a row mounts `ApprovalDrawer`, which runs the optional `summaryQuery` and sends the configured `approve` or `reject` message through `temporalApiRef`; `temporal-backend` checks `temporal.workflow.signal` or `temporal.workflow.update` on submit, and the drawer shows a 403 error when the user lacks it.
+   - **Why**: Gives approvers a dedicated inbox without requiring a separate backend module or bypassing `temporal-backend` Signal/Update permissions and audit events.
+   - **Where**:
+     - `plugins/temporal-module-approvals/src/alpha.tsx#temporalApprovalsPage`
+     - `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.tsx#TemporalApprovalsPage`
+     - `plugins/temporal-module-approvals/src/components/ApprovalDrawer.tsx#ApprovalDrawer`
+     - `plugins/temporal-module-approvals/src/components/TemporalPendingApprovalsCard.tsx#TemporalPendingApprovalsCard`
 
 ## Rules
 
-| Rule                                                                                                                                | Guarding test                                                                                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TemporalPluginClient` delegates caller tokens, maps 401 and disabled-control 404, and reads `continuedAsNewRunIdOf`                | `plugins/temporal-node/src/client.test.ts`, `plugins/temporal-backend/src/temporalPluginClient.backend.test.ts`                                                                                                                 |
-| `temporal.scaffolder.allowServiceWrites` defaults to `false`; write actions block non-user callers while `wait` allows them         | `plugins/scaffolder-backend-module-temporal/src/actions.test.ts`, `plugins/scaffolder-backend-module-temporal/src/module.test.ts`                                                                                               |
-| `temporal:workflow:wait` accepts both `true` and `[true]` for boolean search attributes and keeps waiting on `Paused`               | `plugins/scaffolder-backend-module-temporal/src/actions.test.ts`, `plugins/scaffolder-backend-module-temporal/src/actions.backend.test.ts`                                                                                      |
-| `temporal.actions.allowServiceWrites` defaults to `false` on non-readOnly actions; `get-workflow` strips payloads and 5xx internals | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/module.test.ts`, `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                              |
-| Zigflow rejects `%3f`/`%23`, enforces URL allowlists, `realpath`/`O_NOFOLLOW`, rate limits, and YAML `RangeError` bounds            | `plugins/temporal-backend-module-zigflow/src/service/definition.test.ts`, `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.rangeError.test.ts`, `plugins/temporal-backend-module-zigflow/src/router.test.ts` |
-| `DefinitionGraph` catches `RangeError` from `layoutSteps` and TB coordinates match `definitionLayoutBaseline.ts`                    | `plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.test.tsx`, `plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`                                                            |
-| Zigflow tab components receive `DefinitionSource` as a prop rather than creating a client                                           | `.dependency-cruiser.cjs` (`yarn lint:deps`), `plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.test.tsx`                                                                                            |
-| `TemporalWorkflowPicker` deduplicates workflows and uses the signed-in user's `temporalApiRef`                                      | `plugins/scaffolder-module-temporal/src/picker.test.tsx`, `plugins/scaffolder-module-temporal/src/alpha.test.tsx`                                                                                                               |
-| The LLM model-call route validates `eventId`, checks read access, notes truncation on 404, and masks 5xx internals                  | `plugins/temporal-backend-module-llm/src/router.test.ts`, `plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`, `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts`                             |
-| The LLM frontend module registers its step extension in both frontend systems                                                       | `plugins/temporal-module-llm/src/alpha.test.tsx`, `plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                                                     |
+| Rule                                                                                                                                        | Guarding test                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TemporalPluginClient` delegates caller tokens, maps 401 and disabled-control 404, and reads `continuedAsNewRunIdOf`                        | `plugins/temporal-node/src/client.test.ts`, `plugins/temporal-backend/src/temporalPluginClient.backend.test.ts`                                                                                                                 |
+| `temporal.scaffolder.allowServiceWrites` defaults to `false`; write actions block non-user callers while `wait` allows them                 | `plugins/scaffolder-backend-module-temporal/src/actions.test.ts`, `plugins/scaffolder-backend-module-temporal/src/module.test.ts`                                                                                               |
+| `temporal:workflow:wait` accepts both `true` and `[true]` for boolean search attributes and keeps waiting on `Paused`                       | `plugins/scaffolder-backend-module-temporal/src/actions.test.ts`, `plugins/scaffolder-backend-module-temporal/src/actions.backend.test.ts`                                                                                      |
+| `temporal.actions.allowServiceWrites` defaults to `false` on non-readOnly actions; `get-workflow` strips payloads and 5xx internals         | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/module.test.ts`, `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                              |
+| Zigflow rejects `%3f`/`%23`, enforces URL allowlists, `realpath`/`O_NOFOLLOW`, rate limits, and YAML `RangeError` bounds                    | `plugins/temporal-backend-module-zigflow/src/service/definition.test.ts`, `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.rangeError.test.ts`, `plugins/temporal-backend-module-zigflow/src/router.test.ts` |
+| `DefinitionGraph` catches `RangeError` from `layoutSteps` and TB coordinates match `definitionLayoutBaseline.ts`                            | `plugins/temporal-module-zigflow/src/components/definition/DefinitionGraph.test.tsx`, `plugins/temporal-module-zigflow/src/components/definition/definition.test.ts`                                                            |
+| Zigflow tab components receive `DefinitionSource` as a prop rather than creating a client                                                   | `.dependency-cruiser.cjs` (`yarn lint:deps`), `plugins/temporal-module-zigflow/src/components/definition/DefinitionContent.test.tsx`                                                                                            |
+| `TemporalWorkflowPicker` deduplicates workflows and task auto-redirect only navigates to same-origin `http(s)` URLs                         | `plugins/scaffolder-module-temporal/src/picker.test.tsx`, `plugins/scaffolder-module-temporal/src/components/TemporalTaskRedirectObserver.test.tsx`, `plugins/scaffolder-module-temporal/src/alpha.test.tsx`                    |
+| The LLM model-call route validates `eventId`, checks read access, notes truncation on 404, and masks 5xx internals                          | `plugins/temporal-backend-module-llm/src/router.test.ts`, `plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`, `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts`                             |
+| The LLM frontend module registers its step extension in both frontend systems                                                               | `plugins/temporal-module-llm/src/alpha.test.tsx`, `plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                                                     |
+| `TemporalApprovalsPage` matches `spec.approval` entities, filters by `ownershipEntityRefs`, dispatches messages, and surfaces 403 on submit | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx`, `plugins/temporal-module-approvals/src/alpha.test.tsx`                                                                                       |
 
 ## Related
 

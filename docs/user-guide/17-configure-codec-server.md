@@ -12,6 +12,7 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
 - `@kwkevinchan/backstage-plugin-temporal` and `@kwkevinchan/backstage-plugin-temporal-backend` installed (see [Task 1](01-install-and-connect.md)).
 - See [Payload decoding (Codec Server)](../reference/configuration.md#payload-decoding-codec-server) and [Security](../reference/security.md) for CORS, CSP, and credential rules.
 - See [Glossary — Payloads and storage](../glossary.md#payloads-and-storage) for Payload Codec terms.
+- To try it in the development environment, run `yarn workspace example-worker codec`: it starts a Codec Server on `http://localhost:8888` (CORS for `http://localhost:3000`) and one encrypted run, `example-codec-…`. Start Backstage with `APP_CONFIG_temporal_codec_endpoint=http://localhost:8888`. The key of that Codec Server is a fixed example value for local use only.
 
 ## Steps
 
@@ -44,6 +45,10 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
 4. _(Optional)_ If your Codec Server requires a custom bearer token or header instead of browser cookies, override `temporalCodecApiRef` in your Backstage frontend app. The default `TemporalCodecClient` never forwards the Backstage `Authorization` token to the Codec Server.
 
 5. Open a workflow execution whose payloads use a custom Payload Codec (such as `binary/encrypted`), select a step node to open the right drawer, or run a Query or Update that returns an encrypted payload.
+
+<!-- screenshot-id: ug-17-codec-decoded -->
+
+![Step panel of reserveStock in the encrypted example-codec run. Number 5 marks the Input and Output that the browser decoded through the Codec Server.](../images/user-guide/ug-17-codec-decoded.excalidraw.svg)
 
 ## Result
 

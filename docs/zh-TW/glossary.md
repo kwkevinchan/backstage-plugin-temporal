@@ -4,7 +4,7 @@
 
 這份名詞表規定文件和程式裡每個名詞的寫法與意思。三層文件（使用者文件、理解指南、程式導讀）都以這份表為準。
 
-對照的程式版本：`f120ea7`。
+對照的程式版本：`df66215`。
 
 - [怎麼寫](#怎麼寫)
 - [容易混淆的詞](#容易混淆的詞)：query、namespace、workflow、worker、message／handler／definition、操作、權限
@@ -426,7 +426,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 
 - **是什麼。** 掛在流程上、可在 Visibility 篩選的索引欄位（[官方文件](https://docs.temporal.io/search-attribute)）。內建屬性包含 `WorkflowType`、`ExecutionStatus`、`StartTime`。自訂屬性須先在伺服器註冊名稱與型別（`Keyword`、`KeywordList`、`Text`、`Int`、`Double`、`Bool`、`Datetime`）。啟動時可帶入屬性，或在流程內用 `upsertSearchAttributes` 更新。
 - **對照。** 資料表上有建索引的欄位。
-- **在外掛裡。** 外掛使用兩個選用的 Keyword 屬性記錄流程歸屬的實體與啟動者（設定在 `temporal.searchAttributes`）。名稱以 `Pending` 結尾的屬性會在畫面上顯示為 `Waiting for …`。**Details** 分頁列出全部屬性。
+- **在外掛裡。** 外掛使用兩個選用的 `Keyword` 屬性記錄流程歸屬的實體與啟動者，並可用一個選用的 `KeywordList` 屬性記錄明確審核對象（設定在 `temporal.searchAttributes`）。布林型（`Bool`）屬性如 `ApprovalPending` 供 `/temporal-approvals`（`spec.approval`）篩選待簽核流程；名稱以 `Pending` 結尾的屬性會在畫面上顯示為 `Waiting for …`。**Details** 分頁列出全部屬性。
 
 #### Memo
 
@@ -451,7 +451,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 #### Codec
 
 - **是什麼。** 接在 Data Converter 之後的編解碼層，常用於加密或壓縮 Payload（[官方文件](https://docs.temporal.io/production-deployment/data-encryption)）。加密後，伺服器與 UI 必須透過團隊自架的 [Codec Server](https://docs.temporal.io/codec-server) 才能解讀內容。
-- **在外掛裡。** 外掛不執行解密。遇到無法解碼的 Payload 時，只顯示編碼名稱與位元組大小。
+- **在外掛裡。** 後端不持有解密金鑰也不執行解密。未設定 `temporal.codec.endpoint` 時，遇到無法解碼的 Payload 只顯示編碼名稱與位元組大小；設定 `temporal.codec.endpoint` 後，瀏覽器會懶載入原始 base64 密文（`GET .../events/:eventId/payloads` 或 Query／Update 回應內嵌的 `raw`）並直連你的 Codec Server（`POST <endpoint>/decode`）解密。
 
 #### External Storage
 
@@ -483,66 +483,69 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 
 ## Backstage 的名詞
 
-| 名詞                   | 文件裡的寫法     | 意思                                                                           | 官方文件                                                                        |
-| ---------------------- | ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| catalog                | 保留英文         | Backstage 的軟體目錄，集中存放所有實體                                         | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| entity                 | 實體             | catalog 裡的一筆項目，例如元件、系統、API 或 `TemporalWorkflow`                | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| kind                   | 保留英文         | 實體的種類，例如 `Component`。本外掛新增 `TemporalWorkflow`                    | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| entity ref             | 實體參照         | 實體的唯一識別字串，格式為 `kind:namespace/name`                               | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| annotation             | 標註             | 實體 `metadata.annotations` 上的鍵值。本外掛定義三個 `temporal.io/` 開頭的標註 | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| relation、`dependsOn`  | 關係             | 實體之間的關聯。外掛用 `dependsOn` 找出與主實體相關的 `TemporalWorkflow` 實體  | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| processor              | 保留英文         | catalog 匯入實體時執行的驗證與轉換元件                                         | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
-| backend plugin         | 後端外掛         | 擁有獨立 HTTP 路由的後端功能套件                                               | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| backend module         | 後端模組         | 掛在特定後端外掛上、擴充其能力的套件                                           | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| feature loader         | 保留英文         | 一次載入多個後端外掛與模組的包裝函式                                           | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| extension point        | 擴充點           | 後端外掛開放給模組註冊自訂行為的介面                                           | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| service ref            | 保留英文         | 後端服務的識別物件，用來宣告相依性                                             | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| credentials            | 身分，或保留英文 | 代表呼叫者的憑證物件，後端跨服務呼叫時隨請求傳遞                               | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| New Frontend System    | 新前端系統       | Backstage 新一代宣告式前端架構，透過 `/alpha` 入口與 blueprint 註冊外掛與模組  | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
-| Legacy Frontend System | 舊前端系統       | 傳統以 React 元件與手動路由組裝的前端架構                                      | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
-| permission framework   | 權限框架         | 處理授權詢問的框架：外掛提出授權請求，政策負責決定結果                         | [Permissions](https://backstage.io/docs/permissions/overview/)                  |
-| permission             | 權限             | 代表單一可被允許或拒絕的動作，具備唯一名稱                                     | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
-| resource permission    | 資源權限         | 綁定特定資源類型的權限，政策可依資源屬性判斷                                   | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
-| policy                 | 政策             | 部署者撰寫的授權規則，決定每項權限的允許或拒絕結果                             | [Writing a Policy](https://backstage.io/docs/permissions/writing-a-policy/)     |
-| conditional decision   | 有條件的決定     | 政策不直接回傳允許或拒絕，改回一組條件交由外掛篩選                             | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
-| rule                   | 規則             | 條件裡的單一判斷邏輯，例如判斷使用者是否為實體擁有者                           | [Custom Rules](https://backstage.io/docs/permissions/custom-rules/)             |
-| auditor                | 稽核，或保留英文 | Backstage 內建後端服務，將操作紀錄以結構化事件寫入記錄檔                       | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| metrics service        | 保留英文         | Backstage 的指標服務（`metricsServiceRef`），供外掛記錄計數器與直方圖          | [OpenTelemetry Setup](https://backstage.io/docs/tutorials/setup-opentelemetry/) |
-| Scaffolder             | 保留英文         | Backstage 的軟體範本引擎，每個範本由一連串 action 組成                         | [Software Templates](https://backstage.io/docs/features/software-templates/)    |
-| actions registry       | 保留英文         | Backstage 的動作註冊表，提供 AI agent 與 MCP client 呼叫的標準化動作           | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| `config.d.ts`          | 設定的 schema    | 宣告設定鍵的型別與可見性（哪些送到瀏覽器、哪些屬機密）                         | [Backend System](https://backstage.io/docs/backend-system/)                     |
-| `/alpha` 入口          | 保留英文         | 套件的次要匯出入口，放置尚可能調整的介面或新前端系統擴充                       | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
-| API report             | 保留英文         | 自動產生的公開介面清單（`report.api.md`），用於偵測破壞性變更                  | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| 名詞                   | 文件裡的寫法     | 意思                                                                                    | 官方文件                                                                        |
+| ---------------------- | ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| catalog                | 保留英文         | Backstage 的軟體目錄，集中存放所有實體                                                  | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| entity                 | 實體             | catalog 裡的一筆項目，例如元件、系統、API 或 `TemporalWorkflow`                         | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| kind                   | 保留英文         | 實體的種類，例如 `Component`。本外掛新增 `TemporalWorkflow` 與選用的 `TemporalTemplate` | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| entity ref             | 實體參照         | 實體的唯一識別字串，格式為 `kind:namespace/name`                                        | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| annotation             | 標註             | 實體 `metadata.annotations` 上的鍵值。本外掛定義多個 `temporal.io/` 開頭的標註          | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| relation、`dependsOn`  | 關係             | 實體之間的關聯。外掛用 `dependsOn` 找出與主實體相關的 `TemporalWorkflow` 實體           | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| processor              | 保留英文         | catalog 匯入實體時執行的驗證與轉換元件                                                  | [Software Catalog](https://backstage.io/docs/features/software-catalog/)        |
+| backend plugin         | 後端外掛         | 擁有獨立 HTTP 路由的後端功能套件                                                        | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| backend module         | 後端模組         | 掛在特定後端外掛上、擴充其能力的套件                                                    | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| feature loader         | 保留英文         | 一次載入多個後端外掛與模組的包裝函式                                                    | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| extension point        | 擴充點           | 後端外掛開放給模組註冊自訂行為的介面                                                    | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| service ref            | 保留英文         | 後端服務的識別物件，用來宣告相依性                                                      | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| credentials            | 身分，或保留英文 | 代表呼叫者的憑證物件，後端跨服務呼叫時隨請求傳遞                                        | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| New Frontend System    | 新前端系統       | Backstage 新一代宣告式前端架構，透過 `/alpha` 入口與 blueprint 註冊外掛與模組           | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
+| Legacy Frontend System | 舊前端系統       | 傳統以 React 元件與手動路由組裝的前端架構                                               | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
+| permission framework   | 權限框架         | 處理授權詢問的框架：外掛提出授權請求，政策負責決定結果                                  | [Permissions](https://backstage.io/docs/permissions/overview/)                  |
+| permission             | 權限             | 代表單一可被允許或拒絕的動作，具備唯一名稱                                              | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
+| resource permission    | 資源權限         | 綁定特定資源類型的權限，政策可依資源屬性判斷                                            | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
+| policy                 | 政策             | 部署者撰寫的授權規則，決定每項權限的允許或拒絕結果                                      | [Writing a Policy](https://backstage.io/docs/permissions/writing-a-policy/)     |
+| conditional decision   | 有條件的決定     | 政策不直接回傳允許或拒絕，改回一組條件交由外掛篩選                                      | [Permission Concepts](https://backstage.io/docs/permissions/concepts)           |
+| rule                   | 規則             | 條件裡的單一判斷邏輯，例如判斷使用者是否為實體擁有者                                    | [Custom Rules](https://backstage.io/docs/permissions/custom-rules/)             |
+| auditor                | 稽核，或保留英文 | Backstage 內建後端服務，將操作紀錄以結構化事件寫入記錄檔                                | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| metrics service        | 保留英文         | Backstage 的指標服務（`metricsServiceRef`），供外掛記錄計數器與直方圖                   | [OpenTelemetry Setup](https://backstage.io/docs/tutorials/setup-opentelemetry/) |
+| Scaffolder             | 保留英文         | Backstage 的軟體範本引擎，每個範本由一連串 action 組成                                  | [Software Templates](https://backstage.io/docs/features/software-templates/)    |
+| actions registry       | 保留英文         | Backstage 的動作註冊表，提供 AI agent 與 MCP client 呼叫的標準化動作                    | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| `config.d.ts`          | 設定的 schema    | 宣告設定鍵的型別與可見性（哪些送到瀏覽器、哪些屬機密）                                  | [Backend System](https://backstage.io/docs/backend-system/)                     |
+| `/alpha` 入口          | 保留英文         | 套件的次要匯出入口，放置尚可能調整的介面或新前端系統擴充                                | [Frontend System](https://backstage.io/docs/frontend-system/)                   |
+| API report             | 保留英文         | 自動產生的公開介面清單（`report.api.md`），用於偵測破壞性變更                           | [Backend System](https://backstage.io/docs/backend-system/)                     |
 
 ## 外掛自己的名詞
 
-| 名詞                     | 文件裡的寫法          | 意思                                                                                                                                                      |
-| ------------------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TemporalWorkflow` 實體  | 保留英文              | 本外掛新增的 catalog kind，一個實體代表一個流程類型                                                                                                       |
-| 主實體                   | 主實體                | 請求網址指定的那個實體                                                                                                                                    |
-| 相關實體                 | 相關實體              | 主實體透過 `dependsOn` 關聯的 `TemporalWorkflow` 實體，最多查詢 20 個（`MAX_RELATED_WORKFLOW_ENTITIES`）                                                  |
-| matched entity           | 比對到的實體          | 流程實際符合的實體：主實體本身，或其中一個相關實體。與主實體不同時，操作權限在兩邊都要通過。後端欄位為 `matchedEntityRef`，API 回應為 `workflowEntityRef` |
-| `workflowTypeEntityRef`  | 保留英文              | 依 Namespace、流程類型與 Task Queue 找到的 `TemporalWorkflow` 實體參照。只用來在畫面顯示連結，不參與權限檢查                                              |
-| source                   | 來源                  | 一組「Namespace、Task Queue、流程類型」條件，定義哪些流程歸屬某個實體                                                                                     |
-| `entityRef`、`initiator` | 保留英文              | 外掛選用的兩個 Search Attribute，分別記錄流程歸屬實體與啟動者身分                                                                                         |
-| `…Pending` 屬性          | 保留英文              | 名稱以 `Pending` 結尾的 Search Attribute，外掛會自動轉成 `Waiting for …` 提示文字                                                                         |
-| Rerun                    | 保留英文              | 使用相同輸入與新的 Workflow ID 再啟動一次。這是外掛自建操作，不是 Temporal 內建 API                                                                       |
-| `workflowIdReusePolicy`  | 保留英文              | 啟動時可選的重複使用策略：`ALLOW_DUPLICATE`、`ALLOW_DUPLICATE_FAILED_ONLY`、`REJECT_DUPLICATE`                                                            |
-| step                     | 步驟                  | 流程圖上的一個節點，對應 Activity、Timer、子流程、Signal、Update、Pause／Unpause 或等待狀態                                                               |
-| graph                    | 流程圖                | 單一 Run 的步驟節點與箭頭，由事件紀錄計算產生                                                                                                             |
-| progress                 | 進度                  | 清單上顯示的摘要資訊：已完成步數與目前所在步驟                                                                                                            |
-| stats                    | 統計                  | `windowDays` 內的 Visibility 計數（執行中、成功、失敗）與最近最多 50 筆已結束執行的抽樣平均耗時                                                           |
-| run chain、run position  | 執行鏈、run position  | 共用 Workflow ID 的一組 Run，以及目前 Run 在鏈中的位置（例如 `Run 2 of 3`）                                                                               |
-| `spec.messages`          | 訊息說明              | `TemporalWorkflow` 實體上對 Signal、Update、Query 的說明、JSON Schema 與範例                                                                              |
-| storage reference        | External Storage 參照 | External Storage 留在事件紀錄裡的外部位置資訊（bucket、key、SHA-256、大小）                                                                               |
-| cause chain              | 原因鏈                | 失敗物件中 `cause` 一層指向下一層的鏈結。真正根因常在最深處，外掛最多展開 20 層（`MAX_CAUSE_DEPTH`）                                                      |
-| close event              | 結束事件              | 一個 Run 的最後一個事件（Completed、Failed、TimedOut、Canceled、Terminated 或 ContinuedAsNew）。`/result` 與截斷時的進度推算會用到它                      |
-| control action           | 自訂操作              | 模組透過 `temporalControlExtensionPoint` 註冊的客製化流程操作                                                                                             |
-| model call、tool call    | 模型呼叫、工具呼叫    | AI 流程裡的兩種步驟，由選用的 LLM 模組（`temporal-backend-module-llm`、`temporal-module-llm`）從事件紀錄辨識                                              |
-| Zigflow                  | 保留英文              | 以 YAML 定義 Temporal 流程的工具，由兩個選用模組提供整合                                                                                                  |
-| Temporal 頁              | Temporal 頁           | 側邊欄獨立頁面（清單標題為 `Workflow executions`），供具備 `temporal.workflow.list` 權限者跨實體瀏覽流程                                                  |
-| 共用／介面套件           | 共用／介面套件        | `temporal-common`、`temporal-node`、`temporal-react` 三個基礎套件                                                                                         |
-| 核心外掛                 | 核心外掛              | `temporal-backend` 與 `temporal` 兩個核心套件，不含七個選用模組                                                                                           |
+| 名詞                                  | 文件裡的寫法          | 意思                                                                                                                                                                 |
+| ------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TemporalWorkflow` 實體               | 保留英文              | 本外掛新增的 catalog kind，一個實體代表一個流程類型                                                                                                                  |
+| `TemporalTemplate` 實體               | 保留英文              | 選用的混合式 catalog kind（`temporal.templates.enabled: true`），轉置為使用者 `Template`、隱藏的 `internal-only` 執行 `Template`、`TemporalWorkflow` 與 Zigflow YAML |
+| 主實體                                | 主實體                | 請求網址指定的那個實體                                                                                                                                               |
+| 相關實體                              | 相關實體              | 主實體透過 `dependsOn` 關聯的 `TemporalWorkflow` 實體，最多查詢 20 個（`MAX_RELATED_WORKFLOW_ENTITIES`）                                                             |
+| matched entity                        | 比對到的實體          | 流程實際符合的實體：主實體本身，或其中一個相關實體。與主實體不同時，操作權限在兩邊都要通過。後端欄位為 `matchedEntityRef`，API 回應為 `workflowEntityRef`            |
+| `workflowTypeEntityRef`               | 保留英文              | 依 Namespace、流程類型與 Task Queue 找到的 `TemporalWorkflow` 實體參照。只用來在畫面顯示連結，不參與權限檢查                                                         |
+| source                                | 來源                  | 一組「Namespace、Task Queue、流程類型」條件，定義哪些流程歸屬某個實體                                                                                                |
+| `entityRef`、`initiator`、`approvers` | 保留英文              | 外掛選用的 Search Attribute，分別記錄流程歸屬實體、啟動者身分與明確審核對象參照（`group:...`／`user:...`）                                                           |
+| `…Pending` 屬性                       | 保留英文              | 名稱以 `Pending` 結尾的 Search Attribute，外掛會自動轉成 `Waiting for …` 提示文字                                                                                    |
+| Rerun                                 | 保留英文              | 使用相同輸入與新的 Workflow ID 再啟動一次。這是外掛自建操作，不是 Temporal 內建 API                                                                                  |
+| `workflowIdReusePolicy`               | 保留英文              | 啟動時可選的重複使用策略：`ALLOW_DUPLICATE`、`ALLOW_DUPLICATE_FAILED_ONLY`、`REJECT_DUPLICATE`                                                                       |
+| step                                  | 步驟                  | 流程圖上的一個節點，對應 Activity、Timer、子流程、Signal、Update、Pause／Unpause 或等待狀態                                                                          |
+| graph                                 | 流程圖                | 單一 Run 的步驟節點與箭頭，由事件紀錄計算產生                                                                                                                        |
+| progress                              | 進度                  | 清單上顯示的摘要資訊：已完成步數與目前所在步驟                                                                                                                       |
+| stats                                 | 統計                  | `windowDays` 內的 Visibility 計數（執行中、成功、失敗）與最近最多 50 筆已結束執行的抽樣平均耗時                                                                      |
+| run chain、run position               | 執行鏈、run position  | 共用 Workflow ID 的一組 Run，以及目前 Run 在鏈中的位置（例如 `Run 2 of 3`）                                                                                          |
+| `spec.messages`                       | 訊息說明              | `TemporalWorkflow` 實體上對 Signal、Update、Query 的說明、JSON Schema 與範例                                                                                         |
+| `spec.approval`                       | 簽核設定，或保留英文  | `TemporalWorkflow` 實體上的待簽核設定（`searchAttribute`、`summaryQuery`、`approvers`、`approve`、`reject`），供 `/temporal-approvals` 讀取                          |
+| storage reference                     | External Storage 參照 | External Storage 留在事件紀錄裡的外部位置資訊（bucket、key、SHA-256、大小）                                                                                          |
+| cause chain                           | 原因鏈                | 失敗物件中 `cause` 一層指向下一層的鏈結。真正根因常在最深處，外掛最多展開 20 層（`MAX_CAUSE_DEPTH`）                                                                 |
+| close event                           | 結束事件              | 一個 Run 的最後一個事件（Completed、Failed、TimedOut、Canceled、Terminated 或 ContinuedAsNew）。`/result` 與截斷時的進度推算會用到它                                 |
+| control action                        | 自訂操作              | 模組透過 `temporalControlExtensionPoint` 註冊的客製化流程操作                                                                                                        |
+| model call、tool call                 | 模型呼叫、工具呼叫    | AI 流程裡的兩種步驟，由選用的 LLM 模組（`temporal-backend-module-llm`、`temporal-module-llm`）從事件紀錄辨識                                                         |
+| Zigflow                               | 保留英文              | 以 YAML 定義 Temporal 流程的工具，由兩個選用模組提供整合                                                                                                             |
+| Temporal 頁                           | Temporal 頁           | 側邊欄獨立頁面（清單標題為 `Workflow executions`），供具備 `temporal.workflow.list` 權限者跨實體瀏覽流程                                                             |
+| Approvals 頁                          | Approvals 頁          | 獨立的 `/temporal-approvals` 待簽核收件匣頁（`temporal-module-approvals`），供審核並核准或駁回待簽核流程                                                             |
+| 共用／介面套件                        | 共用／介面套件        | `temporal-common`、`temporal-node`、`temporal-react` 三個基礎套件                                                                                                    |
+| 核心外掛                              | 核心外掛              | `temporal-backend` 與 `temporal` 兩個核心套件，不含八個選用模組                                                                                                      |
 
 ## 程式裡的名詞
 
@@ -557,6 +560,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 | `TemporalService`      | 保留英文         | 管理共用 Temporal gRPC 連線與設定的後端服務（`temporalServiceRef`）                                                                                                                                  | `plugins/temporal-node/src/TemporalService.ts`                                                                                                                               |
 | `TemporalPluginClient` | 保留英文         | 後端模組呼叫外掛 HTTP API 的 client，會夾帶代理呼叫者的 token，讓權限與稽核照原呼叫者計算                                                                                                            | `plugins/temporal-node/src/client.ts`                                                                                                                                        |
 | `TemporalApi`          | 保留英文         | 前端元件與模組存取外掛後端 API 的介面（`temporalApiRef`）                                                                                                                                            | `plugins/temporal-react/src/api.ts`                                                                                                                                          |
+| `TemporalCodecApi`     | 保留英文         | 瀏覽器端 Codec Server 解密介面（`temporalCodecApiRef`）與預設 `TemporalCodecClient`，將密文送至 `POST <endpoint>/decode` 且絕不附帶 Backstage token                                                  | `plugins/temporal-react/src/api.ts#TemporalCodecApi`、`plugins/temporal/src/api/TemporalCodecClient.ts#TemporalCodecClient`                                                  |
 | `TemporalMetrics`      | 保留英文         | 封裝 `metricsServiceRef` 的指標記錄器，輸出 `temporal.call.duration` 與 `temporal.limiter.rejected`                                                                                                  | `plugins/temporal-backend/src/lib/metrics.ts`                                                                                                                                |
 | composition root       | composition root | 建立並組裝全部服務、repository 與路由的進入點                                                                                                                                                        | `plugins/temporal-backend/src/plugin.ts`                                                                                                                                     |
 | entity context         | entity context   | 授權服務讀取實體後回傳的結構，包含主實體、Namespace 與相關實體                                                                                                                                       | `plugins/temporal-node/src/alpha.ts#TemporalEntityContext`                                                                                                                   |
@@ -565,9 +569,9 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 | graph enricher         | 保留英文         | 後端模組經 `temporalGraphExtensionPoint` 加入的掛鉤（`TemporalGraphEnricher`），在建構流程圖時把資料寫進步驟與 Event Group 的 `extensions`                                                           | `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`、`plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`                                        |
 | history steps service  | 保留英文         | 服務（`temporalHistoryStepsServiceRef`），以外掛的上限與解碼器讀取一個已授權 Run 的歷史並回傳解析好的步驟，供模組路由使用                                                                            | `plugins/temporal-node/src/alpha.ts#temporalHistoryStepsServiceRef`、`plugins/temporal-backend/src/temporalHistoryStepsServiceFactory.ts#temporalHistoryStepsServiceFactory` |
 | step extension         | 步驟擴充         | 前端掛鉤（`TemporalStepExtensionDef`），在流程圖、側欄、時間軸與 Event Group 裡繪製、調整尺寸、標示與連接經過豐富化的步驟；以 `TemporalStepExtensionBlueprint` 或舊系統的 `stepExtensions` prop 註冊 | `plugins/temporal-react/src/extensions.ts#TemporalStepExtensionDef`、`plugins/temporal-react/src/blueprints.tsx#TemporalStepExtensionBlueprint`                              |
-| `DecodedPayload`       | 保留英文         | 後端回傳 Payload 的統一外殼，區分已解碼 JSON（`value`）、無法解碼（`undecodable: true`）或 External Storage 參照（`external`）                                                                       | `plugins/temporal-common/src/types.ts#DecodedPayload`                                                                                                                        |
+| `DecodedPayload`       | 保留英文         | 後端回傳 Payload 的統一外殼，區分已解碼 JSON（`value`）、無法解碼（`undecodable: true`，可帶內嵌 `raw` base64）或 External Storage 參照（`external`）                                                | `plugins/temporal-common/src/types.ts#DecodedPayload`                                                                                                                        |
 | audit event            | 稽核事件         | 打到外掛路由的操作與 Query 會在權限檢查前建立稽核事件。無效或過長網址參數記為 `<invalid>`；模組層前置拒絕不計入                                                                                      | `plugins/temporal-backend/src/routes/shared.ts#audited`、`plugins/temporal-backend/src/routes/shared.ts#requestWorkflowMeta`                                                 |
-| service principal      | service 主體     | 以服務身分驗證的呼叫者（例如 `backend.auth.externalAccess` 靜態 token），不套用使用者權限政策。actions 模組預設擋下其寫入，須設 `temporal.actions.allowServiceWrites` 才開放                         | `plugins/temporal-backend-module-actions/src/actions.ts`                                                                                                                     |
+| service principal      | service 主體     | 以服務身分驗證的呼叫者（例如 `backend.auth.externalAccess` 靜態 token），由 `ServerPermissionClient` 放行、不進 `PermissionPolicy`。Actions 與 Scaffolder 模組預設擋下其寫入                         | `plugins/temporal-backend-module-actions/src/actions.ts`、`plugins/temporal-backend/src/access/internalTemplates.ts#restrictInternalTemporalTemplates`                       |
 | layout baseline        | 版面基準         | 流程圖排版的 golden file，測試用來比對座標，包含無框步驟圖與 Zigflow 定義圖兩份                                                                                                                      | `plugins/temporal/src/components/graph/layoutBaseline.ts`、`plugins/temporal-module-zigflow/src/components/definition/definitionLayoutBaseline.ts`                           |
 | detail state           | 詳細頁網址狀態   | 寫在詳細頁網址查詢參數的檢視狀態：`?tab=…&step=…`                                                                                                                                                    | `plugins/temporal/src/components/detailState.ts`                                                                                                                             |
 | deadline               | 期限             | 單次 Temporal 呼叫的最長等待時間（例如讀取 10 秒、Query 35 秒、自訂操作 60 秒）                                                                                                                      | `plugins/temporal-backend/src/lib/deadlines.ts#TEMPORAL_DEADLINES`                                                                                                           |

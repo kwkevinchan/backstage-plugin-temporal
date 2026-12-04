@@ -5,6 +5,7 @@ English | [繁體中文](../zh-TW/code-tour/08-catalog.md)
 - **Covered paths**:
   - `plugins/temporal-backend/src/catalog/`
   - `plugins/temporal-common/src/workflowEntity.ts`
+  - `plugins/temporal-common/src/temporalTemplate.ts`
   - `plugins/temporal-common/src/annotations.ts`
   - `plugins/temporal-backend/src/access/DefaultTemporalAccessService.ts`
   - `plugins/temporal-backend/src/services/EntityWorkflowSources.ts`
@@ -12,7 +13,7 @@ English | [繁體中文](../zh-TW/code-tour/08-catalog.md)
   - `plugins/temporal-backend/src/services/WorkflowQueries.ts`
   - `plugins/temporal-backend/src/access/WorkflowTypeEntities.ts`
   - `plugins/temporal-backend/src/services/CatalogWorkflowQueries.ts`
-- **Reference commit**: `f120ea7`
+- **Reference commit**: `df66215`
 - **Reading depth**: `structure`
 
 ## Question
@@ -24,15 +25,18 @@ How are workflows matched to catalog entities?
 Executions live in Temporal, not the catalog, so the plugin matches them to
 entities via annotations, `TemporalWorkflow` specs, `dependsOn` relations, and
 optional search attributes. During catalog ingestion,
-`TemporalWorkflowEntityProcessor` validates each `TemporalWorkflow` entity and
-emits standard ownership and dependency relations. When a caller opens an
-entity, `DefaultTemporalAccessService` expands at most 20 authorized
-`dependsOn` `TemporalWorkflow` entities one level deep in the same Namespace.
-`EntityWorkflowSources` compiles those sources into a Visibility query for
-lists and a membership check for single runs (walking up to 3 parent levels).
-Three distinct entity refs separate authorization (`matchedEntityRef`),
-related-entity operations (`workflowEntityRef`), and display-only links
-(`workflowTypeEntityRef`).
+`TemporalWorkflowEntityProcessor` validates each `TemporalWorkflow` entity
+(including optional `spec.approval` definitions) and emits standard ownership
+and dependency relations; when `temporal.templates.enabled` is `true`,
+`TemporalTemplateEntityProcessor` also transpiles each `TemporalTemplate` into a
+Scaffolder `Template`, a `TemporalWorkflow` entity, and a hidden execution
+template. When a caller opens an entity, `DefaultTemporalAccessService` expands
+at most 20 authorized `dependsOn` `TemporalWorkflow` entities one level deep in
+the same Namespace. `EntityWorkflowSources` compiles those sources into a
+Visibility query for lists and a membership check for single runs (walking up to
+3 parent levels). Three distinct entity refs separate authorization
+(`matchedEntityRef`), related-entity operations (`workflowEntityRef`), and
+display-only links (`workflowTypeEntityRef`).
 
 ## Narrative
 
@@ -52,13 +56,15 @@ permissions on both entities.
 
 ## Step-by-step
 
-1. **Validate `TemporalWorkflow` entities on catalog ingestion.**
-   - **What**: `catalogModuleTemporalWorkflowKind` registers `TemporalWorkflowEntityProcessor`, which validates `temporal.io/v1alpha1` entities against `temporalWorkflowEntityV1alpha1Schema` and emits bidirectional `ownedBy`, `partOf`, and `dependsOn` relations.
-   - **Why**: Ensures malformed `TemporalWorkflow` specs fail at ingestion and integrates with Backstage's catalog graph.
+1. **Validate `TemporalWorkflow` (and optional `TemporalTemplate`) entities on catalog ingestion.**
+   - **What**: `catalogModuleTemporalWorkflowKind` registers `TemporalWorkflowEntityProcessor`, which validates `temporal.io/v1alpha1` entities (including `spec.approval`) against `temporalWorkflowEntityV1alpha1Schema` and emits bidirectional `ownedBy`, `partOf`, and `dependsOn` relations. It always registers `TemporalTemplateEntityProcessor` too; unless `temporal.templates.enabled` is `true`, it rejects `TemporalTemplate` entities. When enabled, it validates `TemporalTemplate` entities and emits transpiled catalog entities via `transpileTemporalTemplate`.
+   - **Why**: Ensures malformed `TemporalWorkflow` or `TemporalTemplate` specs fail at ingestion and integrates with Backstage's catalog graph and Scaffolder.
    - **Where**:
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
      - `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.ts#TemporalWorkflowEntityProcessor`
      - `plugins/temporal-backend/src/catalog/temporalWorkflowEntitySchema.ts#temporalWorkflowEntityV1alpha1Schema`
+     - `plugins/temporal-backend/src/catalog/TemporalTemplateEntityProcessor.ts#TemporalTemplateEntityProcessor`
+     - `plugins/temporal-common/src/temporalTemplate.ts#transpileTemporalTemplate`
 2. **Authorize the entity and expand `dependsOn` one level.**
    - **What**: `DefaultTemporalAccessService.loadEntity` authorizes the caller on the primary entity and extracts `TemporalWorkflow` refs via `getDependsOnTemporalWorkflowRefs`. It caps refs at `MAX_RELATED_WORKFLOW_ENTITIES` (20), batch-authorizes each ref, and drops unauthorized ones.
    - **Why**: Bounds catalog and visibility fan-out and never leaks workflows from entities the caller cannot read.
@@ -96,15 +102,15 @@ permissions on both entities.
 
 ## Rules
 
-| Rule                                                                                                                                            | Guarding test                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `TemporalWorkflow` schema validation and bidirectional catalog relations hold                                                                   | `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.test.ts`                                        |
-| Annotation and spec parsing, `getTemporalWorkflowSource`, and `isTemporalAvailable` work consistently                                           | `plugins/temporal-common/src/common.test.ts`, `plugins/temporal-common/src/workflowSource.test.ts`                    |
-| `dependsOn` expansion caps at 20 (`MAX_RELATED_WORKFLOW_ENTITIES`), stays one level deep, and drops unauthorized or cross-namespace entities    | `plugins/temporal-backend/src/plugin.test.ts`, `plugins/temporal-backend/src/access/temporalAccessService.test.ts`    |
-| Visibility filter escaping, `matchesSource`, `matchedWorkflowEntity` priority, and schedule ownership matching hold                             | `plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                                       |
-| Child workflow parent walk stops at `MAX_PARENT_DEPTH` (3) or missing `parent.runId`                                                            | `plugins/temporal-backend/src/plugin.test.ts`                                                                         |
-| `matchedEntityRef !== context.entityRef` triggers dual-entity authorization on operations                                                       | `plugins/temporal-backend/src/conditionalPermissions.test.ts`, `plugins/temporal-backend/src/controls.test.ts`        |
-| `workflowTypeEntityRef` prefers exact `taskQueue`, omits ambiguous ties, and never authorizes; child runs do not inherit parent `spec.messages` | `plugins/temporal-backend/src/plugin.test.ts`, `plugins/temporal-backend/src/services/CatalogWorkflowQueries.test.ts` |
+| Rule                                                                                                                                            | Guarding test                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TemporalWorkflow` schema validation (including `spec.approval`), bidirectional catalog relations, and `TemporalTemplate` transpilation hold    | `plugins/temporal-backend/src/catalog/TemporalWorkflowEntityProcessor.test.ts`, `plugins/temporal-backend/src/catalog/TemporalTemplateEntityProcessor.test.ts`, `plugins/temporal-common/src/temporalTemplate.test.ts` |
+| Annotation and spec parsing, `getTemporalWorkflowSource`, and `isTemporalAvailable` work consistently                                           | `plugins/temporal-common/src/common.test.ts`, `plugins/temporal-common/src/workflowSource.test.ts`                                                                                                                     |
+| `dependsOn` expansion caps at 20 (`MAX_RELATED_WORKFLOW_ENTITIES`), stays one level deep, and drops unauthorized or cross-namespace entities    | `plugins/temporal-backend/src/plugin.test.ts`, `plugins/temporal-backend/src/access/temporalAccessService.test.ts`                                                                                                     |
+| Visibility filter escaping, `matchesSource`, `matchedWorkflowEntity` priority, and schedule ownership matching hold                             | `plugins/temporal-backend/src/services/visibilityQuery.test.ts`                                                                                                                                                        |
+| Child workflow parent walk stops at `MAX_PARENT_DEPTH` (3) or missing `parent.runId`                                                            | `plugins/temporal-backend/src/plugin.test.ts`                                                                                                                                                                          |
+| `matchedEntityRef !== context.entityRef` triggers dual-entity authorization on operations                                                       | `plugins/temporal-backend/src/conditionalPermissions.test.ts`, `plugins/temporal-backend/src/controls.test.ts`                                                                                                         |
+| `workflowTypeEntityRef` prefers exact `taskQueue`, omits ambiguous ties, and never authorizes; child runs do not inherit parent `spec.messages` | `plugins/temporal-backend/src/plugin.test.ts`, `plugins/temporal-backend/src/services/CatalogWorkflowQueries.test.ts`                                                                                                  |
 
 ## Related
 
