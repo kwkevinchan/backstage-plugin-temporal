@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   configApiRef,
   identityApiRef,
@@ -46,11 +46,14 @@ import { ApprovalDrawer } from './ApprovalDrawer';
 import {
   type ApprovalFilterTab,
   buildApprovalEntityIndex,
+  type ApprovalAttributeFailure,
   collectNamespaceSearchAttributes,
+  describeAttributeFailures,
   filterPendingApprovals,
   formatWaitingDuration,
   isInitiatedByUser,
   isOwnedByUser,
+  listApprovalCandidates,
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
 } from './approvalModel';
@@ -84,6 +87,12 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
   const [error, setError] = useState<Error | undefined>();
   const [items, setItems] = useState<PendingApprovalItem[]>([]);
   const [truncated, setTruncated] = useState(false);
+  const [failedAttributes, setFailedAttributes] = useState<
+    ApprovalAttributeFailure[]
+  >([]);
+  // Only the latest load may update state, so a slow response for a previous
+  // namespace cannot overwrite the current one.
+  const latestRequest = useRef(0);
   const [selectedRunId, setSelectedRunId] = useState<string | undefined>();
   const [submittedRunIds, setSubmittedRunIds] = useState<Set<string>>(
     () => new Set(),
@@ -113,6 +122,7 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
 
   const load = useCallback(
     async (isRefresh = false) => {
+      const requestId = ++latestRequest.current;
       if (isRefresh) {
         setRefreshing(true);
       } else {
@@ -134,24 +144,21 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
           defaultSearchAttribute,
         );
         // 2. Fetch running workflows per distinct search attribute (O(distinct attributes), 0 N+1).
-        const responses = await Promise.all(
-          searchAttributes.map(async attr => {
-            const res = await temporalApi.listWorkflows({
+        const { listings, failures } = await listApprovalCandidates(
+          searchAttributes,
+          attr =>
+            temporalApi.listWorkflows({
               namespace,
               status: 'Running',
               searchAttribute: attr,
               pageSize: LIST_PAGE_SIZE.max,
-            });
-            return {
-              searchAttribute: attr,
-              workflows: res.items,
-              hasMore: Boolean(res.nextPageToken),
-            };
-          }),
+            }),
         );
-        const matched = matchApprovalItemsByAttribute(responses, entityIndex);
+        if (requestId !== latestRequest.current) return;
+        setFailedAttributes(failures);
+        const matched = matchApprovalItemsByAttribute(listings, entityIndex);
         setItems(matched);
-        setTruncated(responses.some(r => r.hasMore));
+        setTruncated(listings.some(r => r.hasMore));
         // Drop run IDs from submittedRunIds once Visibility no longer returns them.
         const activeRuns = new Set(matched.map(m => m.workflow.runId));
         setSubmittedRunIds(prev => {
@@ -163,10 +170,14 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
           return next;
         });
       } catch (err) {
+        if (requestId !== latestRequest.current) return;
+        setFailedAttributes([]);
         setError(err instanceof Error ? err : new Error(String(err)));
       } finally {
-        setInitialLoading(false);
-        setRefreshing(false);
+        if (requestId === latestRequest.current) {
+          setInitialLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [
@@ -289,6 +300,15 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
             onChange={setSearch}
           />
         </Flex>
+
+        {failedAttributes.length > 0 && (
+          <Alert
+            status="warning"
+            icon
+            title="Some approval search attributes could not be listed."
+            description={describeAttributeFailures(failedAttributes)}
+          />
+        )}
 
         {truncated && (
           <Alert

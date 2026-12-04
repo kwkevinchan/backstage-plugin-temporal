@@ -121,6 +121,70 @@ export function collectNamespaceSearchAttributes(
  * `TemporalWorkflow` index, deduplicating runs and discarding runs whose
  * matched entity declares a different `spec.approval.searchAttribute`.
  */
+/** Workflows listed for one approval search attribute. */
+export interface ApprovalAttributeListing {
+  searchAttribute: string;
+  workflows: WorkflowSummary[];
+  hasMore: boolean;
+}
+
+/** A search attribute whose listing failed. */
+export interface ApprovalAttributeFailure {
+  searchAttribute: string;
+  error: Error;
+}
+
+/**
+ * Lists running workflows for each search attribute. One failed listing (for
+ * example an attribute that is not registered in the namespace) does not hide
+ * the others; it is returned in `failures`. Throws only when every listing
+ * fails.
+ */
+export async function listApprovalCandidates(
+  searchAttributes: string[],
+  list: (
+    searchAttribute: string,
+  ) => Promise<{ items: WorkflowSummary[]; nextPageToken?: string }>,
+): Promise<{
+  listings: ApprovalAttributeListing[];
+  failures: ApprovalAttributeFailure[];
+}> {
+  const settled = await Promise.allSettled(
+    searchAttributes.map(attr => list(attr)),
+  );
+  const listings: ApprovalAttributeListing[] = [];
+  const failures: ApprovalAttributeFailure[] = [];
+  settled.forEach((result, i) => {
+    const searchAttribute = searchAttributes[i];
+    if (result.status === 'fulfilled') {
+      listings.push({
+        searchAttribute,
+        workflows: result.value.items,
+        hasMore: Boolean(result.value.nextPageToken),
+      });
+    } else {
+      const reason = result.reason;
+      failures.push({
+        searchAttribute,
+        error: reason instanceof Error ? reason : new Error(String(reason)),
+      });
+    }
+  });
+  if (listings.length === 0 && failures.length > 0) {
+    throw failures[0].error;
+  }
+  return { listings, failures };
+}
+
+/** Text for a warning that names the search attributes that failed. */
+export function describeAttributeFailures(
+  failures: ApprovalAttributeFailure[],
+): string {
+  return failures
+    .map(f => `${f.searchAttribute}: ${f.error.message}`)
+    .join('; ');
+}
+
 export function matchApprovalItemsByAttribute(
   resultsByAttr: Array<{
     searchAttribute: string;

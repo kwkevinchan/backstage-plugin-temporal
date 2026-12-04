@@ -40,6 +40,7 @@ import {
   buildApprovalEntityIndex,
   collectNamespaceSearchAttributes,
   formatWaitingDuration,
+  listApprovalCandidates,
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
 } from './approvalModel';
@@ -83,6 +84,7 @@ export function TemporalPendingApprovalsCard(props: {
   const [error, setError] = useState<Error | undefined>();
   const [items, setItems] = useState<PendingApprovalItem[]>([]);
   const [truncated, setTruncated] = useState(false);
+  const [failedAttributes, setFailedAttributes] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,26 +109,23 @@ export function TemporalPendingApprovalsCard(props: {
           namespace,
           fallbackAttr,
         );
-        const responses = await Promise.all(
-          attrs.map(async attr => {
-            const res = await temporalApi.listWorkflows({
+        const { listings, failures } = await listApprovalCandidates(
+          attrs,
+          attr =>
+            temporalApi.listWorkflows({
               namespace,
               status: 'Running',
               searchAttribute: attr,
               pageSize: LIST_PAGE_SIZE.max,
-            });
-            return {
-              searchAttribute: attr,
-              workflows: res.items,
-              hasMore: Boolean(res.nextPageToken),
-            };
-          }),
+            }),
         );
         if (cancelled) return;
-        setItems(matchApprovalItemsByAttribute(responses, entityIndex));
-        setTruncated(responses.some(r => r.hasMore));
+        setFailedAttributes(failures.map(f => f.searchAttribute));
+        setItems(matchApprovalItemsByAttribute(listings, entityIndex));
+        setTruncated(listings.some(r => r.hasMore));
       } catch (err) {
         if (!cancelled) {
+          setFailedAttributes([]);
           setError(err instanceof Error ? err : new Error(String(err)));
         }
       } finally {
@@ -150,6 +149,11 @@ export function TemporalPendingApprovalsCard(props: {
     >
       {loading && <Loading />}
       {error && <ErrorAlert error={error} />}
+      {!loading && !error && failedAttributes.length > 0 && (
+        <Text as="p" variant="body-small" color="secondary">
+          Could not list: {failedAttributes.join(', ')}.
+        </Text>
+      )}
       {!loading && !error && items.length === 0 && (
         <Text as="p" variant="body-small" color="secondary">
           No pending approvals in {namespace}.

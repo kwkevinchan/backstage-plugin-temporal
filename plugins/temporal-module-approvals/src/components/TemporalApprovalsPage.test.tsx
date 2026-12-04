@@ -43,6 +43,7 @@ import {
   buildApprovalEntityIndex,
   buildDecisionArgs,
   isOwnedByUser,
+  listApprovalCandidates,
   matchApprovalItemsByAttribute,
 } from './approvalModel';
 import { TemporalApprovalsPage } from './TemporalApprovalsPage';
@@ -154,6 +155,56 @@ describe('approvalModel unit rules', () => {
         decidedBy: 'user:default/real-approver',
       },
     ]);
+  });
+  it('keeps listings that succeed, drops runs listed under another attribute, and lists each run once', async () => {
+    const entities = [
+      {
+        apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+        kind: TEMPORAL_WORKFLOW_KIND,
+        metadata: { name: 'deploy', namespace: 'default' },
+        spec: {
+          owner: 'group:platform',
+          workflowType: 'deployApproval',
+          taskQueue: 'q',
+          approval: {
+            searchAttribute: 'DeployApprovalPending',
+            approve: { kind: 'signal', name: 'approve' },
+            reject: { kind: 'signal', name: 'reject' },
+          },
+        },
+      },
+    ];
+    const index = buildApprovalEntityIndex(entities as any, 'default');
+    const run = {
+      namespace: 'default',
+      workflowId: 'deploy-1',
+      runId: 'run-d1',
+      workflowType: 'deployApproval',
+      status: 'Running' as const,
+    };
+    const { listings, failures } = await listApprovalCandidates(
+      ['ApprovalPending', 'DeployApprovalPending', 'Unregistered'],
+      async attr => {
+        if (attr === 'Unregistered') {
+          throw new Error('unknown search attribute');
+        }
+        return { items: [run, run] };
+      },
+    );
+    expect(failures).toEqual([
+      {
+        searchAttribute: 'Unregistered',
+        error: new Error('unknown search attribute'),
+      },
+    ]);
+    const matched = matchApprovalItemsByAttribute(listings, index);
+    expect(matched.map(m => m.workflow.runId)).toEqual(['run-d1']);
+
+    await expect(
+      listApprovalCandidates(['A', 'B'], async () => {
+        throw new Error('down');
+      }),
+    ).rejects.toThrow('down');
   });
 });
 
@@ -522,6 +573,69 @@ describe('TemporalApprovalsPage', () => {
       { name: 'approve', args: [] },
       { entityRef: 'temporalworkflow:default/sig-wf' },
     );
+  });
+  it('shows workflows from attributes that list and warns about the attribute that fails', async () => {
+    const deployEntity = {
+      ...workflowEntity,
+      spec: {
+        ...workflowEntity.spec,
+        approval: {
+          ...workflowEntity.spec.approval,
+          searchAttribute: 'DeployApprovalPending',
+        },
+      },
+    };
+    const temporalApi = {
+      listWorkflows: jest.fn(async ({ searchAttribute }) => {
+        if (searchAttribute === 'ApprovalPending') {
+          throw new Error(
+            'ApprovalPending is not a registered search attribute',
+          );
+        }
+        return { items: [pendingWorkflows[0]] };
+      }),
+      getWorkflowGraph: jest.fn(),
+      queryWorkflow: jest.fn(),
+      signalWorkflow: jest.fn(),
+      updateWorkflow: jest.fn(),
+    } as unknown as TemporalApi;
+    const catalogApi = {
+      getEntities: jest.fn().mockResolvedValue({ items: [deployEntity] }),
+    } as unknown as CatalogApi;
+    const identityApi = {
+      getBackstageIdentity: jest.fn().mockResolvedValue({
+        type: 'user',
+        userEntityRef: 'user:default/bob',
+        ownershipEntityRefs: ['user:default/bob'],
+      }),
+    } as unknown as IdentityApi;
+    const codecApi: TemporalCodecApi = { enabled: false, decode: jest.fn() };
+
+    render(
+      <MemoryRouter>
+        <TestApiProvider
+          apis={[
+            [temporalApiRef, temporalApi],
+            [catalogApiRef, catalogApi],
+            [identityApiRef, identityApi],
+            [temporalCodecApiRef, codecApi],
+            [configApiRef, mockApis.config({ data: {} })],
+          ]}
+        >
+          <TemporalApprovalsPage />
+        </TestApiProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('approval-row-req-001')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/Some approval search attributes could not be listed/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/ApprovalPending: ApprovalPending is not a registered/),
+    ).toBeInTheDocument();
   });
 });
 

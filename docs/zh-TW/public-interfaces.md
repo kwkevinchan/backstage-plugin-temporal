@@ -70,7 +70,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 |                                      | `./alpha` |      5 | `@alpha`  | 存取與步驟紀錄服務預設 factory、權限規則和條件        | [`report-alpha.api.md`](../../plugins/temporal-backend/report-alpha.api.md)           |
 | `temporal`                           | `.`       |     14 | `@public` | 舊前端系統：外掛、頁面、卡片、`TemporalClient`        | [`report.api.md`](../../plugins/temporal/report.api.md)                               |
 |                                      | `./alpha` |      2 | `@alpha`  | 新前端系統：外掛和 `TemporalControlActionBlueprint`   | [`report-alpha.api.md`](../../plugins/temporal/report-alpha.api.md)                   |
-|                                      | `./ui`    |     39 | `@alpha`  | 只給本版本庫的同捆套件                                | [`report-ui.api.md`](../../plugins/temporal/report-ui.api.md)                         |
+|                                      | `./ui`    |     41 | `@alpha`  | 只給本版本庫的同捆套件                                | [`report-ui.api.md`](../../plugins/temporal/report-ui.api.md)                         |
 | `temporal-backend-module-llm`        | `.`       |      2 | `@public` | 安裝 LLM 後端模組與步驟圖 enricher                    | [`report.api.md`](../../plugins/temporal-backend-module-llm/report.api.md)            |
 | `temporal-module-llm`                | `.`       |      1 | `@public` | 舊前端系統（`temporalLlmStepExtension`）              | [`report.api.md`](../../plugins/temporal-module-llm/report.api.md)                    |
 |                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                            | [`report-alpha.api.md`](../../plugins/temporal-module-llm/report-alpha.api.md)        |
