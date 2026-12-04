@@ -14,6 +14,7 @@
  */
 
 import { Context } from '@temporalio/activity';
+import { ApplicationFailure } from '@temporalio/common';
 
 export interface RunScaffolderTemplateInput {
   templateRef: string;
@@ -104,13 +105,28 @@ export async function pollScaffolderTask(
 
 /**
  * Convenience wrapper for Zigflow `call: activity -> runScaffolderTemplate`.
- * When invoking from custom TypeScript workflows, prefer calling
- * `startScaffolderTask` (maximumAttempts: 1) followed by `pollScaffolderTask`.
+ *
+ * Because Zigflow calls this single activity without a per-task retry policy,
+ * every failure is wrapped in `ApplicationFailure.nonRetryable` so Temporal
+ * never re-runs `startScaffolderTask` and creates duplicate Scaffolder tasks.
+ * When writing custom TypeScript workflows, prefer calling
+ * `startScaffolderTask` (with `maximumAttempts: 1`) followed by a retryable
+ * `pollScaffolderTask`.
  */
 export async function runScaffolderTemplate(
   input: RunScaffolderTemplateInput,
 ): Promise<Record<string, unknown>> {
-  const taskId = await startScaffolderTask(input);
-  const result = await pollScaffolderTask(taskId);
-  return result.output ?? {};
+  try {
+    const taskId = await startScaffolderTask(input);
+    const result = await pollScaffolderTask(taskId);
+    return result.output ?? {};
+  } catch (err) {
+    if (err instanceof ApplicationFailure && err.nonRetryable) {
+      throw err;
+    }
+    throw ApplicationFailure.nonRetryable(
+      err instanceof Error ? err.message : String(err),
+      'ScaffolderTemplateFailed',
+    );
+  }
 }

@@ -7,6 +7,8 @@ document:
   summary: Request a new production service, await platform approval, scaffold the repository, and register it in the catalog.
 do:
   - waitForApproval:
+      metadata:
+        timeout: 24h
       listen:
         to:
           any:
@@ -16,9 +18,13 @@ do:
             - with:
                 id: reject
                 type: signal
-      export:
-        as:
-          approvedBy: ${ $data.waitForApproval.approvedBy }
+  - checkApproval:
+      switch:
+        - rejected:
+            when: ${ ($data.waitForApproval.approvedBy // "") == "" }
+            then: end
+        - approved:
+            then: continue
   - createRepo:
       call: activity
       with:

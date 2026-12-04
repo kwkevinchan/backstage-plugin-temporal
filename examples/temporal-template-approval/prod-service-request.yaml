@@ -39,7 +39,6 @@ spec:
               title: Rejection reason
   approval:
     searchAttribute: ApprovalPending
-    summaryQuery: getApprovalSummary
     approve:
       kind: signal
       name: approve
@@ -69,6 +68,8 @@ spec:
               - github.com
   do:
     - waitForApproval:
+        metadata:
+          timeout: 24h
         listen:
           to:
             any:
@@ -78,9 +79,13 @@ spec:
               - with:
                   id: reject
                   type: signal
-        export:
-          as:
-            approvedBy: ${{ steps.waitForApproval.output.approvedBy }}
+    - checkApproval:
+        switch:
+          - rejected:
+              when: ${ ($data.waitForApproval.approvedBy // "") == "" }
+              then: end
+          - approved:
+              then: continue
     - createRepo:
         scaffolder:
           steps:

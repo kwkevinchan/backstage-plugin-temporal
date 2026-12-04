@@ -19,7 +19,7 @@ import type {
   PermissionPolicy,
   PolicyQuery,
 } from '@backstage/plugin-permission-node';
-import { templateParameterReadPermission } from '@backstage/plugin-scaffolder-common/alpha';
+import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
 import {
   TEMPORAL_INTERNAL_EXECUTION_ANNOTATION,
   temporalWorkflowSignalPermission,
@@ -34,9 +34,13 @@ export class TemporalApprovalPermissionPolicy implements PermissionPolicy {
     user?: BackstageIdentityResponse,
   ): Promise<PolicyDecision> {
     // 1. Hide internal-only execution templates from non-service callers.
-    if (isPermission(request.permission, templateParameterReadPermission)) {
+    //    Scaffolder loads templates through the Catalog using the caller's
+    //    credentials, so denying catalog read hides Template 2+ from `/create`
+    //    and blocks direct task creation, while service principals (`!user`)
+    //    can still execute them.
+    if (isPermission(request.permission, catalogEntityReadPermission)) {
       if (!user) {
-        // External service token (Temporal Worker) is allowed to execute Template 2+.
+        // External service token (Temporal Worker) is allowed to read and execute Template 2+.
         return { result: AuthorizeResult.ALLOW };
       }
       return createCatalogConditionalDecision(request.permission, {
