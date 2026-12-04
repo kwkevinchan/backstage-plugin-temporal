@@ -116,14 +116,15 @@ const rejectSignal = defineSignal('reject');
 const approveUpdate = defineUpdate('approve');
 
 /**
- * Stays running until someone decides: waits for the `approve` update (its
- * argument is the approver) or the `reject` signal (`{ reason, rejectedBy }`)
+ * Stays running until someone decides: waits for the `approve` update
+ * (`{ approvedBy, note? }`) or the `reject` signal (`{ reason, rejectedBy }`)
  * and records `comment` signals. Sets the ApprovalPending search attribute,
  * when it is registered, so the plugin shows "Waiting for approval".
  */
 async function approvalWorkflow(request) {
   const comments = [];
   let approver;
+  let approvalNote;
   let rejection;
   setHandler(commentSignal, text => {
     comments.push(text);
@@ -136,13 +137,26 @@ async function approvalWorkflow(request) {
   });
   setHandler(
     approveUpdate,
-    async by => {
+    async decision => {
+      const by = decision.approvedBy.trim();
       approver = by;
-      return { approvedBy: by };
+      if (typeof decision.note === 'string' && decision.note.trim()) {
+        approvalNote = decision.note.trim();
+      }
+      return approvalNote
+        ? { approvedBy: by, note: approvalNote }
+        : { approvedBy: by };
     },
     {
-      validator: by => {
-        if (!by) throw new Error('approver is required');
+      validator: decision => {
+        if (
+          !decision ||
+          typeof decision !== 'object' ||
+          typeof decision.approvedBy !== 'string' ||
+          !decision.approvedBy.trim()
+        ) {
+          throw new Error('approver is required');
+        }
       },
     },
   );
@@ -171,7 +185,12 @@ async function approvalWorkflow(request) {
       nonRetryable: true,
     });
   }
-  return { request: request.requestId, approver, comments };
+  return {
+    request: request.requestId,
+    approver,
+    ...(approvalNote ? { note: approvalNote } : {}),
+    comments,
+  };
 }
 
 /** Stages of pipelineWorkflow, one activity each. */

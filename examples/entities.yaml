@@ -98,9 +98,9 @@ spec:
         description: The title, priority, notes and status of the ticket
 ---
 # Waits for a decision; listed on the Approvals page (/temporal-approvals)
-# while its ApprovalPending search attribute is true. The `approve` update
-# takes the approver as a string; the `reject` signal takes an object, so
-# its `rejectedBy` field is filled with the signed-in user (userField).
+# while its ApprovalPending search attribute is true. Both `approve` and
+# `reject` take an object whose userField (`approvedBy` / `rejectedBy`) is
+# filled with the signed-in user automatically.
 apiVersion: temporal.io/v1alpha1
 kind: TemporalWorkflow
 metadata:
@@ -133,7 +133,18 @@ spec:
               title: Rejected by
     updates:
       - name: approve
-        description: Approves the request; the argument is the approver
+        description: Approves the request
+        userField: approvedBy
+        inputSchema:
+          type: object
+          required: [approvedBy]
+          properties:
+            approvedBy:
+              type: string
+              title: Approved by
+            note:
+              type: string
+              title: Note
   approval:
     searchAttribute: ApprovalPending
     approvers:

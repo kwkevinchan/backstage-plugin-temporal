@@ -207,13 +207,15 @@ repeatedly sends one request.
    - Press **Signal…**, keep the name `comment` and send the argument `"looks fine"`.
      The dialog says `Signal comment sent`, and the graph gains a second Signal
      step.
-   - Press **Update…**; the name `approve` is filled in. Send `""`. The workflow's
-     validator rejects it: the dialog shows `approver is required`, and the
-     rejected update leaves **no** trace in the event history.
-   - Send `approve` with `"alice"`. The dialog shows `Update approve done` and the
-     result (`{"approvedBy":"alice"}`). The graph gains an Update step, the Timer
-     24h box is marked **Canceled** (the wait ended before the timer did), and the
-     workflow completes.
+   - Press **Update…**; the name `approve` is filled in and the form opens from
+     the entity's input schema. **Approved by** is filled with the signed-in
+     user (`user:default/guest`, read-only via `userField`), and **Note** is
+     optional. Send the update: the dialog shows `Update approve done` and the
+     result (`{"approvedBy":"user:default/guest"}`). The graph gains an Update
+     step, the Timer 24h box is marked **Canceled** (the wait ended before the
+     timer did), and the workflow completes. (If a caller sends `approve`
+     without an `approvedBy` string, the workflow's validator rejects it with
+     `approver is required` and leaves **no** trace in the event history.)
 2. **A support ticket.** Open the **Example ticket workflow** entity, its
    **Temporal** tab, and press **Start workflow**. The dialog says `Starts
 ticketWorkflow on task queue backstage-example` and the input is prefilled from

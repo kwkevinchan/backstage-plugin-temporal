@@ -110,8 +110,7 @@
 
 1. **等簽核的流程。** 打開 `example-approval-…`（狀態 Running）。進度欄寫 **Waiting for approval · times out in …**：這個流程啟動時就帶著 Search Attribute `ApprovalPending` 為 true，外掛把它翻成這句話（[說明](concepts-to-plugin.md#pending-search-attribute-的約定)）。流程圖上已經有一個 `comment` Signal 步驟：1.4 的指令送過一個。
    - 按 **Signal…**，名稱保持 `comment`，參數填 `"looks fine"`。對話框顯示 `Signal comment sent`，流程圖多一個 Signal 步驟。
-   - 按 **Update…**，名稱已經填好 `approve`。送出 `""`。流程的 validator 會拒絕它：對話框顯示 `approver is required`，被拒絕的 Update 在事件紀錄裡**不會**留下任何痕跡。
-   - 再送出 `approve`，參數填 `"alice"`。對話框顯示 `Update approve done` 和回傳值（`{"approvedBy":"alice"}`）。流程圖多一個 Update 步驟，Timer 24h 方塊標成 **Canceled**（等待先結束，Timer 還沒到期就被取消），流程隨之結束。
+   - 按 **Update…**，名稱已經填好 `approve`，並依實體的輸入 schema 顯示表單。**Approved by** 已透過 `userField` 自動填入目前登入的使用者（`user:default/guest`，唯讀），**Note** 為選填。送出後對話框顯示 `Update approve done` 和回傳值（`{"approvedBy":"user:default/guest"}`）。流程圖多一個 Update 步驟，Timer 24h 方塊標成 **Canceled**（等待先結束，Timer 還沒到期就被取消），流程隨之結束。（若呼叫端送出缺少 `approvedBy` 的 `approve`，流程的 validator 會回傳 `approver is required` 拒絕它，且在事件紀錄裡**不會**留下任何痕跡。）
 2. **客服單。** 打開 **Example ticket workflow** 實體的 **Temporal** 分頁，按 **Start workflow**。對話框寫著 `Starts ticketWorkflow on task queue backstage-example`，輸入由實體的 `spec.exampleInput` 預填。按 **Start**；新的執行會打開（`ticketWorkflow-<suffix>`），並顯示 **Waiting for an external event (signal or update)**。
    - **Signal…** `addNote`：對話框依實體的輸入 schema 顯示表單（**Note**，預填 `Called the customer`）。
    - **Query…** `state`：結果顯示標題、優先順序、備註和狀態。Query 不改任何東西，也不會留在事件紀錄裡。
