@@ -2,7 +2,7 @@
 
 Optional frontend module of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal) that provides:
 
-- A standalone `/temporal-approvals` sidebar page listing running Temporal workflows awaiting human approval (using fixed list + catalog queries with zero N+1 queries).
+- A standalone `/temporal-approvals` sidebar page listing running Temporal workflows awaiting human approval (querying once per distinct `spec.approval.searchAttribute` plus catalog lookup with zero per-workflow N+1 queries).
 - A lazy-loaded `ApprovalDrawer` that fetches `spec.approval.summaryQuery` (or falls back to the workflow start input), supports browser-side Temporal Codec Server decoding via `@kwkevinchan/backstage-plugin-temporal/ui`, and sends Approve/Reject signals or updates with schema-driven fields and `userField` attribution.
 - A lightweight `TemporalPendingApprovalsCard` for Home or entity overview pages.
 

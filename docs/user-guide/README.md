@@ -8,13 +8,13 @@ The [root README](../../README.md) holds the full configuration and permission r
 
 ## Getting started
 
-| #   | Task                                                                                          | Audience           |
-| --- | --------------------------------------------------------------------------------------------- | ------------------ |
-| 0   | [Try it locally](00-try-locally.md)                                                           | Everyone           |
-| 1   | [Install the backend and frontend, and connect to Temporal](01-install-and-connect.md)        | Platform engineers |
-| 2   | [Map workflows to catalog entities](02-map-workflows-to-entities.md)                          | Platform engineers |
-| 3   | [Configure permissions and enable controls](03-configure-permissions-and-controls.md)         | Platform engineers |
-| 4   | [Install optional modules: LLM, Zigflow, Scaffolder, Actions](04-install-optional-modules.md) | Platform engineers |
+| #   | Task                                                                                                     | Audience           |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------ |
+| 0   | [Try it locally](00-try-locally.md)                                                                      | Everyone           |
+| 1   | [Install the backend and frontend, and connect to Temporal](01-install-and-connect.md)                   | Platform engineers |
+| 2   | [Map workflows to catalog entities](02-map-workflows-to-entities.md)                                     | Platform engineers |
+| 3   | [Configure permissions and enable controls](03-configure-permissions-and-controls.md)                    | Platform engineers |
+| 4   | [Install optional modules: Approvals, LLM, Zigflow, Scaffolder, Actions](04-install-optional-modules.md) | Platform engineers |
 
 ## Daily operations
 
@@ -31,6 +31,8 @@ The [root README](../../README.md) holds the full configuration and permission r
 | 13  | [Inspect AI model and tool calls](13-inspect-llm-calls.md)                                   | AI developers         |
 | 14  | [Start a workflow from a Software Template (Scaffolder)](14-start-from-template.md)          | Developers            |
 | 15  | [View YAML workflow definitions and run status (Zigflow)](15-view-yaml-definition.md)        | Developers            |
+| 17  | [Decode encrypted payloads with a Codec Server](17-configure-codec-server.md)                | Platform engineers    |
+| 18  | [Approve or reject workflows from `/temporal-approvals`](18-approve-workflows.md)            | Approvers, operators  |
 
 ## Troubleshooting
 

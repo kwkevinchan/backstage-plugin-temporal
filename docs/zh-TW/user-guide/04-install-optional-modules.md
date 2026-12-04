@@ -1,10 +1,10 @@
-# 4. 安裝選用模組：LLM、Zigflow、Scaffolder、Actions
+# 4. 安裝選用模組：Approvals、LLM、Zigflow、Scaffolder、Actions
 
 [English](../../user-guide/04-install-optional-modules.md) | 繁體中文
 
 ## 你要做的事
 
-依團隊需求加裝選用的前後端模組，啟用 AI 模型檢視、YAML 定義分頁、軟體範本整合或 AI 助理動作。
+依團隊需求加裝選用的前後端模組，啟用待簽核清單頁、AI 模型檢視、YAML 定義分頁、軟體範本整合或 AI 助理動作。
 
 ## 前提
 
@@ -15,7 +15,15 @@
 
 ## 步驟
 
-1. **LLM 模型與工具呼叫檢視（實驗性）**：安裝後端與前端模組：
+1. **待簽核清單（`/temporal-approvals`）**：安裝前端模組（不需額外後端模組）：
+
+   ```sh
+   yarn --cwd packages/app add @kwkevinchan/backstage-plugin-temporal-module-approvals
+   ```
+
+   在新前端系統加入 `@kwkevinchan/backstage-plugin-temporal-module-approvals/alpha`；舊前端系統掛載 `<Route path="/temporal-approvals" element={<TemporalApprovalsPage />} />` 與側邊欄連結（首頁可選加 `TemporalPendingApprovalsCard`）。`spec.approval` 與 Search Attribute 設定見[任務 18](18-approve-workflows.md)。
+
+2. **LLM 模型與工具呼叫檢視（實驗性）**：安裝後端與前端模組：
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-llm
@@ -32,7 +40,7 @@
 
    在新前端系統加入 `@kwkevinchan/backstage-plugin-temporal-module-llm/alpha`（舊前端系統將 `temporalLlmStepExtension` 傳入 `stepExtensions` prop）。
 
-2. **Zigflow YAML 定義分頁**：安裝後端與前端模組：
+3. **Zigflow YAML 定義分頁**：安裝後端與前端模組：
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow
@@ -58,7 +66,7 @@
 
    在新前端系統加入 `@kwkevinchan/backstage-plugin-temporal-module-zigflow/alpha`（舊前端系統於 `TemporalWorkflow` 實體頁掛載 `EntityTemporalDefinitionContent`）。
 
-3. **Scaffolder 範本動作與流程選擇器**：安裝後端與前端模組：
+4. **Scaffolder 範本動作、流程選擇器與自動跳轉**：安裝後端與前端模組：
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal
@@ -73,9 +81,9 @@
    );
    ```
 
-   在新前端系統加入 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha`（舊前端系統於 `ScaffolderFieldExtensions` 加入 `TemporalWorkflowPickerFieldExtension`）。
+   在新前端系統加入 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha`（同時啟用任務完成後自動跳轉至 Temporal 執行頁）；舊前端系統於 `ScaffolderFieldExtensions` 加入 `TemporalWorkflowPickerFieldExtension`，並在 `ScaffolderPage` 傳入 `TemplateOutputsComponent={TemporalTemplateOutputs}`。
 
-4. **Actions registry（供 AI 助理與 MCP client 使用）**：在與核心外掛相同的後端安裝模組：
+5. **Actions registry（供 AI 助理與 MCP client 使用）**：在與核心外掛相同的後端安裝模組：
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-actions
@@ -87,13 +95,14 @@
    );
    ```
 
-5. 重新啟動後端與前端，確認各選用功能正常出現。
+6. 重新啟動後端與前端，確認各選用功能正常出現。
 
 ## 結果
 
+- **Approvals 模組**：新增 `/temporal-approvals` 側邊欄頁面、簽核抽屜與選用的 `TemporalPendingApprovalsCard`。
 - **LLM 模組**：官方 Temporal AI 整合步驟在步驟圖顯示模型卡片與工具虛線邊，點選開啟 **LLM** 面板。
 - **Zigflow 模組**：`TemporalWorkflow` 實體顯示 **Definition** 分頁，並排呈現 YAML 與流程圖。
-- **Scaffolder 模組**：範本可使用四個 `temporal:workflow:*` action 與 `TemporalWorkflowPicker` 欄位。
+- **Scaffolder 模組**：範本可使用四個 `temporal:workflow:*` action、`TemporalWorkflowPicker` 欄位與零設定自動跳轉。
 - **Actions 模組**：Backstage actions registry 註冊五個 `temporal:*` 動作，寫入動作預設拒絕非使用者服務主體。
 
 ## 出問題時

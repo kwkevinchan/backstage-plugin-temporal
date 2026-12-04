@@ -20,12 +20,13 @@
 - **共用套件**（`temporal-common`）：權限、HTTP API 型別與路徑、annotation 常數、`TemporalWorkflow` 實體工具（`.`），以及實驗性型別和本外掛各套件內部共用的輔助函式（`./alpha`）。前後端與模組都直接依賴它。
 - **Node 函式庫**（`temporal-node`）：共用的 Temporal client 服務（`temporalServiceRef`）、`TemporalPluginClient`（`.`），以及存取服務 ref、步驟紀錄讀取服務 ref、控制與步驟圖擴充點、權限 resource ref 與 visibility 查詢工具（`./alpha`）。後端模組只依賴 `temporal-node` 和 `temporal-common`，不依賴 `temporal-backend`。
 - **Web 函式庫**（`temporal-react`）：`temporalApiRef`、`TemporalApi`、舊前端系統的擴充定義與 props 型別（`.`），以及五個流程、排程與步驟 blueprint（`./alpha`）。其他前端外掛與模組可直接 import `temporal-react`，不會觸發 `@backstage/no-mixed-plugin-imports`。
-- **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` kind 加進 catalog，並匯出權限規則與條件（`./alpha`）。一行 `backend.add()` 就全部裝好。
-- **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁和各操作的按鈕，兩套前端系統都支援。它需要後端。
+- **核心，後端**（`temporal-backend`）：提供 `/api/temporal`，讀取和操作流程、檢查存取權限、把 `TemporalWorkflow` 與 `TemporalTemplate` kind 加進 catalog，並匯出權限規則與條件（`./alpha`）。一行 `backend.add()` 就全部裝好。
+- **核心，前端**（`temporal`）：實體分頁、詳細頁、Temporal 頁、瀏覽器端 Codec Server 解密和各操作的按鈕，兩套前端系統都支援。它需要後端。
+- **Approvals**（`temporal-module-approvals`）：獨立的 `/temporal-approvals` 待簽核清單、簽核抽屜與首頁待簽核卡片（供宣告 `spec.approval` 的流程使用），不需額外後端模組。
 - **LLM**（`temporal-module-llm`、`temporal-backend-module-llm`）：官方 Temporal AI 整合的模型與工具呼叫擴充、`GET .../llm-calls/:eventId` 路由，以及步驟圖、時間軸與 LLM 面板（實驗性）。各自需要它那一邊的核心。
 - **Zigflow**（`temporal-module-zigflow`、`temporal-backend-module-zigflow`）：Definition 分頁。各自需要它那一邊的核心。
 - **Actions registry**（`temporal-backend-module-actions`）：五個 action，讓 AI 助理和 MCP client 以使用者身分呼叫。
-- **Scaffolder**（`scaffolder-backend-module-temporal`、`scaffolder-module-temporal`）：範本 action 和選擇流程的表單欄位。
+- **Scaffolder**（`scaffolder-backend-module-temporal`、`scaffolder-module-temporal`）：範本 action、選擇流程的表單欄位與任務完成後自動跳轉。
 - **只供開發**（不發佈）：`packages/app`、`packages/app-next`、`packages/backend`、`packages/example-worker`。
 
 哪些組合能用：

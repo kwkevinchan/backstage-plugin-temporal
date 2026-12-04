@@ -178,3 +178,64 @@ applied:
 The plugin cannot check these claims against each other; it shows what the
 catalog and Temporal declare. The [Security](reference/security.md) section of
 the README lists all trust boundaries of the plugin.
+
+## `spec.approval` on `TemporalWorkflow`
+
+A `TemporalWorkflow` entity may declare `spec.approval` so the optional
+[`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../plugins/temporal-module-approvals)
+inbox (`/temporal-approvals`) knows how to list and act on pending runs:
+
+- `searchAttribute`: Boolean (`Bool`) Search Attribute name (default
+  `ApprovalPending`, max 64 characters, matching `SEARCH_ATTRIBUTE_NAME`). Only
+  `Bool` attributes are supported; the workflow itself must upsert it to `true`
+  while awaiting approval and `false` once decided.
+- `summaryQuery` _(optional)_: Name of a read-only Temporal Query returning a
+  structured summary for the approval drawer (falls back to workflow start input
+  when omitted).
+- `approve` and `reject`: Each specifies `kind` (`signal` or `update`), `name`,
+  and optional fixed `args`.
+
+## `TemporalTemplate` (hybrid approval templates)
+
+`temporal-backend` registers `TemporalTemplateEntityProcessor` alongside
+`TemporalWorkflowEntityProcessor` by default. A single
+`apiVersion: temporal.io/v1alpha1`, `kind: TemporalTemplate` YAML combines:
+
+- Backstage Scaffolder `parameters` (including native UI pickers such as
+  `OwnerPicker` and `RepoUrlPicker`).
+- A CNCF Serverless Workflow `do:` pipeline mixing Zigflow tasks (`listen`,
+  `switch`, `wait`, `call`, `set`) with embedded `scaffolder:` blocks using
+  unified `${{ ... }}` expressions.
+
+During catalog processing, `transpileTemporalTemplate` emits:
+
+1. A user-facing `Template` (`Template 1`) that calls `temporal:workflow:start`
+   and outputs `workflowUrl` (used by `scaffolder-module-temporal` for
+   zero-config auto-redirect).
+2. One hidden execution `Template` (`Template 2+`) per `scaffolder:` block,
+   tagged `internal-only` and annotated with
+   `temporal.io/internal-execution-template: 'true'`.
+3. A `TemporalWorkflow` entity carrying `spec.messages`, `spec.approval`
+   (auto-derived when `do:` contains a `listen.to.any` or `listen.to.all` step
+   matching `approve`/`reject` — the workflow must still upsert
+   `ApprovalPending`), and optional `spec.definition`.
+4. A pure CNCF Serverless Workflow `.zigflow.yaml` document (generated via
+   `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>`).
+
+Key constraints:
+
+- **`catalog.rules`**: Add `TemporalTemplate`, `Template`, and `TemporalWorkflow`
+  to `catalog.rules` in `app-config.yaml` so the catalog accepts the source and
+  emitted entities.
+- **Expression rules**: Inside `scaffolder:` blocks, only dot-notation
+  `parameters.<name>` is supported for template inputs (bracket indexing on
+  outer `steps[...]` or `parameters[...]` throws, while same-block
+  `steps['id']` references are preserved). Optional `spec.activityTaskQueue`
+  routes generated `runScaffolderTemplate` activities to a dedicated queue.
+- **Mandatory Permission Policy**: `internal-only` is only a tag. Because
+  `TemporalTemplateEntityProcessor` is registered by default, you **must**
+  configure a Backstage Permission Policy denying `catalogEntityReadPermission`
+  on entities annotated with `temporal.io/internal-execution-template: 'true'`
+  for regular users while allowing the Temporal Worker service principal (see
+  [Permissions](reference/permissions.md#locking-internal-execution-templates)
+  and [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../examples/temporal-template-approval/permissionPolicy.snippet.ts)).

@@ -4,9 +4,8 @@
 > endorsed by, or supported by Temporal Technologies, Inc. or the Backstage
 > project. "Temporal" is used only to describe what the plugin connects to.
 
-**Status: pre-release.** The first release will be `0.1.0`. The twelve
-published packages share one version. Until `1.0.0`, minor versions may change
-the API.
+**Status: pre-release.** The thirteen published packages share one version. Until
+`1.0.0`, minor versions may change the API.
 
 The plugin shows [Temporal](https://temporal.io) workflows next to the catalog
 entities that own them in [Backstage](https://backstage.io), and lets teams
@@ -22,10 +21,12 @@ operate them with Backstage permissions and auditor records.
 - **Event Groups**: Nested frames for loops and multi-stage workflows on Temporal Server 1.32+ ([Event groups](docs/reference/screens-and-features.md#event-groups)).
 - **Workflow controls**: Start, signal, update, query, cancel, terminate, pause, unpause, and rerun workflows, with custom actions ([Permissions and controls](docs/reference/permissions.md#workflow-controls)).
 - **Schedules**: List, pause, unpause, and trigger Temporal Schedules from entity pages or the standalone page ([Schedules](docs/reference/screens-and-features.md#schedules)).
-- **Catalog model and Temporal page**: `TemporalWorkflow` entities plus a standalone `/temporal` page for workflows and cross-entity executions ([Configuration](docs/reference/configuration.md#workflow-entities)).
+- **Catalog model and Temporal page**: `TemporalWorkflow` and hybrid `TemporalTemplate` entities plus a standalone `/temporal` page for workflows and cross-entity executions ([Catalog model](docs/catalog-model.md), [Configuration](docs/reference/configuration.md#workflow-entities)).
+- **Browser-side Payload decoding (optional)**: Decode encrypted Temporal Payloads lazily in the browser through your team's Codec Server without giving decryption keys to the Backstage backend ([Codec Server](docs/user-guide/17-configure-codec-server.md)).
+- **Approvals inbox (optional)**: Dedicated `/temporal-approvals` page and Home card to review and approve or reject workflows declaring `spec.approval` ([Approve workflows](docs/user-guide/18-approve-workflows.md)).
 - **AI model and tool calls (optional, experimental)**: Inspect prompts, thinking, tool calls, and token usage for official Temporal AI integrations ([Model calls](docs/reference/screens-and-features.md#model-calls-and-tool-calls)).
 - **YAML workflow definitions (optional)**: Side-by-side Serverless Workflow YAML and flow diagram with run overlay for Zigflow ([Workflow definitions](docs/reference/screens-and-features.md#workflow-definitions)).
-- **Software Templates (optional)**: Scaffolder actions (`start`, `wait`, `signal`, `update`) and `TemporalWorkflowPicker` ([Templates](docs/reference/screens-and-features.md#templates-scaffolder)).
+- **Software Templates (optional)**: Scaffolder actions (`start`, `wait`, `signal`, `update`), `TemporalWorkflowPicker`, hybrid `TemporalTemplate` transpilation, and zero-config task redirect ([Templates](docs/reference/screens-and-features.md#templates-scaffolder)).
 - **Large payloads in External Storage**: Show S3 references (`s3://bucket/key`, SHA-256) and optional console links without reading the bucket ([External Storage](docs/reference/configuration.md#large-payloads-external-storage)).
 - **Permissions and audit**: Every read and operation checks Backstage permissions and writes an auditor record ([Permissions](docs/reference/permissions.md#permissions), [Security](docs/reference/security.md)).
 
@@ -46,20 +47,21 @@ for how they map to screens.
 
 ## Packages
 
-| Package                                                                                                          | Side               | Install  | What it does                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------------------------------------------------- |
-| [`@kwkevinchan/backstage-plugin-temporal-backend`](plugins/temporal-backend)                                     | Backend            | Required | Core REST API under `/api/temporal`, permission checks, and `TemporalWorkflow` catalog kind.  |
-| [`@kwkevinchan/backstage-plugin-temporal`](plugins/temporal)                                                     | Frontend           | Required | Entity tab, workflow details, Temporal page, and controls (legacy `.` and new `./alpha`).     |
-| [`@kwkevinchan/backstage-plugin-temporal-common`](plugins/temporal-common)                                       | Backend & frontend | Shared   | Permissions, API types, annotations, and `TemporalWorkflow` helpers (auto-installed).         |
-| [`@kwkevinchan/backstage-plugin-temporal-node`](plugins/temporal-node)                                           | Backend            | Shared   | `temporalServiceRef`, `TemporalPluginClient`, and backend extension points (auto-installed).  |
-| [`@kwkevinchan/backstage-plugin-temporal-react`](plugins/temporal-react)                                         | Frontend           | Shared   | `temporalApiRef`, legacy extension types, and frontend extension blueprints (auto-installed). |
-| [`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](plugins/temporal-backend-module-llm)               | Backend            | Optional | Enriches graphs with model/tool call summaries and serves `.../llm-calls/:eventId` (exp.).    |
-| [`@kwkevinchan/backstage-plugin-temporal-module-llm`](plugins/temporal-module-llm)                               | Frontend           | Optional | Model/tool call nodes, timeline badges, and the LLM drawer panel (experimental).              |
-| [`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](plugins/temporal-backend-module-zigflow)       | Backend            | Optional | Reads Serverless Workflow YAML definitions for the Definition tab.                            |
-| [`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](plugins/temporal-module-zigflow)                       | Frontend           | Optional | Definition tab showing YAML beside its flow diagram with run status overlay.                  |
-| [`@kwkevinchan/backstage-plugin-temporal-backend-module-actions`](plugins/temporal-backend-module-actions)       | Backend            | Optional | Backstage actions registry actions (`temporal:*`) for AI assistants and MCP clients.          |
-| [`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](plugins/scaffolder-backend-module-temporal) | Backend            | Optional | Scaffolder actions to start, wait for, signal, and update workflows.                          |
-| [`@kwkevinchan/backstage-plugin-scaffolder-module-temporal`](plugins/scaffolder-module-temporal)                 | Frontend           | Optional | `TemporalWorkflowPicker` form field for Software Templates.                                   |
+| Package                                                                                                          | Side               | Install  | What it does                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
+| [`@kwkevinchan/backstage-plugin-temporal-backend`](plugins/temporal-backend)                                     | Backend            | Required | Core REST API under `/api/temporal`, permission checks, and `TemporalWorkflow` / `TemporalTemplate` kinds.     |
+| [`@kwkevinchan/backstage-plugin-temporal`](plugins/temporal)                                                     | Frontend           | Required | Entity tab, workflow details, Temporal page, Codec Server client, and controls (legacy `.` and new `./alpha`). |
+| [`@kwkevinchan/backstage-plugin-temporal-common`](plugins/temporal-common)                                       | Backend & frontend | Shared   | Permissions, API types, annotations, `TemporalWorkflow` helpers, and `TemporalTemplate` transpiler.            |
+| [`@kwkevinchan/backstage-plugin-temporal-node`](plugins/temporal-node)                                           | Backend            | Shared   | `temporalServiceRef`, `TemporalPluginClient`, and backend extension points (auto-installed).                   |
+| [`@kwkevinchan/backstage-plugin-temporal-react`](plugins/temporal-react)                                         | Frontend           | Shared   | `temporalApiRef`, `temporalCodecApiRef`, legacy extension types, and frontend extension blueprints.            |
+| [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](plugins/temporal-module-approvals)                   | Frontend           | Optional | Standalone `/temporal-approvals` approval inbox, decision drawer, and pending approvals card.                  |
+| [`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](plugins/temporal-backend-module-llm)               | Backend            | Optional | Enriches graphs with model/tool call summaries and serves `.../llm-calls/:eventId` (exp.).                     |
+| [`@kwkevinchan/backstage-plugin-temporal-module-llm`](plugins/temporal-module-llm)                               | Frontend           | Optional | Model/tool call nodes, timeline badges, and the LLM drawer panel (experimental).                               |
+| [`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](plugins/temporal-backend-module-zigflow)       | Backend            | Optional | Reads Serverless Workflow YAML definitions for the Definition tab.                                             |
+| [`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](plugins/temporal-module-zigflow)                       | Frontend           | Optional | Definition tab showing YAML beside its flow diagram with run status overlay.                                   |
+| [`@kwkevinchan/backstage-plugin-temporal-backend-module-actions`](plugins/temporal-backend-module-actions)       | Backend            | Optional | Backstage actions registry actions (`temporal:*`) for AI assistants and MCP clients.                           |
+| [`@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal`](plugins/scaffolder-backend-module-temporal) | Backend            | Optional | Scaffolder actions to start, wait for, signal, and update workflows.                                           |
+| [`@kwkevinchan/backstage-plugin-scaffolder-module-temporal`](plugins/scaffolder-module-temporal)                 | Frontend           | Optional | `TemporalWorkflowPicker` form field and zero-config task auto-redirect for Software Templates.                 |
 
 Development-only packages in `packages/` (`app`, `app-next`, `backend`,
 `example-worker`) are never published. See [Public interfaces](docs/public-interfaces.md)
