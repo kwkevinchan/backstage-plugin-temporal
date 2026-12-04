@@ -86,6 +86,11 @@ temporal:
   # invoke write actions (start, signal, update). Defaults to false.
   scaffolder:
     allowServiceWrites: false
+  # Optional (catalog module): enable hybrid kind: TemporalTemplate processing.
+  # Defaults to false; restrict internal execution templates in your Permission
+  # Policy before enabling.
+  templates:
+    enabled: false
   # Optional: where the app mounts the Temporal page, for the links to runs
   # that the Scaffolder and actions registry modules return. Default: /temporal.
   pagePath: /temporal
@@ -124,8 +129,8 @@ temporal:
 | `pagePath`                             | `/temporal`          | Path of the Temporal page in the app, for the links to runs (`workflowUrl`) that the Scaffolder and actions registry modules return. Set it when the app mounts the page elsewhere.                                                                                                                                                                                                                                            |
 
 All keys are under `temporal`. The frontend reads `connection.defaultNamespace`,
-`webUi`, `control`, `externalStorage.objectUrl` and `codec`; the token stays in
-the backend.
+`connection.namespaces`, `webUi`, `control`, `externalStorage.objectUrl` and
+`codec`; the token stays in the backend.
 
 ### Authentication
 
