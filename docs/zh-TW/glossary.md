@@ -18,7 +18,7 @@
 - Temporal 和 Backstage 的專有名詞保留英文，因為官方文件、錯誤訊息和外掛畫面都用英文。首次出現時，可以在括號裡加上中文說明。
 - 各表「文件裡的寫法」欄有中文時，內文寫中文。該欄寫「保留英文」時，內文寫英文。
 - 大小寫與原詞一致：Temporal 概念與畫面文字照官方寫法（例如 `Workflow ID`、`Task Queue`、`Search Attribute`），程式識別字寫在反引號內。
-- 單獨寫「流程」時，一律指一筆執行（Workflow Execution）。指流程定義的名字時，寫「流程類型」；指執行裡的一段時，寫 `Run`。
+- 單獨寫「流程」時，一律指一筆執行（Workflow Execution）。指流程定義的名字時，寫「流程類型」。指執行裡的一段時，寫 `Run`。
 - 一個詞在一份文件裡只用一種寫法，一個意思只對應一個詞。程式與 API 的 interface 一律寫「介面」，不寫「接口」。
 - 新增名詞時，先加入這份表，再在其他文件使用。
 
@@ -262,7 +262,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 #### Pending Activity
 
 - **是什麼。** 已排定但尚未完成的 Activity（[官方文件](https://docs.temporal.io/activity-execution)）。它可能正在佇列等待 Worker、正在執行，或在兩次重試之間等待退避時間。
-- **在外掛裡。** 來自 `describe` 回應。外掛用它顯示目前進行中的步驟、`Waiting for a worker` 與下次重試時間。**Details** 分頁的 **Pending activities** 區塊列出完整清單。
+- **在外掛裡。** 來自 `describe` 回應。外掛用它顯示目前執行中的步驟、`Waiting for a worker` 與下次重試時間。**Details** 分頁的 **Pending activities** 區塊列出完整清單。
 
 #### Timer
 
@@ -297,13 +297,13 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 #### Workflow Task
 
 - **是什麼。** 伺服器派發給 Worker、「請往下執行一段流程程式」的工作（[官方文件](https://docs.temporal.io/tasks)）。流程剛啟動、Activity 完成或收到 Signal 時，伺服器都會排一個 Workflow Task。Worker 執行到下一個等待點後，把產生的指令回報給伺服器。
-- **與 Activity 的差別。** Workflow Task 只跑流程的決策程式，速度很快；Activity 執行實際的外部工作。
+- **與 Activity 的差別。** Workflow Task 只跑流程的決策程式，速度很快。Activity 執行實際的外部工作。
 - **在外掛裡。** 事件紀錄裡的 `WorkflowTaskScheduled`、`WorkflowTaskStarted`、`WorkflowTaskCompleted` 預設隱藏，可切換 **Show workflow tasks** 顯示。
 
 #### Replay、確定性
 
 - **是什麼。** Worker 重開或流程被移到另一台 Worker 時，記憶體狀態已消失。新的 Worker 會重頭執行流程程式，遇到已完成的 Activity 時直接帶入事件紀錄的結果，不重新呼叫外部服務。這個過程稱為重播（replay，[官方文件](https://docs.temporal.io/encyclopedia/event-history)）。
-- **確定性限制。** 重播要成立，流程程式每次執行都必須做出相同決定。流程程式內不得直接做網路請求、讀檔或讀環境變數。TypeScript SDK 會把 `Date.now()` 與 `Math.random()` 換成可重播版本。
+- **確定性限制。** 重播要成立，流程程式每次執行都必須給出相同決定。流程程式內不得直接做網路請求、讀檔或讀環境變數。TypeScript SDK 會把 `Date.now()` 與 `Math.random()` 換成可重播版本。
 - **修改流程程式。** 新版程式重播舊紀錄時，若決定與紀錄不符，會觸發 non-determinism 錯誤。流程作者需使用 versioning 處理，外掛不介入。
 - **在外掛裡。** 對已結束的流程發送 Query 時，Worker 必須先重播完整事件紀錄才能回答，因此回應會較慢。
 
@@ -364,16 +364,16 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 - **是什麼。** 暫停與恢復一筆流程的推進，不結束流程也不遺失狀態（[官方文件](https://docs.temporal.io/encyclopedia/workflow/workflow-pause)）。這是 Temporal Server 1.30 以上的 Pre-release 功能，伺服器須開啟 `frontend.WorkflowPauseEnabled`。
 - **暫停時的行為。**
   - 伺服器不派發新的 Workflow Task，也不派發新的 Activity Task 或重試。已在執行的 Activity 嘗試不會被中斷。
-  - Signal 會被接受並排隊，Timer 持續計時，Cancel 請求會先記下；三者都等 Unpause 後才由流程程式處理。
-  - Query 與 Update 會被拒絕；Terminate 仍會立刻結束流程。
+  - Signal 會被接受並排隊，Timer 持續計時，Cancel 請求會先記下。三者都等 Unpause 後才由流程程式處理。
+  - Query 與 Update 會被拒絕。Terminate 仍會立刻結束流程。
   - Pause 與 Unpause 會寫入事件紀錄（`WorkflowExecutionPaused`、`WorkflowExecutionUnpaused`），包含操作者身分、原因與 request ID。
 - **在外掛裡。** `temporal.control.pauseEnabled` 預設為 `false`。設為 `true` 且呼叫者具備 `temporal.workflow.pause` 權限時，執行中的流程顯示 **Pause** 按鈕，暫停中的流程顯示 **Unpause** 按鈕。伺服器未開啟功能時，後端回傳 HTTP 501。辨識 `Paused` 為未結束狀態不依賴這個設定鍵。
 
 #### Cancel、Terminate
 
-- **Cancel** 是請求流程停下來（[官方文件](https://docs.temporal.io/encyclopedia/workflow/cancellation-and-termination)）。流程收到取消通知後，可以執行收尾邏輯（例如退款），再以 `Canceled` 狀態結束；流程也可選擇忽略取消。
+- **Cancel** 是請求流程停下來（[官方文件](https://docs.temporal.io/encyclopedia/workflow/cancellation-and-termination)）。流程收到取消通知後，可以執行收尾邏輯（例如退款），再以 `Canceled` 狀態結束。流程也可選擇忽略取消。
 - **Terminate** 是強制立刻結束流程。伺服器直接把流程標為 `Terminated`，流程程式不會再執行任何收尾，原因會記在事件紀錄中。
-- **怎麼選。** 正常情況使用 Cancel；流程卡死或無法回應取消時才用 Terminate。
+- **怎麼選。** 正常情況使用 Cancel。流程卡死或無法回應取消時才用 Terminate。
 - **在外掛裡。** **Cancel** 與 **Terminate** 按鈕，皆需確認對話框。外掛另提供 **Rerun**，見[外掛自己的名詞](#外掛自己的名詞)。
 
 #### Reset
@@ -426,7 +426,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 
 - **是什麼。** 掛在流程上、可在 Visibility 篩選的索引欄位（[官方文件](https://docs.temporal.io/search-attribute)）。內建屬性包含 `WorkflowType`、`ExecutionStatus`、`StartTime`。自訂屬性須先在伺服器註冊名稱與型別（`Keyword`、`KeywordList`、`Text`、`Int`、`Double`、`Bool`、`Datetime`）。啟動時可帶入屬性，或在流程內用 `upsertSearchAttributes` 更新。
 - **對照。** 資料表上有建索引的欄位。
-- **在外掛裡。** 外掛使用兩個選用的 `Keyword` 屬性記錄流程歸屬的實體與啟動者，並可用一個選用的 `KeywordList` 屬性記錄明確審核對象（設定在 `temporal.searchAttributes`）。布林型（`Bool`）屬性如 `ApprovalPending` 供 `/temporal-approvals`（`spec.approval`）篩選待簽核流程；名稱以 `Pending` 結尾的屬性會在畫面上顯示為 `Waiting for …`。**Details** 分頁列出全部屬性。
+- **在外掛裡。** 外掛使用兩個選用的 `Keyword` 屬性記錄流程歸屬的實體與啟動者。另可用一個選用的 `KeywordList` 屬性記錄明確審核對象（設定在 `temporal.searchAttributes`）。布林型（`Bool`）屬性如 `ApprovalPending` 供 `/temporal-approvals`（`spec.approval`）篩選待簽核流程。名稱以 `Pending` 結尾的屬性會在畫面上顯示為 `Waiting for …`。**Details** 分頁列出全部屬性。
 
 #### Memo
 
@@ -437,7 +437,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 #### describe
 
 - **是什麼。** 依 Workflow ID（及選用的 Run ID）即時讀取單筆執行狀態的 API（`DescribeWorkflowExecution`，[官方文件](https://docs.temporal.io/visibility)）。回傳流程類型、狀態、時間、Task Queue、Search Attribute、Memo 與 Pending Activity，直接由伺服器回答，不經過 Worker。
-- **與 Visibility 的差別。** `describe` 查單筆且即時、資料包含 Pending Activity；Visibility 查多筆，屬最終一致性。
+- **與 Visibility 的差別。** `describe` 查單筆且即時，資料包含 Pending Activity。Visibility 查多筆，屬最終一致性。
 - **在外掛裡。** 開啟單一流程時，後端第一個呼叫的就是 `describe`。
 
 ### 資料
@@ -451,7 +451,7 @@ Temporal 解決長時間執行流程的可靠度問題。你把多步驟流程�
 #### Codec
 
 - **是什麼。** 接在 Data Converter 之後的編解碼層，常用於加密或壓縮 Payload（[官方文件](https://docs.temporal.io/production-deployment/data-encryption)）。加密後，伺服器與 UI 必須透過團隊自架的 [Codec Server](https://docs.temporal.io/codec-server) 才能解讀內容。
-- **在外掛裡。** 後端不持有解密金鑰也不執行解密。未設定 `temporal.codec.endpoint` 時，遇到無法解碼的 Payload 只顯示編碼名稱與位元組大小；設定 `temporal.codec.endpoint` 後，瀏覽器會懶載入原始 base64 密文（`GET .../events/:eventId/payloads` 或 Query／Update 回應內嵌的 `raw`）並直連你的 Codec Server（`POST <endpoint>/decode`）解密。
+- **在外掛裡。** 後端不持有解密金鑰也不執行解密。未設定 `temporal.codec.endpoint` 時，遇到無法解碼的 Payload 只顯示編碼名稱與位元組大小。設定 `temporal.codec.endpoint` 後，瀏覽器會懶載入原始 base64 密文（`GET .../events/:eventId/payloads` 或 Query／Update 回應內嵌的 `raw`）。瀏覽器接著直連你的 Codec Server（`POST <endpoint>/decode`）解密。
 
 #### External Storage
 

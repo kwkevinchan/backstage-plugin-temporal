@@ -6,7 +6,7 @@ All `app-config.yaml` keys, authentication options, External Storage links, `Tem
 
 ## Configuration
 
-The complete set of keys; only `temporal.connection.address` is required.
+The complete set of keys. Only `temporal.connection.address` is required.
 The `definitions` keys belong to the optional Zigflow backend module
 ([`plugins/temporal-module-zigflow`](../../plugins/temporal-module-zigflow/README.md)),
 `actions.allowServiceWrites` belongs to the optional actions registry
@@ -130,7 +130,7 @@ temporal:
 
 All keys are under `temporal`. The frontend reads `connection.defaultNamespace`,
 `connection.namespaces`, `webUi`, `control`, `externalStorage.objectUrl` and
-`codec`; the token stays in the backend.
+`codec`. The token stays in the backend.
 
 ### Authentication
 
@@ -146,13 +146,13 @@ temporal:
       token: ${TEMPORAL_TOKEN}
 ```
 
-The token is a secret (it is never sent to the browser); read it from an
+The token is a secret (it is never sent to the browser). Read it from an
 environment variable or a mounted secret. The plugin passes the token as the
 `apiKey` connection option of `@temporalio/client`. The connection uses TLS
 only with `tls: true` (server certificate checked with the system's CAs),
-for example for an API key of Temporal Cloud; without it, the token is sent
+for example for an API key of Temporal Cloud. Without it, the token is sent
 in clear text, for a Temporal server inside a private network. The config
-has no client certificates (mTLS); for them, extend `DefaultTemporalService`
+has no client certificates (mTLS). For them, extend `DefaultTemporalService`
 in your own factory of `temporalServiceRef`
 ([example](../public-interfaces.md#own-temporalserviceref)).
 
@@ -162,11 +162,11 @@ issuer, as JWKS), `authorizer: default` and `claimMapper: default`. The
 default claim mapper reads the permissions claim (`permissionsClaimName`,
 by default `permissions`) with values like `default:read`, meaning the read
 role on the `default` namespace. To show workflows, a token with the read
-role on the namespaces in `connection.namespaces` is enough; the workflow
+role on the namespaces in `connection.namespaces` is enough. The workflow
 controls (start, signal, update, cancel, terminate, rerun) need the write
 role.
 See the Temporal documentation on server security for the details. The token
-is read at startup; restart the backend after it is replaced.
+is read at startup. Restart the backend after it is replaced.
 
 ## Large payloads (External Storage)
 
@@ -175,7 +175,7 @@ Workers can keep large payloads out of the workflow history with
 (public preview in the Temporal SDKs, TypeScript SDK 1.21 or later): the
 SDK stores payloads above a threshold (default 256 KiB) in S3 with the S3
 driver, and the history keeps a reference with the bucket, key and SHA-256
-of the stored object. The workers set it up; this plugin only shows where the payload is.
+of the stored object. The workers set it up. This plugin only shows where the payload is.
 
 ```ts
 import { S3Client } from '@aws-sdk/client-s3';
@@ -200,8 +200,8 @@ For an S3-compatible service (RustFS, MinIO), give the `S3Client` an
 objects: give the bucket a lifecycle rule that keeps objects longer than the
 longest workflow run plus the namespace retention period. In a monorepo,
 `@temporalio/common` and `@temporalio/proto` must share one copy of
-`protobufjs`; with two copies (another dependency wants protobufjs 7) the SDK
-fails with "type must be a Type", and a `protobufjs@^8` dependency in the
+`protobufjs`. With two copies (another dependency wants protobufjs 7), the SDK
+fails with "type must be a Type". Adding a `protobufjs@^8` dependency in the
 root package fixes the layout.
 
 Backstage does not read the stored payloads. The plugin has no AWS
@@ -212,19 +212,19 @@ payload would be shown, the plugin shows where it is stored:
 - the input and output of a step (the step panel) and the memo of a
   workflow: "Stored in External Storage", the size the reference records,
   the location `s3://bucket/key` and the SHA-256 of the stored object, each
-  with a copy button, and no content;
-- the History tab and the raw events of a step show the events as JSON; a
+  with a copy button, and no content.
+- the History tab and the raw events of a step show the events as JSON. A
   stored payload appears in it as `{ "encoding": …, "external": { store,
-bucket, key, size, sha256 } }`, not as a card;
+bucket, key, size, sha256 } }`, not as a card.
 - the LLM panel of a model call whose result is stored there says that the
   record is not available and shows where it is. See
-  [Model calls and tool calls](screens-and-features.md#model-calls-and-tool-calls);
+  [Model calls and tool calls](screens-and-features.md#model-calls-and-tool-calls).
 - the step summaries and event group labels are read from the history. The
   SDK passes them through the same External Storage pass as other
-  payloads, so a summary or label above the threshold is stored too (the
-  TypeScript SDK 1.24 does this for every payload of the pass; this was
-  read from its source, the other SDKs were not checked). The plugin does
-  not read it: the step is named by its type and the group by its ID.
+  payloads, so a summary or label above the threshold is stored too. TypeScript
+  SDK 1.24 does this for every payload of the pass. This was read from its
+  source, and the other SDKs were not checked. The plugin does not read it: the
+  step is named by its type and the group by its ID.
 
 To get from the reference to the object, set a link template. `{bucket}` and
 `{key}` are replaced with the URL-encoded bucket and key of the reference,
@@ -238,7 +238,7 @@ temporal:
     objectUrl: https://console.example.com/s3/{bucket}?prefix={key}
 ```
 
-Only templates that start with `https:` are used; with anything else, or
+Only templates that start with `https:` are used. With anything else, or
 without the setting, there is no link. The bucket and the key come from the
 workflow history, so they are encoded and a link is made only when the
 result is an `https:` URL whose path has no `.` or `..` segment and still
@@ -268,7 +268,7 @@ or reads inline `raw` payloads on query and update results, and sends them
 directly to `POST <endpoint>/decode` with the `X-Namespace` header. Decoded
 plaintext stays in browser memory and is never sent back to Backstage. The
 default `TemporalCodecClient` never forwards the Backstage `Authorization`
-header to the Codec Server; if your Codec Server requires a separate bearer
+header to the Codec Server. If your Codec Server requires a separate bearer
 token, override `temporalCodecApiRef` in your app.
 
 Configure CORS on your Codec Server for the Backstage frontend origin:
@@ -290,8 +290,8 @@ Configure CORS on your Codec Server for the Backstage frontend origin:
 
 The backend plugin adds the `TemporalWorkflow` kind to the catalog (its
 catalog module, `catalogModuleTemporalWorkflowKind`). One entity stands for
-one Temporal Workflow Type and its Workflow Definition (the workflow code);
-the entity page shows it as **Workflow type**. Its workflow executions are
+one Temporal Workflow Type and its Workflow Definition (the workflow code).
+The entity page shows it as **Workflow type**. Its workflow executions are
 listed on its Temporal tab.
 
 ```yaml
@@ -318,7 +318,7 @@ spec:
 
 `spec.definition` (`format`, `target`) points to the file of the workflow
 for its **Definition** tab: a YAML workflow (`serverless-workflow`), drawn as
-a graph; see [Workflow definitions](screens-and-features.md#workflow-definitions).
+a graph. See [Workflow definitions](screens-and-features.md#workflow-definitions).
 
 The workflow executions of the entity are those with that workflow type (and task
 queue, when set), or with the entity reference
@@ -339,11 +339,11 @@ spec:
 The catalog adds `dependsOn` / `dependencyOf`. The component's Temporal tab
 then lists the workflow types it depends on (**Workflow types**), and its
 workflow executions are its own (from the annotations, if any) together with
-those of each workflow type entity; executions of a workflow type entity
+those of each workflow type entity. Executions of a workflow type entity
 link to it. The merged execution list includes
 at most 20 of those workflow types (in the order of their entity references). When
 there are more, the tab says it is showing executions of the first 20 of N
-types; open a type in **Workflow types** above to see its executions. Only
+types. Open a type in **Workflow types** above to see its executions. Only
 one level of `dependsOn` is followed: `dependsOn` of a `TemporalWorkflow`
 entity is not followed, and a TemporalWorkflow entity's own tab lists only
 that type. Workflow entities in another Temporal
@@ -369,13 +369,13 @@ metadata:
     temporal.io/workflow-type: orderWorkflow,paymentWorkflow
 ```
 
-These annotation keys are chosen by this unofficial plugin; they are not
+These annotation keys are chosen by this unofficial plugin. They are not
 defined by Temporal.
 
 An entity's workflows are the executions that match the task queue **and** one
 of the workflow types (each is optional), **or** carry the entity reference in
 the `searchAttributes.entityRef` attribute, when that is configured. Annotation
-values may only contain letters, digits and `. _ - : /`; other values are
+values may only contain letters, digits and `. _ - : /`. Other values are
 rejected so they cannot change the visibility query.
 
 ## Frontend wiring (legacy frontend system)
@@ -398,7 +398,7 @@ import {
 ```
 
 Add the route to the entity page of every kind that can carry the
-annotations; the plugin does not depend on the entity kind.
+annotations. The plugin does not depend on the entity kind.
 
 For `TemporalWorkflow` entities, add a page to the `EntitySwitch`:
 
@@ -453,6 +453,6 @@ import AccountTreeIcon from '@material-ui/icons/AccountTree';
 ```
 
 `EntityTemporalContent` and `TemporalPage` show the buttons of the
-operations by themselves, first in the action bar and above the lists; the
+operations by themselves, first in the action bar and above the lists. The
 `workflowActions`, `workflowListActions` and `scheduleActions` props add
 yours after them.

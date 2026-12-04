@@ -57,7 +57,7 @@ Zigflow, and Playwright to test the Legacy and New Frontend System apps.
 ## Step-by-step
 
 1. **Run local Husky boundary hooks.**
-   - **What**: `.husky/pre-commit` runs `check-boundaries.mjs --staged` (and `gitleaks` when installed); `commit-msg` scans the commit message; `pre-push` scans `merge-base..HEAD` including GitHub noreply email checks.
+   - **What**: `.husky/pre-commit` runs `check-boundaries.mjs --staged` (and `gitleaks` when installed). `commit-msg` scans the commit message. `pre-push` scans `merge-base..HEAD` including GitHub noreply email checks.
    - **Why**: Catches local paths, secrets, and private names before they enter git history.
    - **Where**: `scripts/check-boundaries.mjs#RULES`
 2. **Run Job 1: `Boundaries and secrets`.**

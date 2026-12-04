@@ -57,7 +57,7 @@ closes.
 ## Step-by-step
 
 1. **Mount the shared page under either frontend system.**
-   - **What**: `alpha.tsx` registers `temporalApi`, `temporalCodecApi`, `temporalPage`, and `temporalWorkflowExtensionsApi` via New Frontend System blueprints; `plugin.ts` wires `temporalApiRef` and `temporalCodecApiRef` and wraps `TemporalPageWithHeader` with `withControls`. Both render `TemporalPageContent`.
+   - **What**: `alpha.tsx` registers `temporalApi`, `temporalCodecApi`, `temporalPage`, and `temporalWorkflowExtensionsApi` via New Frontend System blueprints. `plugin.ts` wires `temporalApiRef` and `temporalCodecApiRef` and wraps `TemporalPageWithHeader` with `withControls`. Both render `TemporalPageContent`.
    - **Why**: Both frontend architectures share identical data fetching, codec decoding, control actions, and error handling.
    - **Where**:
      - `plugins/temporal/src/alpha.tsx#TemporalControlActionBlueprint`
@@ -71,7 +71,7 @@ closes.
      - `plugins/temporal/src/components/WorkflowTypesList.tsx#WorkflowTypesList`
      - `plugins/temporal/src/components/AllWorkflowsList.tsx#AllWorkflowsList`
 3. **Send HTTP requests through `TemporalClient` and decode payloads via `TemporalCodecClient`.**
-   - **What**: `TemporalClient` resolves the backend base URL from `discoveryApi` (`'temporal'`) and calls `fetchApi.fetch` with encoded paths from `temporal-common`. When a step or detail panel renders an undecodable payload and `temporal.codec.endpoint` is configured, `useDecodedPayload` fetches raw envelopes from `/events/:eventId/payloads` and sends them directly to the Codec Server `/decode` endpoint via `TemporalCodecClient`.
+   - **What**: `TemporalClient` resolves the backend base URL from `discoveryApi` (`'temporal'`) and calls `fetchApi.fetch` with encoded paths from `temporal-common`. When a step or detail panel renders an undecodable payload and `temporal.codec.endpoint` is configured, `useDecodedPayload` fetches raw envelopes from `/events/:eventId/payloads`. It then sends them directly to the Codec Server `/decode` endpoint via `TemporalCodecClient`.
    - **Why**: Centralizes backend auth token injection and URL encoding while keeping Codec Server decryption keys out of the Backstage backend.
    - **Where**:
      - `plugins/temporal-react/src/api.ts#temporalApiRef`
@@ -94,7 +94,7 @@ closes.
      - `plugins/temporal/src/components/WorkflowProgress.tsx#WorkflowProgress`
      - `plugins/temporal/src/components/workflowTypes/useWorkflowTypeNumbers.ts#useWorkflowTypeNumbers`
 6. **Fetch detail page data with stale-response protection.**
-   - **What**: `useWorkflowData` increments a generation ref on each load, fetches `getWorkflow` first, discards outdated responses, then fetches `getWorkflowGraph`. `useDetailSelection` syncs `?tab=` and linkable `?step=` via `detailState.ts`. Refresh errors preserve loaded data; graph-only errors keep the Details tab and controls usable.
+   - **What**: `useWorkflowData` increments a generation ref on each load, fetches `getWorkflow` first, discards outdated responses, then fetches `getWorkflowGraph`. `useDetailSelection` syncs `?tab=` and linkable `?step=` via `detailState.ts`. Refresh errors preserve loaded data. Graph-only errors keep the Details tab and controls usable.
    - **Why**: Prevents out-of-order responses after rapid refreshes or run switches from overwriting newer state.
    - **Where**:
      - `plugins/temporal/src/components/WorkflowDetailPage.tsx#WorkflowDetailPage`

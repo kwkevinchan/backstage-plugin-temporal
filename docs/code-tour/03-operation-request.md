@@ -77,7 +77,7 @@ Finally, the audit event closes as succeeded and the route returns HTTP 202.
      - `plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`
      - `plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
 6. **Send the Temporal write RPC and map errors.**
-   - **What**: `TemporalWriteRepository.cancel` executes `requestCancelWorkflowExecution` under `TEMPORAL_DEADLINES.operation` (10 seconds) via `callTemporal`. Chain operations map gRPC `NOT_FOUND` via `mapChainCommandError` to HTTP 409; Pause/Unpause map `UNIMPLEMENTED` or disabled-feature errors via `mapPauseError` to HTTP 501.
+   - **What**: `TemporalWriteRepository.cancel` executes `requestCancelWorkflowExecution` under `TEMPORAL_DEADLINES.operation` (10 seconds) via `callTemporal`. Chain operations map gRPC `NOT_FOUND` to HTTP 409 via `mapChainCommandError`. Pause and Unpause map `UNIMPLEMENTED` or disabled-feature errors to HTTP 501 via `mapPauseError`.
    - **Why**: Distinguishes already-ended or replaced chains (`409`) and unsupported pause flags (`501`) from missing workflows (`404`).
    - **Where**:
      - `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#TemporalWriteRepository`

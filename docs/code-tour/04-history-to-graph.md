@@ -65,8 +65,8 @@ ordering connects sequential and parallel steps.
      - `plugins/temporal-backend/src/lib/storageReference.ts#referenceOf`
      - `plugins/temporal-common/src/types.ts#DecodedPayload`
 3. **Run optional graph enrichers (for example, LLM model and tool calls).**
-   - **What**: `buildWorkflowGraph` calls `enrichSteps` on each `TemporalGraphEnricher` that backend modules added through `temporalGraphExtensionPoint`; an enricher that throws is reported through `onEnricherError` and the core graph still builds. The optional `temporal-backend-module-llm` registers `createLlmGraphEnricher`, whose `readLlmSteps` runs `vercelAiSdkAdapter` and `openaiAgentsAdapter` via `readModelCall` and `readToolCall`, writes results under `node.extensions.llm`, and links tool steps by ID or bounded inference (`MAX_INFERRED_TOOL_REQUESTS = 2000`, `canonicalJson` depth 64).
-   - **Why**: Keeps the core graph free of SDK-specific parsing; apps without AI workflows skip the LLM code entirely, and the adapters stay internal to the module.
+   - **What**: `buildWorkflowGraph` calls `enrichSteps` on each `TemporalGraphEnricher` added through `temporalGraphExtensionPoint`. If an enricher throws, `onEnricherError` reports the failure and the core graph still builds. The optional `temporal-backend-module-llm` registers `createLlmGraphEnricher`. Its `readLlmSteps` runs `vercelAiSdkAdapter` and `openaiAgentsAdapter` via `readModelCall` and `readToolCall`, and writes results under `node.extensions.llm`. It links tool steps by ID or bounded inference (`MAX_INFERRED_TOOL_REQUESTS = 2000`, `canonicalJson` depth 64).
+   - **Why**: Keeps the core graph free of SDK-specific parsing. Apps without AI workflows skip the LLM code entirely, and adapters stay internal to the module.
    - **Where**:
      - `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`
      - `plugins/temporal-node/src/alpha.ts#temporalGraphExtensionPoint`
@@ -76,7 +76,7 @@ ordering connects sequential and parallel steps.
      - `plugins/temporal-backend-module-llm/src/service/llm/vercelAiSdk.ts#vercelAiSdkAdapter`
      - `plugins/temporal-backend-module-llm/src/service/llm/openaiAgents.ts#openaiAgentsAdapter`
 4. **Build Event Group hierarchy and rollups.**
-   - **What**: `EventGroupCollector.build` infers nesting via `inferEventGroupParents`, caps `MAX_EVENT_GROUPS` (1,000) and `MAX_GROUPS_PER_STEP` (32), and rolls up status via `stepsStatus`. When groups exist, each enricher's `enrichEventGroups` then runs; the LLM enricher writes token usage and model-call counts under `group.extensions.llm`.
+   - **What**: `EventGroupCollector.build` infers nesting via `inferEventGroupParents`, caps `MAX_EVENT_GROUPS` (1,000) and `MAX_GROUPS_PER_STEP` (32), and rolls up status via `stepsStatus`. When groups exist, each enricher's `enrichEventGroups` runs. The LLM enricher writes token usage and model-call counts under `group.extensions.llm`.
    - **Why**: Produces collapsible loop and phase frames without trusting unbounded nesting, and keeps module-specific rollups out of the core group model.
    - **Where**:
      - `plugins/temporal-backend/src/services/eventGroups.ts#EventGroupCollector`
@@ -96,7 +96,7 @@ ordering connects sequential and parallel steps.
      - `plugins/temporal-backend/src/services/graph.ts#buildWorkflowGraph`
      - `plugins/temporal-backend/src/services/graph.ts#MAX_GRAPH_EDGES`
 7. **Attach run-chain position or serve cached list progress.**
-   - **What**: `WorkflowQueries.graph` populates `runChain.index` and `total` when a run chain exists. `WorkflowListQueries.progress` calls `buildWorkflowProgress` (steps 1, 2 without details, and 5 only; no enrichers) and caches closed runs (never `Running`, `Paused`, or `Unknown`).
+   - **What**: `WorkflowQueries.graph` populates `runChain.index` and `total` when a run chain exists. `WorkflowListQueries.progress` calls `buildWorkflowProgress` (steps 1, 2 without details, and 5 only, with no enrichers) and caches closed runs (never `Running`, `Paused`, or `Unknown`).
    - **Why**: Keeps list views responsive without repeating history reads for immutable closed executions.
    - **Where**:
      - `plugins/temporal-backend/src/services/WorkflowQueries.ts#WorkflowQueries`

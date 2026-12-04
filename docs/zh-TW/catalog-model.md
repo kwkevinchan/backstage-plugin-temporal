@@ -4,7 +4,7 @@
 
 名詞寫法統一以[名詞表](glossary.md)為準。
 
-這篇說明：為什麼 catalog 裡有 Workflow Type、卻沒有 workflow execution；外掛怎麼判斷一個流程屬於哪個實體；誰可以宣告這件事。設定方法在 [README](../reference/configuration.md#workflow-entities)（英文），這裡說明背後的設計。
+這篇說明為什麼 catalog 裡有 Workflow Type，卻沒有 workflow execution。也會說明外掛怎麼判斷一個流程屬於哪個實體，以及誰可以宣告這件事。設定方法在 [README](../reference/configuration.md#workflow-entities)（英文），這裡說明背後的設計。
 
 - [catalog 裡有什麼](#catalog-裡有什麼)
 - [流程怎麼對到實體](#流程怎麼對到實體)
@@ -44,7 +44,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 1. **實體的標註或 spec。** 實體 `temporal.io/*` 標註的 Task Queue 和 workflow type 相符，各自有設定時才比。只設 Task Queue，就比中這個佇列上所有 workflow type。`TemporalWorkflow` 實體用它的 `spec.taskQueue` 和 `spec.workflowType`，規則相同。
 2. **`entityRef` Search Attribute。** 執行的 Search Attribute（名稱設定在 `temporal.searchAttributes.entityRef`）裡是這個實體的 reference。這個值在流程啟動時設定，或由流程自己設定。沒有這個設定時，這種方式不啟用。
-3. **實體依賴的 `TemporalWorkflow` 實體。** 實體在 `spec.dependsOn` 裡列了 `temporalworkflow:default/order-workflow`，而執行符合那個實體的 spec，或 Search Attribute `entityRef` 裡是那個實體的 reference。只往下找一層，最多 20 個，而且只算同一個 namespace、使用者有讀取權限的。
+3. **實體依賴的 `TemporalWorkflow` 實體。** 實體在 `spec.dependsOn` 裡列了 `temporalworkflow:default/order-workflow`。執行只要符合那個實體的 spec，或 `entityRef` 指向那個實體就算比中。只往下找一層，最多 20 個，而且只算同一個 namespace、使用者有讀取權限的。
 
 清單用 OR 把三種接成一個 visibility 查詢，所以沒有先後。單一流程（詳情頁和操作）時，後端對這個流程檢查同樣三條規則。先後只和權限有關，見下面兩節。
 
@@ -54,7 +54,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 子流程做的是父流程的一部分工作。子流程自己對不到實體時，後端看它的父流程，再看父流程的父流程，最多往上 **3 層**。祖先對到實體時，子流程就用那個實體和它的權限打開、操作。
 
-往上找需要父流程的 run ID。只有 Workflow ID 的父流程，可能是另一個同 ID 的執行（之後的 run，或另一個 namespace），所以找到那裡就停，這個子流程不算在這個實體上。
+往上找需要父流程的 run ID。只有 Workflow ID 的父流程，可能是另一個同 ID 的執行（之後的 run，或另一個 namespace）。因此找到那裡就停，這個子流程不算在這個實體上。
 
 ## 權限查哪個實體
 
@@ -65,7 +65,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 第二個實體只在透過 `dependsOn` 比中時才查。另一個實體用自己的標註或 Search Attribute 比中同樣的執行時，只查那個實體，`TemporalWorkflow` 實體上的政策不會用到。要讓 owner 的政策生效，請限制誰能宣告這類比對，見[最後一節](#誰可以宣告流程屬於哪個實體)。
 
-沒有指定實體就打開的流程（從 Temporal 頁進來），操作要先通過同樣的檢查，才會用 `entityRef` Search Attribute 指的實體：使用者能讀這個實體，執行在這個實體的 namespace 裡，而且照上面的規則比得中。沒通過時，操作當作流程沒有實體，只有對所有實體都允許的政策能放行。這個檢查會讀取實體，並再 describe 一次流程（必要時加上祖先）。
+從 Temporal 頁進來、沒有指定實體的流程，操作會先檢查 `entityRef` Search Attribute 指向的實體。檢查包含三項：使用者能讀這個實體、執行在這個實體的 namespace 裡，且照上面的規則比得中。全部通過時，操作才用該實體檢查權限。沒通過時，操作當作流程沒有實體，只有對所有實體都允許的政策能放行。這個檢查會讀取實體，並再 describe 一次流程（必要時加上祖先）。
 
 ## 一次請求的成本
 
@@ -98,8 +98,8 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 有兩種人可以讓執行出現在某個實體上，並套用那個實體的權限：
 
-- **catalog 的作者。** 標註、`TemporalWorkflow` 的 spec 和 `spec.dependsOn` 都寫在 catalog 的 YAML 檔裡。能註冊或編輯實體的人，就能把它指到允許的 namespace 裡任何一個 Workflow Type，然後讀到那些執行，包括輸入和結果。請限制誰能註冊、編輯實體（catalog rules、審查 catalog 檔案）。
-- **能啟動流程或設定 Search Attribute 的人。** `entityRef` Search Attribute 的可信程度和這些呼叫者一樣。請限制 Temporal namespace 的寫入權限；不希望其他寫入者決定歸屬時，不要設定 `temporal.searchAttributes.entityRef`。
+- **catalog 的作者。** 標註、`TemporalWorkflow` 的 spec 和 `spec.dependsOn` 都寫在 catalog 的 YAML 檔裡。能註冊或編輯實體的人，能把實體指到允許的 namespace 裡任何一個 Workflow Type。他們就能讀到那些執行，包括輸入和結果。請限制誰能註冊、編輯實體（catalog rules、審查 catalog 檔案）。
+- **能啟動流程或設定 Search Attribute 的人。** `entityRef` Search Attribute 的可信程度和這些呼叫者一樣。請限制 Temporal namespace 的寫入權限。不希望其他寫入者決定歸屬時，不要設定 `temporal.searchAttributes.entityRef`。
 
 外掛無法交叉驗證這些宣告，它顯示 catalog 和 Temporal 宣告的內容。外掛所有的信任邊界列在 README 的 [Security](../reference/security.md) 一節。
 
@@ -107,8 +107,8 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 `TemporalWorkflow` 實體可宣告 `spec.approval`，讓選用的 [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../../plugins/temporal-module-approvals) 核准清單（`/temporal-approvals`）知道如何查詢並簽核待決定的流程：
 
-- `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性；自寫 worker 流程須自行在等待簽核時 upsert 為 `true`、決定後設為 `false`（由 `TemporalTemplate` 轉譯出的流程會自動注入）。
-- `approvers` _（選填）_：預期審核對象的 Backstage 實體參照清單（`group:...` 或 `user:...`），用來篩選並顯示 `/temporal-approvals` 的 **Awaiting my approval** 頁籤（單筆執行未帶入 `temporal.searchAttributes.approvers` 時使用）。`spec.owner` 僅代表流程維護團隊，絕不當作審核人。`approvers` 只用於收件匣篩選與顯示，誰能核准一律由 Backstage Permission Policy 決定，且有權啟動流程的人可自行填入單筆 `approvers` 值。
+- `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性。自寫 worker 流程須自行在等待簽核時 upsert 為 `true`，決定後設為 `false`。由 `TemporalTemplate` 轉譯出的流程會自動注入。
+- `approvers` _（選填）_：預期審核對象的 Backstage 實體參照清單（`group:...` 或 `user:...`）。這個欄位用來篩選並顯示 `/temporal-approvals` 的 **Awaiting my approval** 頁籤，在單筆執行未帶入 `temporal.searchAttributes.approvers` 時使用。`spec.owner` 僅代表流程維護團隊，絕不當作審核人。`approvers` 只用於收件匣篩選與顯示，誰能核准一律由 Backstage Permission Policy 決定。有權啟動流程的人也可自行填入單筆 `approvers` 值。
 - `summaryQuery` _（選填）_：唯讀 Temporal Query 名稱，供核准抽屜顯示結構化摘要（省略時退回顯示流程起始輸入）。
 - `approve` 與 `reject`：各自指定 `kind`（`signal` 或 `update`）、`name` 與選填的固定 `args`。
 
@@ -121,13 +121,13 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 Catalog 處理時，`transpileTemporalTemplate` 會產出：
 
-1. 給使用者執行的 `Template`（`Template 1`）：呼叫 `temporal:workflow:start`（若宣告了 `spec.approval.approvers`，會連同 `${{ parameters.* }}` 運算式一併傳入 `approvers`）並輸出 `workflowUrl`（搭配 `scaffolder-module-temporal` 達成零設定自動跳轉）。
+1. 給使用者執行的 `Template`（`Template 1`）：呼叫 `temporal:workflow:start`，並輸出 `workflowUrl`。搭配 `scaffolder-module-temporal` 可達成零設定自動跳轉。若宣告了 `spec.approval.approvers`，會連同 `${{ parameters.* }}` 運算式一併傳入 `approvers`。
 2. 每個 `scaffolder:` 區塊各產出一份隱藏執行 `Template`（`Template 2+`）：附帶 `internal-only` tag 與 `temporal.io/internal-execution-template: 'true'` 標註。
-3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval`（若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all` 會自動推導，且僅保留靜態非運算式的 `approvers`）與選填 `spec.definition`。
-4. 純 CNCF Serverless Workflow `.zigflow.yaml`（透過 `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>` 產出）。當有 `spec.approval`（顯式或推導）且作者未於 `do:` 手動宣告該 `searchAttribute` 時，轉譯器會自動在審核 `listen` 步驟注入 `metadata.searchAttributes.<searchAttribute> = { type: bool, value: true }`，並在緊接其後插入 `clearApprovalPending` 步驟於核准與駁回兩條路徑將屬性重設為 `false`。
+3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval` 與選填 `spec.definition`。若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all`，會自動推導 `spec.approval`。`spec.approval` 只保留靜態、非運算式的 `approvers`，不論是明寫或自動推導。
+4. 純 CNCF Serverless Workflow `.zigflow.yaml`（透過 `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>` 產出）。有顯式或推導的 `spec.approval` 且作者未手動宣告該 `searchAttribute` 時，轉譯器會自動處理。它會在審核 `listen` 步驟注入 `metadata.searchAttributes.<searchAttribute> = { type: bool, value: true }`。緊接其後插入 `clearApprovalPending` 步驟，在核准與駁回兩條路徑將屬性重設為 `false`。
 
 重要限制：
 
 - **`catalog.rules`**：請在 `app-config.yaml` 的 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`。
-- **運算式規則**：`scaffolder:` 區塊內僅支援點記法 `parameters.<name>`（外層 `steps[...]` 與 `parameters[...]` 中括號寫法會報錯；同區塊內步驟的 `steps['id']` 則原樣保留）。選填 `spec.activityTaskQueue` 可將 `runScaffolderTemplate` activity 路由至專用 task queue。
-- **必填 Permission Policy**：`internal-only` 只是 tag；在開啟 `temporal.templates.enabled: true` 之前，**必須**設定 Backstage Permission Policy 對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`（service principal 不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行；見[權限參考（英文）](../reference/permissions.md#locking-internal-execution-templates)與 [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)）。
+- **運算式規則**：`scaffolder:` 區塊內僅支援點記法 `parameters.<name>`。外層 `steps[...]` 與 `parameters[...]` 中括號寫法會報錯。同區塊內步驟的 `steps['id']` 則原樣保留。選填 `spec.activityTaskQueue` 可將 `runScaffolderTemplate` activity 路由至專用 task queue。
+- **必填 Permission Policy**：`internal-only` 只是 tag。開啟 `temporal.templates.enabled: true` 之前，**必須**先設定 Backstage Permission Policy。政策須對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`。service principal 不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行。見[權限參考（英文）](../reference/permissions.md#locking-internal-execution-templates)與 [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)。

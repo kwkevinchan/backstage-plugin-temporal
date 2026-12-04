@@ -14,7 +14,7 @@ has a short example you can copy.
 
 Read it when you install the plugin in your own Backstage, write a module
 that extends it, or call it from other code. The [README](../README.md) is
-the reference for installation and the meaning of each setting; this guide
+the reference for installation and the meaning of each setting. This guide
 links to it instead of repeating it. For the layers behind the interfaces see
 [Architecture](architecture.md) and [How it works](how-it-works.md).
 
@@ -55,7 +55,7 @@ experimental routes and key.
 
 ![Where the interfaces of the plugin are. In the Backstage app, your app and plugins use the npm entry points of temporal and temporal-react (1) and the frontend extensions: blueprints, props and temporalApiRef in temporal-react (2). The browser, other backend plugins, the Scaffolder module and the actions module call the HTTP API under /api/temporal (3). In the Backstage backend, your modules use the extension points and service refs of temporal-node (4), your permission policy uses the permissions in temporal-common and conditions in temporal-backend/alpha (5), the catalog gets the TemporalWorkflow kind, and the plugin reads that kind and the annotations of entities (6), and app-config holds the temporal keys (7). The backend reaches Temporal with @temporalio/client and writes search attributes, the identity and audit events (8). Workers run your workflow code.](images/interfaces-overview.excalidraw.svg)
 
-Each number is one kind of interface; the sections below follow them.
+Each number is one kind of interface. The sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
 what crosses a process boundary (HTTP, Temporal).
 
@@ -77,8 +77,8 @@ what crosses a process boundary (HTTP, Temporal).
 ![The thirteen published packages and their entry points, with the number of names, the release tag and the API report file of each. temporal-common: . 116 public (report.api.md), ./alpha 44 alpha (report-alpha.api.md). temporal-node: . 12 public (report.api.md), ./alpha 22 alpha (report-alpha.api.md). temporal-react: . 16 public (report.api.md), ./alpha 19 alpha (report-alpha.api.md). temporal-backend: . 3 public (report.api.md), ./alpha 7 alpha (report-alpha.api.md). temporal: . 14 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md), ./ui 41 alpha, for companion packages only (report-ui.api.md). temporal-module-approvals: . 3 public (report.api.md), ./alpha 2 alpha (report-alpha.api.md). temporal-backend-module-llm: . 2 public. temporal-module-llm: . 1 public, ./alpha 2 alpha. temporal-backend-module-zigflow: . 1 public. temporal-module-zigflow: . 1 public, ./alpha 2 alpha. temporal-backend-module-actions: . 1 public. scaffolder-backend-module-temporal: . 1 public. scaffolder-module-temporal: . 3 public, ./alpha 3 alpha.](images/entry-points.excalidraw.svg)
 
 All package names start with `@kwkevinchan/backstage-plugin-`. The full,
-generated list of each entry point is its API report (the last column);
-the tables below say what each name is for.
+generated list of each entry point is its API report (the last column).
+The tables below say what each name is for.
 
 | Package                              | Entry     | Names | Tag       | For                                                                                             | API report                                                                         |
 | ------------------------------------ | --------- | ----: | --------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -108,8 +108,8 @@ the tables below say what each name is for.
 
 Both frontend and backend code import shared definitions from
 `@kwkevinchan/backstage-plugin-temporal-common` (and experimental or internal
-shared helpers from `@kwkevinchan/backstage-plugin-temporal-common/alpha`; the
-internal helpers are intended for packages of this plugin). Backend modules
+shared helpers from `@kwkevinchan/backstage-plugin-temporal-common/alpha`,
+where internal helpers are intended for packages of this plugin). Backend modules
 import service refs, extension points and the HTTP client from
 `@kwkevinchan/backstage-plugin-temporal-node` (`.` and `./alpha`) without
 depending on `temporal-backend`. Frontend modules and other plugins import
@@ -175,7 +175,7 @@ internal helpers shared by the packages of this plugin) live in `./alpha`
 
 `DecodedPayload` keeps its three shapes (`{ encoding, value }`,
 `{ encoding, size, undecodable: true, metadata? }` and
-`{ encoding, external }`); later versions only add optional fields.
+`{ encoding, external }`). Later versions only add optional fields.
 `WorkflowResultResponse.result` and `result` on a graph step are that shell:
 one payload, an array of them, or `null` when the payload list is empty. A
 graph step's `input` is the same, except a marker's details are a map of
@@ -235,7 +235,7 @@ should not use it.
 
 ![Inside temporal-backend a request goes down four layers: routes (router.ts for reads and Query; controlRoutes.ts for the operations, mounted only when temporal.control.enabled is true), access (TemporalAccessService, the ref temporalAccessServiceRef, with the permission framework and the catalog), services (WorkflowQueries and the other query classes, WorkflowCommands) and TemporalService (temporalServiceRef, root scope) to Temporal. On the left, the modules of the plugin: temporalControlExtensionPoint adds actions to the operation routes, your own routes use temporalAccessServiceRef, the LLM module adds a graph enricher through temporalGraphExtensionPoint, reads history steps through temporalHistoryStepsServiceRef and adds a route for model calls, and the Zigflow module adds a route under /api/temporal and checks the read permission through temporalAccessServiceRef. On the right, other backend code: the Scaffolder module calls the HTTP API as the user, your other plugin depends on temporalServiceRef, and your own factories for temporalAccessServiceRef or temporalServiceRef replace the default ones.](images/backend-interfaces.excalidraw.svg)
 
-Six interfaces (`temporalServiceRef`, `temporalAccessServiceRef`, `temporalControlExtensionPoint`, `temporalHistoryStepsServiceRef`, `temporalGraphExtensionPoint`, plus the catalog module). The plugin creates the rest of the classes itself; they are not exported (see [Not public](#not-public)).
+Six interfaces (`temporalServiceRef`, `temporalAccessServiceRef`, `temporalControlExtensionPoint`, `temporalHistoryStepsServiceRef`, `temporalGraphExtensionPoint`, plus the catalog module). The plugin creates the rest of the classes itself. They are not exported (see [Not public](#not-public)).
 
 ### `temporalServiceRef`
 
@@ -282,7 +282,7 @@ so that "who may see this workflow" has one definition.
 
 The package's default export installs the default factory
 (`temporalAccessServiceFactory`). To decide access in another way, add a
-factory of your own for the ref; the default one is then skipped. The ref is
+factory of your own for the ref. The default one is then skipped. The ref is
 plugin scoped, so another plugin cannot use it: from another plugin, call
 the [HTTP API](#http-api) as the user instead.
 
@@ -300,7 +300,7 @@ served as `POST …/actions/:actionId` ([flow](#one-custom-action-from-the-butto
 | `handle`     | `(ref, body, { entity?, workflow, firstRunId?, credentials, client }) => Promise<JsonValue \| void>`; `ref` names the opened run and `firstRunId` (also `workflow.firstRunId`) is the execution chain ID when Temporal reports it, letting the action choose whether to target the run or the chain; the returned value is sent back as `{ result }` |
 
 The extension point is registered even when `temporal.control.enabled` is
-false, so modules still start; their actions are then ignored with a
+false, so modules still start. Their actions are then ignored with a
 warning. An invalid `id` also fails startup, whether operations are
 enabled or not. The `client` carries the backend's connection: it reaches every
 workflow of the namespace, and any other namespace the credentials of that
@@ -308,13 +308,13 @@ connection can reach: an action that touches other workflows must
 check them itself with `temporalAccessServiceRef`.
 
 Errors that `handle` throws are answered like those of the built-in
-operations: an error of `@backstage/errors` with its own status;
-`WorkflowNotFoundError` of the Temporal client as `404`,
-`WorkflowUpdateFailedError` as `400`,
-`WorkflowUpdateRPCTimeoutOrCancelledError` as `503`; a gRPC error by its
-code (`NOT_FOUND` `404`, `INVALID_ARGUMENT` `400`, `ALREADY_EXISTS` and
-`FAILED_PRECONDITION` `409`, `UNAVAILABLE` and `DEADLINE_EXCEEDED` `503`);
-anything else `500`. The message of an error from Temporal or the client is
+operations. An error from `@backstage/errors` keeps its own status. Temporal
+client errors map as follows: `WorkflowNotFoundError` returns `404`,
+`WorkflowUpdateFailedError` returns `400`, and
+`WorkflowUpdateRPCTimeoutOrCancelledError` returns `503`. A gRPC error maps
+by its code (`NOT_FOUND` `404`, `INVALID_ARGUMENT` `400`, `ALREADY_EXISTS` and
+`FAILED_PRECONDITION` `409`, `UNAVAILABLE` and `DEADLINE_EXCEEDED` `503`).
+Anything else returns `500`. The message of an error from Temporal or the client is
 fixed text, not what Temporal said (see [HTTP API](#http-api)),
 with one exception: the message of the failure that a rejected update
 carries (`400`). A client that cannot connect answers `503`. Every call
@@ -337,7 +337,7 @@ first. The package's default export installs `temporalHistoryStepsServiceFactory
 `TemporalGraphEnricher` (`{ id, enrichSteps?, enrichEventGroups? }`) that runs
 after core graph construction to attach namespaced metadata under
 `WorkflowGraphNode.extensions[id]` or `WorkflowEventGroup.extensions[id]`.
-Duplicate `id` values fail startup; an error thrown by an enricher is logged
+Duplicate `id` values fail startup. An error thrown by an enricher is logged
 and isolated so the core graph still renders.
 
 ### Feature loader and catalog module
@@ -345,7 +345,7 @@ and isolated so the core graph still renders.
 `backend.add(import('@kwkevinchan/backstage-plugin-temporal-backend'))` adds
 four features: `temporalPlugin`, `temporalAccessServiceFactory`,
 `temporalHistoryStepsServiceFactory` and `catalogModuleTemporalWorkflowKind`.
-The catalog module is a module of the `catalog` plugin; in a backend without the
+The catalog module is a module of the `catalog` plugin. In a backend without the
 catalog it is skipped, and a split deployment adds it to the backend that runs
 the catalog. Without it the catalog rejects `TemporalWorkflow` entities.
 
@@ -368,10 +368,10 @@ keeps one entry per `id`.
 | Each row of a schedule list            | `TemporalScheduleActionBlueprint`                                   | `scheduleActions` | `scheduleActions`                                     | `TemporalScheduleActionProps`     | `TemporalSchedule` |
 | Graph nodes, timeline rows, and drawer | `TemporalStepExtensionBlueprint`                                    | `stepExtensions`  | `stepExtensions` (`TemporalStepExtensionDef[]`)       | Step extension hooks              | `matches(step)`    |
 
-The plugin's own operations use the same places: in the new system they are
+The plugin's own operations use the same places. In the new system they are
 the extensions `temporal-workflow-action:temporal/controls`,
 `temporal-workflow-list-action:temporal/start` and
-`temporal-schedule-action:temporal/controls`; in the legacy system
+`temporal-schedule-action:temporal/controls`. In the legacy system
 `EntityTemporalContent` and `TemporalPage` put them before yours. They render
 nothing when `temporal.control.enabled` is false, and neither do the buttons
 of `TemporalControlActionBlueprint` and `createTemporalControlActionDef`.
@@ -407,7 +407,7 @@ blueprints:
   (`TemporalWorkflowActionDef` and the others) and `temporalApiRef` are in `.`
   of `temporal-react`.
 - `./alpha` of `temporal` is the new frontend system: the plugin as the default
-  export and `TemporalControlActionBlueprint`; `./alpha` of `temporal-react`
+  export and `TemporalControlActionBlueprint`. `./alpha` of `temporal-react`
   exports the five workflow/schedule/step blueprints. Both are `@alpha`, so their
   shape can change before a stable release.
 
@@ -438,7 +438,7 @@ with these props:
 | `reload()`          | Reads the workflow again, for example after your button changed it                                                        |
 | `workflowHref(ref)` | The link of another run's details page on the same page (entity tab or Temporal page), for example a run you just started |
 
-List actions get `{ entity?, workflowHref(ref) }`; schedule actions get
+List actions get `{ entity?, workflowHref(ref) }`. Schedule actions get
 `{ schedule, entity?, reload() }`.
 
 ### `temporalApiRef`
@@ -449,16 +449,16 @@ the client of the [HTTP API](#http-api): reads (`listEntityWorkflows`,
 and operations (`startWorkflow`, `signalWorkflow`, `runWorkflowAction`, …).
 The methods on one run take a `WorkflowRunRef` (with its run ID) and the
 `entityRef` the workflow is shown for, on which the backend checks the
-permission; `listWorkflowRuns` lists the runs of a workflow ID. Your extensions and other plugins call it with `useApi`;
-the plugin provides `TemporalClient` as the default (extension
+permission. `listWorkflowRuns` lists the runs of a workflow ID. Your extensions and other plugins call it with `useApi`.
+The plugin provides `TemporalClient` as the default (extension
 `api:temporal` in the new system, `temporalPlugin` in the legacy one).
-New methods come with the backend routes they call, in minor versions; that
+New methods come with the backend routes they call, in minor versions. That
 is not a breaking change. To replace the client, extend `TemporalClient` and
 override what you change, so that the new methods keep working.
 
 It is separate from the collection of extensions:
 `api:temporal/workflow-extensions` only gathers the blueprints' output for
-the pages (internal to the frontend plugin; its API ref is in
+the pages (internal to the frontend plugin, with its API ref in
 `temporal-react/alpha` for `temporal` itself). Replacing `api:temporal`
 changes how every page and extension talks to the backend
 ([example](#override-an-extension)).
@@ -498,7 +498,7 @@ the `temporal` plugin.
 The plugin has two route refs: `root` (the Temporal page, `temporal:root`)
 and `entityContent` (the entity tab, `temporal:entity-content`). In the
 legacy system they are `temporalPlugin.routes.root` and
-`temporalPlugin.routes.entityContent` of the main entry point; in the new
+`temporalPlugin.routes.entityContent` of the main entry point. In the new
 system the default export of `./alpha` has the same `routes`. Another plugin
 links to the Temporal page with `useRouteRef(temporalPlugin.routes.root)`.
 
@@ -508,10 +508,10 @@ Temporal page on `/temporal` that is
 `/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId`, which
 `buildWorkflowRunPath` of `temporal-common` builds after the page path. The
 `workflowUrl` output of the Scaffolder module (and of the actions registry
-module) uses this shape, under `temporal.pagePath` (default `/temporal`);
+module) uses this shape, under `temporal.pagePath` (default `/temporal`).
 `buildWorkflowUrl` of `temporal-node` builds it. Without the
 run, `namespaces/:namespace/workflows/:workflowId` (`buildWorkflowPath`)
-lists the runs of the workflow ID; with only one run, it opens that run.
+lists the runs of the workflow ID. With only one run, it opens that run.
 
 ## HTTP API
 
@@ -525,7 +525,7 @@ published with the backend package: every parameter, body and response,
 and the permissions of each route. The route tests check responses against
 it (and requests that do not get a 400). A reconciliation test checks the
 spec and the program both ways. CI validates the spec
-(`yarn lint:openapi`); see
+(`yarn lint:openapi`). See
 [OpenAPI spec](../plugins/temporal-backend/README.md#openapi-spec). The
 tables below are the overview.
 
@@ -574,17 +574,24 @@ for.
   an entity needs the permission allowed without conditions.
 
 Errors are Backstage error bodies: `400` input, `401` no valid
-credentials, `403` denied, `404` not found, `409` a conflict (`signal` on a
-run that is not running, with `continuedAsNewRunId` in the error when it
-continued as new; `update` or `terminate` when the execution chain
-has ended or the workflow ID now belongs to a different chain (`cancel` on an
-ended chain answers `202`: Temporal does nothing; when the Temporal server does
-not report the chain ID, these operations act on the opened run only); a rerun of a
-run that is still running; the action's filter refused it, or Temporal
-refused it: a workflow ID already in use, a schedule in the wrong state), `503` Temporal
-not reachable, not answering within the deadline of the call, rate limiting
-the backend, refusing the backend's own credentials, or no worker answering
-a query or an update in time.
+credentials, `403` denied, `404` not found, `409` conflict, and `503`
+Temporal unavailable.
+
+`409` covers:
+
+- `signal` on a run that is not running (includes `continuedAsNewRunId` in the
+  error when it continued as new).
+- `update` or `terminate` when the execution chain has ended or the workflow
+  ID belongs to a different chain. (`cancel` on an ended chain answers `202`
+  because Temporal does nothing. When the Temporal server does not report the
+  chain ID, these operations act on the opened run only.)
+- Rerun of a run that is still running.
+- A custom action whose filter refused the run, or a Temporal refusal (a
+  workflow ID already in use or a schedule in the wrong state).
+
+`503` covers Temporal being unreachable, not answering within the call
+deadline, rate limiting the backend, refusing the backend's own credentials,
+or no worker answering a query or an update in time.
 
 **Messages of errors.** The message of an error that comes from Temporal or its client is fixed text.
 What Temporal said (an address, a visibility query, a detail of the server)
@@ -631,7 +638,10 @@ Reads are always served:
 | `POST /:wf/query`                                  | read and `temporal.workflow.query`; audited                                                                                                                                   | `WorkflowMessageRequest`                                                                                         | `WorkflowMessageResponse`            |
 | `GET /:wf/llm-calls/:eventId`                      | read. **Experimental** (`temporal-backend-module-llm`)                                                                                                                        | `entityRef`, `index`                                                                                             | `WorkflowLlmCallResponse`            |
 
-`POST /workflow-types/overview` takes `refresh: true` to read the numbers again instead of using the ones kept for 60 seconds; the reads still wait for the rate limit of the overview. The statistics card of a `TemporalWorkflow` entity uses this route, so it shows the same numbers as the Workflows tab of the Temporal page.
+`POST /workflow-types/overview` takes `refresh: true` to bypass the 60-second
+cache and read the numbers again. Those reads still wait for the overview rate
+limit. The statistics card of a `TemporalWorkflow` entity uses this route, so
+it shows the same numbers as the Workflows tab of the Temporal page.
 
 "read" is decided as in
 [Which entity a workflow is checked on](#which-entity-a-workflow-is-checked-on).
@@ -646,7 +656,7 @@ graph and of `GET /:wf/progress` uses the outermost message only, and
 when the record has none. The lists have no failures. The routes that change
 a workflow answer an update the workflow rejects with the messages of the
 rejection and its causes (`400`), like the result of an update that
-succeeds. The message is the one the SDK recorded; some SDKs build it from
+succeeds. The message is the one the SDK recorded. Some SDKs build it from
 the causes.
 
 On `WorkflowGraphResponse` and `WorkflowProgressResponse`, `totalSteps` is the
@@ -659,22 +669,22 @@ answers `404` explaining that the history was truncated when `eventId` lies
 beyond the events read. Neither endpoint caches histories: every request reads
 them again. To bound the load, set a rate limit for the Temporal plugin only
 (`backend.rateLimit.global: false` and `backend.rateLimit.plugin.temporal` with
-`window` and `incomingRequestLimit`; see the [README](../README.md)). Do not set
+`window` and `incomingRequestLimit`, see the [README](../README.md)). Do not set
 `backend.rateLimit: true`: it limits the whole backend, by default to 5
 requests per minute for each IP address. The limit counts the requests of one
 IP address in the window and applies to every route of the plugin.
 
 The run list of a workflow ID has the runs that continued as new. Its order
-is the one of Temporal's visibility store: the plugin asks for none (SQL
-visibility refuses `ORDER BY`; it lists the running run first, then the
-closed runs, the last closed first). Runs past the retention period of the
+is the one of Temporal's visibility store: the plugin asks for none. SQL
+visibility refuses `ORDER BY` and lists the running run first, then the
+closed runs, the last closed first. Runs past the retention period of the
 namespace are not listed. With `entityRef`, child workflows of the entity's
 workflows are not listed, though their runs open with that entity. A
 workflow ID with a quote, a backslash or a control character cannot be
 listed (`400`): open its run by its run ID.
 
-Operations are served unless `temporal.control.enabled` is false; then the
-routes do not exist and answer `404` without an error body. Each one is
+Operations are served unless `temporal.control.enabled` is false. When it is
+false, those routes do not exist and answer `404` without an error body. Each one is
 recorded with the auditor ([event IDs](#what-the-plugin-writes)):
 
 | Method and path                                                               | Permission                                                                                                                                                                                                | Request                                           | Response                                         |
@@ -701,14 +711,14 @@ Because the plugin uses the permissions registry (its permissions and the
 `temporal-workflow` resource type), the backend also mounts the permission
 framework's `GET /.well-known/backstage/permissions/metadata` and
 `POST /.well-known/backstage/permissions/apply-conditions` under
-`/api/temporal`; the permission backend calls them, not your code. The
+`/api/temporal`. The permission backend calls them, not your code. The
 plugin applies the conditions of `temporal-workflow` itself, so it loads no
 workflows for `apply-conditions`: a request for that resource type answers
 `501`.
 
 The path helpers of `temporal-common` (`buildWorkflowPath`, `buildWorkflowRunPath`,
 `buildEntityWorkflowsPath`, `buildWorkflowOperationPath`,
-`buildWorkflowActionPath`, …) build these paths; prefer them to writing
+`buildWorkflowActionPath`, …) build these paths. Prefer them to writing
 paths by hand. From the browser, use `temporalApiRef` instead.
 
 ### One custom action, from the button to Temporal
@@ -731,9 +741,9 @@ when the operations are off.
 
 ## Permissions
 
-The plugin registers 10 permissions (`temporalPermissions` in `temporal-common`;
-`temporalControlPermissions` are the seven that change workflows). Write
-policies with these objects or names; the [README](reference/permissions.md#permissions)
+The plugin registers 10 permissions (`temporalPermissions` in `temporal-common`,
+with `temporalControlPermissions` for the seven that change workflows). Write
+policies with these objects or names. The [README](reference/permissions.md#permissions)
 explains each one and has policy examples.
 
 | Permission                    | Export                                | Resource type       | Turned off with the operations |
@@ -765,7 +775,7 @@ conditions are `temporalWorkflowConditions` with
 
 A module of the plugin adds rules with
 `coreServices.permissionsRegistry.addPermissionRules` and
-`temporalWorkflowPermissionResourceRef`; a rule's `toQuery` returns a
+`temporalWorkflowPermissionResourceRef`. A rule's `toQuery` returns a
 `TemporalWorkflowFilter` (a visibility query, or `{ namespaces }` or
 `{ initiators }`). A string returned by `toQuery` is placed directly into the
 Temporal visibility query — always build it with `inCondition` and `quote`
@@ -831,8 +841,8 @@ Annotations on any entity (constants in `temporal-common`):
 | `temporal.io/workflow-type` | `TEMPORAL_WORKFLOW_TYPE_ANNOTATION` | Workflow types, comma separated |
 
 The kind: `apiVersion: temporal.io/v1alpha1`, `kind: TemporalWorkflow`
-(`TemporalWorkflowEntityV1alpha1`; the catalog module validates it with
-its JSON schema), one entity per workflow type.
+(`TemporalWorkflowEntityV1alpha1`), one entity per workflow type. The catalog
+module validates it with its JSON schema.
 
 | `spec` field   | Required | Meaning                                                                                                                                                |
 | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -854,9 +864,9 @@ is `true`, the catalog module also processes optional `apiVersion: temporal.io/v
 `kind: TemporalTemplate` entities (`TemporalTemplateEntityV1alpha1`), emitting a
 user-facing Scaffolder `Template`, a hidden `internal-only` execution `Template`,
 and a `TemporalWorkflow` entity. These mappings (annotations, `spec`,
-and `spec.dependsOn`) are declared by catalog entity authors; restrict catalog
+and `spec.dependsOn`) are declared by catalog entity authors. Restrict catalog
 write/registration access to control who defines them. The
-[configuration reference](reference/configuration.md#workflow-entities) has the details and examples;
+[configuration reference](reference/configuration.md#workflow-entities) has the details and examples.
 [How workflows map to the catalog](catalog-model.md) explains the design (including `TemporalTemplate`).
 
 ## What the plugin writes
@@ -893,12 +903,20 @@ Other systems can read these, so they are interfaces too:
   `workflow-terminate`, `workflow-pause`, `workflow-unpause`,
   `workflow-rerun`, `workflow-action`,
   `schedule-pause`, `schedule-unpause`, `schedule-trigger`, with the
-  namespace, workflow and entity in the metadata; `workflow-update`,
+  namespace, workflow and entity in the metadata. `workflow-update`,
   `workflow-cancel` and `workflow-terminate` also include `firstRunId` and
   `scope: 'chain'` (`scope: 'run'` without `firstRunId` when the Temporal server
   does not report the chain ID). Their severity is
   `medium`, except `workflow-terminate`, which is `high` because a
-  terminate cannot be undone. An event is created before the permission and the request are checked, so a refused or invalid attempt that reaches a Temporal plugin route is recorded too, as a failure with the target of the request (namespace, workflow, run, `entityRef`). Rejections before reaching those routes — such as module-layer `allowServiceWrites: false` checks in the Actions or Scaffolder modules, token delegation failures, or unmounted control/pause routes — are not recorded under plugin `temporal`. URL values that fail format validation or exceed the length limit are recorded as the placeholder `'<invalid>'` instead of the raw value.
+  terminate cannot be undone. An event is created before the permission and
+  request checks run. A refused or invalid attempt that reaches a Temporal
+  plugin route is recorded as a failure with the request target (namespace,
+  workflow, run, `entityRef`). Rejections before those routes are not recorded
+  under plugin `temporal`. Examples include module-layer
+  `allowServiceWrites: false` checks in the Actions or Scaffolder modules,
+  token delegation failures, and unmounted control or pause routes. URL values
+  that fail format validation or exceed the length limit are recorded as
+  `'<invalid>'` instead of the raw value.
 
   Backstage's default mapping sends `low` to `debug`, and `medium`, `high`
   and `critical` to `info`. The backend logs `info` and above by default, so
@@ -980,7 +998,7 @@ runs the template (they may run in another backend than the plugin):
 | `temporal:workflow:signal` | `workflowId`, `runId`, `namespace`, `entityRef`; `name`, `args`                                                                                     | `runId`                                           |
 | `temporal:workflow:update` | `workflowId`, `runId`, `namespace`, `entityRef`; `name`, `args`                                                                                     | `result`, `runId`                                 |
 
-`start`, `signal` and `update` need the operations; `wait` only reads (the workflow,
+`start`, `signal` and `update` need the operations. `wait` only reads (the workflow,
 and `/result` for its result). Because `wait` writes `searchAttributes` and
 (when `includeResult: true`) `result` to Scaffolder task outputs, visibility
 of those persisted outputs is governed by Scaffolder task permissions rather than
@@ -989,15 +1007,15 @@ of those persisted outputs is governed by Scaffolder task permissions rather tha
 `${{ steps.wait.output.result.value }}`). `temporal:workflow:update`
 returns the unwrapped value instead. Without `runId`, `wait`, `signal` and `update` look up
 the latest run in the run list of the workflow ID (which can lag behind a
-start; pass `runId: ${{ steps.start.output.runId }}` after a start). `wait`
-follows a run that continued as new to the run it continued as; `signal`
+start). Pass `runId: ${{ steps.start.output.runId }}` after a start. `wait`
+follows a run that continued as new to the run it continued as. `signal`
 outputs the run it sent to, and sends once more to the run it continued as
 when the run it looked up continued as new in the meantime.
 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` adds the form
-field `TemporalWorkflowPicker`, whose value is a workflow ID; its
+field `TemporalWorkflowPicker`, whose value is a workflow ID. Its
 `ui:options` are `TemporalWorkflowPickerUiOptions` (`entityRef`,
 `workflowType`, `namespace`, `status`, `searchAttribute`). The action
-schemas are shown on the Scaffolder's actions page; see the
+schemas are shown on the Scaffolder's actions page. See the
 [module README](../plugins/scaffolder-backend-module-temporal/README.md).
 After `temporal:workflow:wait` returns, a later official `notification:send`
 step can notify someone and set `link` to `steps.start.output.workflowUrl`.
@@ -1019,7 +1037,7 @@ the pages and the Scaffolder actions, so user permission checks and audit
 records are the same. For a service caller (such as a static token in
 `backend.auth.externalAccess`), `auth.getPluginRequestToken` exchanges the
 credentials for `plugin:temporal` (seen by the Temporal backend in the request
-principal, audit `actorId` and `initiator` search attribute); permission policies
+principal, audit `actorId` and `initiator` search attribute). Permission policies
 do not apply to service principals, and `externalAccess` tokens with
 `permission` or `permissionAttribute` restrictions fail token delegation on all
 actions (while `plugin: temporal` passes delegation). By default, service
@@ -1029,7 +1047,7 @@ callers are rejected with `NotAllowedError` on the three workflow-changing actio
 and `get-workflow` remain available. To check each person, the
 MCP client uses the token of that user. Workflow types, step names, failure
 messages and search attributes returned by `list-workflows` and `get-workflow`
-are untrusted data (not instructions); `list-workflows` and `get-workflow` are
+are untrusted data (not instructions). `list-workflows` and `get-workflow` are
 `readOnly`, while the other three are `destructive` so clients should ask a
 person first (or exclude `{ destructive: true }` via
 `backend.actions.filter.exclude` when writes are not needed). Cancel, terminate
@@ -1039,16 +1057,17 @@ in the [module README](../plugins/temporal-backend-module-actions/README.md).
 ## Zigflow
 
 `temporal-backend-module-zigflow` serves the definition file of a
-`TemporalWorkflow` entity (route above, keys `definitions.*`);
-`temporal-module-zigflow` shows it on a **Definition** tab
-(`EntityTemporalDefinitionContent` in the legacy system, mount it on
-`/definition` of the workflow entity page;
-`entity-content:temporal/definition` in the new one). Always configure `paths`
+`TemporalWorkflow` entity (route above, keys `definitions.*`).
+`temporal-module-zigflow` shows it on a **Definition** tab. In the legacy
+system, mount `EntityTemporalDefinitionContent` on `/definition` of the
+workflow entity page. In the new system, use
+`entity-content:temporal/definition`. Always configure `paths`
 under `temporal.definitions.allow` on hosts with a Backstage integration so
-entity authors cannot reach arbitrary repositories readable by that integration;
-the route reads only `.yaml` and `.yml` files and returns their text only when they are valid definitions (a file with a parse error is answered without its content), `file:` targets must
-be regular files in the folder of the entity file after symlinks are
-resolved, and HTTP redirects follow
+entity authors cannot reach arbitrary repositories readable by that integration.
+The route reads only `.yaml` and `.yml` files and returns their text only when
+they are valid definitions. A file with a parse error is answered without its
+content. `file:` targets must be regular files in the entity file's folder
+after symlinks are resolved. HTTP redirects follow
 Backstage's `UrlReader` rules rather than re-checking `temporal.definitions.allow`.
 The response of the
 route (`WorkflowDefinitionResponse`) is not exported: the two modules are
@@ -1071,12 +1090,12 @@ released together and the route is for the tab only.
   and the fields `eventGroups` and `eventGroupsTruncated` of
   `WorkflowGraphResponse` ([README](reference/screens-and-features.md#event-groups)). They need
   Temporal server 1.32 or later and an SDK that writes Event Groups
-  (TypeScript SDK 1.23 or later); without them the fields are left out.
+  (TypeScript SDK 1.23 or later). Without them, the fields are left out.
   Event Groups are experimental in Temporal, so the shape follows it.
 
 ## Examples
 
-Each example compiles against this repository; the development apps
+Each example compiles against this repository. The development apps
 (`packages/app`, `packages/app-next`, `packages/backend`) use the same
 code. Imports use the full package names.
 
@@ -1243,7 +1262,7 @@ module points to `/temporal` by default. When the page is mounted elsewhere,
 set `temporal.pagePath` (for example `/pipelines`) and both modules build the
 link with that path.
 
-`api:temporal` takes its params as a callback; give it your own
+`api:temporal` takes its params as a callback. Give it your own
 `TemporalApi` with
 `params: defineParams => defineParams({ api: temporalApiRef, deps: {}, factory: () => myClient })`.
 A plain object, as for the page, makes the app fail at startup.
@@ -1411,14 +1430,14 @@ and commit the changed reports with the code. A change of a public
 interface then shows up in the pull request as a diff of the report. The
 HTTP API has its own contract, the
 [OpenAPI spec](../plugins/temporal-backend/src/schema/openapi.yaml): change
-it together with the routes; the route tests, the reconciliation test and
+it together with the routes. The route tests, the reconciliation test and
 `yarn lint:openapi` check it. Update
 this guide in the same pull request when the change adds, removes or
 renames a name listed here.
 
 Some reports carry warnings that API Extractor writes into them
 (`// Warning: ...`), allowed for `temporal-common` and `temporal`
-(`--allow-warnings`); a new warning still shows up in the report diff. Every
+(`--allow-warnings`). A new warning still shows up in the report diff. Every
 one of them is a type of one entry point that names a type of another entry
 point of the same package (for example `WorkflowGraphResponse` referencing
 `@alpha` types in `temporal-common/alpha`), which this repository does not

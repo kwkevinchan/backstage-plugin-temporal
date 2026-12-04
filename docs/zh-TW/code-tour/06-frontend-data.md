@@ -24,7 +24,7 @@
 
 ## 結論
 
-新舊前端系統掛載的是同一組頁面元件，統一透過 `temporalApiRef`（`TemporalClient`）存取後端，並透過 `temporalCodecApiRef`（`TemporalCodecClient`）與 `useDecodedPayload` 在瀏覽器端按需向選用 Codec Server 解碼加密 Payload。清單頁把篩選與分頁參數放在網址查詢字串，並將 Temporal 分頁憑據存在 `sessionStorage`。`TemporalClient` 把非 2xx 回應轉成 `ResponseError`（無錯誤 body 的 404 則標示缺少後端或關閉操作）。`ErrorAlert` 擷取後端固定錯誤訊息，且局部失敗時會保留既有資料與可用分頁。詳細頁 `useWorkflowData` 用 generation 丟棄過期回應，分頁可見時輪詢 `Running`／`Paused`，未變動圖快取至多 60 秒。
+新舊前端系統掛載同一組頁面元件，統一透過 `temporalApiRef`（`TemporalClient`）存取後端。加密 Payload 則由 `temporalCodecApiRef`（`TemporalCodecClient`）與 `useDecodedPayload` 在瀏覽器端按需向選用 Codec Server 解碼。清單頁把篩選與分頁參數放在網址查詢字串，並將 Temporal 分頁憑據存在 `sessionStorage`。`TemporalClient` 把非 2xx 回應轉成 `ResponseError`（無錯誤 body 的 404 則標示缺少後端或關閉操作）。`ErrorAlert` 擷取後端固定錯誤訊息，且局部失敗時會保留既有資料與可用分頁。詳細頁 `useWorkflowData` 用 generation 丟棄過期回應，分頁可見時輪詢 `Running`／`Paused`，未變動圖快取至多 60 秒。
 
 ## 敘述
 
@@ -37,7 +37,7 @@
 ## 逐步解釋
 
 1. **從新舊前端系統掛載共用頁面。**
-   - **做什麼**：`alpha.tsx` 透過新前端系統 blueprint 註冊 `temporalApi`、`temporalCodecApi`、`temporalPage` 與 `temporalWorkflowExtensionsApi`；`plugin.ts` 綁定 `temporalApiRef` 與 `temporalCodecApiRef` 並以 `withControls` 包裝 `TemporalPageWithHeader`。兩者皆渲染 `TemporalPageContent`。
+   - **做什麼**：`alpha.tsx` 透過新前端系統 blueprint 註冊 `temporalApi`、`temporalCodecApi`、`temporalPage` 與 `temporalWorkflowExtensionsApi`。`plugin.ts` 綁定 `temporalApiRef` 與 `temporalCodecApiRef` 並以 `withControls` 包裝 `TemporalPageWithHeader`。兩者皆渲染 `TemporalPageContent`。
    - **為什麼**：兩套前端架構共用同一份資料流、Codec 解碼、控制按鈕與錯誤顯示邏輯。
    - **在哪裡**：
      - `plugins/temporal/src/alpha.tsx#TemporalControlActionBlueprint`
@@ -67,7 +67,7 @@
      - `plugins/temporal/src/api/TemporalClient.ts#OPERATION_NOT_SERVED_MESSAGE`
      - `plugins/temporal-common/src/errorBody.ts#hasErrorBody`
 5. **顯示錯誤並保留正常區塊。**
-   - **做什麼**：`ErrorAlert` 優先取出後端固定錯誤訊息。`WorkflowTypesList` 在警告橫幅下保留實體列，`AllWorkflowsList` 顯示 `ErrorAlert`。`SchedulesCard` 遇 403 自動隱藏；`WorkflowProgress` 限制同時最多 4 筆進度請求，失敗顯示 `—`。
+   - **做什麼**：`ErrorAlert` 優先取出後端固定錯誤訊息。`WorkflowTypesList` 在警告橫幅下保留實體列，`AllWorkflowsList` 顯示 `ErrorAlert`。`SchedulesCard` 遇 403 自動隱藏。`WorkflowProgress` 限制同時最多 4 筆進度請求，失敗顯示 `—`。
    - **為什麼**：避免單一局部失敗拖垮整個畫面，並防止清單頁一次打爆後端。
    - **在哪裡**：
      - `plugins/temporal/src/components/feedback.tsx#ErrorAlert`

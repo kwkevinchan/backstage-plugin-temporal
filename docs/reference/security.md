@@ -12,7 +12,7 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
   user can read every workflow of the configured namespaces (including
   inputs and results) and start, cancel and terminate workflows.
   `control.allowedSignals` and `control.allowedUpdates` only limit the
-  names of signals and updates; they do not stop cancel or terminate.
+  names of signals and updates. They do not stop cancel or terminate.
   Write a permission policy before you enable the plugin for people who
   should not have that (see [Permissions](permissions.md#permissions)), or set
   `temporal.control.enabled: false` to keep the plugin read-only.
@@ -24,14 +24,14 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
   workflow: write a policy for `temporal.workflow.read` on the entities
   (for example with `isEntityOwner`), and keep `temporal.workflow.list` for
   people who may read every workflow it allows. The plugin has no way today
-  to show a workflow to someone without its contents; a codec that
+  to show a workflow to someone without its contents. A codec that
   encrypts payloads in the workers keeps them unreadable for everyone in
   Backstage.
 - **Least privilege towards Temporal.** The token only needs the read
   role on the namespaces in `connection.namespaces` (plus the write role if
   you use the operations). List only the namespaces Backstage should see.
 - **No access to your buckets.** The plugin does not read payloads in
-  External Storage and has no AWS credentials or SDK; it shows the
+  External Storage and has no AWS credentials or SDK. It shows the
   location from the reference in the history. The bucket and the key come
   from the workflow history, so the optional link template
   (`externalStorage.objectUrl`) encodes them and accepts only `https:`
@@ -74,11 +74,11 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     should not determine ownership or `IS_INITIATOR`.
   - **Zigflow definition reading (`temporal.definitions.*`).** If a
     `temporal.definitions.allow` entry specifies a `host` without `paths`,
-    every path on that host is allowed; on hosts with a configured Backstage
+    every path on that host is allowed. On hosts with a configured Backstage
     integration, entity authors can read any repository accessible to that
-    integration's credentials, so **`paths` must be set on integration-backed
-    hosts** (at startup `DefinitionReader.fromConfig` logs a warning if an
-    integration-backed entry omits `paths`). `serverless-workflow` definitions read only `.yaml` and `.yml` files
+    integration's credentials. You must set **`paths` on integration-backed
+    hosts**. At startup, `DefinitionReader.fromConfig` logs a warning if an
+    integration-backed entry omits `paths`. `serverless-workflow` definitions read only `.yaml` and `.yml` files
     within the allowed scope (the entity's repository/folder for relative
     targets, or the allowed `host` and `paths` for absolute URLs) up to
     `maxBytes`, and return their text only when they are valid definitions. Successful
@@ -86,7 +86,7 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     process), and concurrent and per-minute reads are capped, so page views do not use
     up the API quota of the source host. `file:` targets
     (`definitions.readFileLocations: true`) must be regular files in the
-    folder of the entity file, also after symlinks are resolved; keep
+    folder of the entity file, also after symlinks are resolved. Keep
     `readFileLocations: false` outside local development. HTTP
     redirects are governed by Backstage's `UrlReader` rather than
     re-checking `temporal.definitions.allow` (`@backstage/backend-defaults@0.18.1`:
@@ -110,11 +110,11 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
   - **External Storage link templates (`externalStorage.objectUrl`).** Putting
     `{bucket}` in the path (`https://console.example.com/s3/{bucket}?prefix={key}`)
     or as a subdomain under a fixed domain (`https://{bucket}.s3.example.com/{key}`)
-    keeps links on that domain; using `{bucket}` as the entire host
+    keeps links on that domain. Using `{bucket}` as the entire host
     (`https://{bucket}/...`) or before fewer than two fixed domain labels
     (`https://{bucket}.com/...`) lets the workflow history value choose the
     domain. Keep a fixed trusted host or domain suffix (at least two fixed
-    domain labels after `{bucket}`/`{key}`) in `objectUrl`; otherwise the
+    domain labels after `{bucket}`/`{key}`) in `objectUrl`. Otherwise the
     frontend warns once in the browser console and produces no link. A
     fixed domain does not fix the bucket: on a domain shared by many
     tenants (`*.s3.amazonaws.com`, `s3.amazonaws.com/{bucket}`,
@@ -133,7 +133,7 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
   - **Scaffolder `temporal:workflow:wait` outputs.** `temporal:workflow:wait`
     writes `searchAttributes` and (when `includeResult: true`) `result` to
     Scaffolder task outputs. `result` is the decoded payload shell from
-    `GET .../result`; a JSON value is `result.value`. While the action reads
+    `GET .../result`. A JSON value is `result.value`. While the action reads
     Temporal as the caller who runs the template, once stored in task outputs,
     who can view them is decided by Scaffolder task permissions rather than
     `temporal.workflow.read`. Restrict Scaffolder task visibility or
@@ -152,17 +152,17 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     `Access-Control-Allow-Origin` (not `*`), and strict deployments must add
     the Codec Server origin to `backend.csp.connect-src`.
   - **Hybrid `TemporalTemplate` execution templates.** `internal-only` is only
-    a catalog tag; `TemporalTemplateEntityProcessor` is disabled by default
+    a catalog tag. `TemporalTemplateEntityProcessor` is disabled by default
     (`temporal.templates.enabled: false`). Before enabling it, configure a
     Permission Policy denying `catalogEntityReadPermission` on
-    `temporal.io/internal-execution-template: 'true'` for regular users
-    (service principals bypass `PermissionPolicy` via
-    `ServerPermissionClient`); see
+    `temporal.io/internal-execution-template: 'true'` for regular users.
+    Service principals bypass `PermissionPolicy` via
+    `ServerPermissionClient`. See
     [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
   - **Approval `userField` attribution.** `userField` records the signed-in
     Backstage user ref in the Signal or Update object payload for audit
     attribution only (and only for object-argument handlers). Do not treat it
-    as an authorization boundary; enforce approver eligibility in your
+    as an authorization boundary. Enforce approver eligibility in your
     Backstage Permission Policy.
   - **Scaffolder auto-redirect (`scaffolder-module-temporal`).** Automatic
     redirect only navigates to same-origin `/temporal/...` paths validated with

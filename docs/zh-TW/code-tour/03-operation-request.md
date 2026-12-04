@@ -44,7 +44,7 @@
    - **為什麼**：與讀取共用同一套歸屬與 Namespace 檢查，也在授權通過前不洩漏自訂操作 ID 是否存在。
    - **在哪裡**：`plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`
 3. **檢查操作權限（必要時雙重實體授權）。**
-   - **做什麼**：`authorizeOnWorkflow` 在 `context.entityRef` 上檢查 `temporal.workflow.cancel`；若 `matchedEntityRef` 不同，兩邊都要通過。沒帶 `?entityRef=` 時，會先重新驗證 Search Attribute 裡的 `workflow.entityRef`，或要求無條件 `ALLOW`。
+   - **做什麼**：`authorizeOnWorkflow` 在 `context.entityRef` 上檢查 `temporal.workflow.cancel`。若 `matchedEntityRef` 不同，兩邊都要通過。沒帶 `?entityRef=` 時，會先重新驗證 Search Attribute 裡的 `workflow.entityRef`，或要求無條件 `ALLOW`。
    - **為什麼**：避免透過相依 Component 繞過 `TemporalWorkflow` 的較嚴政策，也防止偽造 Search Attribute。
    - **在哪裡**：`plugins/temporal-backend/src/routes/shared.ts#authorizeOnWorkflow`
 4. **定位執行鏈並補齊稽核中繼資料。**
@@ -61,7 +61,7 @@
      - `plugins/temporal-backend/src/services/WorkflowCommands.ts#WorkflowCommands`
      - `plugins/temporal-backend/src/services/ScheduleOwnership.ts#ScheduleOwnership`
 6. **發出 Temporal 寫入 RPC 並轉換錯誤。**
-   - **做什麼**：`TemporalWriteRepository.cancel` 透過 `callTemporal` 在 `TEMPORAL_DEADLINES.operation`（10 秒）內送出取消請求。執行鏈操作用 `mapChainCommandError` 將 `NOT_FOUND` 轉為 409；Pause／Unpause 用 `mapPauseError` 將 `UNIMPLEMENTED` 或未開功能轉為 501。
+   - **做什麼**：`TemporalWriteRepository.cancel` 透過 `callTemporal` 在 `TEMPORAL_DEADLINES.operation`（10 秒）內送出取消請求。執行鏈操作用 `mapChainCommandError` 將 `NOT_FOUND` 轉為 409。Pause／Unpause 用 `mapPauseError` 將 `UNIMPLEMENTED` 或未開功能轉為 501。
    - **為什麼**：把執行鏈已結束或換鏈（409）、伺服器不支援暫停（501）與流程不存在（404）明確分開。
    - **在哪裡**：
      - `plugins/temporal-backend/src/repositories/TemporalWriteRepository.ts#TemporalWriteRepository`
@@ -69,7 +69,7 @@
      - `plugins/temporal-backend/src/repositories/errors.ts#mapPauseError`
      - `plugins/temporal-backend/src/repositories/errors.ts#mapCommandError`
 7. **關閉稽核事件並回傳回應。**
-   - **做什麼**：成功時 `audited` 呼叫 `event.success()`（Rerun 補上 `newWorkflowId`／`newRunId`，Start 補上 `workflowId`／`runId`）並回傳 `202 {}`；失敗時呼叫 `event.fail()` 並重拋錯誤。
+   - **做什麼**：成功時 `audited` 呼叫 `event.success()`（Rerun 補上 `newWorkflowId`／`newRunId`，Start 補上 `workflowId`／`runId`）並回傳 `202 {}`。失敗時呼叫 `event.fail()` 並重拋錯誤。
    - **為什麼**：確保每一筆開啟的稽核事件都記錄最終結果。
    - **在哪裡**：`plugins/temporal-backend/src/routes/shared.ts#audited`
 

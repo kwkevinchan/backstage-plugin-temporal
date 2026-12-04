@@ -22,7 +22,7 @@
 
 ## 結論
 
-流程執行存在 Temporal 裡，不進 Backstage catalog；外掛透過標註、`TemporalWorkflow` 規格、`dependsOn` 關係與選用 Search Attribute 把流程對到實體。匯入 catalog 時，`TemporalWorkflowEntityProcessor` 驗證規格（包含選用的 `spec.approval`）並建立標準擁有與相依關係；在 `temporal.templates.enabled` 為 `true` 時，`TemporalTemplateEntityProcessor` 還會將 `TemporalTemplate` 轉置為 Scaffolder `Template`、`TemporalWorkflow` 與隱藏的內部執行範本。開啟實體時，`DefaultTemporalAccessService` 只展開一層、最多 20 個同 Namespace 且已授權的相關 `TemporalWorkflow` 實體。`EntityWorkflowSources` 把來源編成清單用的 visibility 查詢與單筆歸屬檢查（子流程最多追 3 層父流程）。三個不同欄位嚴格區分授權依據（`matchedEntityRef`）、相關實體操作預檢（`workflowEntityRef`）與純顯示連結（`workflowTypeEntityRef`）。
+流程執行存在 Temporal 裡，不進 Backstage catalog。外掛透過標註、`TemporalWorkflow` 規格、`dependsOn` 關係與選用 Search Attribute 把流程對到實體。匯入 catalog 時，`TemporalWorkflowEntityProcessor` 驗證規格（含選用 `spec.approval`）並建立標準擁有與相依關係。`temporal.templates.enabled` 為 `true` 時，`TemporalTemplateEntityProcessor` 還會將 `TemporalTemplate` 轉置為 Scaffolder `Template`、`TemporalWorkflow` 與隱藏的內部執行範本。開啟實體時，`DefaultTemporalAccessService` 只展開一層、最多 20 個同 Namespace 且已授權的相關 `TemporalWorkflow` 實體。`EntityWorkflowSources` 把來源編成清單用的 visibility 查詢與單筆歸屬檢查（子流程最多追 3 層父流程）。三個不同欄位嚴格區分授權依據（`matchedEntityRef`）、相關實體操作預檢（`workflowEntityRef`）與純顯示連結（`workflowTypeEntityRef`）。
 
 ## 敘述
 
@@ -35,7 +35,7 @@
 ## 逐步解釋
 
 1. **在 catalog 匯入時驗證 `TemporalWorkflow`（與選用的 `TemporalTemplate`）實體。**
-   - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體（含 `spec.approval`），並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。也一律註冊 `TemporalTemplateEntityProcessor`；`temporal.templates.enabled` 不是 `true` 時，它會拒絕 `TemporalTemplate` 實體，啟用時則透過 `transpileTemporalTemplate` 驗證並發出轉置後的 catalog 實體。
+   - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體（含 `spec.approval`），並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。也一律註冊 `TemporalTemplateEntityProcessor`。`temporal.templates.enabled` 不是 `true` 時，它會拒絕 `TemporalTemplate` 實體。啟用時則透過 `transpileTemporalTemplate` 驗證並發出轉置後的 catalog 實體。
    - **為什麼**：不合法的規格在匯入階段即攔截，並融入 Backstage 原生關聯圖與 Scaffolder。
    - **在哪裡**：
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`

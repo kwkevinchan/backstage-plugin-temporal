@@ -52,7 +52,7 @@ missing run.
 ## Step-by-step
 
 1. **Authenticate caller and check route feature flags.**
-   - **What**: `httpAuth.credentials(req)` verifies Backstage credentials. Control routes do not mount when `temporal.control.enabled` is `false`; Pause routes do not mount unless `pauseEnabled` is `true`; `TemporalTemplate` ingestion stays off unless `temporal.templates.enabled` is `true` (before enabling it, deployers call `restrictInternalTemporalTemplates` or use `excludeInternalTemporalTemplatesCondition` in their own Permission Policy to hide internal execution templates; the plugin does not apply it automatically). Actions and Scaffolder write actions reject non-user principals with `403` unless `allowServiceWrites` is `true`.
+   - **What**: `httpAuth.credentials(req)` verifies Backstage credentials. Control routes do not mount when `temporal.control.enabled` is `false`, and Pause routes mount only when `pauseEnabled` is `true`. `TemporalTemplate` ingestion stays off unless `temporal.templates.enabled` is `true`. Before enabling it, deployers call `restrictInternalTemporalTemplates` or use `excludeInternalTemporalTemplatesCondition` in their Permission Policy to hide internal execution templates. The plugin does not apply that rule automatically. Actions and Scaffolder write actions reject non-user principals with `403` unless `allowServiceWrites` is `true`.
    - **Why**: Keeps disabled capabilities completely unreachable and prevents service tokens from bypassing user permission policies by default.
    - **Where**:
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
@@ -60,7 +60,7 @@ missing run.
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **Reject malformed path segments and query parameters.**
-   - **What**: `encodePathSegment` and `isValidPathId` reject empty strings, `.`, and `..`; `isValidPathId` also rejects IDs over 1,000 characters. Zigflow's `resolveDefinitionTarget` rejects control characters, encoded `?`/`#`, backslashes, URL credentials, non-YAML extensions, and cross-repo relative escapes.
+   - **What**: `encodePathSegment` and `isValidPathId` reject empty strings, `.`, and `..`. `isValidPathId` also rejects IDs over 1,000 characters. Zigflow's `resolveDefinitionTarget` rejects control characters, encoded `?`/`#`, backslashes, URL credentials, non-YAML extensions, and cross-repo relative escapes.
    - **Why**: Blocks path traversal and URL confusion before any internal lookup or upstream request.
    - **Where**:
      - `plugins/temporal-common/src/pathSegment.ts#encodePathSegment`
@@ -92,7 +92,7 @@ missing run.
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
 7. **Sanitize errors, payloads, and External Storage outputs.**
-   - **What**: `errors.ts` replaces Temporal gRPC text with `TEMPORAL_ERROR_MESSAGES`, and `unexpectedErrorHandler` maps unhandled 5xx errors to `'Internal server error'`. `payloads.ts` strips raw bytes from undecodable payloads in graph responses (raw envelopes appear only on authorized `/events/:eventId/payloads` reads and in the `raw` field of Query and Update results, so browser-side `TemporalCodecClient` can decode them without backend keys), and `storageReference.ts` exposes S3 location metadata without fetching S3.
+   - **What**: `errors.ts` replaces Temporal gRPC text with `TEMPORAL_ERROR_MESSAGES`, and `unexpectedErrorHandler` maps unhandled 5xx errors to `'Internal server error'`. `payloads.ts` strips raw bytes from undecodable payloads in graph responses. Raw envelopes appear only on authorized `/events/:eventId/payloads` reads and in the `raw` field of Query and Update results. Browser-side `TemporalCodecClient` decodes them without backend keys. `storageReference.ts` exposes S3 location metadata without fetching S3.
    - **Why**: Keeps server internals, mTLS details, decryption keys, and storage credentials out of backend responses and logs.
    - **Where**:
      - `plugins/temporal-backend/src/lib/errorMessages.ts#TEMPORAL_ERROR_MESSAGES`

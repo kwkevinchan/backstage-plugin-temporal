@@ -312,7 +312,7 @@ or restarts.
   and server-generated UUID ([docs](https://docs.temporal.io/workflow-execution)).
 - **When a new Run starts.** Continue-As-New, Reset, Cron schedules, and workflow
   retries keep the same Workflow ID and assign a new Run ID.
-- **Relationship.** Workflow ID identifies the business process; Run ID
+- **Relationship.** Workflow ID identifies the business process. Run ID
   identifies one segment of it. Queries without a Run ID target the latest Run.
 - **In this plugin.** Shown in the detail header as **Run ID** and `Run 2 of 3`.
   The backend pins the Run ID after loading a workflow so reads stay consistent.
@@ -381,7 +381,7 @@ or restarts.
 - **Properties.**
   - Append-only until Namespace retention deletes the entire history.
   - Single source of truth for workflow state.
-  - Capped per Run (51,200 events or 50 MB; see official docs). Use
+  - Capped per Run (51,200 events or 50 MB, see official docs). Use
     Continue-As-New for long-lived loops.
 - **Analogy.** An event-sourcing stream or write-ahead log.
 - **In this plugin.** The **Events** tab lists raw Events. The step graph,
@@ -393,7 +393,7 @@ or restarts.
   next suspension point ([docs](https://docs.temporal.io/tasks)). The server
   enqueues one when a workflow starts, an Activity finishes, or a Signal arrives.
 - **Difference from Activity.** Workflow Tasks run fast deterministic decision
-  code; Activities run external work.
+  code. Activities run external work.
 - **In this plugin.** `WorkflowTaskScheduled`, `WorkflowTaskStarted`, and
   `WorkflowTaskCompleted` events are hidden by default. Enable **Show workflow
   tasks** to display them.
@@ -620,7 +620,7 @@ or restarts.
   status, timestamps, Task Queue, Search Attributes, Memo, and Pending Activities
   directly from the server without a Worker.
 - **Difference from Visibility.** `describe` reads one execution immediately with
-  Pending Activities; Visibility searches many executions with eventual
+  Pending Activities. Visibility searches many executions with eventual
   consistency.
 - **In this plugin.** Always the first backend call when opening a workflow.
 

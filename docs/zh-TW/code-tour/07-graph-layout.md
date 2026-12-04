@@ -37,7 +37,7 @@
 ## 逐步解釋
 
 1. **過濾可見步驟並套用步驟擴充。**
-   - **做什麼**：`WorkflowGraph` 呼叫 `visibleSteps`（經 `hideSteps`）移除內部步驟與隱藏標記，橋接 `A → X → B` 且不產生多餘捷徑。接著向每個已註冊的 `TemporalStepExtensionDef` 取得可見步驟之間的 `extraEdges`，並以 `nodeSize` 取得自訂節點尺寸。核心本身不加 LLM 箭頭：裝了選用的 `temporal-module-llm` 時，`temporalLlmStepExtension` 會把每個模型呼叫連到它的工具呼叫（以 `temporal-llm-tool-edge` 畫成虛線），並放大模型呼叫與工具呼叫方塊。
+   - **做什麼**：`WorkflowGraph` 呼叫 `visibleSteps`（經 `hideSteps`）移除內部步驟與隱藏標記，橋接 `A → X → B` 且不產生多餘捷徑。接著向每個已註冊的 `TemporalStepExtensionDef` 取得可見步驟之間的 `extraEdges`，並以 `nodeSize` 取得自訂節點尺寸。核心本身不加 LLM 箭頭。裝了選用的 `temporal-module-llm` 時，`temporalLlmStepExtension` 會放大模型與工具方塊，並以虛線（`temporal-llm-tool-edge`）連接模型呼叫與工具呼叫。
    - **為什麼**：保持圖面簡潔，同時保留真實執行順序，也讓模組專屬的箭頭與尺寸不進核心排版程式。
    - **在哪裡**：
      - `plugins/temporal/src/components/graph/WorkflowGraph.tsx#WorkflowGraph`
@@ -80,7 +80,7 @@
      - `plugins/temporal/src/components/graph/frameEdge.ts#frameEdgePath`
      - `plugins/temporal/src/components/graph/edgeKind.ts#endpointKindTint`
 7. **在隔離堆疊上下文內渲染畫布。**
-   - **做什麼**：`GraphCanvas` 在 `.tp-graph`（`isolation: isolate`）內繪製 React Flow，依 `initialViewport` 與 `useSettledWidth` 定位視口；`StepNode` 只在 `graph.status === 'Running'` 且步驟進行中時閃動。
+   - **做什麼**：`GraphCanvas` 在 `.tp-graph`（`isolation: isolate`）內繪製 React Flow，依 `initialViewport` 與 `useSettledWidth` 定位視口。`StepNode` 只在 `graph.status === 'Running'` 且步驟執行中時閃動。
    - **為什麼**：避免 React Flow 內部 z-index 蓋住 Backstage 對話框，並讓已結束或暫停流程停止閃動。
    - **在哪裡**：
      - `plugins/temporal/src/components/graph/GraphCanvas.tsx#GraphCanvas`
