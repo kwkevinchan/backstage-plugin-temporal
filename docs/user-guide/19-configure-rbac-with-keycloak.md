@@ -29,6 +29,7 @@ Connect Keycloak Groups to Backstage RBAC Roles so administrators can control wh
        keycloakOrg:
          default:
            baseUrl: https://keycloak.example.com/auth
+           loginRealm: my-company
            realm: my-company
            clientId: ${KEYCLOAK_CLIENT_ID}
            clientSecret: ${KEYCLOAK_CLIENT_SECRET}
@@ -55,16 +56,34 @@ Connect Keycloak Groups to Backstage RBAC Roles so administrators can control wh
    p, role:default/temporal-approver, temporal.workflow.update, update, allow
    ```
 
-4. **Lock hidden `TemporalTemplate` execution templates (`Template 2+`) before enabling `temporal.templates.enabled: true`**:
-   In your RBAC conditional policy (or RBAC UI condition editor), exclude entities annotated with `temporal.io/internal-execution-template: 'true'` from `catalog.entity.read` for human user roles:
+4. **Grant filtered `catalog.entity.read` (locking `Template 2+`) before enabling `temporal.templates.enabled: true`**:
+   Backstage RBAC is **default-deny**: every human role that needs to browse the Catalog or open `/temporal-approvals` (including both `temporal-developer` and `temporal-approver`) must be granted `catalog.entity.read` with a condition excluding `temporal.io/internal-execution-template: 'true'`. Use the named `permissionMapping` entry (`name: catalog.entity.read`, `action: read`) — do **not** use a bare `- read` action, because Temporal's `temporal.workflow.read` and `temporal.workflow.query` also use resource type `catalog-entity` with action `read` and would otherwise be granted unintended access:
 
    ```yaml
+   # Apply this conditional policy to EVERY human role that reads the catalog
+   # (both role:default/temporal-developer and role:default/temporal-approver).
    result: CONDITIONAL
    roleEntityRef: role:default/temporal-developer
    pluginId: catalog
    resourceType: catalog-entity
    permissionMapping:
-     - read
+     - name: catalog.entity.read
+       action: read
+   conditions:
+     not:
+       rule: HAS_ANNOTATION
+       resourceType: catalog-entity
+       params:
+         annotation: temporal.io/internal-execution-template
+         value: 'true'
+   ---
+   result: CONDITIONAL
+   roleEntityRef: role:default/temporal-approver
+   pluginId: catalog
+   resourceType: catalog-entity
+   permissionMapping:
+     - name: catalog.entity.read
+       action: read
    conditions:
      not:
        rule: HAS_ANNOTATION
@@ -87,16 +106,16 @@ Connect Keycloak Groups to Backstage RBAC Roles so administrators can control wh
 ## Result
 
 - Members of Keycloak's `developers` group can view workflows and start requests in `/create`, cannot see or run hidden `internal-only` execution templates, and cannot send Approve/Reject signals.
-- Members of Keycloak's `platform-approvers` group can open `/temporal-approvals` and approve or reject pending workflows.
-- Temporal Workers calling Backstage with an external service token (`!user`) remain authorized to execute `Template 2+`.
+- Members of Keycloak's `platform-approvers` group can read `TemporalWorkflow` catalog entities, open `/temporal-approvals`, and approve or reject pending workflows, while still unable to bypass workflows via `Template 2+`.
+- Service principals (such as the Temporal Worker using a `backend.auth.externalAccess` token) bypass `PermissionPolicy` and are authorized directly by `ServerPermissionClient` (subject to any `accessRestrictions` on the token), so they remain able to execute `Template 2+`.
 
 ## Troubleshooting
 
-| Symptom                                                   | Cause and fix                                                                                                                                                     |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Approver sees 403 on `/temporal-approvals`                | Verify the user's Keycloak group synced to Backstage (`group:default/platform-approvers`) and that the role grants `temporal.workflow.list`.                      |
-| Approve/Reject buttons are disabled in the drawer         | Ensure the approver role grants `temporal.workflow.signal` or `temporal.workflow.update` matching `spec.approval`, and `temporal.control.enabled` is not `false`. |
-| Developers still see `Template 2+` in `/create`           | Confirm the `HAS_ANNOTATION` conditional policy applies to every human role (including `temporal-approver` if approvers should not bypass workflows).             |
-| Catalog reports `TemporalTemplate processing is disabled` | Set `temporal.templates.enabled: true` in `app-config.yaml` after activating your RBAC conditional policy or `restrictInternalTemporalTemplates`.                 |
+| Symptom                                                   | Cause and fix                                                                                                                                                                    |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Approver sees 403 or empty list on `/temporal-approvals`  | Verify `group:default/platform-approvers` synced from Keycloak and that `role:default/temporal-approver` has both `temporal.workflow.list` and the `catalog.entity.read` policy. |
+| Approve/Reject buttons are disabled in the drawer         | Ensure `role:default/temporal-approver` grants `temporal.workflow.signal` or `temporal.workflow.update` matching `spec.approval`, and `temporal.control.enabled` is not `false`. |
+| Developers still see `Template 2+` in `/create`           | Check that no role grants unrestricted `catalog.entity.read` (`allow` without the `HAS_ANNOTATION` exclusion) to human users.                                                    |
+| Catalog reports `TemporalTemplate processing is disabled` | Set `temporal.templates.enabled: true` in `app-config.yaml` after activating your RBAC conditional policy or `restrictInternalTemporalTemplates`.                                |
 
 Previous: [18. Approve or reject workflows from `/temporal-approvals`](18-approve-workflows.md) | Back to [User guide](README.md)

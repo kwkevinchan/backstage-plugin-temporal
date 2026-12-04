@@ -31,11 +31,12 @@ export class TemporalApprovalPermissionPolicy implements PermissionPolicy {
     request: PolicyQuery,
     user?: PolicyQueryUser,
   ): Promise<PolicyDecision> {
-    // 1. Hide internal-only execution templates from human users while allowing
-    //    service principals (`!user`, such as the Temporal Worker) to execute
-    //    Template 2+. If your policy already builds custom `catalog.entity.read`
-    //    conditions, combine `excludeInternalTemporalTemplatesCondition` with
-    //    `allOf` instead of returning early here.
+    // 1. Hide internal-only execution templates from signed-in human users
+    //    (service principals such as the Temporal Worker bypass PermissionPolicy
+    //    and are authorized directly by ServerPermissionClient; `!user` leaves
+    //    unauthenticated calls untouched). Place this after any explicit DENY
+    //    rules for `catalog.entity.read`, or combine
+    //    `excludeInternalTemporalTemplatesCondition` with `allOf`.
     const internalTemplateDecision = restrictInternalTemporalTemplates(
       request,
       user,

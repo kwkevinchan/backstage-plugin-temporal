@@ -57,7 +57,7 @@ export class TemporalTemplateEntityProcessor implements CatalogProcessor {
   );
 
   constructor(options?: { enabled?: boolean }) {
-    this.#enabled = options?.enabled ?? true;
+    this.#enabled = options?.enabled ?? false;
   }
 
   getProcessorName(): string {

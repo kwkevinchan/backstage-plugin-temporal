@@ -334,14 +334,17 @@ Because `internal-only` is only a tag, you **must** restrict
 `temporal.templates.enabled: true` in `app-config.yaml`. Scaffolder resolves
 templates through the Catalog using the caller's credentials, so regular users
 cannot see Template 2+ in `/create` and cannot start tasks directly to bypass
-approval, while service principals (`!user`, such as the Temporal Worker) stay
-allowed.
+approval. Service principals (such as the Temporal Worker) do not go through
+`PermissionPolicy` and are authorized directly by `ServerPermissionClient`
+(subject to any `accessRestrictions` on the token), while `!user` in a policy
+represents an unauthenticated call.
 
 ### Using the built-in helper (recommended for custom `PermissionPolicy`)
 
 Call `restrictInternalTemporalTemplates` from
-`@kwkevinchan/backstage-plugin-temporal-backend/alpha` at the start of
-`PermissionPolicy.handle(request, user)`:
+`@kwkevinchan/backstage-plugin-temporal-backend/alpha` in
+`PermissionPolicy.handle(request, user)` (after any explicit `DENY` checks for
+`catalog.entity.read`, so returning `CONDITIONAL` early does not widen access):
 
 ```ts
 import { restrictInternalTemporalTemplates } from '@kwkevinchan/backstage-plugin-temporal-backend/alpha';

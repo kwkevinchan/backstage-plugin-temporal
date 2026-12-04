@@ -53,11 +53,15 @@ export const excludeInternalTemporalTemplatesCondition: PermissionCriteria<
 
 /**
  * Permission Policy helper that hides `TemporalTemplate` execution templates
- * (`temporal.io/internal-execution-template: 'true'`) from human users while
- * leaving service principals (`!user`, such as a Temporal Worker) and all other
- * permissions untouched (`undefined`).
+ * (`temporal.io/internal-execution-template: 'true'`) from signed-in human
+ * users while leaving unauthenticated calls (`!user`) and all other permissions
+ * untouched (`undefined`). Service principals (such as a Temporal Worker) do
+ * not enter `PermissionPolicy` and are authorized directly by
+ * `ServerPermissionClient`.
  *
- * Call at the start of `PermissionPolicy.handle(request, user)`:
+ * Call in `PermissionPolicy.handle(request, user)` after any explicit `DENY`
+ * checks for `catalog.entity.read` (returning `CONDITIONAL` early would
+ * otherwise widen a policy that denies `catalog.entity.read` for certain users):
  * ```ts
  * const decision = restrictInternalTemporalTemplates(request, user);
  * if (decision) return decision;

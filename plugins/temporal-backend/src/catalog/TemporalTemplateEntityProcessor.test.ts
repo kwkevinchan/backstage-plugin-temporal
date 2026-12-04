@@ -154,7 +154,7 @@ describe('TemporalWorkflowEntityProcessor spec.approval validation', () => {
 });
 
 describe('TemporalTemplateEntityProcessor', () => {
-  const processor = new TemporalTemplateEntityProcessor();
+  const processor = new TemporalTemplateEntityProcessor({ enabled: true });
 
   it('validates TemporalTemplate entities and ignores other kinds', async () => {
     await expect(processor.validateEntityKind(validTemplate())).resolves.toBe(

@@ -29,6 +29,7 @@
        keycloakOrg:
          default:
            baseUrl: https://keycloak.example.com/auth
+           loginRealm: my-company
            realm: my-company
            clientId: ${KEYCLOAK_CLIENT_ID}
            clientSecret: ${KEYCLOAK_CLIENT_SECRET}
@@ -55,16 +56,33 @@
    p, role:default/temporal-approver, temporal.workflow.update, update, allow
    ```
 
-4. **啟用 `temporal.templates.enabled: true` 前，先用 RBAC 條件鎖住隱藏執行範本（`Template 2+`）**：
-   在 RBAC 條件策略（或 RBAC 介面條件編輯器）對一般使用者角色的 `catalog.entity.read` 排除標註 `temporal.io/internal-execution-template: 'true'` 的實體：
+4. **啟用 `temporal.templates.enabled: true` 前，授予帶排除條件的 `catalog.entity.read`（鎖住 `Template 2+`）**：
+   Backstage RBAC 採**預設拒絕（default-deny）**，因此每一個需要讀取 Catalog 或打開 `/temporal-approvals` 的人類角色（包含 `temporal-developer` 與 `temporal-approver`）都必須加上排除 `temporal.io/internal-execution-template: 'true'` 的 `catalog.entity.read` 條件策略。請務必使用具名寫法（`name: catalog.entity.read`、`action: read`），**不要**只寫 `- read`，否則同屬 `catalog-entity` + `read` 的 `temporal.workflow.read` 與 `temporal.workflow.query` 也會被一併放行：
 
    ```yaml
+   # 所有要讀取 Catalog 的人類角色（包含 temporal-developer 與 temporal-approver）都要加這條
    result: CONDITIONAL
    roleEntityRef: role:default/temporal-developer
    pluginId: catalog
    resourceType: catalog-entity
    permissionMapping:
-     - read
+     - name: catalog.entity.read
+       action: read
+   conditions:
+     not:
+       rule: HAS_ANNOTATION
+       resourceType: catalog-entity
+       params:
+         annotation: temporal.io/internal-execution-template
+         value: 'true'
+   ---
+   result: CONDITIONAL
+   roleEntityRef: role:default/temporal-approver
+   pluginId: catalog
+   resourceType: catalog-entity
+   permissionMapping:
+     - name: catalog.entity.read
+       action: read
    conditions:
      not:
        rule: HAS_ANNOTATION
@@ -87,16 +105,16 @@
 ## 預期結果
 
 - Keycloak `developers` 群組成員可檢視流程與在 `/create` 送出申請，看不到也無法直接執行隱藏的 `internal-only` 執行範本，也無法送出核准／駁回。
-- Keycloak `platform-approvers` 群組成員可開啟 `/temporal-approvals` 審核並送出核准／駁回。
-- 使用外部 service token（`!user`）的 Temporal Worker 仍可正常讀取並執行 `Template 2+`。
+- Keycloak `platform-approvers` 群組成員可讀取 `TemporalWorkflow` 實體、開啟 `/temporal-approvals` 審核並送出核准／駁回，且同樣無法透過 `Template 2+` 繞過審核。
+- Service principal（例如持 `backend.auth.externalAccess` token 的 Temporal Worker）不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行（仍受該 token 的 `accessRestrictions` 約束），因此可正常執行 `Template 2+`。
 
 ## 排錯對照表
 
-| 現象                                                   | 原因與排法                                                                                                                         |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 審核者打開 `/temporal-approvals` 出現 403              | 確認該使用者的 Keycloak 群組已同步為 `group:default/platform-approvers`，且 Role 已授予 `temporal.workflow.list`。                 |
-| 抽屜裡的 Approve／Reject 按鈕為停用狀態                | 確認審核 Role 已授予對應 `spec.approval` 的 `temporal.workflow.signal` 或 `update`，且 `temporal.control.enabled` 未設為 `false`。 |
-| 開發者在 `/create` 仍然看得到 `Template 2+`            | 確認 `HAS_ANNOTATION` 反向條件已套用到所有人類使用者角色（包含不應繞過審核流程的角色）。                                           |
-| Catalog 顯示 `TemporalTemplate processing is disabled` | 先啟用上述 RBAC 條件或 `restrictInternalTemporalTemplates`，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。       |
+| 現象                                                   | 原因與排法                                                                                                                                                                       |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 審核者打開 `/temporal-approvals` 出現 403 或清單為空   | 確認該使用者的 Keycloak 群組已同步為 `group:default/platform-approvers`，且 `role:default/temporal-approver` 同時有 `temporal.workflow.list` 與 `catalog.entity.read` 條件策略。 |
+| 抽屜裡的 Approve／Reject 按鈕為停用狀態                | 確認 `role:default/temporal-approver` 已授予對應 `spec.approval` 的 `temporal.workflow.signal` 或 `update`，且 `temporal.control.enabled` 未設為 `false`。                       |
+| 開發者在 `/create` 仍然看得到 `Template 2+`            | 檢查是否有其他角色對人類使用者授予無條件的 `catalog.entity.read`（未排除 `HAS_ANNOTATION`）。                                                                                    |
+| Catalog 顯示 `TemporalTemplate processing is disabled` | 先啟用上述 RBAC 條件或 `restrictInternalTemporalTemplates`，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。                                                     |
 
 上一篇：[18. 在 `/temporal-approvals` 審核與簽核流程](18-approve-workflows.md) | 回到[使用手冊](README.md)
