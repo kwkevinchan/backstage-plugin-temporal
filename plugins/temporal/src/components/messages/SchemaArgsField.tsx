@@ -105,6 +105,8 @@ class FormBoundary extends Component<
  * otherwise. The form gives the message's one argument. A schema that is too
  * large or too deep, cannot be compiled, or makes the form fail gives the
  * JSON field with a note.
+ *
+ * @alpha
  */
 export function SchemaArgsField(props: MessageArgsFieldProps) {
   const schema = props.messageDefinition?.inputSchema;

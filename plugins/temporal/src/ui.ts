@@ -65,3 +65,5 @@ export {
   useIsGraphFullscreen,
   useSettledWidth,
 } from './components/graph/GraphCanvas';
+export { SchemaArgsField } from './components/messages/SchemaArgsField';
+export type { MessageArgsFieldProps } from './components/messages/shared';

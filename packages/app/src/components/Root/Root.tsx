@@ -72,6 +72,11 @@ export const Root = ({ children }: PropsWithChildren<{}>) => (
       <SidebarGroup label="Menu" icon={<MenuIcon />}>
         <SidebarItem icon={HomeIcon} to="catalog" text="Home" />
         <SidebarItem icon={AccountTreeIcon} to="temporal" text="Temporal" />
+        <SidebarItem
+          icon={AccountTreeIcon}
+          to="temporal-approvals"
+          text="Approvals"
+        />
       </SidebarGroup>
       <SidebarSpace />
       <SidebarDivider />

@@ -34,6 +34,7 @@
     "@backstage/theme": "backstage:^",
     "@backstage/ui": "backstage:^",
     "@kwkevinchan/backstage-plugin-temporal": "workspace:^",
+    "@kwkevinchan/backstage-plugin-temporal-module-approvals": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-module-llm": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-module-zigflow": "workspace:^",
     "@kwkevinchan/backstage-plugin-temporal-react": "workspace:^",

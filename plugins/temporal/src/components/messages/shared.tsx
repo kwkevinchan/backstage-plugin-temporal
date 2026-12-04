@@ -280,7 +280,11 @@ export function messageDefinitionExampleArgs(
   return [{ ...base, [field]: userEntityRef }, ...args.slice(1)];
 }
 
-/** Props of the arguments field of a {@link MessageDialog}. */
+/**
+ * Props for {@link SchemaArgsField}.
+ *
+ * @alpha
+ */
 export interface MessageArgsFieldProps {
   /** The chosen message definition, when the workflow or its entity describes it. */
   messageDefinition?: WorkflowMessageDefinition;

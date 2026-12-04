@@ -23,6 +23,12 @@ export interface Config {
        * @visibility frontend
        */
       defaultNamespace?: string;
+      /**
+       * Namespaces offered in namespace switchers (for example on the
+       * approvals page).
+       * @visibility frontend
+       */
+      namespaces?: string[];
     };
     /**
      * The operations that change workflows. The backend reads the same
