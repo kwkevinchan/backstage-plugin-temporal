@@ -53,10 +53,11 @@ LLM 模組只透過 `temporal-node/alpha` 與 `temporal-react` 的擴充介面�
      - `plugins/temporal-backend-module-llm/src/service/llm/vercelAiSdk.ts#vercelAiSdkAdapter`
      - `plugins/temporal-backend-module-llm/src/service/llm/openaiAgents.ts#openaiAgentsAdapter`
 3. **將 `extensions.llm` 摘要寫入節點與群組。**
-   - **做什麼**：`summarizeModelCall` 把模型名稱、耗時、token 用量與工具呼叫邊寫入步驟節點與 Event Group 的 `extensions.llm`。
+   - **做什麼**：`summarizeModelCall` 把模型名稱、耗時、token 用量與工具呼叫中繼資料寫入步驟節點的 `extensions.llm`。`createLlmGraphEnricher` 的 `enrichEventGroups` 再彙總 token 用量與呼叫次數到 Event Group。
    - **為什麼**：維持 `/graph` 回應精簡，同時提供卡片與時間軸所需的統計欄位。
    - **在哪裡**：
      - `plugins/temporal-backend-module-llm/src/service/llm/llm.ts#summarizeModelCall`
+     - `plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.ts#createLlmGraphEnricher`
 4. **驗證詳情路由參數並授權。**
    - **做什麼**：`createRouter` 掛載 `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId`，驗證 `eventId` 並經 `temporalAccessServiceRef.loadWorkflow` 檢查讀取權限。
    - **為什麼**：套用與核心單一 Run 路由完全一致的實體歸屬與讀取授權。
@@ -68,11 +69,11 @@ LLM 模組只透過 `temporal-node/alpha` 與 `temporal-react` 的擴充介面�
    - **在哪裡**：
      - `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`
 6. **回傳完整呼叫詳情並保護截斷與錯誤資訊。**
-   - **做什麼**：路由回傳正規化後的提示詞、回應、用量與工具參數 JSON。收到 404 時註明歷史是否截斷，5xx 時遮蔽內部細節。
-   - **為什麼**：歷史截斷查不到事件時能說明原因，且不外洩伺服器錯誤細節。
+   - **做什麼**：路由回傳 `record`（若有原始資料則含 `raw`）。當 Payload 尚未完成、經編解碼器編碼或位於 External Storage 時，改回傳 `unavailable`／`external`。收到 404 時註明歷史是否截斷，5xx 時遮蔽內部細節。
+   - **為什麼**：在紀錄缺少、外部儲存或歷史截斷時能說明原因，且不外洩伺服器錯誤細節。
    - **在哪裡**：
      - `plugins/temporal-backend-module-llm/src/router.ts#createRouter`
-     - `plugins/temporal-backend-module-llm/src/service/llm/json.ts#canonicalJson`
+     - `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`
 7. **在兩套前端系統註冊步驟擴充。**
    - **做什麼**：舊前端透過 `stepExtensions` prop 傳入 `temporalLlmStepExtension`。新前端系統安裝 `temporalLlmStepExtensionBlueprint`（`temporal-step-extension:temporal/llm`）。
    - **為什麼**：沒有 AI 流程的 app 兩套套件都不必裝，且新舊前端共用同一份擴充定義。
@@ -81,7 +82,7 @@ LLM 模組只透過 `temporal-node/alpha` 與 `temporal-react` 的擴充介面�
      - `plugins/temporal-module-llm/src/alpha.tsx#temporalLlmStepExtensionBlueprint`
      - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
 8. **繪製模型卡片、工具虛線邊與時間軸欄位。**
-   - **做什麼**：`temporalLlmStepExtension` 繪製模型呼叫方塊（`llmBoxTitle`、`llmStatsText`）、工具呼叫虛線邊（`INFERRED_LINK_TEXT`）與時間軸 token 欄位（`tokensText`）。
+   - **做什麼**：`temporalLlmStepExtension` 繪製模型呼叫方塊（`llmBoxTitle`、`llmStatsText`）、工具呼叫虛線邊（由 `temporal-llm-tool-edge` class 搭配 CSS 樣式呈現）與時間軸 token 欄位（`tokensText`）。
    - **為什麼**：在核心流程圖與時間軸內直接呈現 AI 推理與工具呼叫步驟。
    - **在哪裡**：
      - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
@@ -99,7 +100,7 @@ LLM 模組只透過 `temporal-node/alpha` 與 `temporal-react` 的擴充介面�
 | 規則                                                                                     | 守住它的測試                                                                                                                                                                                        |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LLM 模型呼叫路由驗證 `eventId`、檢查讀取權限、404 時註明截斷並遮蔽 5xx 內部細節          | `plugins/temporal-backend-module-llm/src/router.test.ts`、`plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`、`plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts` |
-| 流程圖擴充器辨識 Vercel AI SDK 與 OpenAI Agents 呼叫，並限制推斷工具連結上限             | `plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.test.ts`、`plugins/temporal-backend-module-llm/src/service/llm/llm.test.ts`                                                       |
+| 流程圖擴充器辨識 Vercel AI SDK 與 OpenAI Agents 呼叫，並限制推斷工具連結上限             | `plugins/temporal-backend-module-llm/src/service/llm/llm.test.ts`                                                                                                                                   |
 | LLM 前端模組在兩套前端系統註冊步驟擴充，並在原始 404 時顯示 `LLM_MODULE_MISSING_MESSAGE` | `plugins/temporal-module-llm/src/alpha.test.tsx`、`plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                         |
 
 ## 延伸

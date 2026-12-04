@@ -25,13 +25,13 @@ Zigflow 前後端模組怎麼安全讀取 YAML 定義檔、排版定義圖並疊
 Zigflow 模組在不耦合 `temporal-backend` 內部實作的前提下，為 Serverless Workflow YAML 定義提供 **Definition** 分頁。
 
 - **沙盒後端路由**：`temporalModuleZigflow` 在 `pluginId: 'temporal'` 掛載 `GET /entities/:kind/:namespace/:name/definition`，經 `temporalAccessServiceRef` 授權。
-- **目標與檔案防線**：`resolveDefinitionTarget`、`compileAllowRule` 與 `readFileLimited` 阻擋 SSRF、符號連結競態（`O_NOFOLLOW`）與跨 repo 路徑穿越。
-- **上限保護 YAML 解析**：`parseDefinition` 限制 alias（20）、深度（64）與膨脹率（4 倍），解析失敗時省略原始 `content`。
+- **目標與檔案防線**：`resolveDefinitionTarget` 與 `compileAllowRule` 僅對 `http(s)` 網址套用白名單，且預設關閉 `file:` 位置（`readFileLocations: false`）。`readFileLimited` 阻擋符號連結競態（`O_NOFOLLOW`）與路徑穿越。
+- **上限保護 YAML 解析**：`parseDefinition` 限制 alias（20）、深度（64）與膨脹率（4 倍），解析失敗時由 `DefinitionReader.read` 省略原始 `content`。
 - **定義圖與即時疊圖**：`DefinitionContent` 透過 `temporal/ui` 由上而下排版任務，再以選定 Run 的狀態上色。
 
 ## 敘述
 
-工程師在指向 Serverless Workflow YAML 的 `TemporalWorkflow` 實體打開 **Definition** 分頁。前端呼叫 `GET /api/temporal/entities/.../definition`。Zigflow 後端先經 `temporalAccessServiceRef` 驗證 `temporal.workflow.read`，再依 `temporal.definitions.allow` 檢查網址或本機路徑，在大小與頻率上限內讀取並解析 YAML。前端由 `buildDefinitionGraph` 由上而下排版任務，並由 `overlayRun` 將選定執行的步驟狀態疊加到節點上。
+工程師在指向 Serverless Workflow YAML 的 `TemporalWorkflow` 實體打開 **Definition** 分頁。前端呼叫 `GET /api/temporal/entities/.../definition`。Zigflow 後端先經 `temporalAccessServiceRef` 驗證 `temporal.workflow.read`，再由 `resolveDefinitionTarget` 檢查目標（僅對 `http(s)` 網址比對 `temporal.definitions.allow`，且 `file:` 位置需設定 `readFileLocations: true`）。網址讀取受並發、頻率、快取與大小上限保護，本機讀檔則受大小與符號連結檢查保護。讀取完成後再安全解析 YAML。前端由 `buildDefinitionGraph` 由上而下排版任務，並由 `overlayRun` 將選定執行的步驟狀態疊加到節點上。
 
 ## 流程圖
 
@@ -45,25 +45,26 @@ Zigflow 模組在不耦合 `temporal-backend` 內部實作的前提下，為 Ser
    - **在哪裡**：
      - `plugins/temporal-backend-module-zigflow/src/module.ts#temporalModuleZigflow`
      - `plugins/temporal-backend-module-zigflow/src/router.ts#createRouter`
-2. **驗證定義檔目標路徑。**
-   - **做什麼**：`resolveDefinitionTarget` 拒絕控制字元、編碼後的 `?`/`#`（`%3f`/`%23`）、反斜線、網址帳密、非 YAML 副檔名與跨 repo 相對路徑跳脫。
-   - **為什麼**：在接觸 `UrlReader` 或本機檔案系統前，先封鎖網址混淆與路徑穿越。
+2. **驗證定義檔目標路徑與網址白名單。**
+   - **做什麼**：`resolveDefinitionTarget` 拒絕控制字元、編碼後的 `?`/`#`（`%3f`/`%23`）、反斜線、網址帳密、非 YAML 副檔名與跨 repo 相對路徑跳脫。它僅對 `http(s)` 網址比對 `temporal.definitions.allow`（`compileAllowRule`），且除非 `temporal.definitions.readFileLocations` 為 `true`（預設 `false`），否則拒絕 `file:` 位置。
+   - **為什麼**：在接觸 `UrlReader` 或本機檔案系統前，先封鎖 SSRF、網址混淆、任意磁碟讀取與路徑穿越。
    - **在哪裡**：
      - `plugins/temporal-backend-module-zigflow/src/service/definitionTarget.ts#resolveDefinitionTarget`
+     - `plugins/temporal-backend-module-zigflow/src/service/definitionAllow.ts#compileAllowRule`
      - `plugins/temporal-backend-module-zigflow/src/service/repoUrl.ts#parseRepoUrl`
-3. **在白名單、符號連結與限流保護下讀檔。**
-   - **做什麼**：`DefinitionReader` 強制檢查 `temporal.definitions.allow`（`compileAllowRule`）、並發上限（`DEFAULT_MAX_CONCURRENT_READS = 4`）、頻率上限（`DEFAULT_MAX_READS_PER_MINUTE = 120`）、快取與大小上限。本機讀檔透過 `readFileLimited` 檢查 `realpath`、以 `O_NOFOLLOW` 開檔並比對裝置與 inode。
-   - **為什麼**：防禦 SSRF、符號連結 TOCTOU 競態與任意檔案外洩。
+3. **在網址與檔案系統上限內讀取定義檔。**
+   - **做什麼**：`DefinitionReader` 僅對網址讀取套用並發上限（`DEFAULT_MAX_CONCURRENT_READS = 4`）、頻率上限（`DEFAULT_MAX_READS_PER_MINUTE = 120`）與快取，並限制檔案大小。本機讀檔（啟用 `readFileLocations` 時）透過 `readFileLimited` 檢查 `realpath`、以 `O_NOFOLLOW` 開檔並比對裝置與 inode。
+   - **為什麼**：避免遠端網址讀取耗盡資源，同時防禦符號連結 TOCTOU 競態與任意檔案外洩。
    - **在哪裡**：
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
-     - `plugins/temporal-backend-module-zigflow/src/service/definitionAllow.ts#compileAllowRule`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
 4. **在資源上限內解析 YAML。**
-   - **做什麼**：`parseDefinition` 將 alias 上限設為 `MAX_ALIAS_COUNT`（20）、巢狀深度上限設為 64、膨脹倍率設為 4 倍。無效定義時省略原始 `content`。
+   - **做什麼**：`parseDefinition` 將 alias 上限設為 `MAX_ALIAS_COUNT`（20）、巢狀深度上限設為 64、膨脹倍率設為 4 倍。無效定義時，由 `DefinitionReader.read` 從回應省略原始 `content`。
    - **為什麼**：防禦 YAML 炸彈，且不把未通過驗證的原始內容回傳前端。
    - **在哪裡**：
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#MAX_ALIAS_COUNT`
+     - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
 5. **將傳輸層注入 Definition 分頁。**
    - **做什麼**：`EntityTemporalDefinitionContentPage`（舊系統 `EntityTemporalDefinitionContent` 或 `./alpha` `temporalDefinitionContent`）建立 `DefinitionClient`，以 `DefinitionSource` prop 注入 `DefinitionContent`。
    - **為什麼**：讓顯示元件與 HTTP 傳輸解耦，符合測試與 dependency-cruiser 規則。

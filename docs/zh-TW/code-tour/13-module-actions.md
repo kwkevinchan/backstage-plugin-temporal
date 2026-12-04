@@ -34,13 +34,13 @@
 ## 逐步解釋
 
 1. **在後端啟動時註冊 5 個動作。**
-   - **做什麼**：`temporalActionsModule` 注入 Backstage 的 `actionsRegistryServiceRef`、`auth`、`discovery`、`config` 與 `logger`，再呼叫 `registerTemporalActions`。
+   - **做什麼**：`temporalActionsModule` 注入 `actionsRegistry`（`actionsRegistryServiceRef`）、`discovery`、`auth`、`config` 與 `catalog`，再呼叫 `registerTemporalActions`。
    - **為什麼**：不需匯入 `temporal-backend`，即可讓 AI 助理與 MCP 用戶端操作 Temporal。
    - **在哪裡**：
      - `plugins/temporal-backend-module-actions/src/module.ts#temporalActionsModule`
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
 2. **提供唯讀查詢動作。**
-   - **做什麼**：`list-workflows` 分頁查詢 Namespace 或實體下的執行。`get-workflow` 讀取執行中繼資料，並以 `STEP_KINDS`、`RUNNING` 與 `FAILED` 整理步驟摘要。
+   - **做什麼**：`list-workflows` 必填 `entityRef`，列出該 catalog 實體近期的流程執行。`get-workflow` 讀取執行中繼資料，並以 `STEP_KINDS`、`RUNNING` 與 `FAILED` 整理步驟摘要。
    - **為什麼**：提供精簡的流程狀態，不把冗長的原始 Event History 塞進模型上下文。
    - **在哪裡**：
      - `plugins/temporal-backend-module-actions/src/actions.ts#STEP_KINDS`

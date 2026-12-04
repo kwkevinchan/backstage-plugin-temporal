@@ -21,14 +21,14 @@ How does `temporal-module-approvals` list pending approvals, filter them per use
 
 `temporal-module-approvals` is a frontend-only optional module that requires no extra backend package.
 
-- **Catalog indexing**: The page reads `TemporalWorkflow` entities that declare `spec.approval` through `catalogApiRef`.
-- **Workflow discovery**: It queries running workflows for each `(namespace, searchAttribute)` pair through `temporalApiRef`.
-- **User filtering**: It compares `identityApiRef` ownership refs against `approvers` and `initiator` attributes to populate three tabs.
+- **Catalog indexing**: The page reads all `TemporalWorkflow` entities through `catalogApiRef` and indexes them by `${ns}:${workflowType}`. Runs without `spec.approval` still appear whenever `ApprovalPending` is `true`.
+- **Workflow discovery**: It queries running workflows in the currently selected namespace for each distinct approval `searchAttribute` through `temporalApiRef`.
+- **User filtering**: It compares `identityApiRef` ownership refs against `approvers` and `initiator` attributes across three tabs, opening on **All pending** (`all`) by default.
 - **Decision dispatch**: `ApprovalDrawer` loads the optional `summaryQuery`, merges form values with `action.args` and `userField`, and sends a Signal or Update through `temporalApiRef`.
 
 ## Narrative
 
-An approver opens `/temporal-approvals` from the sidebar. The page loads all `TemporalWorkflow` entities with `spec.approval` and queries Temporal for running executions whose `ApprovalPending` attribute is `true`. Under **Awaiting my approval**, the approver sees requests assigned to their user or group ref. They click **Review**, inspect the `summaryQuery` output in `ApprovalDrawer`, and click **Approve**. `buildDecisionArgs` overwrites `userField` with the signed-in user ref and sends the configured Update through `temporal-backend`.
+An approver opens `/temporal-approvals` from the sidebar. The page loads all `TemporalWorkflow` entities. It then queries the currently selected namespace for running executions whose `ApprovalPending` (or custom) attribute is `true`, including runs without `spec.approval`. The inbox opens on **All pending** (`all`). Switching to **Awaiting my approval**, the approver sees requests assigned to their user or group ref. They click **Review**, inspect the `summaryQuery` output in `ApprovalDrawer`, and click **Approve**. `buildDecisionArgs` overwrites `userField` with the signed-in user ref and sends the configured Update through `temporal-backend`.
 
 ## Diagram
 
@@ -36,29 +36,30 @@ An approver opens `/temporal-approvals` from the sidebar. The page loads all `Te
 
 ## Step-by-step
 
-1. **Mount the page and Home card in either frontend system.**
-   - **What**: `alpha.tsx` exports `temporalApprovalsPage` via `PageBlueprint` at `/temporal-approvals`. `index.ts` exports `TemporalApprovalsPage`, `TemporalPendingApprovalsCard`, and `temporalApprovalsRouteRef` for legacy apps.
-   - **Why**: Both frontend architectures render the same `TemporalApprovalsContent` component over `temporalApiRef`.
+1. **Mount the page in either frontend system and the legacy Home card.**
+   - **What**: `alpha.tsx` exports `temporalApprovalsPage` via `PageBlueprint` at `/temporal-approvals`. `index.ts` exports `TemporalApprovalsPage`, `TemporalPendingApprovalsCard` (legacy frontend system only), and `temporalApprovalsRouteRef` for legacy apps.
+   - **Why**: Both frontend architectures render the same `TemporalApprovalsContent` component over `temporalApiRef`, while legacy apps can also mount the Home card.
    - **Where**:
      - `plugins/temporal-module-approvals/src/alpha.tsx#temporalApprovalsPage`
      - `plugins/temporal-module-approvals/src/index.ts#TemporalApprovalsPage`
+     - `plugins/temporal-module-approvals/src/components/TemporalPendingApprovalsCard.tsx#TemporalPendingApprovalsCard`
      - `plugins/temporal-module-approvals/src/routes.ts#temporalApprovalsRouteRef`
-2. **Index catalog entities with `spec.approval`.**
-   - **What**: `buildApprovalEntityIndex` maps each `TemporalWorkflow` entity by namespace, `workflowType`, and optional `taskQueue`. `collectNamespaceSearchAttributes` deduplicates the `(namespace, searchAttribute)` pairs to query.
-   - **Why**: One pass builds the exact set of Visibility queries without scanning unrelated namespaces.
+2. **Index `TemporalWorkflow` catalog entities.**
+   - **What**: `buildApprovalEntityIndex` reads all `TemporalWorkflow` entities and keys each entry strictly by `${ns}:${workflowType}` (without `taskQueue`). `collectNamespaceSearchAttributes` collects the distinct search attributes to query for the currently selected namespace, always including `ApprovalPending`.
+   - **Why**: Runs in different namespaces never collide on the same workflow type, and runs without `spec.approval` are still discovered whenever `ApprovalPending` is `true`.
    - **Where**:
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#buildApprovalEntityIndex`
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#collectNamespaceSearchAttributes`
-3. **Fetch running candidates and match them to entities.**
-   - **What**: `listApprovalCandidates` queries `temporalApiRef.listWorkflows` for each `(namespace, searchAttribute)` pair and records partial failures via `describeAttributeFailures`. `matchApprovalItemsByAttribute` pairs each run with its matching `spec.approval` entity.
-   - **Why**: Partial namespace failures still show healthy approval queues alongside a clear warning banner.
+3. **Fetch running candidates in the selected namespace and match them to entities.**
+   - **What**: `listApprovalCandidates` queries `temporalApiRef.listWorkflows` in the currently selected namespace for each distinct search attribute and records partial failures via `describeAttributeFailures`. `matchApprovalItemsByAttribute` pairs each run with its matching `TemporalWorkflow` entity while keeping runs that have no `spec.approval`.
+   - **Why**: Queries stay scoped to one selected namespace at a time, and partial attribute failures still show healthy queues alongside a warning banner.
    - **Where**:
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#listApprovalCandidates`
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#matchApprovalItemsByAttribute`
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#describeAttributeFailures`
 4. **Filter rows by signed-in identity.**
-   - **What**: `filterPendingApprovals` partitions items into **Awaiting my approval** (`isAwaitingMyApproval`), **Initiated by me** (`isInitiatedByUser`), and **All pending**. `resolveItemApprovers` prefers the per-run `approvers` search attribute and falls back to `spec.approval.approvers`.
-   - **Why**: Users see only actionable items by default while keeping `spec.owner` separate from approval routing.
+   - **What**: `filterPendingApprovals` partitions items into **All pending** (`all`, the default tab), **Awaiting my approval** (`isAwaitingMyApproval`), and **Initiated by me** (`isInitiatedByUser`). `resolveItemApprovers` prefers the per-run `approvers` search attribute and falls back to `spec.approval.approvers`.
+   - **Why**: Shows all pending runs in the namespace by default while letting approvers focus on actionable items and keeping `spec.owner` separate from approval routing.
    - **Where**:
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#filterPendingApprovals`
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#resolveItemApprovers`
@@ -75,16 +76,16 @@ An approver opens `/temporal-approvals` from the sidebar. The page loads all `Te
    - **Where**:
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#toApprovalMessageDefinition`
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#buildDecisionArgs`
-     - `plugins/temporal-module-approvals/src/components/TemporalPendingApprovalsCard.tsx#TemporalPendingApprovalsCard`
+     - `plugins/temporal-module-approvals/src/components/ApprovalDrawer.tsx#ApprovalDrawer`
 
 ## Rules
 
-| Rule                                                                                                                                         | Guarding test                                                                     |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `TemporalApprovalsPage` indexes `spec.approval` entities, queries each search attribute, and filters by `ownershipEntityRefs`                | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx` |
-| `buildDecisionArgs` applies strict precedence `form -> action.args -> userField` so form fields cannot overwrite fixed args or user identity | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx` |
-| `ApprovalDrawer` dispatches configured Signal or Update through `temporalApiRef` and surfaces 403 denials                                    | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx` |
-| New Frontend System entry point registers `page:temporal/approvals` at `/temporal-approvals`                                                 | `plugins/temporal-module-approvals/src/alpha.test.tsx`                            |
+| Rule                                                                                                                                                         | Guarding test                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `TemporalApprovalsPage` indexes `TemporalWorkflow` entities by `${ns}:${workflowType}`, queries the selected namespace, and filters by `ownershipEntityRefs` | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx` |
+| `buildDecisionArgs` applies strict precedence `form -> action.args -> userField` so form fields cannot overwrite fixed args or user identity                 | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx` |
+| `ApprovalDrawer` dispatches configured Signal or Update through `temporalApiRef` and surfaces 403 denials                                                    | `plugins/temporal-module-approvals/src/components/TemporalApprovalsPage.test.tsx` |
+| New Frontend System entry point registers `page:temporal/approvals` at `/temporal-approvals`                                                                 | `plugins/temporal-module-approvals/src/alpha.test.tsx`                            |
 
 ## Related
 

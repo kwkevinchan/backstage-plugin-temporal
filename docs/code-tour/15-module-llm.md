@@ -53,10 +53,11 @@ An engineer opens an AI agent workflow run in Backstage. When `/graph` executes 
      - `plugins/temporal-backend-module-llm/src/service/llm/vercelAiSdk.ts#vercelAiSdkAdapter`
      - `plugins/temporal-backend-module-llm/src/service/llm/openaiAgents.ts#openaiAgentsAdapter`
 3. **Attach `extensions.llm` summaries to graph nodes and groups.**
-   - **What**: `summarizeModelCall` writes model name, duration, token usage, and tool-call edges into `extensions.llm` on step nodes and event groups.
+   - **What**: `summarizeModelCall` writes model name, duration, token usage, and tool-call metadata into `extensions.llm` on step nodes. `createLlmGraphEnricher`'s `enrichEventGroups` aggregates token usage and call counts onto event groups.
    - **Why**: Keeps the graph response compact while giving the frontend enough metadata for cards and timeline columns.
    - **Where**:
      - `plugins/temporal-backend-module-llm/src/service/llm/llm.ts#summarizeModelCall`
+     - `plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.ts#createLlmGraphEnricher`
 4. **Validate and authorize the detail route.**
    - **What**: `createRouter` mounts `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId`, validates `eventId`, and authorizes read access through `temporalAccessServiceRef.loadWorkflow`.
    - **Why**: Enforces identical entity ownership and read permissions as every core single-run endpoint.
@@ -68,11 +69,11 @@ An engineer opens an AI agent workflow run in Backstage. When `/graph` executes 
    - **Where**:
      - `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`
 6. **Return full call details with truncation and error safety.**
-   - **What**: The route returns canonicalized prompt, response, usage, and tool-call JSON. On 404, it notes whether history was truncated. On 5xx, it masks internal error text.
-   - **Why**: Explains missing events on truncated histories without leaking server internals.
+   - **What**: The route returns `record` (plus `raw` when present), or `unavailable` and `external` when the payload is pending, codec-encoded, or in External Storage. On 404, it notes whether history was truncated. On 5xx, it masks internal error text.
+   - **Why**: Explains missing, pending, or external records and truncated histories without leaking server internals.
    - **Where**:
      - `plugins/temporal-backend-module-llm/src/router.ts#createRouter`
-     - `plugins/temporal-backend-module-llm/src/service/llm/json.ts#canonicalJson`
+     - `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.ts#LlmWorkflowQueries`
 7. **Register the frontend step extension.**
    - **What**: Legacy apps pass `temporalLlmStepExtension` via the `stepExtensions` prop. New Frontend System apps install `temporalLlmStepExtensionBlueprint` (`temporal-step-extension:temporal/llm`).
    - **Why**: Apps without AI workflows install neither package, and both frontend systems share one extension definition.
@@ -81,7 +82,7 @@ An engineer opens an AI agent workflow run in Backstage. When `/graph` executes 
      - `plugins/temporal-module-llm/src/alpha.tsx#temporalLlmStepExtensionBlueprint`
      - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
 8. **Render model cards, tool edges, and timeline columns.**
-   - **What**: `temporalLlmStepExtension` renders custom model-call step nodes (`llmBoxTitle`, `llmStatsText`), dashed tool-call edges (`INFERRED_LINK_TEXT`), and timeline token counts (`tokensText`).
+   - **What**: `temporalLlmStepExtension` renders custom model-call step nodes (`llmBoxTitle`, `llmStatsText`), dashed tool-call edges (styled with the `temporal-llm-tool-edge` class and CSS), and timeline token counts (`tokensText`).
    - **Why**: Surfaces agent reasoning steps directly inside the core graph and timeline views.
    - **Where**:
      - `plugins/temporal-module-llm/src/components/llmStepExtension.tsx#temporalLlmStepExtension`
@@ -99,7 +100,7 @@ An engineer opens an AI agent workflow run in Backstage. When `/graph` executes 
 | Rule                                                                                                                               | Guarding test                                                                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The LLM model-call route validates `eventId`, checks read access, notes truncation on 404, and masks 5xx internals                 | `plugins/temporal-backend-module-llm/src/router.test.ts`, `plugins/temporal-backend-module-llm/src/llmRoutes.test.ts`, `plugins/temporal-backend-module-llm/src/service/LlmWorkflowQueries.test.ts` |
-| Graph enricher recognizes Vercel AI SDK and OpenAI Agents calls and bounds inferred tool links                                     | `plugins/temporal-backend-module-llm/src/service/llmGraphEnricher.test.ts`, `plugins/temporal-backend-module-llm/src/service/llm/llm.test.ts`                                                       |
+| Graph enricher recognizes Vercel AI SDK and OpenAI Agents calls and bounds inferred tool links                                     | `plugins/temporal-backend-module-llm/src/service/llm/llm.test.ts`                                                                                                                                   |
 | The LLM frontend module registers its step extension in both frontend systems and surfaces `LLM_MODULE_MISSING_MESSAGE` on raw 404 | `plugins/temporal-module-llm/src/alpha.test.tsx`, `plugins/temporal-module-llm/src/components/llm.test.tsx`                                                                                         |
 
 ## Related

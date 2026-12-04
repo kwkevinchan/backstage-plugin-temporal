@@ -34,13 +34,13 @@ An AI assistant connected through MCP calls `get-workflow` to inspect a failed r
 ## Step-by-step
 
 1. **Register the five actions on backend startup.**
-   - **What**: `temporalActionsModule` injects Backstage's `actionsRegistryServiceRef`, `auth`, `discovery`, `config`, and `logger`, then calls `registerTemporalActions`.
+   - **What**: `temporalActionsModule` injects `actionsRegistry` (`actionsRegistryServiceRef`), `discovery`, `auth`, `config`, and `catalog`, then calls `registerTemporalActions`.
    - **Why**: Exposes Temporal operations to Backstage AI assistants and MCP clients without importing `temporal-backend`.
    - **Where**:
      - `plugins/temporal-backend-module-actions/src/module.ts#temporalActionsModule`
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
 2. **Serve read-only inspection actions.**
-   - **What**: `list-workflows` queries paginated executions for a namespace or entity. `get-workflow` fetches execution metadata and summarizes steps filtered by `STEP_KINDS`, `RUNNING`, and `FAILED`.
+   - **What**: `list-workflows` requires `entityRef` and lists recent executions for that catalog entity. `get-workflow` fetches execution metadata and summarizes steps filtered by `STEP_KINDS`, `RUNNING`, and `FAILED`.
    - **Why**: Gives assistants concise workflow state without flooding the context window with raw Event History.
    - **Where**:
      - `plugins/temporal-backend-module-actions/src/actions.ts#STEP_KINDS`

@@ -25,11 +25,11 @@ Scaffolder 前後端模組怎麼挑選流程、代理執行動作、等待完成
 - **流程選擇器**：`TemporalWorkflowPicker` 以登入者身分透過 `temporalApiRef` 查詢流程，並依 `workflowId` 去重。
 - **代理後端動作**：`scaffolderTemporalModule` 註冊 4 個 `temporal:workflow:*` 動作，經 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`。
 - **寫入防護**：寫入動作預設拒絕非使用者主體（`temporal.scaffolder.allowServiceWrites: false`），唯讀 `wait` 允許服務主體呼叫。
-- **任務自動跳轉**：任務輸出 `temporalWorkflowUrl` 時，前端驗證同源 `http(s)` 網址並跳轉至流程頁。
+- **任務自動跳轉**：範本定義 `output.temporalWorkflowUrl` 時，前端驗證同源 `http(s)` 網址並跳轉至流程頁。
 
 ## 敘述
 
-開發者在軟體範本中透過 `TemporalWorkflowPicker` 挑選流程並執行範本。Scaffolder 後端執行 `temporal:workflow:start`，確認呼叫者是一般使用者，再於 `ctx.checkpoint` 內以 `REJECT_DUPLICATE` 啟動流程。動作輸出 `temporalWorkflowUrl` 後，前端跳轉監聽器驗證網址同源並直接開啟新流程頁。需要等待簽核的範本則執行 `temporal:workflow:wait`，以指數退避跨過 `ContinuedAsNew` 與 `Paused` 狀態。
+開發者在軟體範本中透過 `TemporalWorkflowPicker` 挑選流程並執行範本。Scaffolder 後端執行 `temporal:workflow:start`，確認呼叫者是一般使用者，再於 `ctx.checkpoint` 內以 `REJECT_DUPLICATE` 啟動流程，輸出 `workflowUrl`（連同 `namespace`、`workflowId`、`runId`）。標準 Software Template 會在範本 `output` 對應 `temporalWorkflowUrl: ${{ steps.<id>.output.workflowUrl }}`。只有 `kind: TemporalTemplate` 會自動補上 `output.temporalWorkflowUrl`。前端跳轉監聽器隨即驗證網址同源並直接開啟新流程頁。需要等待簽核的範本則執行 `temporal:workflow:wait`，以指數退避跨過 `ContinuedAsNew` 與 `Paused` 狀態。
 
 ## 流程圖
 
@@ -45,7 +45,7 @@ Scaffolder 前後端模組怎麼挑選流程、代理執行動作、等待完成
      - `plugins/scaffolder-module-temporal/src/alpha.ts#temporalWorkflowPickerFormField`
      - `plugins/scaffolder-module-temporal/src/index.ts#TemporalWorkflowPickerFieldExtension`
 2. **以寫入防護與 checkpoint 啟動流程。**
-   - **做什麼**：`createTemporalWorkflowStartAction`（`temporal:workflow:start`）在 `temporal.scaffolder.allowServiceWrites` 非 `true` 時拒絕非使用者主體。通過後在 `ctx.checkpoint` 內以確定性 Workflow ID、`REJECT_DUPLICATE` 與選用 `approvers` 啟動流程，並輸出 `temporalWorkflowUrl`。
+   - **做什麼**：`createTemporalWorkflowStartAction`（`temporal:workflow:start`）在 `temporal.scaffolder.allowServiceWrites` 非 `true` 時拒絕非使用者主體。通過後在 `ctx.checkpoint` 內以確定性 Workflow ID、`REJECT_DUPLICATE` 與選用 `approvers` 啟動流程，並輸出 `namespace`、`workflowId`、`runId` 與 `workflowUrl`。
    - **為什麼**：防止 service token 繞過使用者權限政策，並避免步驟重試時重複啟動。
    - **在哪裡**：
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
@@ -69,8 +69,8 @@ Scaffolder 前後端模組怎麼挑選流程、代理執行動作、等待完成
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowSignalAction`
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowUpdateAction`
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#MAX_MESSAGE_NAME_LENGTH`
-6. **任務完成時自動跳轉至 `temporalWorkflowUrl`。**
-   - **做什麼**：`TemporalTemplateOutputs`（舊系統）與 `temporalTasksAutoRedirectExtension`（`./alpha` 子頁包裝）監聽完成任務的 `output.temporalWorkflowUrl`。`extractSafeTemporalRedirectTarget` 驗證同源 `http(s)` 網址、去掉 app basename 後在站內導向。
+6. **任務完成時自動跳轉至 `output.temporalWorkflowUrl`。**
+   - **做什麼**：`TemporalTemplateOutputs`（舊系統）與 `temporalTasksAutoRedirectExtension`（`./alpha` 子頁包裝）監聽完成任務的範本 `output.temporalWorkflowUrl`。標準 Software Template 需對應 `temporalWorkflowUrl: ${{ steps.<id>.output.workflowUrl }}`。只有 `kind: TemporalTemplate` 會自動補上 `output.temporalWorkflowUrl`。`extractSafeTemporalRedirectTarget` 驗證同源 `http(s)` 網址、去掉 app basename 後在站內導向。
    - **為什麼**：直接帶使用者前往剛啟動的流程，同時阻絕外部開放式轉址與危險協定。
    - **在哪裡**：
      - `plugins/scaffolder-module-temporal/src/components/TemporalTaskRedirectObserver.tsx#extractSafeTemporalRedirectTarget`

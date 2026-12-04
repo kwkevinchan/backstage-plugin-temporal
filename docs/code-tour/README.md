@@ -6,7 +6,7 @@ This code tour explains the repository from 15 focused perspectives. Each page
 answers one question, traces one concrete scenario through an editable Excalidraw
 SVG diagram, and lists the invariants with their guarding tests.
 
-Reference commit: `5284fd2`. Terminology follows the [Glossary](../glossary.md).
+Reference commit: `df66215` (01–10), `5284fd2` (11–15). Terminology follows the [Glossary](../glossary.md).
 
 | #   | Perspective                                     | Question                                                                                               | Reading depth |
 | --- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------- |

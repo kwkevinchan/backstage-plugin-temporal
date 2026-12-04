@@ -13,7 +13,7 @@ English | [繁體中文](../zh-TW/code-tour/09-modules.md)
   - `plugins/temporal-backend-module-llm/src/`
   - `plugins/temporal-module-llm/src/`
   - `plugins/temporal/src/ui.ts`
-- **Reference commit**: `5284fd2`
+- **Reference commit**: `df66215`
 - **Reading depth**: `line-by-line`
 
 ## Question

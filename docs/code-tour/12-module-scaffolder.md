@@ -25,11 +25,11 @@ The two Scaffolder modules connect Backstage Software Templates to Temporal with
 - **Workflow picker**: `TemporalWorkflowPicker` queries `temporalApiRef` as the signed-in user and deduplicates runs by `workflowId`.
 - **Delegated backend actions**: `scaffolderTemporalModule` registers four `temporal:workflow:*` actions that call `/api/temporal/...` through `TemporalPluginClient` with `onBehalfOf` tokens.
 - **Write protection**: Write actions reject non-user principals by default (`temporal.scaffolder.allowServiceWrites: false`), while `wait` allows service callers.
-- **Task auto-redirect**: When a task outputs `temporalWorkflowUrl`, the frontend validates same-origin `http(s)` URLs and navigates to the run.
+- **Task auto-redirect**: When a template defines `output.temporalWorkflowUrl`, the frontend validates same-origin `http(s)` URLs and navigates to the run.
 
 ## Narrative
 
-A developer opens a Software Template, selects a workflow in `TemporalWorkflowPicker`, and runs the template. The Scaffolder backend runs `temporal:workflow:start`, confirms the caller is a user principal, and starts the workflow inside `ctx.checkpoint` with `REJECT_DUPLICATE`. The action outputs `temporalWorkflowUrl`, and the frontend redirect observer verifies the URL origin and opens the new workflow page. Templates that wait for approval run `temporal:workflow:wait`, which polls with exponential backoff across `ContinuedAsNew` chains and `Paused` states.
+A developer opens a Software Template, selects a workflow in `TemporalWorkflowPicker`, and runs the template. The Scaffolder backend runs `temporal:workflow:start`, confirms the caller is a user principal, and starts the workflow inside `ctx.checkpoint` with `REJECT_DUPLICATE`. The action outputs `workflowUrl` alongside `namespace`, `workflowId`, and `runId`. Standard Software Templates map `output.temporalWorkflowUrl` from `${{ steps.<id>.output.workflowUrl }}`. Only `kind: TemporalTemplate` adds `output.temporalWorkflowUrl` automatically. The frontend redirect observer then verifies the URL origin and opens the new workflow page. Templates that wait for approval run `temporal:workflow:wait`, which polls with exponential backoff across `ContinuedAsNew` chains and `Paused` states.
 
 ## Diagram
 
@@ -45,7 +45,7 @@ A developer opens a Software Template, selects a workflow in `TemporalWorkflowPi
      - `plugins/scaffolder-module-temporal/src/alpha.ts#temporalWorkflowPickerFormField`
      - `plugins/scaffolder-module-temporal/src/index.ts#TemporalWorkflowPickerFieldExtension`
 2. **Start a workflow with write-guard and checkpoint protection.**
-   - **What**: `createTemporalWorkflowStartAction` (`temporal:workflow:start`) blocks non-user principals unless `temporal.scaffolder.allowServiceWrites` is `true`. It runs inside `ctx.checkpoint` with a deterministic Workflow ID, `REJECT_DUPLICATE`, and optional `approvers`, then outputs `temporalWorkflowUrl`.
+   - **What**: `createTemporalWorkflowStartAction` (`temporal:workflow:start`) blocks non-user principals unless `temporal.scaffolder.allowServiceWrites` is `true`. It runs inside `ctx.checkpoint` with a deterministic Workflow ID, `REJECT_DUPLICATE`, and optional `approvers`, then outputs `namespace`, `workflowId`, `runId`, and `workflowUrl`.
    - **Why**: Prevents service tokens from bypassing user policies and prevents duplicate runs when Scaffolder retries a step.
    - **Where**:
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
@@ -69,8 +69,8 @@ A developer opens a Software Template, selects a workflow in `TemporalWorkflowPi
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowSignalAction`
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#createTemporalWorkflowUpdateAction`
      - `plugins/scaffolder-backend-module-temporal/src/actions.ts#MAX_MESSAGE_NAME_LENGTH`
-6. **Redirect finished tasks to `temporalWorkflowUrl`.**
-   - **What**: `TemporalTemplateOutputs` (legacy) and `temporalTasksAutoRedirectExtension` (`./alpha` sub-page wrapper) observe finished tasks with `output.temporalWorkflowUrl`. `extractSafeTemporalRedirectTarget` verifies the URL is a same-origin `http(s)` URL, strips any app basename, and navigates inside the SPA.
+6. **Redirect finished tasks to `output.temporalWorkflowUrl`.**
+   - **What**: `TemporalTemplateOutputs` (legacy) and `temporalTasksAutoRedirectExtension` (`./alpha` sub-page wrapper) observe finished tasks whose template defines `output.temporalWorkflowUrl`. Standard Software Templates map `temporalWorkflowUrl: ${{ steps.<id>.output.workflowUrl }}`. Only `kind: TemporalTemplate` adds `output.temporalWorkflowUrl` automatically. `extractSafeTemporalRedirectTarget` verifies the URL is a same-origin `http(s)` URL, strips any app basename, and navigates inside the SPA.
    - **Why**: Sends users straight to their new workflow while blocking open redirects to external origins or unsafe schemes.
    - **Where**:
      - `plugins/scaffolder-module-temporal/src/components/TemporalTaskRedirectObserver.tsx#extractSafeTemporalRedirectTarget`

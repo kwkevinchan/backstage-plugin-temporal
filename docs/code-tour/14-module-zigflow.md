@@ -25,13 +25,13 @@ How do the Zigflow backend and frontend modules read YAML definitions safely, re
 The Zigflow modules add a **Definition** tab for Serverless Workflow YAML definitions without coupling to `temporal-backend` internals.
 
 - **Sandboxed backend route**: `temporalModuleZigflow` mounts `GET /entities/:kind/:namespace/:name/definition` on `pluginId: 'temporal'` and authorizes via `temporalAccessServiceRef`.
-- **Target & filesystem defense**: `resolveDefinitionTarget`, `compileAllowRule`, and `readFileLimited` block SSRF, symlink races (`O_NOFOLLOW`), and cross-repo path traversal.
-- **Bounded YAML parsing**: `parseDefinition` enforces alias (`20`), depth (`64`), and expansion (`4x`) limits, omitting raw `content` when parsing fails.
+- **Target & filesystem defense**: `resolveDefinitionTarget` and `compileAllowRule` match `temporal.definitions.allow` on `http(s)` URLs only and disable `file:` locations by default (`readFileLocations: false`). `readFileLimited` blocks symlink races (`O_NOFOLLOW`) and path traversal.
+- **Bounded YAML parsing**: `parseDefinition` enforces alias (`20`), depth (`64`), and expansion (`4x`) limits, and `DefinitionReader.read` omits raw `content` when parsing fails.
 - **Graph & live overlay**: `DefinitionContent` turns tasks into a top-to-bottom graph with `temporal/ui` and colors steps from the selected Temporal run.
 
 ## Narrative
 
-An engineer opens the **Definition** tab on a `TemporalWorkflow` entity that points to a Serverless Workflow YAML file. The frontend calls `GET /api/temporal/entities/.../definition`. The Zigflow backend verifies `temporal.workflow.read` via `temporalAccessServiceRef` and validates the target against `temporal.definitions.allow`. It then reads the file or URL under byte and rate limits and parses the YAML safely. On the browser, `buildDefinitionGraph` lays out the tasks top-to-bottom and `overlayRun` colors each task with status from the selected execution.
+An engineer opens the **Definition** tab on a `TemporalWorkflow` entity that points to a Serverless Workflow YAML file. The frontend calls `GET /api/temporal/entities/.../definition`. The Zigflow backend verifies `temporal.workflow.read` via `temporalAccessServiceRef` and validates the target in `resolveDefinitionTarget` (matching `temporal.definitions.allow` on `http(s)` URLs only and requiring `readFileLocations: true` for `file:` locations). It reads URLs under concurrency, rate, cache, and byte limits, or reads local files under byte and symlink checks. It then parses the YAML safely. On the browser, `buildDefinitionGraph` lays out the tasks top-to-bottom and `overlayRun` colors each task with status from the selected execution.
 
 ## Diagram
 
@@ -45,25 +45,26 @@ An engineer opens the **Definition** tab on a `TemporalWorkflow` entity that poi
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/module.ts#temporalModuleZigflow`
      - `plugins/temporal-backend-module-zigflow/src/router.ts#createRouter`
-2. **Validate the definition target.**
-   - **What**: `resolveDefinitionTarget` rejects control characters, encoded `?`/`#` (`%3f`/`%23`), backslashes, URL credentials, non-YAML extensions, and relative escapes across repositories.
-   - **Why**: Stops URL confusion and path traversal before touching `UrlReader` or the local filesystem.
+2. **Validate the definition target and URL allow rules.**
+   - **What**: `resolveDefinitionTarget` rejects control characters, encoded `?`/`#` (`%3f`/`%23`), backslashes, URL credentials, non-YAML extensions, and relative escapes across repositories. It matches `temporal.definitions.allow` (`compileAllowRule`) on `http(s)` URLs only, and rejects `file:` locations unless `temporal.definitions.readFileLocations` is `true` (default `false`).
+   - **Why**: Stops SSRF, URL confusion, arbitrary disk reads, and path traversal before touching `UrlReader` or the local filesystem.
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/service/definitionTarget.ts#resolveDefinitionTarget`
+     - `plugins/temporal-backend-module-zigflow/src/service/definitionAllow.ts#compileAllowRule`
      - `plugins/temporal-backend-module-zigflow/src/service/repoUrl.ts#parseRepoUrl`
-3. **Read the definition inside allowlist, symlink, and rate limits.**
-   - **What**: `DefinitionReader` checks `temporal.definitions.allow` (`compileAllowRule`), concurrency (`DEFAULT_MAX_CONCURRENT_READS = 4`), rate (`DEFAULT_MAX_READS_PER_MINUTE = 120`), cache, and byte caps. Local reads use `readFileLimited` (`realpath` containment, `O_NOFOLLOW`, post-open device/inode verification).
-   - **Why**: Prevents SSRF, symlink TOCTOU races, and arbitrary file disclosure.
+3. **Read the definition within URL and filesystem limits.**
+   - **What**: `DefinitionReader` applies concurrency (`DEFAULT_MAX_CONCURRENT_READS = 4`), rate (`DEFAULT_MAX_READS_PER_MINUTE = 120`), and cache limits to URL reads only, alongside byte caps. Local reads (when `readFileLocations` is enabled) use `readFileLimited` (`realpath` containment, `O_NOFOLLOW`, post-open device/inode verification).
+   - **Why**: Prevents resource exhaustion on remote URL reads, symlink TOCTOU races, and arbitrary file disclosure.
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
-     - `plugins/temporal-backend-module-zigflow/src/service/definitionAllow.ts#compileAllowRule`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
 4. **Parse YAML within strict resource bounds.**
-   - **What**: `parseDefinition` caps YAML aliases at `MAX_ALIAS_COUNT` (20), nesting depth at 64, and expansion ratio at 4x. On invalid definitions, it omits raw `content`.
+   - **What**: `parseDefinition` caps YAML aliases at `MAX_ALIAS_COUNT` (20), nesting depth at 64, and expansion ratio at 4x. On invalid definitions, `DefinitionReader.read` omits raw `content` from the response.
    - **Why**: Stops YAML bombs and avoids returning unvalidated raw text.
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#MAX_ALIAS_COUNT`
+     - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
 5. **Inject the transport client into the Definition tab.**
    - **What**: `EntityTemporalDefinitionContentPage` (legacy `EntityTemporalDefinitionContent` or `./alpha` `temporalDefinitionContent`) creates `DefinitionClient` and passes it as a `DefinitionSource` prop to `DefinitionContent`.
    - **Why**: Keeps UI components decoupled from HTTP transport so tests and dependency-cruiser rules stay clean.

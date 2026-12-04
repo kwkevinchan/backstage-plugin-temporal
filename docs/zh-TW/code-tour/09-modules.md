@@ -13,7 +13,7 @@
   - `plugins/temporal-backend-module-llm/src/`
   - `plugins/temporal-module-llm/src/`
   - `plugins/temporal/src/ui.ts`
-- **對照 commit**：`5284fd2`
+- **對照 commit**：`df66215`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題
