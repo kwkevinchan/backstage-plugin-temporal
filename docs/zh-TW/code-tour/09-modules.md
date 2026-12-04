@@ -13,7 +13,7 @@
   - `plugins/temporal-backend-module-llm/src/`
   - `plugins/temporal-module-llm/src/`
   - `plugins/temporal/src/ui.ts`
-- **對照 commit**：`df66215`
+- **對照 commit**：`5284fd2`
 - **讀法等級**：`line-by-line`（逐行讀）
 
 ## 問題
@@ -22,13 +22,13 @@ Approvals、Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 
 ## 結論
 
-八個選用模組一律透過公開介面接到核心外掛。介面包含 `temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui` 與 `temporalPlugin`（Zigflow 舊系統分頁）。
+八個選用模組一律透過公開介面接到核心外掛。介面包含 `temporal-common`、`temporal-node`、`temporal-react`、`temporal/ui` 與 `temporalPlugin`（Zigflow 舊系統分頁）。每組模組皆有對應的獨立深入導讀：
 
-- **Scaffolder 與 Actions 後端模組**：透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，不直連 Temporal，因此套用核心權限與稽核。兩者預設拒絕非使用者寫入（`allowServiceWrites: false`）。
-- **Scaffolder 前端模組**：提供流程選擇器，並在任務完成後自動跳轉至 `temporalWorkflowUrl`。
-- **Approvals 前端模組**：讀取 `TemporalWorkflow` 的 `spec.approval`，透過 `temporalApiRef` 查詢並送出簽核，並用 `temporal/ui` 顯示表單與 Payload。
-- **Zigflow 模組**：後端掛在 `pluginId: 'temporal'`，透過 `temporalAccessServiceRef` 授權並以沙盒讀取定義檔。前端重用 `temporal/ui`，將執行狀態疊加到 YAML 定義圖。
-- **LLM 模組**：後端透過 `temporalGraphExtensionPoint` 加入 graph enricher，並經 `temporalHistoryStepsServiceRef` 提供模型呼叫路由。前端以步驟擴充接進流程圖、側欄與時間軸。
+- **Approvals（[程式導讀 11](11-module-approvals.md)）**：讀取 `TemporalWorkflow` 的 `spec.approval`，透過 `temporalApiRef` 查詢並送出簽核，並用 `temporal/ui` 顯示表單與 Payload。
+- **Scaffolder（[程式導讀 12](12-module-scaffolder.md)）**：後端透過 `TemporalPluginClient` 帶 `onBehalfOf` token 呼叫 `/api/temporal/...`，因此套用核心權限與稽核（預設 `allowServiceWrites: false`）。前端提供流程選擇器與任務完成後自動跳轉至 `temporalWorkflowUrl`。
+- **Actions Registry（[程式導讀 13](13-module-actions.md)）**：透過 `TemporalPluginClient` 開放 5 個 AI／MCP 動作，同樣套用核心權限與稽核（預設 `allowServiceWrites: false`）。`get-workflow` 會過濾 Payload 並遮蔽 5xx 錯誤。
+- **Zigflow（[程式導讀 14](14-module-zigflow.md)）**：後端掛在 `pluginId: 'temporal'`，透過 `temporalAccessServiceRef` 授權並以沙盒讀取定義檔。前端用 `temporal/ui` 將執行狀態疊加到 YAML 定義圖。
+- **LLM（[程式導讀 15](15-module-llm.md)）**：後端透過 `temporalGraphExtensionPoint` 與 `temporalHistoryStepsServiceRef` 擴充圖表與模型呼叫路由。前端以步驟擴充接進流程圖、側欄與時間軸。
 
 ## 敘述
 
