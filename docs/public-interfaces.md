@@ -59,14 +59,14 @@ Each number is one kind of interface; the sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
 what crosses a process boundary (HTTP, Temporal).
 
-1. **npm entry points** of the twelve packages ([npm entry points](#npm-entry-points)).
+1. **npm entry points** of the thirteen packages ([npm entry points](#npm-entry-points)).
 2. **Frontend extension**: blueprints, legacy props and `temporalApiRef`
    ([Frontend extension](#frontend-extension)).
 3. **HTTP API** under `/api/temporal` ([HTTP API](#http-api)).
 4. **Backend extension**: service refs and extension points
    ([Backend extension](#backend-extension)).
 5. **Permissions** and conditions for your policy ([Permissions](#permissions)).
-6. **Catalog**: the `TemporalWorkflow` kind and the annotations
+6. **Catalog**: the `TemporalWorkflow` and `TemporalTemplate` kinds and annotations
    ([Catalog](#catalog-annotations-and-the-temporalworkflow-kind)).
 7. **Configuration** under `temporal` ([Configuration keys](#configuration-keys)).
 8. **What the plugin writes** into Temporal and the audit log
@@ -80,29 +80,31 @@ All package names start with `@kwkevinchan/backstage-plugin-`. The full,
 generated list of each entry point is its API report (the last column);
 the tables below say what each name is for.
 
-| Package                              | Entry     | Names | Tag       | For                                                                  | API report                                                                         |
-| ------------------------------------ | --------- | ----: | --------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `temporal-common`                    | `.`       |   101 | `@public` | Shared types, paths, permissions, annotations, entity helpers        | [`report.api.md`](../plugins/temporal-common/report.api.md)                        |
-|                                      | `./alpha` |    44 | `@alpha`  | Experimental types (LLM, Event Groups) and internal shared helpers   | [`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)            |
-| `temporal-node`                      | `.`       |    12 | `@public` | Other backend code that needs Temporal or the plugin HTTP client     | [`report.api.md`](../plugins/temporal-node/report.api.md)                          |
-|                                      | `./alpha` |    22 | `@alpha`  | Backend modules: access/history refs, control/graph extension points | [`report-alpha.api.md`](../plugins/temporal-node/report-alpha.api.md)              |
-| `temporal-react`                     | `.`       |    16 | `@public` | Other frontend code: `temporalApiRef`, `TemporalApi`, legacy types   | [`report.api.md`](../plugins/temporal-react/report.api.md)                         |
-|                                      | `./alpha` |    19 | `@alpha`  | Frontend modules: 5 workflow/schedule/step blueprints & refs         | [`report-alpha.api.md`](../plugins/temporal-react/report-alpha.api.md)             |
-| `temporal-backend`                   | `.`       |     3 | `@public` | Installing the backend                                               | [`report.api.md`](../plugins/temporal-backend/report.api.md)                       |
-|                                      | `./alpha` |     5 | `@alpha`  | Access/history service factories, permission rules and conditions    | [`report-alpha.api.md`](../plugins/temporal-backend/report-alpha.api.md)           |
-| `temporal`                           | `.`       |    14 | `@public` | Legacy frontend system: plugin, pages, cards, `TemporalClient`       | [`report.api.md`](../plugins/temporal/report.api.md)                               |
-|                                      | `./alpha` |     2 | `@alpha`  | New frontend system: the plugin and `TemporalControlActionBlueprint` | [`report-alpha.api.md`](../plugins/temporal/report-alpha.api.md)                   |
-|                                      | `./ui`    |    41 | `@alpha`  | Companion packages of this repository only                           | [`report-ui.api.md`](../plugins/temporal/report-ui.api.md)                         |
-| `temporal-backend-module-llm`        | `.`       |     2 | `@public` | Installing the LLM backend module and graph enricher                 | [`report.api.md`](../plugins/temporal-backend-module-llm/report.api.md)            |
-| `temporal-module-llm`                | `.`       |     1 | `@public` | Legacy frontend system (`temporalLlmStepExtension`)                  | [`report.api.md`](../plugins/temporal-module-llm/report.api.md)                    |
-|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                  | [`report-alpha.api.md`](../plugins/temporal-module-llm/report-alpha.api.md)        |
-| `temporal-backend-module-zigflow`    | `.`       |     1 | `@public` | Installing the module                                                | [`report.api.md`](../plugins/temporal-backend-module-zigflow/report.api.md)        |
-| `temporal-module-zigflow`            | `.`       |     1 | `@public` | Legacy frontend system                                               | [`report.api.md`](../plugins/temporal-module-zigflow/report.api.md)                |
-|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                  | [`report-alpha.api.md`](../plugins/temporal-module-zigflow/report-alpha.api.md)    |
-| `temporal-backend-module-actions`    | `.`       |     1 | `@public` | Installing the module                                                | [`report.api.md`](../plugins/temporal-backend-module-actions/report.api.md)        |
-| `scaffolder-backend-module-temporal` | `.`       |     1 | `@public` | Installing the module                                                | [`report.api.md`](../plugins/scaffolder-backend-module-temporal/report.api.md)     |
-| `scaffolder-module-temporal`         | `.`       |     2 | `@public` | Legacy frontend system                                               | [`report.api.md`](../plugins/scaffolder-module-temporal/report.api.md)             |
-|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                  | [`report-alpha.api.md`](../plugins/scaffolder-module-temporal/report-alpha.api.md) |
+| Package                              | Entry     | Names | Tag       | For                                                                                        | API report                                                                         |
+| ------------------------------------ | --------- | ----: | --------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `temporal-common`                    | `.`       |   116 | `@public` | Shared types, paths, permissions, annotations, entity helpers, template transpiler         | [`report.api.md`](../plugins/temporal-common/report.api.md)                        |
+|                                      | `./alpha` |    44 | `@alpha`  | Experimental types (LLM, Event Groups) and internal shared helpers                         | [`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)            |
+| `temporal-node`                      | `.`       |    12 | `@public` | Other backend code that needs Temporal or the plugin HTTP client                           | [`report.api.md`](../plugins/temporal-node/report.api.md)                          |
+|                                      | `./alpha` |    22 | `@alpha`  | Backend modules: access/history refs, control/graph extension points                       | [`report-alpha.api.md`](../plugins/temporal-node/report-alpha.api.md)              |
+| `temporal-react`                     | `.`       |    16 | `@public` | Other frontend code: `temporalApiRef`, `temporalCodecApiRef`, legacy types                 | [`report.api.md`](../plugins/temporal-react/report.api.md)                         |
+|                                      | `./alpha` |    19 | `@alpha`  | Frontend modules: 5 workflow/schedule/step blueprints & refs                               | [`report-alpha.api.md`](../plugins/temporal-react/report-alpha.api.md)             |
+| `temporal-backend`                   | `.`       |     3 | `@public` | Installing the backend                                                                     | [`report.api.md`](../plugins/temporal-backend/report.api.md)                       |
+|                                      | `./alpha` |     5 | `@alpha`  | Access/history service factories, permission rules and conditions                          | [`report-alpha.api.md`](../plugins/temporal-backend/report-alpha.api.md)           |
+| `temporal`                           | `.`       |    14 | `@public` | Legacy frontend system: plugin, pages, cards, `TemporalClient`, `TemporalCodecClient`      | [`report.api.md`](../plugins/temporal/report.api.md)                               |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system: the plugin and `TemporalControlActionBlueprint`                       | [`report-alpha.api.md`](../plugins/temporal/report-alpha.api.md)                   |
+|                                      | `./ui`    |    41 | `@alpha`  | Companion packages of this repository only (including `SchemaArgsField`, decode hooks)     | [`report-ui.api.md`](../plugins/temporal/report-ui.api.md)                         |
+| `temporal-module-approvals`          | `.`       |     3 | `@public` | Legacy frontend system (`TemporalApprovalsPage`, `TemporalPendingApprovalsCard`)           | [`report.api.md`](../plugins/temporal-module-approvals/report.api.md)              |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system (`default`, `temporalApprovalsPage`)                                   | [`report-alpha.api.md`](../plugins/temporal-module-approvals/report-alpha.api.md)  |
+| `temporal-backend-module-llm`        | `.`       |     2 | `@public` | Installing the LLM backend module and graph enricher                                       | [`report.api.md`](../plugins/temporal-backend-module-llm/report.api.md)            |
+| `temporal-module-llm`                | `.`       |     1 | `@public` | Legacy frontend system (`temporalLlmStepExtension`)                                        | [`report.api.md`](../plugins/temporal-module-llm/report.api.md)                    |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                                        | [`report-alpha.api.md`](../plugins/temporal-module-llm/report-alpha.api.md)        |
+| `temporal-backend-module-zigflow`    | `.`       |     1 | `@public` | Installing the module                                                                      | [`report.api.md`](../plugins/temporal-backend-module-zigflow/report.api.md)        |
+| `temporal-module-zigflow`            | `.`       |     1 | `@public` | Legacy frontend system                                                                     | [`report.api.md`](../plugins/temporal-module-zigflow/report.api.md)                |
+|                                      | `./alpha` |     2 | `@alpha`  | New frontend system                                                                        | [`report-alpha.api.md`](../plugins/temporal-module-zigflow/report-alpha.api.md)    |
+| `temporal-backend-module-actions`    | `.`       |     1 | `@public` | Installing the module                                                                      | [`report.api.md`](../plugins/temporal-backend-module-actions/report.api.md)        |
+| `scaffolder-backend-module-temporal` | `.`       |     1 | `@public` | Installing the module                                                                      | [`report.api.md`](../plugins/scaffolder-backend-module-temporal/report.api.md)     |
+| `scaffolder-module-temporal`         | `.`       |     3 | `@public` | Legacy frontend system (`TemporalWorkflowPickerFieldExtension`, `TemporalTemplateOutputs`) | [`report.api.md`](../plugins/scaffolder-module-temporal/report.api.md)             |
+|                                      | `./alpha` |     3 | `@alpha`  | New frontend system (field extension + zero-config task auto-redirect)                     | [`report-alpha.api.md`](../plugins/scaffolder-module-temporal/report-alpha.api.md) |
 
 Both frontend and backend code import shared definitions from
 `@kwkevinchan/backstage-plugin-temporal-common` (and experimental or internal
@@ -149,7 +151,7 @@ load the plugin itself.
 
 ### `temporal-common`
 
-The 101 `@public` names live in `.` ([`report.api.md`](../plugins/temporal-common/report.api.md)),
+The 116 `@public` names live in `.` ([`report.api.md`](../plugins/temporal-common/report.api.md)),
 and the 44 `@alpha` names (experimental LLM and Event Groups types, plus
 internal helpers shared by the packages of this plugin) live in `./alpha`
 ([`report-alpha.api.md`](../plugins/temporal-common/report-alpha.api.md)).

@@ -56,6 +56,7 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
   operations off with `control.enabled: false`.
 - **Trust boundaries.** The plugin relies on clear boundaries across the
   catalog, Temporal, URL readers, external storage links and Scaffolder:
+
   - **Entity-to-workflow mappings are declared by catalog authors.** Workflow
     type, task queue and namespace annotations (`temporal.io/*`),
     `TemporalWorkflow` `spec` fields, and `spec.dependsOn` references are
@@ -138,5 +139,34 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     `temporal.workflow.read`. Restrict Scaffolder task visibility or
     avoid `includeResult: true` and sensitive search attributes in shared
     templates.
+
+  - **Browser-side Codec Server (`temporal.codec.*`).** The Backstage backend
+    never holds decryption keys and never decodes encrypted payloads. When
+    `temporal.codec.endpoint` is set (`http:` or `https:` only), the browser
+    lazily fetches raw base64 payloads from `GET .../events/:eventId/payloads`
+    (capped at the first 5,000 history events) and posts them directly to
+    `<endpoint>/decode`. The default `TemporalCodecClient` **never** sends the
+    Backstage `Authorization` token to the Codec Server. Because
+    `temporal.codec.includeCredentials` defaults to `true`, the Codec Server
+    must return `Access-Control-Allow-Credentials: true` and an explicit
+    `Access-Control-Allow-Origin` (not `*`), and strict deployments must add
+    the Codec Server origin to `backend.csp.connect-src`.
+  - **Hybrid `TemporalTemplate` execution templates.** `internal-only` is only
+    a catalog tag; `TemporalTemplateEntityProcessor` is enabled by default in
+    `temporal-backend`. Always configure a Permission Policy denying
+    `catalogEntityReadPermission` on `temporal.io/internal-execution-template: 'true'`
+    for regular users (allowing only the Temporal Worker service principal);
+    see [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
+  - **Approval `userField` attribution.** `userField` records the signed-in
+    Backstage user ref in the Signal or Update object payload for audit
+    attribution only (and only for object-argument handlers). Do not treat it
+    as an authorization boundary; enforce approver eligibility in your
+    Backstage Permission Policy.
+  - **Scaffolder auto-redirect (`scaffolder-module-temporal`).** Automatic
+    redirect only navigates to same-origin `/temporal/...` paths validated with
+    `new URL(trimmed, window.location.origin)` (rejecting protocol-relative,
+    backslash, control-character, and cross-origin URLs). When `app.baseUrl`
+    differs in origin from the user's browser URL (for example behind a reverse
+    proxy), the task page safely stays on the default Scaffolder outputs.
 
 Please report vulnerabilities privately, see [SECURITY.md](../../SECURITY.md).

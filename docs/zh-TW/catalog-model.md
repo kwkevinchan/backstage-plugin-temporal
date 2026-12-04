@@ -102,3 +102,31 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 - **能啟動流程或設定 Search Attribute 的人。** `entityRef` Search Attribute 的可信程度和這些呼叫者一樣。請限制 Temporal namespace 的寫入權限；不希望其他寫入者決定歸屬時，不要設定 `temporal.searchAttributes.entityRef`。
 
 外掛無法交叉驗證這些宣告，它顯示 catalog 和 Temporal 宣告的內容。外掛所有的信任邊界列在 README 的 [Security](../reference/security.md) 一節。
+
+## `TemporalWorkflow` 的 `spec.approval`
+
+`TemporalWorkflow` 實體可宣告 `spec.approval`，讓選用的 [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../../plugins/temporal-module-approvals) 核准清單（`/temporal-approvals`）知道如何查詢並簽核待決定的流程：
+
+- `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性；流程本身須在等待簽核時 upsert 為 `true`、決定後設為 `false`。
+- `summaryQuery` _（選填）_：唯讀 Temporal Query 名稱，供核准抽屜顯示結構化摘要（省略時退回顯示流程起始輸入）。
+- `approve` 與 `reject`：各自指定 `kind`（`signal` 或 `update`）、`name` 與選填的固定 `args`。
+
+## `TemporalTemplate`（混合式簽核範本）
+
+`temporal-backend` 預設會同時註冊 `TemporalWorkflowEntityProcessor` 與 `TemporalTemplateEntityProcessor`。單一 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` YAML 可整合：
+
+- Backstage Scaffolder `parameters`（支援原生 `OwnerPicker`、`RepoUrlPicker` 等 UI 欄位）。
+- CNCF Serverless Workflow `do:` 步驟：混合 Zigflow 任務（`listen`、`switch`、`wait`、`call`、`set`）與內嵌 `scaffolder:` 區塊，統一使用 `${{ ... }}` 運算式。
+
+Catalog 處理時，`transpileTemporalTemplate` 會產出：
+
+1. 給使用者執行的 `Template`（`Template 1`）：呼叫 `temporal:workflow:start` 並輸出 `workflowUrl`（搭配 `scaffolder-module-temporal` 達成零設定自動跳轉）。
+2. 每個 `scaffolder:` 區塊各產出一份隱藏執行 `Template`（`Template 2+`）：附帶 `internal-only` tag 與 `temporal.io/internal-execution-template: 'true'` 標註。
+3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval`（若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all` 會自動推導，但流程仍須自行 upsert `ApprovalPending`）與選填 `spec.definition`。
+4. 純 CNCF Serverless Workflow `.zigflow.yaml`（透過 `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>` 產出）。
+
+重要限制：
+
+- **`catalog.rules`**：請在 `app-config.yaml` 的 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`。
+- **運算式規則**：`scaffolder:` 區塊內僅支援點記法 `parameters.<name>`（外層 `steps[...]` 與 `parameters[...]` 中括號寫法會報錯；同區塊內步驟的 `steps['id']` 則原樣保留）。選填 `spec.activityTaskQueue` 可將 `runScaffolderTemplate` activity 路由至專用 task queue。
+- **必填 Permission Policy**：`internal-only` 只是 tag；因 `TemporalTemplateEntityProcessor` 預設啟用，**必須**設定 Backstage Permission Policy 對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`，僅放行 Temporal Worker 服務主體（見[權限參考（英文）](../reference/permissions.md#locking-internal-execution-templates)與 [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)）。

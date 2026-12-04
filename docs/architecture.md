@@ -41,12 +41,16 @@ the table with the role of each package and
   modules import `temporal-react` directly without triggering
   `@backstage/no-mixed-plugin-imports`.
 - **Core, backend** (`temporal-backend`): serves `/api/temporal`, reads and
-  operates workflows, checks access, adds the `TemporalWorkflow` kind to the
-  catalog, and exports permission rules and conditions (`./alpha`). One
-  `backend.add()` installs all of it.
+  operates workflows, checks access, adds the `TemporalWorkflow` and
+  `TemporalTemplate` kinds to the catalog, and exports permission rules and
+  conditions (`./alpha`). One `backend.add()` installs all of it.
 - **Core, frontend** (`temporal`): the entity tab, the details page,
-  the Temporal page and the buttons of the operations, for both frontend
-  systems. It needs the backend.
+  the Temporal page, browser-side Codec Server decoding, and the buttons of the
+  operations, for both frontend systems. It needs the backend.
+- **Approvals** (`temporal-module-approvals`): standalone `/temporal-approvals`
+  inbox, decision drawer, and pending approvals card for workflows declaring
+  `spec.approval`. Needs `temporal` and `temporal-backend` (no extra backend
+  module).
 - **LLM** (`temporal-module-llm`, `temporal-backend-module-llm`): model and
   tool call enrichment, `GET .../llm-calls/:eventId`, and the graph/timeline/panel
   views for the official Temporal AI integrations (experimental). Each one
@@ -56,7 +60,8 @@ the table with the role of each package and
 - **Actions registry** (`temporal-backend-module-actions`): five actions
   that AI assistants and MCP clients call as the user.
 - **Scaffolder** (`scaffolder-backend-module-temporal`,
-  `scaffolder-module-temporal`): template actions and the workflow picker field.
+  `scaffolder-module-temporal`): template actions, the workflow picker field,
+  and zero-config task auto-redirect to Temporal runs.
 - **Development only** (never published): `packages/app`, `packages/app-next`,
   `packages/backend` and `packages/example-worker`.
 

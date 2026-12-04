@@ -30,20 +30,22 @@
 
 <!-- screenshot-id: ug-14-scaffolder-task -->
 
-5. 任務完成後，點選輸出區的連結直接開啟該筆 Workflow Execution 的詳細頁。
+5. 任務完成後，若範本輸出了同源的 Temporal 流程連結（`temporal:workflow:start` 產生的 `workflowUrl`），`@kwkevinchan/backstage-plugin-scaffolder-module-temporal` 會自動以 `replace` 方式跳轉到該筆 Workflow Execution 詳細頁；重新開啟已完成的任務網址則會留在 Scaffolder 任務頁。
 
 ## 結果
 
 - 範本動作以登入使用者身分（`onBehalfOf`）呼叫 `/api/temporal`。後端套用與頁面相同的權限檢查與稽核紀錄。
 - 即使流程處於 `Paused` 狀態，`temporal:workflow:wait` 也會繼續等待而不會誤判流程已結束。
+- 新前端系統安裝 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` 即自動啟用跳轉；舊前端系統可在 `ScaffolderPage` 傳入 `TemplateOutputsComponent={TemporalTemplateOutputs}`。
 
 ## 出問題時
 
-| 情況                                  | 原因與處理方式                                                                                  |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 表單看不到 `TemporalWorkflowPicker`   | 確認前端已註冊 `scaffolder-module-temporal`                                                     |
-| 啟動步驟失敗並提示控制功能已關閉      | 目標 Temporal 後端的 `temporal.control.enabled` 為 `false`                                      |
-| 任務失敗回傳 `NotAllowedError` 或 403 | 確認使用者具備目標實體的 `temporal.workflow.start` 與 `read` 權限；自動化服務主體預設被拒絕寫入 |
-| `temporal:workflow:wait` 逾時失敗     | 檢查流程是否卡在等待 Worker 或等待人工 Signal，並確認範本步驟的 `timeoutSeconds` 設定           |
+| 情況                                  | 原因與處理方式                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 表單看不到 `TemporalWorkflowPicker`   | 確認前端已註冊 `scaffolder-module-temporal`                                                                          |
+| 啟動步驟失敗並提示控制功能已關閉      | 目標 Temporal 後端的 `temporal.control.enabled` 為 `false`                                                           |
+| 任務失敗回傳 `NotAllowedError` 或 403 | 確認使用者具備目標實體的 `temporal.workflow.start` 與 `read` 權限；自動化服務主體預設被拒絕寫入                      |
+| `temporal:workflow:wait` 逾時失敗     | 檢查流程是否卡在等待 Worker 或等待人工 Signal，並確認範本步驟的 `timeoutSeconds` 設定                                |
+| 任務完成後沒有自動跳轉                | 跳轉只接受同源 `/temporal/...` 連結；若 `app.baseUrl` 與瀏覽器網址不同源（例如反向代理），會安全停留在原本的輸出頁。 |
 
 上一篇：[13. 查看 AI 流程的模型與工具呼叫](13-inspect-llm-calls.md) ｜ 下一篇：[15. 查看 YAML 流程定義與執行狀態（Zigflow）](15-view-yaml-definition.md)

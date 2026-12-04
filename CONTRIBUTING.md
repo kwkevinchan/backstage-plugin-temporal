@@ -147,31 +147,31 @@ resolved from the release in `backstage.json` by the Backstage Yarn plugin.
 ## Releasing
 
 Releases are cut by the maintainer from `main`, with
-[changesets](https://github.com/changesets/changesets). The twelve published
+[changesets](https://github.com/changesets/changesets). The thirteen published
 packages have one version: `.changeset/config.json` puts
 `@kwkevinchan/backstage-plugin-temporal-common`, `-temporal-node`,
 `-temporal-react`, `-temporal-backend`, `-temporal`,
-`-temporal-backend-module-llm`, `-temporal-module-llm`,
-`-temporal-backend-module-zigflow`, `-temporal-module-zigflow`,
-`-temporal-backend-module-actions`, `-scaffolder-backend-module-temporal` and
-`-scaffolder-module-temporal` (all under `@kwkevinchan/backstage-plugin-`) in
-one `fixed` group, so a changeset for one of them raises all twelve to the same
-version.
+`-temporal-module-approvals`, `-temporal-backend-module-llm`,
+`-temporal-module-llm`, `-temporal-backend-module-zigflow`,
+`-temporal-module-zigflow`, `-temporal-backend-module-actions`,
+`-scaffolder-backend-module-temporal` and `-scaffolder-module-temporal` (all
+under `@kwkevinchan/backstage-plugin-`) in one `fixed` group, so a changeset
+for one of them raises all thirteen to the same version.
 
-The first release is `0.1.0`. The packages already have that version and its
-changelog, and there are no pending changesets to apply: start at step 2.
-
-Before the first run of the **Release** workflow, set up once:
+Before the first run of the **Release** workflow (or whenever a brand-new
+package such as `@kwkevinchan/backstage-plugin-temporal-module-approvals` is
+added for the first time), set up:
 
 - **The `npm-release` environment** (Settings → Environments): add the
   maintainer as a required reviewer and limit deployment branches to `main`.
   GitHub creates an environment that a workflow names but that does not exist
   yet, without any protection, on the first run, so create it before the first
   dry run.
-- **Trusted Publishing on npmjs.com** (step 3): for each package, add a GitHub
-  Actions trusted publisher for this repository, workflow `release.yml` and
-  environment `npm-release`, and allow `npm publish` for it. Publishers created
-  on npmjs.com after 2026-09-03 allow only `npm stage publish` by default, and
+- **Trusted Publishing on npmjs.com** (step 3): for each package (including any
+  newly added package after its first publish), add a GitHub Actions trusted
+  publisher for this repository, workflow `release.yml` and environment
+  `npm-release`, and allow `npm publish` for it. Publishers created on
+  npmjs.com after 2026-09-03 allow only `npm stage publish` by default, and
   this workflow publishes directly.
 
 1. `yarn changeset version`: bumps the versions, updates the internal
@@ -180,7 +180,7 @@ Before the first run of the **Release** workflow, set up once:
    commit both in a pull request.
 2. On the merged `main`, run the **Release** GitHub Actions workflow
    (`.github/workflows/release.yml`) with `dry_run: true` first to verify the
-   full build, tests, API reports, and `pack --dry-run` output for all twelve
+   full build, tests, API reports, and `pack --dry-run` output for all thirteen
    packages on a clean `ubuntu-latest` runner.
 3. Run the **Release** workflow from `main` with `dry_run: false`. After a
    maintainer approves deployment to the `npm-release` GitHub environment, the
@@ -195,7 +195,8 @@ Before the first run of the **Release** workflow, set up once:
    - For the initial publish of a brand-new package (before Trusted Publishing
      can be registered on npmjs.com), set a short-lived granular `NPM_TOKEN`
      secret in the `npm-release` environment, publish once with `--provenance`,
-     register Trusted Publishing on all twelve packages, and delete the token.
+     register Trusted Publishing on the new package (allowing `npm publish`),
+     and delete the token.
    - Dry runs (`dry_run: true`) skip both publishing and tagging.
 
 Private packages (`"private": true`) are not published. The development
@@ -218,6 +219,7 @@ packages are the plugin; backend modules build on `temporal-common` and
 | `temporal-react`                     | `temporal-common`                               |
 | `temporal-backend`                   | `temporal-common`, `temporal-node`              |
 | `temporal`                           | `temporal-common`, `temporal-react`             |
+| `temporal-module-approvals`          | `temporal-common`, `temporal-react`, `temporal` |
 | `temporal-backend-module-llm`        | `temporal-common`, `temporal-node`              |
 | `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-node`              |
 | `temporal-backend-module-actions`    | `temporal-common`, `temporal-node`              |

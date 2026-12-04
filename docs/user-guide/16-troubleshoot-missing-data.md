@@ -23,7 +23,7 @@ Diagnose why a page shows an empty list, a permission error, an undecodable payl
 2. **Case B: Undecodable payload**
 
    - Select the step node to open the right panel and check the encoding name (such as `binary/encrypted`) and byte size.
-   - The plugin holds no decryption keys and runs no custom Data Converter. Select **Open in Temporal UI** to view via your Codec Server.
+   - The backend holds no decryption keys and runs no custom Data Converter. To decode encrypted payloads directly in Backstage, configure `temporal.codec.endpoint` for browser-side decoding (see [Task 17](17-configure-codec-server.md)), or select **Open in Temporal UI** to view via your Codec Server.
 
 <!-- screenshot-id: ug-16-undecodable-payload -->
 

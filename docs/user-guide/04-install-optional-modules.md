@@ -1,10 +1,10 @@
-# 4. Install optional modules: LLM, Zigflow, Scaffolder, Actions
+# 4. Install optional modules: Approvals, LLM, Zigflow, Scaffolder, Actions
 
 English | [繁體中文](../zh-TW/user-guide/04-install-optional-modules.md)
 
 ## Goal
 
-Install optional backend and frontend modules for AI model inspection, YAML definitions, Software Templates, or AI assistant actions.
+Install optional backend and frontend modules for workflow approvals, AI model inspection, YAML definitions, Software Templates, or AI assistant actions.
 
 ## Prerequisites
 
@@ -15,7 +15,15 @@ Install optional backend and frontend modules for AI model inspection, YAML defi
 
 ## Steps
 
-1. **LLM model and tool call inspection (experimental)**: add the backend and frontend modules:
+1. **Approvals inbox (`/temporal-approvals`)**: add the frontend module (no extra backend module required):
+
+   ```sh
+   yarn --cwd packages/app add @kwkevinchan/backstage-plugin-temporal-module-approvals
+   ```
+
+   Add `@kwkevinchan/backstage-plugin-temporal-module-approvals/alpha` in the new frontend system, or mount `<Route path="/temporal-approvals" element={<TemporalApprovalsPage />} />` and a sidebar item (plus optional `TemporalPendingApprovalsCard` on Home) in the legacy frontend system. See [Task 18](18-approve-workflows.md) for `spec.approval` and Search Attribute setup.
+
+2. **LLM model and tool call inspection (experimental)**: add the backend and frontend modules:
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-llm
@@ -32,7 +40,7 @@ Install optional backend and frontend modules for AI model inspection, YAML defi
 
    Add `@kwkevinchan/backstage-plugin-temporal-module-llm/alpha` in the new frontend system, or pass `temporalLlmStepExtension` via `stepExtensions` in the legacy frontend system.
 
-2. **Zigflow YAML definition tab**: add the backend and frontend modules:
+3. **Zigflow YAML definition tab**: add the backend and frontend modules:
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow
@@ -58,7 +66,7 @@ Install optional backend and frontend modules for AI model inspection, YAML defi
 
    Add `@kwkevinchan/backstage-plugin-temporal-module-zigflow/alpha` in the new frontend system, or mount `EntityTemporalDefinitionContent` on `TemporalWorkflow` pages in the legacy system.
 
-3. **Scaffolder actions and workflow picker**: add the backend and frontend modules:
+4. **Scaffolder actions, workflow picker, and task auto-redirect**: add the backend and frontend modules:
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal
@@ -73,9 +81,9 @@ Install optional backend and frontend modules for AI model inspection, YAML defi
    );
    ```
 
-   Add `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` in the new frontend system, or add `TemporalWorkflowPickerFieldExtension` under `ScaffolderFieldExtensions` in the legacy system.
+   Add `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` in the new frontend system (which also enables zero-config auto-redirect to Temporal runs), or add `TemporalWorkflowPickerFieldExtension` under `ScaffolderFieldExtensions` and `TemplateOutputsComponent={TemporalTemplateOutputs}` in the legacy system.
 
-4. **Actions registry (for AI assistants and MCP clients)**: install the module in the same backend as `temporal-backend`:
+5. **Actions registry (for AI assistants and MCP clients)**: install the module in the same backend as `temporal-backend`:
 
    ```sh
    yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-actions
@@ -87,13 +95,14 @@ Install optional backend and frontend modules for AI model inspection, YAML defi
    );
    ```
 
-5. Restart the backend and frontend, then verify each optional feature appears.
+6. Restart the backend and frontend, then verify each optional feature appears.
 
 ## Result
 
+- **Approvals module**: Adds the `/temporal-approvals` sidebar page, decision drawer, and optional `TemporalPendingApprovalsCard`.
 - **LLM modules**: Official Temporal AI integration steps show model cards, dashed tool edges, and an **LLM** panel.
 - **Zigflow modules**: `TemporalWorkflow` entities gain a **Definition** tab with side-by-side YAML and a flow diagram.
-- **Scaffolder modules**: Templates gain four `temporal:workflow:*` actions and the `TemporalWorkflowPicker` field.
+- **Scaffolder modules**: Templates gain four `temporal:workflow:*` actions, `TemporalWorkflowPicker`, and zero-config task auto-redirect.
 - **Actions module**: The Backstage actions registry exposes five `temporal:*` actions; write actions reject non-user service principals by default.
 
 ## Troubleshooting

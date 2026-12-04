@@ -320,3 +320,59 @@ decoded are described instead (see
 [Payloads the plugin cannot decode](screens-and-features.md#payloads-the-plugin-cannot-decode)).
 Whoever may read a workflow sees its inputs and results (see
 [Security](security.md)).
+
+## Locking internal execution templates
+
+When you use hybrid `kind: TemporalTemplate` entities (processed by
+`TemporalTemplateEntityProcessor`, which `temporal-backend` registers by
+default), each embedded `scaffolder:` block emits a hidden execution `Template`
+(`Template 2+`) tagged `internal-only` and annotated with
+`temporal.io/internal-execution-template: 'true'`.
+
+Because `internal-only` is only a tag, you **must** add a Backstage Permission
+Policy rule denying `catalogEntityReadPermission` (`@backstage/plugin-catalog-common/alpha`)
+on those entities for regular users while allowing service principals (`!user`,
+such as the Temporal Worker). Scaffolder resolves templates through the Catalog
+using the caller's credentials, so regular users cannot see Template 2+ in
+`/create` and cannot start tasks directly to bypass approval:
+
+```ts
+import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
+import {
+  catalogConditions,
+  createCatalogConditionalDecision,
+} from '@backstage/plugin-catalog-backend/alpha';
+import {
+  AuthorizeResult,
+  isPermission,
+} from '@backstage/plugin-permission-common';
+import { TEMPORAL_INTERNAL_EXECUTION_ANNOTATION } from '@kwkevinchan/backstage-plugin-temporal-common';
+
+if (isPermission(request.permission, catalogEntityReadPermission)) {
+  if (!user) {
+    return { result: AuthorizeResult.ALLOW };
+  }
+  return createCatalogConditionalDecision(request.permission, {
+    not: catalogConditions.hasAnnotation({
+      annotation: TEMPORAL_INTERNAL_EXECUTION_ANNOTATION,
+      value: 'true',
+    }),
+  });
+}
+```
+
+See [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../../examples/temporal-template-approval/permissionPolicy.snippet.ts)
+for a complete policy combining template locking with approver group checks.
+
+## Approvals inbox permissions and `userField`
+
+- Approvers using `/temporal-approvals` (`@kwkevinchan/backstage-plugin-temporal-module-approvals`)
+  need `temporal.workflow.list` (to query pending runs per Namespace),
+  `temporal.workflow.read` (to inspect details), `temporal.workflow.signal` or
+  `temporal.workflow.update` (matching `spec.approval.approve`/`reject`), and
+  `temporal.workflow.query` if `spec.approval.summaryQuery` is configured.
+- `userField` on a Signal or Update definition (which pre-fills the signed-in
+  user ref read-only in the UI) is **audit attribution only** and only applies
+  to object-argument handlers. Never rely on `userField` for authorization; your
+  Backstage Permission Policy decides who is allowed to send the approval
+  Signal or Update.

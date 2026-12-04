@@ -30,20 +30,22 @@ Run a Backstage Software Template with Temporal actions from **Create** to pick 
 
 <!-- screenshot-id: ug-14-scaffolder-task -->
 
-5. After the task finishes, select the output link to open the new Workflow Execution details page.
+5. After the task finishes, if the template outputs a same-origin Temporal workflow link (`workflowUrl` from `temporal:workflow:start`), `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` automatically redirects you straight to the workflow details page (replacing the task history entry). Re-opening an already-completed task URL stays on the Scaffolder task page.
 
 ## Result
 
 - Template actions call `/api/temporal` on behalf of the signed-in user (`onBehalfOf`), enforcing the same permissions and audit logs.
 - `temporal:workflow:wait` keeps waiting while a workflow is `Paused` instead of treating it as closed.
+- In the New Frontend System, auto-redirect works automatically once `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` is installed; in the Legacy Frontend System, pass `components={{ TaskPageComponent: ... }}` or `TemplateOutputsComponent={TemporalTemplateOutputs}` on `ScaffolderPage`.
 
 ## Troubleshooting
 
-| Symptom                                        | Cause and fix                                                                                       |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `TemporalWorkflowPicker` does not render       | Verify `scaffolder-module-temporal` is registered in the frontend.                                  |
-| Start step fails because controls are disabled | Check that `temporal.control.enabled` is not `false` on the Temporal backend.                       |
-| Task fails with `NotAllowedError` or HTTP 403  | Grant `temporal.workflow.start` and `read` on the entity; automated service principals are blocked. |
-| `temporal:workflow:wait` times out             | Check whether the workflow is waiting for a Worker or Signal, and review `timeoutSeconds`.          |
+| Symptom                                        | Cause and fix                                                                                                                                                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TemporalWorkflowPicker` does not render       | Verify `scaffolder-module-temporal` is registered in the frontend.                                                                                                                |
+| Start step fails because controls are disabled | Check that `temporal.control.enabled` is not `false` on the Temporal backend.                                                                                                     |
+| Task fails with `NotAllowedError` or HTTP 403  | Grant `temporal.workflow.start` and `read` on the entity; automated service principals are blocked.                                                                               |
+| `temporal:workflow:wait` times out             | Check whether the workflow is waiting for a Worker or Signal, and review `timeoutSeconds`.                                                                                        |
+| Task finishes without auto-redirecting         | Redirects only follow same-origin `/temporal/...` links. If `app.baseUrl` differs in origin from the browser URL (for example behind a reverse proxy), the page safely stays put. |
 
 Previous: [13. Inspect AI model and tool calls](13-inspect-llm-calls.md) | Next: [15. View YAML workflow definitions and run status (Zigflow)](15-view-yaml-definition.md)

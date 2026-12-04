@@ -43,12 +43,12 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 每個數字是一類介面，下面各節照這個順序。青綠色是前端用的，橘色是後端程式用的，紫色是跨過程序邊界的（HTTP、Temporal）。
 
-1. **npm 入口**：十二個套件的入口（[npm 入口](#npm-入口)）。
+1. **npm 入口**：十三個套件的入口（[npm 入口](#npm-入口)）。
 2. **前端擴充**：blueprint、舊系統的 props 和 `temporalApiRef`（[前端擴充](#前端擴充)）。
 3. **HTTP API**：`/api/temporal` 底下（[HTTP API](#http-api)）。
 4. **後端擴充**：service ref 和擴充點（[後端擴充](#後端擴充)）。
 5. **權限**：給你的權限政策用的權限和條件（[權限](#權限)）。
-6. **Catalog**：`TemporalWorkflow` kind 和標註（[Catalog](#catalog標註和-temporalworkflow-kind)）。
+6. **Catalog**：`TemporalWorkflow` 與 `TemporalTemplate` kind 和標註（[Catalog](#catalog標註和-temporalworkflow-kind)）。
 7. **設定**：`temporal` 底下的鍵（[設定鍵](#設定鍵)）。
 8. **外掛寫出的資料**：寫進 Temporal 和稽核紀錄的內容（[外掛寫出的資料](#外掛寫出的資料)）。
 
@@ -58,29 +58,31 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 套件名稱都以 `@kwkevinchan/backstage-plugin-` 開頭。每個入口完整、自動產生的清單是它的 API report（最後一欄）；下面的表格說明每個名稱的用途。
 
-| 套件                                 | 入口      | 名稱數 | 標記      | 給誰用                                                | API report                                                                            |
-| ------------------------------------ | --------- | -----: | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `temporal-common`                    | `.`       |    101 | `@public` | 共用型別、路徑、權限、標註與實體工具                  | [`report.api.md`](../../plugins/temporal-common/report.api.md)                        |
-|                                      | `./alpha` |     44 | `@alpha`  | 實驗性型別（LLM、Event Groups）與內部共用工具         | [`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)            |
-| `temporal-node`                      | `.`       |     12 | `@public` | 需要 Temporal 或外掛 HTTP client 的其他後端程式       | [`report.api.md`](../../plugins/temporal-node/report.api.md)                          |
-|                                      | `./alpha` |     22 | `@alpha`  | 後端模組：存取／步驟紀錄 ref、控制／步驟圖擴充點      | [`report-alpha.api.md`](../../plugins/temporal-node/report-alpha.api.md)              |
-| `temporal-react`                     | `.`       |     16 | `@public` | 其他前端程式：`temporalApiRef`、`TemporalApi`、舊型別 | [`report.api.md`](../../plugins/temporal-react/report.api.md)                         |
-|                                      | `./alpha` |     19 | `@alpha`  | 前端模組：5 個流程、排程與步驟 blueprint 及內部 ref   | [`report-alpha.api.md`](../../plugins/temporal-react/report-alpha.api.md)             |
-| `temporal-backend`                   | `.`       |      3 | `@public` | 安裝後端                                              | [`report.api.md`](../../plugins/temporal-backend/report.api.md)                       |
-|                                      | `./alpha` |      5 | `@alpha`  | 存取與步驟紀錄服務預設 factory、權限規則和條件        | [`report-alpha.api.md`](../../plugins/temporal-backend/report-alpha.api.md)           |
-| `temporal`                           | `.`       |     14 | `@public` | 舊前端系統：外掛、頁面、卡片、`TemporalClient`        | [`report.api.md`](../../plugins/temporal/report.api.md)                               |
-|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統：外掛和 `TemporalControlActionBlueprint`   | [`report-alpha.api.md`](../../plugins/temporal/report-alpha.api.md)                   |
-|                                      | `./ui`    |     41 | `@alpha`  | 只給本版本庫的同捆套件                                | [`report-ui.api.md`](../../plugins/temporal/report-ui.api.md)                         |
-| `temporal-backend-module-llm`        | `.`       |      2 | `@public` | 安裝 LLM 後端模組與步驟圖 enricher                    | [`report.api.md`](../../plugins/temporal-backend-module-llm/report.api.md)            |
-| `temporal-module-llm`                | `.`       |      1 | `@public` | 舊前端系統（`temporalLlmStepExtension`）              | [`report.api.md`](../../plugins/temporal-module-llm/report.api.md)                    |
-|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                            | [`report-alpha.api.md`](../../plugins/temporal-module-llm/report-alpha.api.md)        |
-| `temporal-backend-module-zigflow`    | `.`       |      1 | `@public` | 安裝模組                                              | [`report.api.md`](../../plugins/temporal-backend-module-zigflow/report.api.md)        |
-| `temporal-module-zigflow`            | `.`       |      1 | `@public` | 舊前端系統                                            | [`report.api.md`](../../plugins/temporal-module-zigflow/report.api.md)                |
-|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                            | [`report-alpha.api.md`](../../plugins/temporal-module-zigflow/report-alpha.api.md)    |
-| `temporal-backend-module-actions`    | `.`       |      1 | `@public` | 安裝模組                                              | [`report.api.md`](../../plugins/temporal-backend-module-actions/report.api.md)        |
-| `scaffolder-backend-module-temporal` | `.`       |      1 | `@public` | 安裝模組                                              | [`report.api.md`](../../plugins/scaffolder-backend-module-temporal/report.api.md)     |
-| `scaffolder-module-temporal`         | `.`       |      2 | `@public` | 舊前端系統                                            | [`report.api.md`](../../plugins/scaffolder-module-temporal/report.api.md)             |
-|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                            | [`report-alpha.api.md`](../../plugins/scaffolder-module-temporal/report-alpha.api.md) |
+| 套件                                 | 入口      | 名稱數 | 標記      | 給誰用                                                                          | API report                                                                            |
+| ------------------------------------ | --------- | -----: | --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `temporal-common`                    | `.`       |    116 | `@public` | 共用型別、路徑、權限、標註、實體工具與 `TemporalTemplate` 轉置器                | [`report.api.md`](../../plugins/temporal-common/report.api.md)                        |
+|                                      | `./alpha` |     44 | `@alpha`  | 實驗性型別（LLM、Event Groups）與內部共用工具                                   | [`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)            |
+| `temporal-node`                      | `.`       |     12 | `@public` | 需要 Temporal 或外掛 HTTP client 的其他後端程式                                 | [`report.api.md`](../../plugins/temporal-node/report.api.md)                          |
+|                                      | `./alpha` |     22 | `@alpha`  | 後端模組：存取／步驟紀錄 ref、控制／步驟圖擴充點                                | [`report-alpha.api.md`](../../plugins/temporal-node/report-alpha.api.md)              |
+| `temporal-react`                     | `.`       |     16 | `@public` | 其他前端程式：`temporalApiRef`、`temporalCodecApiRef`、舊型別                   | [`report.api.md`](../../plugins/temporal-react/report.api.md)                         |
+|                                      | `./alpha` |     19 | `@alpha`  | 前端模組：5 個流程、排程與步驟 blueprint 及內部 ref                             | [`report-alpha.api.md`](../../plugins/temporal-react/report-alpha.api.md)             |
+| `temporal-backend`                   | `.`       |      3 | `@public` | 安裝後端                                                                        | [`report.api.md`](../../plugins/temporal-backend/report.api.md)                       |
+|                                      | `./alpha` |      5 | `@alpha`  | 存取與步驟紀錄服務預設 factory、權限規則和條件                                  | [`report-alpha.api.md`](../../plugins/temporal-backend/report-alpha.api.md)           |
+| `temporal`                           | `.`       |     14 | `@public` | 舊前端系統：外掛、頁面、卡片、`TemporalClient`、`TemporalCodecClient`           | [`report.api.md`](../../plugins/temporal/report.api.md)                               |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統：外掛和 `TemporalControlActionBlueprint`                             | [`report-alpha.api.md`](../../plugins/temporal/report-alpha.api.md)                   |
+|                                      | `./ui`    |     41 | `@alpha`  | 只給本版本庫的同捆套件（含 `SchemaArgsField`、共用解密 hook）                   | [`report-ui.api.md`](../../plugins/temporal/report-ui.api.md)                         |
+| `temporal-module-approvals`          | `.`       |      3 | `@public` | 舊前端系統（`TemporalApprovalsPage`、`TemporalPendingApprovalsCard`）           | [`report.api.md`](../../plugins/temporal-module-approvals/report.api.md)              |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統（`default`、`temporalApprovalsPage`）                                | [`report-alpha.api.md`](../../plugins/temporal-module-approvals/report-alpha.api.md)  |
+| `temporal-backend-module-llm`        | `.`       |      2 | `@public` | 安裝 LLM 後端模組與步驟圖 enricher                                              | [`report.api.md`](../../plugins/temporal-backend-module-llm/report.api.md)            |
+| `temporal-module-llm`                | `.`       |      1 | `@public` | 舊前端系統（`temporalLlmStepExtension`）                                        | [`report.api.md`](../../plugins/temporal-module-llm/report.api.md)                    |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                                                      | [`report-alpha.api.md`](../../plugins/temporal-module-llm/report-alpha.api.md)        |
+| `temporal-backend-module-zigflow`    | `.`       |      1 | `@public` | 安裝模組                                                                        | [`report.api.md`](../../plugins/temporal-backend-module-zigflow/report.api.md)        |
+| `temporal-module-zigflow`            | `.`       |      1 | `@public` | 舊前端系統                                                                      | [`report.api.md`](../../plugins/temporal-module-zigflow/report.api.md)                |
+|                                      | `./alpha` |      2 | `@alpha`  | 新前端系統                                                                      | [`report-alpha.api.md`](../../plugins/temporal-module-zigflow/report-alpha.api.md)    |
+| `temporal-backend-module-actions`    | `.`       |      1 | `@public` | 安裝模組                                                                        | [`report.api.md`](../../plugins/temporal-backend-module-actions/report.api.md)        |
+| `scaffolder-backend-module-temporal` | `.`       |      1 | `@public` | 安裝模組                                                                        | [`report.api.md`](../../plugins/scaffolder-backend-module-temporal/report.api.md)     |
+| `scaffolder-module-temporal`         | `.`       |      3 | `@public` | 舊前端系統（`TemporalWorkflowPickerFieldExtension`、`TemporalTemplateOutputs`） | [`report.api.md`](../../plugins/scaffolder-module-temporal/report.api.md)             |
+|                                      | `./alpha` |      3 | `@alpha`  | 新前端系統（表單欄位＋零設定任務自動跳轉）                                      | [`report-alpha.api.md`](../../plugins/scaffolder-module-temporal/report-alpha.api.md) |
 
 前後端程式都從 `@kwkevinchan/backstage-plugin-temporal-common` 匯入共用定義（實驗性型別與本外掛各套件內部共用的輔助函式在 `@kwkevinchan/backstage-plugin-temporal-common/alpha`，內部工具僅供本外掛自己的套件使用）。後端模組從 `@kwkevinchan/backstage-plugin-temporal-node`（`.` 與 `./alpha`）匯入 service ref、擴充點與 HTTP client，不依賴 `temporal-backend`。前端模組與其他外掛從 `@kwkevinchan/backstage-plugin-temporal-react`（`.` 與 `./alpha`）匯入 `temporalApiRef`、舊前端擴充型別與五個流程、排程與步驟 blueprint，不依賴 `temporal`。`temporal-backend/alpha` 不會載入外掛本體。
 
@@ -117,7 +119,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ### `temporal-common`
 
-101 個 `@public` 名稱在 `.`（[`report.api.md`](../../plugins/temporal-common/report.api.md)），44 個 `@alpha` 名稱（實驗性 LLM 與 Event Groups 型別，以及本外掛各套件內部共用的輔助函式）在 `./alpha`（[`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)）。
+116 個 `@public` 名稱在 `.`（[`report.api.md`](../../plugins/temporal-common/report.api.md)），44 個 `@alpha` 名稱（實驗性 LLM 與 Event Groups 型別，以及本外掛各套件內部共用的輔助函式）在 `./alpha`（[`report-alpha.api.md`](../../plugins/temporal-common/report-alpha.api.md)）。
 
 | 分組（原始檔）                                    | 名稱                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 誰會用                                                                          |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

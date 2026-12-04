@@ -75,12 +75,12 @@ temporal:
 
 ### 欄位對照表
 
-所有設定鍵都在 `temporal` 底下。前端只讀取 `connection.defaultNamespace`、`webUi`、`control`、`externalStorage.objectUrl` 與 `codec`；`connection.auth.token` 永遠留在後端。
+所有設定鍵都在 `temporal` 底下。前端只讀取 `connection.defaultNamespace`、`connection.namespaces`、`webUi`、`control`、`externalStorage.objectUrl` 與 `codec`；`connection.auth.token` 永遠留在後端。
 
 | 設定鍵                                 | 讀取端             | 預設值               | 說明                                                                                                                                                                                                                       |
 | -------------------------------------- | ------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `connection.address`                   | 後端               | （必填）             | Temporal Frontend 服務位址（`host:port`）。                                                                                                                                                                                |
-| `connection.namespaces`                | 後端               | `[defaultNamespace]` | 允許讀取的 Namespace 白名單；`connection.defaultNamespace` 一定會自動包含在內。                                                                                                                                            |
+| `connection.namespaces`                | 後端／前端         | `[defaultNamespace]` | 允許讀取的 Namespace 白名單（亦供 `/temporal-approvals` 切換 Namespace 使用）；`connection.defaultNamespace` 一定會自動包含在內。                                                                                          |
 | `connection.defaultNamespace`          | 後端／前端         | `default`            | 實體未設定 `temporal.io/namespace` 或 `spec.namespace` 時的預設 Namespace。                                                                                                                                                |
 | `connection.tls`                       | 後端               | `false`              | 是否使用 TLS（以系統 CA 驗證伺服器憑證）。不支援 mTLS 用戶端憑證，見[認證](#認證)。                                                                                                                                        |
 | `connection.auth.type`                 | 後端               | `none`               | `none`，或 `bearer`（在呼叫帶上 `Authorization: Bearer <token>`）。                                                                                                                                                        |

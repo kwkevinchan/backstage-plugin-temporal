@@ -180,6 +180,10 @@ YAML 範例在 [Zigflow](https://github.com/zigflow/zigflow) 裡執行，需要 
 
 ![時間軸分頁：群組列，以及 Expand groups、Collapse groups 按鈕。](../images/timeline.png)
 
+2. **待簽核清單（`/temporal-approvals`）。** 從側邊欄打開 **Approvals**，檢視宣告 `spec.approval` 的待簽核流程，依 **Owned by me** 或 **Initiated by me** 篩選，並在右側抽屜送出核准或駁回。見[任務 18：在 `/temporal-approvals` 審核與簽核流程](user-guide/18-approve-workflows.md)。
+
+3. **瀏覽器端 Codec Server 解密（選用）。** 若 Worker 使用加密 Payload Codec，在 `app-config.yaml` 設定 `temporal.codec.endpoint` 並在 Codec Server 開啟 CORS 後，打開步驟抽屜或執行 Query／Update 時會在瀏覽器懶載入解密。見[任務 17：設定瀏覽器端 Codec Server 解密加密 Payload](user-guide/17-configure-codec-server.md)。
+
 ## 8. 從 Temporal 這一側看
 
 用 CLI（同一個伺服器，`localhost:7233`）：

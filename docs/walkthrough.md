@@ -375,6 +375,18 @@ does not use Event Groups yet. See [Event groups](reference/screens-and-features
 
 ![The Timeline tab with group rows and the Expand groups and Collapse groups buttons.](images/timeline.png)
 
+2. **Approvals inbox (`/temporal-approvals`).** Open **Approvals** from the
+   sidebar to inspect pending runs whose `TemporalWorkflow` declares
+   `spec.approval`, filter by **Owned by me** or **Initiated by me**, and
+   approve or reject from the right drawer. See
+   [Task 18: Approve or reject workflows](user-guide/18-approve-workflows.md).
+
+3. **Browser-side Codec Server decoding (optional).** If your Temporal workers
+   encrypt payloads with a Payload Codec, set `temporal.codec.endpoint` in
+   `app-config.yaml` and configure CORS on your Codec Server so encrypted step
+   inputs, outputs, and Query/Update results decode lazily in the browser. See
+   [Task 17: Decode encrypted payloads with a Codec Server](user-guide/17-configure-codec-server.md).
+
 ## 8. The Temporal side
 
 With the CLI (the same server, `localhost:7233`):
