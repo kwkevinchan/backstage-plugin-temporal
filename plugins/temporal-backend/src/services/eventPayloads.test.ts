@@ -130,6 +130,80 @@ describe('extractEventRawPayloads', () => {
       extractEventRawPayloads(completed).payloads['outcome.success'],
     ).toEqual([samplePayload]);
   });
+
+  it('extracts MarkerRecorded details.<name>.payloads for local activity and side effect without touching failure.encodedAttributes', () => {
+    const dataPayload = {
+      metadata: { encoding: b64('json/plain') },
+      data: b64('{"activityType":"fetchRate"}'),
+    };
+    const resultPayload = {
+      metadata: {
+        encoding: b64('binary/encrypted'),
+        'encryption-key-id': b64('key-1'),
+      },
+      data: b64('encrypted-local-result'),
+    };
+    const sideEffectPayload = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('encrypted-side-effect'),
+    };
+    const encodedFailureAttr = {
+      metadata: { encoding: b64('binary/encrypted') },
+      data: b64('encrypted-failure'),
+    };
+
+    const localActivityMarker = {
+      eventId: '14',
+      eventType: 'EVENT_TYPE_MARKER_RECORDED',
+      markerRecordedEventAttributes: {
+        markerName: 'core_local_activity',
+        details: {
+          data: { payloads: [dataPayload] },
+          result: { payloads: [resultPayload] },
+        },
+        failure: {
+          message: 'Encoded failure',
+          encodedAttributes: encodedFailureAttr,
+        },
+      },
+    };
+
+    expect(extractEventRawPayloads(localActivityMarker)).toEqual({
+      eventId: '14',
+      eventType: 'MarkerRecorded',
+      payloads: {
+        'details.data': [dataPayload],
+        'details.result': [resultPayload],
+      },
+    });
+
+    const sideEffectMarker = {
+      eventId: '15',
+      eventType: 'EVENT_TYPE_MARKER_RECORDED',
+      markerRecordedEventAttributes: {
+        markerName: 'SideEffect',
+        details: {
+          'side-effect-id': {
+            payloads: [
+              { metadata: { encoding: b64('json/plain') }, data: b64('1') },
+            ],
+          },
+          data: { payloads: [sideEffectPayload] },
+        },
+      },
+    };
+
+    expect(extractEventRawPayloads(sideEffectMarker)).toEqual({
+      eventId: '15',
+      eventType: 'MarkerRecorded',
+      payloads: {
+        'details.side-effect-id': [
+          { metadata: { encoding: b64('json/plain') }, data: b64('1') },
+        ],
+        'details.data': [sideEffectPayload],
+      },
+    });
+  });
 });
 
 describe('WorkflowHistoryReader.readEventById', () => {

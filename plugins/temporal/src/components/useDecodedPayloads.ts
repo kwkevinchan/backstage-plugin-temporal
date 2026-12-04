@@ -45,6 +45,16 @@ export interface CodecDecodeContext {
   field?: 'input' | 'result';
 }
 
+function isDecodedPayload(value: unknown): value is DecodedPayload {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    typeof (value as { encoding?: unknown }).encoding === 'string' &&
+    ('value' in value || 'undecodable' in value || 'external' in value)
+  );
+}
+
 function isUndecodable(
   value: unknown,
 ): value is Extract<DecodedPayload, { undecodable: true }> {
@@ -56,8 +66,24 @@ function isUndecodable(
   );
 }
 
+function isDetailsMap(
+  value: unknown,
+): value is Record<string, DecodedPayload | DecodedPayload[] | null> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !isDecodedPayload(value)
+  );
+}
+
 interface UndecodableEntry {
+  /** Present when the top-level payload is a marker details map (`{ [key]: ... }`). */
+  mapKey?: string;
+  /** Index within a top-level array or a map key's array (0 for a single payload). */
   index: number;
+  /** True when the value stored under `mapKey` is an array of payloads. */
+  isArrayItem?: boolean;
   item: Extract<DecodedPayload, { undecodable: true }>;
 }
 
@@ -75,7 +101,26 @@ function collectUndecodableEntries(
     }
     return out;
   }
-  return isUndecodable(payload) ? [{ index: 0, item: payload }] : [];
+  if (isUndecodable(payload)) {
+    return [{ index: 0, item: payload }];
+  }
+  if (isDetailsMap(payload)) {
+    const out: UndecodableEntry[] = [];
+    for (const [k, v] of Object.entries(payload)) {
+      if (Array.isArray(v)) {
+        for (let i = 0; i < v.length; i += 1) {
+          const item = v[i];
+          if (isUndecodable(item)) {
+            out.push({ mapKey: k, index: i, isArrayItem: true, item });
+          }
+        }
+      } else if (isUndecodable(v)) {
+        out.push({ mapKey: k, index: 0, isArrayItem: false, item: v });
+      }
+    }
+    return out;
+  }
+  return [];
 }
 
 function selectEventPayloads(
@@ -152,11 +197,15 @@ export function useDecodedPayload(
   if (needsDecode && namespace) {
     if (hasInlineRaw) {
       const inlineSig = JSON.stringify(
-        undecodables.map(u => [u.index, u.item.raw]),
+        undecodables.map(u => [u.mapKey ?? '', u.index, u.item.raw]),
       );
       decodeKey = `inline:${namespace}:${inlineSig}`;
     } else if (canFetchEvent) {
-      const idxSig = undecodables.map(u => u.index).join(',');
+      const idxSig = undecodables
+        .map(u =>
+          u.mapKey !== undefined ? `${u.mapKey}[${u.index}]` : String(u.index),
+        )
+        .join(',');
       decodeKey = `event:${namespace}:${workflowId}:${runId}:${eventId}:${
         field ?? ''
       }:${idxSig}`;
@@ -186,12 +235,13 @@ export function useDecodedPayload(
     const run = async () => {
       const currentPayload = payloadRef.current;
       const currentUndecodables = undecodablesRef.current;
+      let entriesToDecode: UndecodableEntry[] = currentUndecodables;
       let rawToDecode: RawTemporalPayload[];
 
       if (hasInlineRaw) {
         rawToDecode = currentUndecodables.map(u => u.item.raw!);
       } else {
-        let fetchedList: RawTemporalPayload[];
+        let fetchedByField: Record<string, RawTemporalPayload[]>;
         try {
           const response = await temporalApi!.getEventPayloads!(
             {
@@ -202,7 +252,7 @@ export function useDecodedPayload(
             eventId!,
             { entityRef },
           );
-          fetchedList = selectEventPayloads(response.payloads, field);
+          fetchedByField = response.payloads;
         } catch (e) {
           if (!cancelled) {
             const msg = e instanceof Error ? e.message : String(e);
@@ -215,20 +265,38 @@ export function useDecodedPayload(
           return;
         }
         if (cancelled) return;
-        if (fetchedList.length === 0) {
-          setDecoding(false);
-          return;
-        }
-        // Only send the raw entries at undecodable indices so mixed plain +
-        // encrypted argument lists preserve their original positions.
-        if (Array.isArray(currentPayload)) {
-          if (fetchedList.length === currentPayload.length) {
-            rawToDecode = currentUndecodables.map(u => fetchedList[u.index]);
-          } else {
-            rawToDecode = fetchedList.slice(0, currentUndecodables.length);
+
+        if (isDetailsMap(currentPayload)) {
+          entriesToDecode = [];
+          rawToDecode = [];
+          for (const entry of currentUndecodables) {
+            const key = entry.mapKey;
+            if (!key) continue;
+            const list =
+              fetchedByField[`details.${key}`] ?? fetchedByField[key];
+            if (!list || list.length === 0) continue;
+            const raw = entry.isArrayItem ? list[entry.index] : list[0];
+            if (!raw) continue;
+            entriesToDecode.push(entry);
+            rawToDecode.push(raw);
           }
         } else {
-          rawToDecode = fetchedList;
+          const fetchedList = selectEventPayloads(fetchedByField, field);
+          if (fetchedList.length === 0) {
+            setDecoding(false);
+            return;
+          }
+          // Only send the raw entries at undecodable indices so mixed plain +
+          // encrypted argument lists preserve their original positions.
+          if (Array.isArray(currentPayload)) {
+            if (fetchedList.length === currentPayload.length) {
+              rawToDecode = currentUndecodables.map(u => fetchedList[u.index]);
+            } else {
+              rawToDecode = fetchedList.slice(0, currentUndecodables.length);
+            }
+          } else {
+            rawToDecode = fetchedList;
+          }
         }
       }
 
@@ -257,10 +325,34 @@ export function useDecodedPayload(
         const merged = [...currentPayload];
         for (
           let k = 0;
-          k < currentUndecodables.length && k < results.length;
+          k < entriesToDecode.length && k < results.length;
           k += 1
         ) {
-          merged[currentUndecodables[k].index] = results[k];
+          merged[entriesToDecode[k].index] = results[k];
+        }
+        setDecodedState({ key: decodeKey, value: merged as StepPayload });
+      } else if (isDetailsMap(currentPayload)) {
+        const merged: Record<string, DecodedPayload | DecodedPayload[] | null> =
+          { ...currentPayload };
+        const clonedArrays = new Set<string>();
+        for (
+          let k = 0;
+          k < entriesToDecode.length && k < results.length;
+          k += 1
+        ) {
+          const entry = entriesToDecode[k];
+          const key = entry.mapKey;
+          if (!key) continue;
+          if (entry.isArrayItem) {
+            if (!clonedArrays.has(key)) {
+              const existing = merged[key];
+              merged[key] = Array.isArray(existing) ? [...existing] : [];
+              clonedArrays.add(key);
+            }
+            (merged[key] as DecodedPayload[])[entry.index] = results[k];
+          } else {
+            merged[key] = results[k];
+          }
         }
         setDecodedState({ key: decodeKey, value: merged as StepPayload });
       } else {
