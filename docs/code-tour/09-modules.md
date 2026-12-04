@@ -24,9 +24,9 @@ How do the Approvals, Zigflow, Scaffolder, Actions, and LLM modules connect to t
 
 The eight optional modules connect to the core plugin only through public boundaries: `temporal-common`, `temporal-node`, `temporal-react`, `temporal/ui`, and `temporalPlugin` (for Zigflow's legacy tab).
 
-- **Scaffolder and Actions backend modules**: Call `/api/temporal/...` through `TemporalPluginClient` with `onBehalfOf` tokens instead of calling Temporal directly. Both block non-user writes by default (`allowServiceWrites: false`).
+- **Scaffolder and Actions backend modules**: Call `/api/temporal/...` through `TemporalPluginClient` with `onBehalfOf` tokens instead of calling Temporal directly, so core permissions and audits apply. Both block non-user writes by default (`allowServiceWrites: false`).
 - **Scaffolder frontend module**: Provides the workflow picker and redirects finished tasks to `temporalWorkflowUrl`.
-- **Approvals frontend module**: Reads `spec.approval` from catalog `TemporalWorkflow` entities, then queries runs and sends decisions through `temporalApiRef` and `temporal/ui`.
+- **Approvals frontend module**: Reads `spec.approval` from catalog `TemporalWorkflow` entities, then queries runs and sends decisions through `temporalApiRef`. It uses `temporal/ui` for forms and payload display.
 - **Zigflow modules**: The backend mounts its route on `pluginId: 'temporal'`, authorizes via `temporalAccessServiceRef`, and sandboxes file, URL, and YAML reads. The frontend uses `temporal/ui` to overlay live run state onto parsed YAML.
 - **LLM modules**: The backend registers a graph enricher via `temporalGraphExtensionPoint` and reads steps through `temporalHistoryStepsServiceRef`. The frontend plugs into the graph, drawer, and timeline as a step extension.
 
