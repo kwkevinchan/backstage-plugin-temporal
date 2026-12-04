@@ -14,13 +14,17 @@
  * limitations under the License.
  */
 
-import { createBackendModule } from '@backstage/backend-plugin-api';
+import {
+  coreServices,
+  createBackendModule,
+} from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { TemporalTemplateEntityProcessor } from './TemporalTemplateEntityProcessor';
 import { TemporalWorkflowEntityProcessor } from './TemporalWorkflowEntityProcessor';
 
 /**
- * Catalog module that adds the `TemporalWorkflow` and `TemporalTemplate` kinds.
+ * Catalog module that adds the `TemporalWorkflow` kind and (when
+ * `temporal.templates.enabled: true`) processes `TemporalTemplate` entities.
  *
  * @public
  */
@@ -29,10 +33,23 @@ export const catalogModuleTemporalWorkflowKind = createBackendModule({
   moduleId: 'temporal-workflow-kind',
   register(reg) {
     reg.registerInit({
-      deps: { catalog: catalogProcessingExtensionPoint },
-      async init({ catalog }) {
+      deps: {
+        catalog: catalogProcessingExtensionPoint,
+        config: coreServices.rootConfig,
+        logger: coreServices.logger,
+      },
+      async init({ catalog, config, logger }) {
         catalog.addProcessor(new TemporalWorkflowEntityProcessor());
-        catalog.addProcessor(new TemporalTemplateEntityProcessor());
+        const templatesEnabled =
+          config.getOptionalBoolean('temporal.templates.enabled') ?? false;
+        if (templatesEnabled) {
+          logger.warn(
+            "TemporalTemplate processing is enabled (temporal.templates.enabled: true). Ensure your Backstage Permission Policy restricts 'temporal.io/internal-execution-template: true' entities to service principals (for example using restrictInternalTemporalTemplates from '@kwkevinchan/backstage-plugin-temporal-backend/alpha').",
+          );
+        }
+        catalog.addProcessor(
+          new TemporalTemplateEntityProcessor({ enabled: templatesEnabled }),
+        );
       },
     });
   },

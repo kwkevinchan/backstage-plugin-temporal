@@ -197,9 +197,12 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
 
 ## `TemporalTemplate` (hybrid approval templates)
 
-`temporal-backend` registers `TemporalTemplateEntityProcessor` alongside
-`TemporalWorkflowEntityProcessor` by default. A single
-`apiVersion: temporal.io/v1alpha1`, `kind: TemporalTemplate` YAML combines:
+`TemporalTemplate` processing is **disabled by default**
+(`temporal.templates.enabled: false`). After configuring a Backstage Permission
+Policy (for example with `restrictInternalTemporalTemplates` or RBAC), set
+`temporal.templates.enabled: true` in `app-config.yaml` to enable
+`TemporalTemplateEntityProcessor`. A single `apiVersion: temporal.io/v1alpha1`,
+`kind: TemporalTemplate` YAML combines:
 
 - Backstage Scaffolder `parameters` (including native UI pickers such as
   `OwnerPicker` and `RepoUrlPicker`).

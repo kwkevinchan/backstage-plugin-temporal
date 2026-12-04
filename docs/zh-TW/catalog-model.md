@@ -113,7 +113,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 ## `TemporalTemplate`（混合式簽核範本）
 
-`temporal-backend` 預設會同時註冊 `TemporalWorkflowEntityProcessor` 與 `TemporalTemplateEntityProcessor`。單一 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` YAML 可整合：
+`TemporalTemplate` 處理**預設關閉**（`temporal.templates.enabled: false`）。請先設定 Backstage Permission Policy（例如呼叫 `restrictInternalTemporalTemplates` 或設定 RBAC 條件），再到 `app-config.yaml` 設 `temporal.templates.enabled: true` 啟用 `TemporalTemplateEntityProcessor`。單一 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` YAML 可整合：
 
 - Backstage Scaffolder `parameters`（支援原生 `OwnerPicker`、`RepoUrlPicker` 等 UI 欄位）。
 - CNCF Serverless Workflow `do:` 步驟：混合 Zigflow 任務（`listen`、`switch`、`wait`、`call`、`set`）與內嵌 `scaffolder:` 區塊，統一使用 `${{ ... }}` 運算式。

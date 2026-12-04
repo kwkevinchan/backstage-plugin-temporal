@@ -8,6 +8,9 @@ import { Conditions } from '@backstage/plugin-permission-node';
 import { PermissionCondition } from '@backstage/plugin-permission-common';
 import { PermissionCriteria } from '@backstage/plugin-permission-common';
 import { PermissionRule } from '@backstage/plugin-permission-node';
+import { PolicyDecision } from '@backstage/plugin-permission-common';
+import type { PolicyQuery } from '@backstage/plugin-permission-node';
+import type { PolicyQueryUser } from '@backstage/plugin-permission-node';
 import { ResourcePermission } from '@backstage/plugin-permission-common';
 import { ServiceFactory } from '@backstage/backend-plugin-api';
 import { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
@@ -20,6 +23,17 @@ export const createTemporalWorkflowConditionalDecision: (
   permission: ResourcePermission<'temporal-workflow'>,
   conditions: PermissionCriteria<PermissionCondition<'temporal-workflow'>>,
 ) => ConditionalPolicyDecision;
+
+// @alpha
+export const excludeInternalTemporalTemplatesCondition: PermissionCriteria<
+  PermissionCondition<'catalog-entity'>
+>;
+
+// @alpha
+export function restrictInternalTemporalTemplates(
+  request: PolicyQuery,
+  user?: PolicyQueryUser,
+): PolicyDecision | undefined;
 
 // @alpha
 export const temporalAccessServiceFactory: ServiceFactory<
