@@ -7,7 +7,7 @@ Terminology follows the [Glossary](glossary.md).
 This guide answers one question: what do you need to know about Temporal to
 read the plugin's screens? It covers the problem Temporal solves, who talks to
 whom, the core concepts, a minimal example, and what an execution looks like
-in its event history. It is a summary written for this plugin; the links point
+in its event history. It is a summary written for this plugin. The links point
 to the official documentation for details and for the numbers that change
 between versions.
 
@@ -27,8 +27,8 @@ An ordinary request handler finishes in a moment. Many business processes do
 not: they run for days, wait for a person, and fail halfway. Create an order,
 reserve stock, wait three days for a manager's approval, deploy, notify. If you
 write this yourself you also write the scheduling, the retries, the state in a
-database and the logic that resumes after a restart. Temporal does that part;
-you write the sequence of steps as ordinary code.
+database and the logic that resumes after a restart. Temporal does that part.
+You write the sequence of steps as ordinary code.
 
 - **Durable execution.** Every step of a workflow is recorded on the server. If
   a worker crashes or is redeployed, the workflow continues where it stopped,
@@ -61,7 +61,7 @@ code: it polls the service for work, executes it and reports back.
 - The **Temporal Service** records every step as an event and puts the next
   piece of work on a task queue.
 - A **Worker** registers workflow and activity code, long-polls a task queue,
-  runs what it receives and reports the result. A Worker opens no port; it
+  runs what it receives and reports the result. A Worker opens no port. It
   connects to the service, so it can run anywhere that can reach the service.
   To process more work, run more Workers on the same task queue.
 
@@ -72,10 +72,10 @@ Storage and never touches Temporal's database.
 ### Inside the Temporal Service
 
 The service is one binary that runs in four roles, which can be scaled
-separately: **Frontend** (the only gRPC entry point; Clients, Workers and this
-plugin connect to it), **History** (the state and event history of every
-workflow execution, and its timers), **Matching** (task queues; Workers'
-long polls wait here) and an internal **Worker** that runs Temporal's own system
+separately: **Frontend** (the only gRPC entry point, which Clients, Workers, and this
+plugin connect to), **History** (the state and event history of every
+workflow execution, and its timers), **Matching** (task queues, where Workers'
+long polls wait) and an internal **Worker** that runs Temporal's own system
 workflows. `temporal server start-dev` runs everything in one process with
 SQLite, which is what the development setup of this repository uses. See
 [Temporal Service](https://docs.temporal.io/temporal-service) and the
@@ -88,15 +88,15 @@ Read it from the left. Everything that connects (Clients, the CLI, your
 Workers when they poll, the plugin's backend) talks to the Frontend only. The
 Frontend does authorization, rate limiting and validation, then routes a
 request about a workflow to History and a poll to Matching. History owns each
-execution's state; executions are spread over a fixed number of history
+execution's state. Executions are spread over a fixed number of history
 shards, which is chosen when the cluster is created and cannot be changed
 afterwards. When a workflow can progress, History enqueues a task on
 Matching, which pairs it with a polling Worker (details below). The internal
 Worker is not yours: it runs Temporal's own background work.
 
-Two stores sit behind it (the right side of the figure): **persistence** (workflow state and history; Matching keeps the
-tasks nobody has picked up here too) and **visibility** (lists and search,
-fed by History). The plugin lists workflows by querying
+Two stores sit behind it (the right side of the figure). **Persistence** holds
+workflow state and history, plus tasks Matching has not handed out yet.
+**Visibility** powers lists and search, fed by History. The plugin lists workflows by querying
 visibility (the orange dashed line), so it needs a Temporal server with
 [advanced visibility](https://docs.temporal.io/self-hosted-guide/visibility)
 (a SQL database that supports it, or Elasticsearch/OpenSearch), and the custom
@@ -107,12 +107,12 @@ a list.
 
 ### How a task queue works
 
-A task queue is not something you create in advance; it exists as soon as a
+A task queue is not something you create in advance. It exists as soon as a
 Worker or a Client uses its name. Under one name there are two queues, one for
 workflow tasks and one for activity tasks, which Workers poll separately. When
-a Worker is waiting, a task is handed over directly; otherwise it waits in the
+a Worker is waiting, a task is handed over directly. Otherwise it waits in the
 queue until a Worker arrives. One task goes to one Worker. If no Worker listens,
-tasks wait and the workflow does not fail; it just does not advance. The
+tasks wait and the workflow does not fail. It just does not advance. The
 plugin shows this as "Waiting for a worker" on an activity that is scheduled
 but not started.
 
@@ -129,14 +129,14 @@ The numbers follow `order-1001` from the example below:
    `sendEmail`" (the line across the top, through the Frontend). History
    records them as events and puts an Activity Task on the Activity Task queue.
 4. Any Worker polling that queue can take it. Two Workers on one queue share
-   the work; one task goes to one Worker.
+   the work. One task goes to one Worker.
 5. A Worker that has run a workflow keeps its state in memory, and the service
    prefers to send that workflow's next Workflow Task to the same Worker through
    a "sticky" queue that only it polls, which avoids replaying the history. If
    that Worker does not take the task in time, it goes back to the normal queue
    for any Worker. Activity Tasks do not use sticky queues.
 
-Each queue is split into partitions to spread the load; you do not
+Each queue is split into partitions to spread the load. You do not
 configure it, but it can affect the order in which tasks are handed out. See
 [Task Queues](https://docs.temporal.io/task-queue) and
 [Tasks](https://docs.temporal.io/tasks).
@@ -162,45 +162,45 @@ work from the Task Queue and does it. Orange dashes are the plugin.
 ### The workflow itself
 
 - **Namespace.** The unit of isolation. Workflows in different namespaces do
-  not see each other; retention and access control are set per namespace. The
+  not see each other. Retention and access control are set per namespace. The
   plugin reads only the namespaces you list in `temporal.connection.namespaces`
   and never creates or changes one. Screen: the **Namespace** field of the
-  **Workflow type** card; "Namespace: default" under the list title.
+  **Workflow type** card, and "Namespace: default" under the list title.
 - **Workflow Definition.** The code that says how the workflow proceeds, an
   async function. It must be replayable: the same history must lead to the same
   decisions, so it must not read the clock, use random numbers or call the
-  network directly; those belong in activities. Screen: none in the core
-  plugin; workflows written in YAML or code can show a **Definition** tab
+  network directly. Those belong in activities. Screen: none in the core
+  plugin. Workflows written in YAML or code can show a **Definition** tab
   through [another module](concepts-to-plugin.md#what-the-plugin-adds).
 - **Workflow Type.** The name of a definition, for example `orderWorkflow`. You
   start a workflow by naming its type. Screen: the **Workflow type** column and
   card.
 - **Workflow Execution.** One start of a type, like an object of a class: one
-  definition, many executions. Screen: one row of **Workflow executions**; its
+  definition, many executions. Screen: one row of **Workflow executions**, and its
   details page.
 - **Workflow ID and Run ID.** The Workflow ID is a business key you choose, and
   at most one open execution can have it, which prevents duplicates. The Run ID
   is a UUID made by the server and changes with every Continue-As-New (or retry
-  of the whole workflow). Screen: the **Workflow ID** column; the **Run ID** and
+  of the whole workflow). Screen: the **Workflow ID** column, and the **Run ID** and
   `Run 2 of 3` in the details header.
 
 ### Doers and queues
 
 - **Activity.** A step that talks to the outside world: call an API, write to a
-  database, send an email, call a model. It can fail, be retried and be slow;
-  its result is recorded in the history. Most boxes in the plugin's graph are
+  database, send an email, call a model. It can fail, be retried, and be slow.
+  Its result is recorded in the history. Most boxes in the plugin's graph are
   activities. Screen: boxes in the graph, the **Steps** table, **Attempt** in
   the step panel, **Pending activities** on the **Details** tab.
 - **Worker.** Your process that registers workflow and activity code and polls
-  for work. Screen: none; the plugin has no Worker list, only "Waiting for a
+  for work. Screen: none. The plugin has no Worker list, only "Waiting for a
   worker" on an activity that nobody has picked up.
 - **Task Queue.** The named waiting area on the server. Screen: the **Task
   queue** field of the list and details.
 - **Retry Policy.** How a failed activity is retried: first interval,
   multiplier, maximum attempts, errors that are not retried. By default an
   activity retries without limit, so set a maximum. Screen: `×3` on a box and
-  "2 retries" in the timeline; the policy itself is not shown.
-- **Timer.** A `sleep()` or the timeout of a wait, kept by the server; the
+  "2 retries" in the timeline. The policy itself is not shown.
+- **Timer.** A `sleep()` or the timeout of a wait, kept by the server. The
   Worker does nothing while it runs. Screen: a box titled `Timer 24h` whose
   subtitle says when it fires (for example `Fires in 23h 59m`), and a **Fires**
   field in the step panel. When the timer is the time limit of a wait and a
@@ -213,13 +213,13 @@ attempt that ran last.
 
 ![The timeline of one Activity, sendEmail: it waits in the Task Queue, attempt 1 fails, the Server waits 1 second, attempt 2 fails, the Server waits 2 seconds, attempt 3 succeeds; then the Server keeps a 5 minute Timer while the Worker does nothing.](images/activity-retries.excalidraw.svg)
 
-Read the rows as who holds the task. In the top row it waits in the Task Queue;
-in the middle row a Worker runs one attempt. When an attempt fails, the
+Read the rows as who holds the task. In the top row it waits in the Task Queue.
+In the middle row a Worker runs one attempt. When an attempt fails, the
 Server, not the Worker, waits for the retry interval and then puts the task on
-the queue again; during that wait and during a Timer the Worker holds nothing.
+the queue again. During that wait and during a Timer the Worker holds nothing.
 The intervals are those of the retry policy of the example below (the
 defaults: initial interval 1 s, backoff coefficient 2). To get an Activity and
-a Timer on one timeline the figure sleeps after the Activity; the example below
+a Timer on one timeline the figure sleeps after the Activity. The example below
 sleeps before it. The history keeps only the last attempt (see
 [what an execution looks like](#what-an-execution-looks-like-in-the-event-history)),
 which is why the plugin can show `×3` and "2 retries" but not each attempt.
@@ -245,19 +245,19 @@ encrypts, what lands in S3 is already encrypted.
 
 - **Signal.** A message sent into a workflow without waiting for an answer. The
   workflow receives it in a handler and changes its state. It is recorded in
-  the history. Screen: **Signal…** button; Signal steps in the graph.
+  the history. Screen: **Signal…** button, and Signal steps in the graph.
 - **Query.** Reads the current state of a workflow. It changes nothing and is
   not recorded. It also works on a closed workflow, if a Worker is online.
   Screen: **Query…** button.
 - **Update.** Like a Signal, but it waits until the workflow has handled it and
   returns a result, and a validator can reject an invalid request before it is
-  recorded. Screen: **Update…** button; Update steps in the graph (a rejected
+  recorded. Screen: **Update…** button, and Update steps in the graph (a rejected
   update is not in the history, so it is not shown).
 - **Cancel and Terminate.** Cancel asks the workflow to stop, and it can clean
   up (for example roll back). Terminate ends it at once without running any of
   its code, and takes a reason. Screen: **Cancel** and **Terminate** buttons.
-  The plugin adds **Rerun**, which starts a new execution with the same input;
-  it is the plugin's own combination of operations, not a Temporal API.
+  The plugin adds **Rerun**, which starts a new execution with the same input.
+  It is the plugin's own combination of operations, not a Temporal API.
 
 ### Long-running workflows
 
@@ -268,13 +268,13 @@ encrypts, what lands in S3 is already encrypted.
   chains the Runs together. Screen: `Run 2 of 3`, links to the runs before and
   after, and the status **Continued as new**.
 - **Child Workflow.** A workflow started by another workflow, with its own ID
-  and history; the parent can wait for its result. Screen: a child workflow box
+  and history. The parent can wait for its result. Screen: a child workflow box
   that links to the child's details page.
 
 ### Finding workflows and carrying data
 
 - **Search Attributes.** Fields on an execution that can be searched and
-  filtered; their types are registered on the server first. **Memo** holds
+  filtered. Their types are registered on the server first. **Memo** holds
   notes that cannot be searched. The plugin uses a search attribute to learn
   which entity a workflow belongs to (`BackstageEntityRef`) and who started it
   (`BackstageInitiator`). Screen: **Search attributes** and **Memo** on the
@@ -287,14 +287,14 @@ encrypts, what lands in S3 is already encrypted.
 - **Codec.** A step after the Data Converter that transforms a whole Payload,
   usually to encrypt or compress it. Once encrypted, neither the server nor any
   UI can read it unless a Codec Server decodes it. Screen: the backend never
-  holds decryption keys or decrypts payloads; without a Codec Server, the plugin
-  shows the kind, encoding and size of an undecodable payload, and when
+  holds decryption keys or decrypts payloads. Without a Codec Server, the plugin
+  shows the kind, encoding and size of an undecodable payload. When
   `temporal.codec.endpoint` is set, the browser lazily decodes it directly
   against your Codec Server ([setup](reference/configuration.md#payload-decoding-codec-server)).
 - **External Storage.** An SDK feature (public preview) that stores payloads
   above a threshold in S3 and keeps a reference in the history. See
   [External Storage](https://docs.temporal.io/external-storage) for the
-  thresholds and versions. Screen: the plugin does not read the bucket; the step panel shows where the
+  thresholds and versions. Screen: the plugin does not read the bucket. The step panel shows where the
   payload is stored (`s3://bucket/key` and the SHA-256)
   ([setup](reference/configuration.md#large-payloads-external-storage)).
 
@@ -410,8 +410,8 @@ of the next figure. The plugin groups the events of each step into one box.
 ![The event history of order-1001 on the left, with the workflow-task events greyed out, and the plugin's step graph on the right with Start, a canceled Timer, Signal, Timer, sendEmail and End boxes; dashed arrows link events to boxes.](images/events-to-steps.excalidraw.svg)
 
 Events are numbered in order and only appended. Workflow tasks (grey) are the
-Worker's internal steps of running workflow code; the plugin hides them by
-default. `condition(…, '24 hours')` starts a timer; when the Signal makes the
+Worker's internal steps of running workflow code. The plugin hides them by
+default. `condition(…, '24 hours')` starts a timer. When the Signal makes the
 condition true, the SDK cancels it (`TimerCanceled`), so the first Timer box is
 marked canceled. Two events (`TimerStarted`, `TimerFired`) make the second Timer
 box, and
@@ -432,19 +432,19 @@ when needed, runs the workflow code again to compute the state.
   a timer or waits for a signal, the SDK sends a command to the server, which
   records it.
 - **Replay.** After a crash or a deployment, a Worker runs the workflow code
-  from the start. Steps that already have events are not done again; the SDK
+  from the start. Steps that already have events are not done again. The SDK
   returns their recorded results to the code. "The variables are still there"
   means they are computed again.
 - **The price is determinism.** Replaying the same history must produce the same
   commands in the same order. Workflow code therefore cannot use random numbers,
-  the current time, the network or files directly; those go into activities,
+  the current time, the network or files directly. Those go into activities,
   whose results are recorded. The TypeScript SDK runs workflows in a sandbox that
   replaces `Math.random` and `Date` with replayable versions. If you change the
   order of steps, running executions can no longer replay (a nondeterminism
-  error); use patching ([TypeScript versioning](https://docs.temporal.io/develop/typescript/workflows/versioning)).
+  error). Use patching ([TypeScript versioning](https://docs.temporal.io/develop/typescript/workflows/versioning)).
 - **Replay is not constant.** With sticky queues a Worker keeps the state in
   memory and replays only when the state is evicted or another Worker takes over.
-- **Long histories** use Continue-As-New (see above); the plugin's **Continued as
+- **Long histories** use Continue-As-New (see above). The plugin's **Continued as
   new** status is this.
 
 See [Event History](https://docs.temporal.io/encyclopedia/event-history) and the

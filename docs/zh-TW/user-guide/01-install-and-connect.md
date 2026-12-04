@@ -72,7 +72,7 @@
    });
    ```
 
-7. 若使用**舊前端系統**，在 `packages/app/src/App.tsx` 掛載 `/temporal` 路由，在 `Root.tsx` 加入側邊欄項目，並在 `EntityPage.tsx` 加入實體分頁與 `TemporalWorkflow` 實體頁：
+7. 若使用**舊前端系統**，在 `packages/app/src/App.tsx` 掛載 `/temporal` 路由，並在 `Root.tsx` 加入側邊欄項目。接著在 `EntityPage.tsx` 加入實體分頁與 `TemporalWorkflow` 實體頁：
 
    ```tsx
    // App.tsx

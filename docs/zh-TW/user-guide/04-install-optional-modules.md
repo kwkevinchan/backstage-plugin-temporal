@@ -4,7 +4,7 @@
 
 ## 你要做的事
 
-依團隊需求加裝選用的前後端模組，啟用待簽核清單頁、AI 模型檢視、YAML 定義分頁、軟體範本整合或 AI 助理動作。
+依團隊需求加裝選用的前後端模組。可啟用待簽核清單頁、AI 模型檢視、YAML 定義分頁、軟體範本整合或 AI 助理動作。
 
 ## 前提
 
@@ -21,7 +21,7 @@
    yarn --cwd packages/app add @kwkevinchan/backstage-plugin-temporal-module-approvals
    ```
 
-   在新前端系統加入 `@kwkevinchan/backstage-plugin-temporal-module-approvals/alpha`；舊前端系統掛載 `<Route path="/temporal-approvals" element={<TemporalApprovalsPage />} />` 與側邊欄連結（首頁可選加 `TemporalPendingApprovalsCard`）。`spec.approval` 與 Search Attribute 設定見[任務 18](18-approve-workflows.md)。
+   在新前端系統加入 `@kwkevinchan/backstage-plugin-temporal-module-approvals/alpha`。舊前端系統掛載 `<Route path="/temporal-approvals" element={<TemporalApprovalsPage />} />` 與側邊欄連結（首頁可選加 `TemporalPendingApprovalsCard`）。`spec.approval` 與 Search Attribute 設定見[任務 18](18-approve-workflows.md)。
 
 2. **LLM 模型與工具呼叫檢視（實驗性）**：安裝後端與前端模組：
 
@@ -81,7 +81,7 @@
    );
    ```
 
-   在新前端系統加入 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha`（同時啟用任務完成後自動跳轉至 Temporal 執行頁）；舊前端系統於 `ScaffolderFieldExtensions` 加入 `TemporalWorkflowPickerFieldExtension`，並在 `ScaffolderPage` 傳入 `TemplateOutputsComponent={TemporalTemplateOutputs}`。
+   在新前端系統加入 `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha`（同時啟用任務完成後自動跳轉至 Temporal 執行頁）。舊前端系統於 `ScaffolderFieldExtensions` 加入 `TemporalWorkflowPickerFieldExtension`，並在 `ScaffolderPage` 傳入 `TemplateOutputsComponent={TemporalTemplateOutputs}`。
 
 5. **Actions registry（供 AI 助理與 MCP client 使用）**：在與核心外掛相同的後端安裝模組：
 

@@ -10,7 +10,7 @@ Interact with a running workflow or complete a human approval from the details p
 
 - **Signal…** requires `temporal.workflow.signal` permission and `temporal.control.enabled` not set to `false`.
 - **Update…** requires `temporal.workflow.update` permission and a live Worker.
-- **Query…** requires `temporal.workflow.query` permission and a live Worker; it still works when `temporal.control.enabled` is `false`.
+- **Query…** requires `temporal.workflow.query` permission and a live Worker. It still works when `temporal.control.enabled` is `false`.
 - See [Glossary — message, handler, definition](../glossary.md#message-handler-definition) and [Workflow controls](../reference/permissions.md#workflow-controls).
 
 ## Steps
@@ -29,7 +29,7 @@ Interact with a running workflow or complete a human approval from the details p
 
 ![Send an update dialog of ticketWorkflow. Number 3 marks the dialog with setPriority selected, JSON arguments filled in, and the Send update button.](../images/user-guide/ug-10-update-dialog.excalidraw.svg)
 
-4. **Run a Query**: Select **Query…**, choose a name (such as `state`), enter arguments, and select **Run query** to inspect the result.
+4. **Run a Query**: Select **Query…**, choose a name (such as `state`), and enter arguments. Select **Run query** to inspect the result.
 
 <!-- screenshot-id: ug-10-query-dialog -->
 
@@ -39,8 +39,8 @@ Interact with a running workflow or complete a human approval from the details p
 
 ## Result
 
-- **Signal** returns immediately, writes to Event History, and adds a Signal node; `Paused` runs accept Signals and process them after Unpause.
-- **Update** waits for the Worker and shows the return value; validator rejections return HTTP 400 without writing to Event History.
+- **Signal** returns immediately, writes to Event History, and adds a Signal node. `Paused` runs accept Signals and process them after Unpause.
+- **Update** waits for the Worker and shows the return value. Validator rejections return HTTP 400 without writing to Event History.
 - **Query** reads live state, returns JSON, and leaves Event History unchanged.
 - Every Signal, Update, and Query writes a Backstage auditor event and records `backstage:<principal>` in Temporal.
 

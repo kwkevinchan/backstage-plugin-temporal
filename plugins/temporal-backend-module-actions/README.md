@@ -36,12 +36,12 @@ The module uses the actions registry service of Backstage (`@alpha` in
 `temporal.pagePath` (for the links to the workflow pages, `/temporal` by
 default) and, as the Temporal plugin does,
 `temporal.connection.defaultNamespace`. Workflow-changing actions reject callers
-that are not signed-in users by default; set `temporal.actions.allowServiceWrites: true` to allow
+that are not signed-in users by default. Set `temporal.actions.allowServiceWrites: true` to allow
 them (see [Permissions, audit and errors](#permissions-audit-and-errors)).
 
 The module depends on `@kwkevinchan/backstage-plugin-temporal-node` for the
 HTTP client and `@kwkevinchan/backstage-plugin-temporal-common` for the shared
-definitions; it does not depend on the backend plugin package at runtime.
+definitions. It does not depend on the backend plugin package at runtime.
 
 ## Expose the actions through MCP
 
@@ -67,9 +67,9 @@ the name. The endpoint is `/api/mcp-actions/v1` of the backend.
 
 An MCP client needs a Backstage token. In the development app, the guest
 provider gives one: `GET http://localhost:7007/api/auth/guest/refresh` returns
-`backstageIdentity.token`; send it as `Authorization: Bearer <token>`. The
+`backstageIdentity.token`. Send it as `Authorization: Bearer <token>`. The
 actions then run as the guest user. In production, use the normal sign-in or
-the authentication setup of the MCP plugin itself; see the README and the
+the authentication setup of the MCP plugin itself. See the README and the
 documentation linked there of
 [`@backstage/plugin-mcp-actions-backend`](https://www.npmjs.com/package/@backstage/plugin-mcp-actions-backend).
 
@@ -85,14 +85,14 @@ documentation linked there of
 
 The attributes are static, so they describe the worst case of each call. The
 actions that change workflows are `destructive` because the module does not
-know what a started workflow, a signal or an update does in the workflow that
-receives it; this is also the Backstage default for an action that is not
+know what a started workflow, a signal, or an update does in the workflow that
+receives it. This is also the Backstage default for an action that is not
 `readOnly`. To hide them, exclude them with a rule that has `attributes: { destructive: true }`
-in `backend.actions.filter.exclude`; a rule in `include` keeps only the
+in `backend.actions.filter.exclude`. A rule in `include` keeps only the
 actions that match it.
 `start-workflow` is not idempotent because a call without `workflowId` starts a
 new workflow each time. With a `workflowId`, a repeated call fails while a
-workflow with that ID is still running; once that run has closed, the same ID
+workflow with that ID is still running. Once that run has closed, the same ID
 starts a new run (Temporal's default workflow ID reuse policy).
 
 **A caller must ask a person before it calls an action that is not
@@ -113,14 +113,14 @@ actions with `backend.actions.filter.exclude` (`attributes: { destructive: true 
 search attribute), the number of steps that are completed, running and failed
 with the names of those that run now, the failure of a failed run, and
 `workflowUrl`, the link to the run in Backstage. The failure has the
-message, kind and type, and the messages of its causes; stack traces and the
+message, kind, and type, and the messages of its causes. Stack traces and the
 payloads of steps are never returned. The step counts use the step kinds that
 the workflow pages count: activities, timers, child workflows, updates and
 signals sent.
 
 `signal-workflow` and `update-workflow` send only the names that the Temporal
-plugin allows (`temporal.control.allowedSignals` and `allowedUpdates`; every
-name when they are empty); a name that it refuses comes back as an error with
+plugin allows (`temporal.control.allowedSignals` and `allowedUpdates`, or every
+name when they are empty). A refused name returns an error with
 the reason.
 
 Without `runId`, `get-workflow`, `signal-workflow` and `update-workflow` use

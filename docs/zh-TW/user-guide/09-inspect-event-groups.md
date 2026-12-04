@@ -9,7 +9,7 @@
 ## 前提
 
 - 流程執行於 Temporal Server 1.32 以上，且使用支援寫入 Event Groups 的 SDK（TypeScript SDK 1.23 以上）。
-- Event Groups 為內建讀取功能，不需額外設定鍵；細節見 [Event groups](../../reference/screens-and-features.md#event-groups)。
+- Event Groups 為內建讀取功能，不需額外設定鍵。細節見 [Event groups](../../reference/screens-and-features.md#event-groups)。
 - 步驟與群組名詞見[名詞表 — 流程裡的步驟](../glossary.md#流程裡的步驟)。
 
 ## 步驟

@@ -9,9 +9,9 @@ Scaffolder frontend module of the unofficial [Backstage Temporal plugin](https:/
   form. Needs the Temporal frontend plugin to provide `temporalApiRef` (from
   `@kwkevinchan/backstage-plugin-temporal-react`).
 - Automatic redirect when a Scaffolder task finishes with a same-origin
-  `temporalWorkflowUrl` output (a hybrid `kind: TemporalTemplate` adds it automatically;
-  other templates set `temporalWorkflowUrl: ${{ steps.<id>.output.workflowUrl }}`
-  in `output`).
+  `temporalWorkflowUrl` output. A hybrid `kind: TemporalTemplate` adds it
+  automatically. Other templates set
+  `temporalWorkflowUrl: ${{ steps.<id>.output.workflowUrl }}` in `output`.
 
 ```sh
 yarn --cwd packages/app add @kwkevinchan/backstage-plugin-scaffolder-module-temporal
@@ -69,5 +69,5 @@ workflow:
 ```
 
 Without `entityRef`, the workflows of the namespace are listed, which needs
-`temporal.workflow.list`. The value is the workflow ID; at most the 50 newest
+`temporal.workflow.list`. The value is the workflow ID. At most the 50 newest
 matching workflows are offered.

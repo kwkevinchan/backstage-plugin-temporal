@@ -30,13 +30,13 @@ Run a Backstage Software Template with Temporal actions from **Create** to pick 
 
 <!-- screenshot-id: ug-14-scaffolder-task -->
 
-5. After the task finishes, if the template outputs a same-origin Temporal workflow link (`workflowUrl` from `temporal:workflow:start`), `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` automatically redirects you straight to the workflow details page (replacing the task history entry). Re-opening an already-completed task URL stays on the Scaffolder task page.
+5. Wait for the task to finish. If the template outputs a same-origin workflow link (`workflowUrl` from `temporal:workflow:start`), `@kwkevinchan/backstage-plugin-scaffolder-module-temporal` redirects you to the workflow details page. This replaces the task history entry. Re-opening an already-completed task URL stays on the Scaffolder task page.
 
 ## Result
 
 - Template actions call `/api/temporal` on behalf of the signed-in user (`onBehalfOf`), enforcing the same permissions and audit logs.
 - `temporal:workflow:wait` keeps waiting while a workflow is `Paused` instead of treating it as closed.
-- In the New Frontend System, auto-redirect works automatically once `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` is installed; in the Legacy Frontend System, pass `components={{ TaskPageComponent: ... }}` or `TemplateOutputsComponent={TemporalTemplateOutputs}` on `ScaffolderPage`.
+- In the New Frontend System, auto-redirect works once `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` is installed. In the Legacy Frontend System, pass `components={{ TaskPageComponent: ... }}` or `TemplateOutputsComponent={TemporalTemplateOutputs}` on `ScaffolderPage`.
 
 ## Troubleshooting
 

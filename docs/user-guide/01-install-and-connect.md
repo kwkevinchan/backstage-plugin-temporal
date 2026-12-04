@@ -72,7 +72,7 @@ Install the core Temporal backend and frontend plugins in Backstage and connect 
    });
    ```
 
-7. For the **legacy frontend system**, mount `/temporal` in `App.tsx`, add the sidebar item in `Root.tsx`, and add the entity tab and the `TemporalWorkflow` entity page in `EntityPage.tsx`:
+7. For the **legacy frontend system**, mount `/temporal` in `App.tsx` and add the sidebar item in `Root.tsx`. Then add the entity tab and the `TemporalWorkflow` entity page in `EntityPage.tsx`:
 
    ```tsx
    // App.tsx

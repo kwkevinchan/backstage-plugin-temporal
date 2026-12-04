@@ -22,7 +22,7 @@
 
 2. **情況 B：輸入或結果顯示無法解碼（Undecodable Payload）**
    - 點選步驟方塊開啟右側步驟面板。檢視畫面顯示的編碼名稱（例如 `binary/encrypted`）與位元組大小。
-   - 後端不持有解密金鑰，也不執行自訂 Data Converter。若要在 Backstage 內直接檢視明文，請設定 `temporal.codec.endpoint` 啟用瀏覽器端解密（見[任務 17](17-configure-codec-server.md)），或點選 **Open in Temporal UI** 在已連接 Codec Server 的 Web UI 檢視。
+   - 後端不持有解密金鑰，也不執行自訂 Data Converter。若要在 Backstage 內直接檢視明文，請設定 `temporal.codec.endpoint` 啟用瀏覽器端解密（見[任務 17](17-configure-codec-server.md)）。你也可點選 **Open in Temporal UI**，在已連接 Codec Server 的 Web UI 檢視。
 
 <!-- screenshot-id: ug-16-undecodable-payload -->
 

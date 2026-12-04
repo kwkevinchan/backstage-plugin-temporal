@@ -81,7 +81,7 @@ Install optional backend and frontend modules for workflow approvals, AI model i
    );
    ```
 
-   Add `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha` in the new frontend system (which also enables zero-config auto-redirect to Temporal runs), or add `TemporalWorkflowPickerFieldExtension` under `ScaffolderFieldExtensions` and `TemplateOutputsComponent={TemporalTemplateOutputs}` in the legacy system.
+   In the new frontend system, add `@kwkevinchan/backstage-plugin-scaffolder-module-temporal/alpha`. This also enables zero-config auto-redirect to Temporal runs. In the legacy system, add `TemporalWorkflowPickerFieldExtension` under `ScaffolderFieldExtensions` and `TemplateOutputsComponent={TemporalTemplateOutputs}`.
 
 5. **Actions registry (for AI assistants and MCP clients)**: install the module in the same backend as `temporal-backend`:
 
@@ -103,7 +103,7 @@ Install optional backend and frontend modules for workflow approvals, AI model i
 - **LLM modules**: Official Temporal AI integration steps show model cards, dashed tool edges, and an **LLM** panel.
 - **Zigflow modules**: `TemporalWorkflow` entities gain a **Definition** tab with side-by-side YAML and a flow diagram.
 - **Scaffolder modules**: Templates gain four `temporal:workflow:*` actions, `TemporalWorkflowPicker`, and zero-config task auto-redirect.
-- **Actions module**: The Backstage actions registry exposes five `temporal:*` actions; write actions reject non-user service principals by default.
+- **Actions module**: The Backstage actions registry exposes five `temporal:*` actions. Write actions reject non-user service principals by default.
 
 ## Troubleshooting
 

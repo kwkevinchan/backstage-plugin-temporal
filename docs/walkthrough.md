@@ -37,15 +37,15 @@ Docker, it says so and is optional.
 
 Read, in about 20 minutes, the [Temporal primer](temporal-primer.md) up to
 "Core concepts". You only need the difference between Workflow Type, Workflow
-Execution, Event History, Activity, Signal, Query and Update; the rest comes from
+Execution, Event History, Activity, Signal, Query, and Update. The rest comes from
 doing. [From Temporal concepts to the plugin](concepts-to-plugin.md) is the
 reference to keep open.
 
 You need Node.js 22 or 24, Yarn 4 through Corepack, and the
 [Temporal CLI](https://docs.temporal.io/cli) for a local Temporal server (or
-Docker; see the [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)). The
+Docker, see the [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)). The
 whole setup is a Temporal development server, a Backstage backend and frontend,
-and a worker; it is light enough for a laptop, but do not run it next to heavy
+and a worker. It is light enough for a laptop, but do not run it next to heavy
 builds.
 
 ## 1. Start the environment
@@ -68,7 +68,7 @@ builds.
    ```
 
    It listens on `localhost:7233`, which is what `app-config.yaml` expects. Its
-   Web UI is on <http://localhost:8233> by default; the development config links
+   Web UI is on <http://localhost:8233> by default. The development config links
    to `http://localhost:8080`, so set `TEMPORAL_UI_URL=http://localhost:8233` for
    the next command if you want **Open in Temporal UI** to work.
 
@@ -90,9 +90,10 @@ builds.
    ```
 
    It starts a set of workflows for the `example-orders` component on the
-   `backstage-example` task queue (successful, failed, running, with retries, a
-   timer, a child workflow, loops and so on) and prints their workflow IDs. They
-   look like `example-order-<suffix>`; the suffix is the start time in base 36.
+   `backstage-example` task queue (successful, failed, running, retries, a
+   timer, a child workflow, Continue-As-New, and loops) and prints their workflow
+   IDs. They look like `example-order-<suffix>`, where the suffix is the start
+   time in base 36.
    The command runs a worker until the finished ones complete, sends one
    `comment` signal to the approval workflow, waits for the deployment workflow to
    get a retrying activity, and then exits, after a few tens of seconds. The deployment
@@ -110,7 +111,7 @@ builds.
 `deploymentWorkflow is running: …`. The next steps use them.
 
 **Why:** the plugin only reads Temporal and sends it commands. It does not run
-workflow code; the worker does. Without a worker, workflows do not advance and
+workflow code. The worker does. Without a worker, workflows do not advance and
 operations that need a handler (update, query) time out.
 
 ## 2. Find workflows in the catalog
@@ -121,7 +122,7 @@ operations that need a handler (update, query) time out.
    which has no title. Set the kind filter to **TemporalWorkflow** to see the five
    workflow entities, for example **Example order workflow** and **Example ticket
    workflow**. One entity is one Workflow Type. (**Example order jobs** is a
-   `Resource`; it appears under that kind.)
+   `Resource` and appears under that kind.)
 2. Open **Example order workflow**. Its **Overview** has a **Workflow type** card
    with the workflow type, task queue and namespace, and an **Open in Temporal UI**
    link. The tabs are **Overview**, **Temporal** and **Definition**.
@@ -149,11 +150,11 @@ executions**.
 1. **The list.** Look at the status (Completed, Failed, Running), the times and the
    progress column: the current step, or the step where it failed (for example
    `0 steps done · Waiting for approval · times out in 23h 58m`, or
-   `0/1 steps · Failed at chargeCard`). Try the status filter and **Show all runs**;
-   the URL changes with them, so the browser's back button returns to the same page.
+   `0/1 steps · Failed at chargeCard`). Try the status filter and **Show all runs**.
+   The URL changes with them, so the browser's back button returns to the same page.
 2. **A failed run.** Open `example-payment-…`. The header shows the Workflow ID,
    the Run ID, the status and where it stopped (`Failed at chargeCard`). In the
-   **Steps** graph the failed box is red; select it to see, in the panel on the
+   **Steps** graph the failed box is red. Select it to see, in the panel on the
    right, the failure type and message (`CardDeclined`, `Card ending 4242 was
 declined`), the attempt, the input and the output. The cause chain of the
    workflow's own failure (`PaymentFailed` caused by the activity failure caused
@@ -164,13 +165,13 @@ declined`), the attempt, the input and the output. The cause chain of the
 3. **Retries, parallel steps, a timer, a child.** Open `example-fulfillment-…`.
    Two activities (`pickItems`, `printLabel`) run in parallel, so the graph has two
    branches. `bookCourier` shows `×3`: it failed twice and succeeded on the third
-   attempt. A **Timer 2s** box follows (the workflow sleeps; the Temporal server
+   attempt. A **Timer 2s** box follows (the workflow sleeps while the Temporal server
    keeps the time), then a child workflow box, `notifyCustomerWorkflow`.
 4. **Timeline.** On the same run, open the **Timeline** tab. Each activity has a
    light bar (waiting for a worker, including earlier attempts and the retry
-   backoff) and a solid bar (the run that completed). Hover for times; drag across
-   the chart to zoom.
-5. **Events.** The **Grouped** view collapses the events of each step; **Raw** is
+   backoff) and a solid bar (the run that completed). Hover for times, and drag
+   across the chart to zoom.
+5. **Events.** The **Grouped** view collapses the events of each step. **Raw** is
    the Event History as recorded (`WorkflowExecutionStarted`,
    `WorkflowTaskScheduled`, `ActivityTaskScheduled`, …). Turn on **Show workflow
    tasks** to see the internal events that are hidden by default.
@@ -192,7 +193,7 @@ workflows, which are on in the development apps (`temporal.control.enabled`
 is not set).
 
 The page of a running workflow reloads every ten seconds while its browser tab is in
-front; the **Auto refresh** switch turns that off. The **Raw** events are the
+front. The **Auto refresh** switch turns that off. The **Raw** events are the
 exception: they load when opened and again when you press **Refresh** (or finish an
 action), or when the page moves to another run, not by the automatic reload. The **Refresh** button stays
 locked until its reload has ended and at least a second has passed, so pressing it
@@ -207,7 +208,7 @@ repeatedly sends one request.
    - Press **Signal…**, keep the name `comment` and send the argument `"looks fine"`.
      The dialog says `Signal comment sent`, and the graph gains a second Signal
      step.
-   - Press **Update…**; the name `approve` is filled in and the form opens from
+   - Press **Update…**. The name `approve` is filled in and the form opens from
      the entity's input schema. **Approved by** is filled with the signed-in
      user (`user:default/guest`, read-only via `userField`), and **Note** is
      optional. Send the update: the dialog shows `Update approve done` and the
@@ -219,24 +220,24 @@ repeatedly sends one request.
 2. **A support ticket.** Open the **Example ticket workflow** entity, its
    **Temporal** tab, and press **Start workflow**. The dialog says `Starts
 ticketWorkflow on task queue backstage-example` and the input is prefilled from
-   the entity's `spec.exampleInput`. Press **Start**; the new run opens
+   the entity's `spec.exampleInput`. Press **Start**. The new run opens
    (`ticketWorkflow-<suffix>`) and says **Waiting for an external event (signal or
    update)**.
    - **Signal…** `addNote`: the dialog shows a form (**Note**, prefilled with
      `Called the customer`) from the entity's input schema.
    - **Query…** `state`: the result shows the title, the priority, the notes and
      the status. A query changes nothing and leaves nothing in the history.
-   - **Update…** `setPriority` with `"high"` returns `{"previous":"normal","priority":"high"}`;
-     with `"urgent"` the validator rejects it (`priority must be one of low,
+   - **Update…** `setPriority` with `"high"` returns `{"previous":"normal","priority":"high"}`.
+     With `"urgent"`, the validator rejects it (`priority must be one of low,
 normal, high`).
    - The **Escalate** button comes from a custom action registered in the
-     development backend (`packages/backend/src/escalateAction.ts`); see
+     development backend (`packages/backend/src/escalateAction.ts`). See
      [Extension points](architecture.md#extension-points). It asks `Raise the
 priority of this ticket to high?` and then sets the priority to high.
    - Send the `close` signal: the workflow completes.
 3. **Cancel and Terminate.** Start two more tickets with **Start workflow** (they
    run until closed). Press **Cancel** on one and confirm (**Cancel workflow**):
-   the workflow gets the chance to react; this one has nothing to clean up, so its
+   the workflow gets the chance to react. This one has nothing to clean up, so its
    status becomes **Canceled**. Press **Terminate** on the other: a reason is
    required. After the confirmation the status is **Terminated**, the summary says
    `Stopped at: Terminated: <your reason>`, and the reason is also under **Failure**
@@ -255,9 +256,9 @@ priority of this ticket to high?` and then sets the priority to high.
 
 ![The Terminate dialog.](images/controls.png)
 
-**Why:** Signal, Update, Cancel, Terminate, Pause and Unpause are written to the
-event history; Query is not. In production you write a permission policy,
-because the development backend allows everything; see
+**Why:** Signal, Update, Cancel, Terminate, Pause, and Unpause are written to the
+event history. Query is not. In production you write a permission policy,
+because the development backend allows everything. See
 [Permissions](reference/permissions.md#permissions) and
 [How it works](how-it-works.md#figure-1-one-request-through-the-layers).
 
@@ -266,16 +267,16 @@ because the development backend allows everything; see
 1. **Continue-As-New.** The example worker starts `pollWorkflow`, which continues
    as new three times. Open its row: the header says `Run 4 of 4` with an ⓘ that
    explains it, and a link **← Run 3** goes to the run before. The earlier runs
-   have the status **Continued as new**; turn on **Show all runs** on the list to
+   have the status **Continued as new**. Turn on **Show all runs** on the list to
    see all four.
 2. **Child workflows.** In `example-fulfillment-…`, select the child workflow box
    (`notifyCustomerWorkflow`): the step panel shows its input and output, and its
    **Workflow** field links to the child's own details page.
 3. **Large payloads (optional, needs Docker).** Temporal can store large payloads
    in S3 and keep only a reference in the history. The plugin does not read the
-   bucket, so only the worker needs the S3 settings; the app and the backend keep
+   bucket, so only the worker needs the S3 settings. The app and the backend keep
    running. The [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)
-   lists the same commands; here they are numbered:
+   lists the same commands. Here they are numbered:
 
    1. Stop the worker from step 1.5 (Ctrl+C). Keep the Temporal development
       server and `yarn start`.
@@ -322,8 +323,8 @@ starts two runs of the YAML workflow: one completes, one fails because nobody se
 its size and the number of tasks:
 
 1. The YAML (`examples/workflows/order-fulfillment.yaml`) is on the left, its
-   graph on the right. Select a box and its lines are marked and scrolled to;
-   select a line and the innermost task is selected.
+   graph on the right. Select a box and its lines are marked and scrolled to.
+   Select a line and the innermost task is selected.
 2. **Show a run** is a choice that starts at `No run` and lists the recent runs
    (`Completed · example-yaml-order-…`, `Failed · example-yaml-unpaid-…`). Choose
    one: each box takes the colour of what happened (a task that ran more than once
@@ -334,7 +335,7 @@ its size and the number of tasks:
 
 ![The Definition tab: the YAML next to its graph.](images/definition.png)
 
-The tab belongs to two optional packages; see
+The tab belongs to two optional packages. See
 [Workflow definitions](reference/screens-and-features.md#workflow-definitions).
 
 ## 7. AI workflows (experimental shape)
@@ -345,13 +346,13 @@ development apps already install the two optional LLM modules
 (`@kwkevinchan/backstage-plugin-temporal-backend-module-llm` and
 `@kwkevinchan/backstage-plugin-temporal-module-llm`), so model steps and the
 **LLM** panel appear without extra configuration. In production, install both
-optional packages to enable this view; see
+optional packages to enable this view. See
 [Install optional modules](user-guide/04-install-optional-modules.md) and
 [LLM steps](reference/screens-and-features.md#model-calls-and-tool-calls).
 
 1. **LLM steps.** Open `example-agent-…`. Each model call (`invokeModel`,
    with the model, the tokens and the number of tools) is a box with its
-   tools next to it; one tool (`read_file`) retries. Select a model call: the
+   tools next to it. One tool (`read_file`) retries. Select a model call: the
    panel shows the input, the
    thinking, the output, the tool calls and the usage.
    `mixedAgentWorkflow` mixes ordinary activities, model calls, parallel
@@ -362,7 +363,7 @@ optional packages to enable this view; see
 ![The LLM panel of a model call: input, expanded thinking, output, tool calls and token usage.](images/llm-panel.png)
 
 **Why:** Temporal only sees a series of activities. The official AI
-integrations write a known payload shape; the plugin's adapters read it.
+integrations write a known payload shape, and the plugin's adapters read it.
 See [LLM steps](reference/screens-and-features.md#model-calls-and-tool-calls).
 
 Workflows that group their steps with Temporal Event Groups (server 1.32 or
@@ -426,7 +427,7 @@ numbers also grow with every batch you started and every ticket you ran.
 
 The repository's Playwright smoke tests walk many of these screens and save a
 screenshot of each step (`yarn test:e2e`, or `yarn test:e2e:next` for the new
-frontend system app; see the
+frontend system app, see the
 [Development section of CONTRIBUTING.md](../CONTRIBUTING.md#development)). They
 need `npx playwright install chromium`.
 

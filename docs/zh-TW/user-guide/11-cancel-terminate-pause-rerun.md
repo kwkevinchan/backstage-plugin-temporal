@@ -14,9 +14,9 @@
 
 ## 步驟
 
-1. **優雅取消（Cancel）**：開啟進行中流程的詳細頁，點選 **Cancel**。在對話框點選 **Cancel workflow**。流程收到通知後可執行收尾，再以 `Canceled` 結束。
+1. **優雅取消（Cancel）**：開啟執行中流程的詳細頁，點選 **Cancel**。在對話框點選 **Cancel workflow**。流程收到通知後可完成收尾，再以 `Canceled` 結束。
 
-2. **強制終止（Terminate）**：開啟進行中流程的詳細頁，點選 **Terminate**。填寫原因並確認。伺服器立刻將流程標為 `Terminated`，不執行收尾程式。
+2. **強制終止（Terminate）**：開啟執行中流程的詳細頁，點選 **Terminate**。填寫原因並確認。伺服器立刻將流程標為 `Terminated`，不會跑收尾程式。
 
 <!-- screenshot-id: ug-11-terminate-dialog -->
 

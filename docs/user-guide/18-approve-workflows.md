@@ -9,16 +9,16 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 ## Prerequisites
 
 - Install `@kwkevinchan/backstage-plugin-temporal-module-approvals` in `packages/app` (see [Task 4](04-install-optional-modules.md)).
-- Register the Boolean Search Attribute used by `spec.approval.searchAttribute` (default `ApprovalPending`, type `Bool`) on your Temporal Namespace. Custom worker workflows must upsert it to `true` while awaiting approval and `false` once decided; workflows transpiled from `TemporalTemplate` inject both updates automatically.
-- If you assign per-run dynamic approvers (for example via `${{ parameters.approverGroup }}`), register a `KeywordList` Search Attribute on your Temporal Namespace (for example `ApprovalGroups`) and set `temporal.searchAttributes.approvers: ApprovalGroups` in `app-config.yaml`.
+- Register the Boolean Search Attribute used by `spec.approval.searchAttribute` (default `ApprovalPending`, type `Bool`) on your Temporal Namespace. Custom worker workflows must upsert it to `true` while awaiting approval and `false` once decided. Workflows transpiled from `TemporalTemplate` inject both updates automatically.
+- If you assign per-run dynamic approvers (for example via `${{ parameters.approverGroup }}`), register a `KeywordList` Search Attribute on your Temporal Namespace (such as `ApprovalGroups`). Then set `temporal.searchAttributes.approvers: ApprovalGroups` in `app-config.yaml`.
 - Grant approvers `temporal.workflow.list`, `temporal.workflow.read`, and `temporal.workflow.signal` or `temporal.workflow.update` (plus `temporal.workflow.query` if `summaryQuery` is configured).
-- The development environment already has one: the `example-approval-workflow` entity in `examples/entities.yaml` (approvers `group:default/guests`, approve with the `approve` Update, reject with the `reject` Signal) and the `example-approval-…` run that `yarn workspace example-worker start` starts.
+- The development environment includes the `example-approval-workflow` entity in `examples/entities.yaml` (approvers `group:default/guests`, `approve` Update, `reject` Signal). Running `yarn workspace example-worker start` starts the `example-approval-…` run.
 - Configure `temporal.connection.namespaces` in `app-config.yaml` if approvers need to switch between multiple Namespaces, and `temporal.searchAttributes.initiator` if using the **Initiated by me** filter.
-- If you use hybrid `kind: TemporalTemplate` entities, configure `catalog.rules` to allow `TemporalTemplate`, `Template`, and `TemporalWorkflow`, restrict hidden `internal-only` execution templates with `restrictInternalTemporalTemplates`, and then set `temporal.templates.enabled: true` in `app-config.yaml`. For setup examples, see [Permissions](../reference/permissions.md#locking-internal-execution-templates), [permissionPolicy.snippet.ts](../../examples/temporal-template-approval/permissionPolicy.snippet.ts), and [Task 19](19-configure-rbac-with-keycloak.md).
+- If you use hybrid `kind: TemporalTemplate` entities, configure `catalog.rules` to allow `TemporalTemplate`, `Template`, and `TemporalWorkflow`. Restrict hidden `internal-only` execution templates with `restrictInternalTemporalTemplates`, then set `temporal.templates.enabled: true` in `app-config.yaml`. For setup examples, see [Permissions](../reference/permissions.md#locking-internal-execution-templates), [permissionPolicy.snippet.ts](../../examples/temporal-template-approval/permissionPolicy.snippet.ts), and [Task 19](19-configure-rbac-with-keycloak.md).
 
 ## Steps
 
-1. Declare `spec.approval` on a `TemporalWorkflow` entity (or let `kind: TemporalTemplate` derive it from a `listen.to.any` / `listen.to.all` step). List explicit Backstage `group:...` or `user:...` entity references in `approvers` (`spec.owner` identifies the workflow maintainer only and is never used as approvers):
+1. Declare `spec.approval` on a `TemporalWorkflow` entity (or let `kind: TemporalTemplate` derive it from a `listen.to.any` / `listen.to.all` step). List explicit Backstage `group:...` or `user:...` entity references in `approvers`. `spec.owner` identifies the workflow maintainer only and is never used as approvers:
 
    ```yaml
    spec:
@@ -54,19 +54,19 @@ Install the Approvals module, declare `spec.approval` on `TemporalWorkflow` or h
 
    See [Catalog model](../catalog-model.md#temporaltemplate-hybrid-approval-templates) for full `TemporalTemplate` transpilation details and [`examples/temporal-template-approval/`](../../examples/temporal-template-approval/) for a runnable end-to-end example.
 
-   To notify approvers when a run enters the waiting state, add a custom notification activity before the `listen` step that sends the same `approvers` list to the Backstage Notifications API (`@backstage/plugin-notifications`) or your team's chat channel.
+   To notify approvers when a run enters the waiting state, add a custom notification activity before the `listen` step. Send the same `approvers` list to the Backstage Notifications API (`@backstage/plugin-notifications`) or your team's chat channel.
 
 2. Open **Approvals** (`/temporal-approvals`) from the Backstage sidebar (or select **View all** from `TemporalPendingApprovalsCard` on your Home page).
 
-3. Use the top controls to switch Namespace (when multiple `temporal.connection.namespaces` are configured) or filter the queue by **All pending**, **Awaiting my approval** (matches per-run `workflow.approvers` from `temporal.searchAttributes.approvers`, falling back to static `spec.approval.approvers`, against your signed-in `ownershipEntityRefs`), or **Initiated by me** (requires `temporal.searchAttributes.initiator`).
+3. Use the top controls to switch Namespace when multiple `temporal.connection.namespaces` are configured. You can filter the queue by **All pending**, **Awaiting my approval**, or **Initiated by me** (requires `temporal.searchAttributes.initiator`). **Awaiting my approval** matches per-run `workflow.approvers` (from `temporal.searchAttributes.approvers`) against your signed-in `ownershipEntityRefs`. If unset, it falls back to static `spec.approval.approvers`.
 
 <!-- screenshot-id: ug-18-approvals-list -->
 
 ![Approvals page filtered by Awaiting my approval. Number 2 marks Approvals in the sidebar; number 3 marks the All pending, Awaiting my approval, and Initiated by me filters; number 4 marks a pending row with its Review button.](../images/user-guide/ug-18-approvals-list.excalidraw.svg)
 
 4. Select **Review** on a pending row to open the **ApprovalDrawer**:
-   - The drawer shows the resolved **Approvers**, lazily loads `spec.approval.summaryQuery` (or falls back to the workflow's start input), and decodes encrypted payloads automatically if `temporal.codec.endpoint` is configured.
-   - Select **Approve** or **Reject**, fill in the schema-driven form fields (any `userField` is pre-filled with your signed-in Backstage user ref and locked read-only), and select **Confirm Approve** or **Confirm Reject**.
+   - The drawer shows the resolved **Approvers** and lazily loads `spec.approval.summaryQuery` (or falls back to the workflow's start input). If `temporal.codec.endpoint` is configured, it decodes encrypted payloads automatically.
+   - Select **Approve** or **Reject**, fill in the schema-driven form fields, and select **Confirm Approve** or **Confirm Reject**. Any `userField` is pre-filled with your signed-in Backstage user ref and locked read-only.
 
 <!-- screenshot-id: ug-18-approval-drawer -->
 

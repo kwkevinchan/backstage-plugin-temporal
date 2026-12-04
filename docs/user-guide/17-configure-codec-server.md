@@ -4,7 +4,7 @@ English | [繁體中文](../zh-TW/user-guide/17-configure-codec-server.md)
 
 ## Goal
 
-Configure browser-side Temporal Payload decoding so users can view encrypted step inputs, outputs, and Query or Update results directly in Backstage without giving decryption keys to the Backstage backend.
+Configure browser-side Temporal Payload decoding so users can view encrypted step inputs, outputs, and Query or Update results in Backstage. The Backstage backend never receives decryption keys.
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
 2. Configure CORS on your Codec Server for the Backstage frontend origin:
 
    - `Access-Control-Allow-Origin`: exact Backstage origin (for example `https://backstage.example.com`). When `includeCredentials` is `true`, `*` is rejected by browsers.
-   - `Access-Control-Allow-Credentials: true` (required when `includeCredentials: true`; if your Codec Server does not use cookies and responds with `*`, set `temporal.codec.includeCredentials: false`).
+   - `Access-Control-Allow-Credentials: true` (required when `includeCredentials: true`). If your Codec Server does not use cookies and responds with `*`, set `temporal.codec.includeCredentials: false`.
    - `Access-Control-Allow-Methods`: `POST, OPTIONS`.
    - `Access-Control-Allow-Headers`: `Content-Type` (plus any custom auth header if you override `temporalCodecApiRef`).
 
@@ -42,9 +42,9 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
        connect-src: ["'self'", 'http:', 'https:', 'https://codec.example.com']
    ```
 
-4. _(Optional)_ If your Codec Server requires a custom bearer token or header instead of browser cookies, override `temporalCodecApiRef` in your Backstage frontend app. The default `TemporalCodecClient` never forwards the Backstage `Authorization` token to the Codec Server.
+4. _(Optional)_ If your Codec Server uses a custom bearer token or header instead of browser cookies, override `temporalCodecApiRef`. The default `TemporalCodecClient` never forwards the Backstage `Authorization` token to the Codec Server.
 
-5. Open a workflow execution whose payloads use a custom Payload Codec (such as `binary/encrypted`), select a step node to open the right drawer, or run a Query or Update that returns an encrypted payload.
+5. Open a workflow execution whose payloads use a custom Payload Codec (such as `binary/encrypted`). Select a step node to open the right drawer. You can also run a Query or Update that returns an encrypted payload.
 
 <!-- screenshot-id: ug-17-codec-decoded -->
 
@@ -53,7 +53,7 @@ Configure browser-side Temporal Payload decoding so users can view encrypted ste
 ## Result
 
 - The Backstage backend never holds decryption keys and never decodes encrypted payloads.
-- Opening an encrypted step lazily fetches the raw base64 payloads from `GET /api/temporal/.../events/:eventId/payloads` (limited to the first 5,000 history events) and sends them directly from the browser to `POST <endpoint>/decode`.
+- Opening an encrypted step lazily fetches raw base64 payloads from `GET /api/temporal/.../events/:eventId/payloads` (first 5,000 history events). The browser sends them directly to `POST <endpoint>/decode`.
 - Encrypted Query and Update results decode inline from the response `raw` payloads.
 - Decoded plaintext stays in browser memory only.
 

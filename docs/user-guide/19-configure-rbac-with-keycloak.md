@@ -4,7 +4,7 @@ English | [繁體中文](../zh-TW/user-guide/19-configure-rbac-with-keycloak.md)
 
 ## Goal
 
-Connect Keycloak Groups to Backstage RBAC Roles so administrators can control who may start, list, or approve Temporal workflows — and lock hidden `TemporalTemplate` execution templates — without writing custom TypeScript policy code.
+Connect Keycloak Groups to Backstage RBAC Roles to control who can start, list, or approve Temporal workflows without custom TypeScript policy code. You can also lock hidden `TemporalTemplate` execution templates.
 
 ## Prerequisites
 
@@ -57,7 +57,7 @@ Connect Keycloak Groups to Backstage RBAC Roles so administrators can control wh
    ```
 
 4. **Grant filtered `catalog.entity.read` (locking `Template 2+`) before enabling `temporal.templates.enabled: true`**:
-   Backstage RBAC is **default-deny**: every human role that needs to browse the Catalog or open `/temporal-approvals` (including both `temporal-developer` and `temporal-approver`) must be granted `catalog.entity.read` with a condition excluding `temporal.io/internal-execution-template: 'true'`. Use the named `permissionMapping` entry (`name: catalog.entity.read`, `action: read`) — do **not** use a bare `- read` action, because Temporal's `temporal.workflow.read` and `temporal.workflow.query` also use resource type `catalog-entity` with action `read` and would otherwise be granted unintended access:
+   Backstage RBAC is **default-deny**. Every human role that browses the Catalog or opens `/temporal-approvals` (including `temporal-developer` and `temporal-approver`) needs `catalog.entity.read`. Add a condition excluding `temporal.io/internal-execution-template: 'true'`. Use the named `permissionMapping` entry (`name: catalog.entity.read`, `action: read`) and do **not** use a bare `- read` action. Otherwise, Temporal's `temporal.workflow.read` and `temporal.workflow.query` (which also use `catalog-entity` with `read`) gain unintended access:
 
    ```yaml
    # Apply this conditional policy to EVERY human role that reads the catalog
@@ -93,7 +93,7 @@ Connect Keycloak Groups to Backstage RBAC Roles so administrators can control wh
          value: 'true'
    ```
 
-   _(If you use a custom TypeScript `PermissionPolicy` instead of the RBAC plugin, call `restrictInternalTemporalTemplates(request, user)` from `@kwkevinchan/backstage-plugin-temporal-backend/alpha` instead; see [Permissions](../reference/permissions.md#locking-internal-execution-templates).)_
+   _(If you use a custom TypeScript `PermissionPolicy` instead of the RBAC plugin, call `restrictInternalTemporalTemplates(request, user)` from `@kwkevinchan/backstage-plugin-temporal-backend/alpha`. See [Permissions](../reference/permissions.md#locking-internal-execution-templates).)_
 
 5. Enable hybrid `TemporalTemplate` processing in `app-config.yaml` once the policy is active:
 
@@ -105,9 +105,9 @@ Connect Keycloak Groups to Backstage RBAC Roles so administrators can control wh
 
 ## Result
 
-- Members of Keycloak's `developers` group can view workflows and start requests in `/create`, cannot see or run hidden `internal-only` execution templates, and cannot send Approve/Reject signals.
-- Members of Keycloak's `platform-approvers` group can read `TemporalWorkflow` catalog entities, open `/temporal-approvals`, and approve or reject pending workflows, while still unable to bypass workflows via `Template 2+`.
-- Service principals (such as the Temporal Worker using a `backend.auth.externalAccess` token) bypass `PermissionPolicy` and are authorized directly by `ServerPermissionClient` (subject to any `accessRestrictions` on the token), so they remain able to execute `Template 2+`.
+- Members of Keycloak's `developers` group can view workflows and start requests in `/create`. They cannot see or run hidden `internal-only` execution templates, and cannot send Approve/Reject signals.
+- Members of Keycloak's `platform-approvers` group can read `TemporalWorkflow` catalog entities, open `/temporal-approvals`, and approve or reject pending workflows. They still cannot bypass workflows via `Template 2+`.
+- Service principals (such as the Temporal Worker using a `backend.auth.externalAccess` token) bypass `PermissionPolicy`. `ServerPermissionClient` authorizes them directly (subject to any token `accessRestrictions`), so they can still execute `Template 2+`.
 
 ## Troubleshooting
 

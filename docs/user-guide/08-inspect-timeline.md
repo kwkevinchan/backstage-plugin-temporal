@@ -16,7 +16,7 @@ Use the **Timeline** tab to inspect queue wait time, retry backoff, and executio
 
 1. Select the **Timeline** tab on the workflow details page.
 
-2. Compare bar colors on each row. Light bars show queue wait and prior retry backoff; solid bars show the last attempt.
+2. Compare bar colors on each row. Light bars show queue wait and prior retry backoff. Solid bars show the last attempt.
 
 <!-- screenshot-id: ug-08-timeline -->
 

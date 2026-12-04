@@ -17,7 +17,16 @@
 
 ![一個失敗執行的詳細頁截圖，標了六個編號：1 Workflow ID 與 Run ID、2 摘要列、3 操作按鈕、4 Steps 流程圖、5 步驟面板、6 流程圖下方的分頁。](images/screen-map.excalidraw.svg)
 
-編號依序標出：Workflow ID（你的業務編號）和 Run ID（每次 Continue-As-New 都換新的）；有狀態和停在哪一步的摘要列；操作；步驟流程圖；有 attempt、error、input、output 的步驟面板；以及圖下方的分頁：**Steps**（步驟表）、**Timeline**、**Events**、**Details**。截圖是一個已結束的執行，所以只有 **Query…** 和 **Rerun**；執行中的流程還有 **Signal…**、**Update…**、**Cancel**、**Terminate**。
+編號依序標出六個區域：
+
+1. Workflow ID（你的業務編號）和 Run ID（每次 Continue-As-New 都換新的）。
+2. 摘要列，顯示狀態和停在哪一步。
+3. 操作按鈕。
+4. 步驟流程圖。
+5. 步驟面板，顯示 attempt、error、input 和 output。
+6. 圖下方的分頁：**Steps**（步驟表）、**Timeline**、**Events**、**Details**。
+
+截圖是一個已結束的執行，所以只有 **Query…** 和 **Rerun**。執行中的流程還有 **Signal…**、**Update…**、**Cancel**、**Terminate**。
 
 ## 逐個概念對照
 
@@ -106,11 +115,11 @@
 
 ### `TemporalWorkflow` 實體
 
-catalog 裡的一個 kind，**一個實體代表一個 Workflow Type** 和它的定義。有了它，流程類型就有 owner、所屬系統、相依關係，也出現在 catalog 關係圖裡。`temporal.io/v1alpha1` 這個 API 版本是這個外掛自己訂的，不是 Temporal 定義的。使用某個流程的元件，用標準的 `spec.dependsOn` 列出它，元件的 Temporal 分頁就會列出它相依的流程類型和它們的執行。合併清單最多包含 20 個流程類型（照實體 reference 的順序取前 20 個）；超過時畫面上會提示，其餘從上方的 **Workflow types** 點進去看。只看一層：不追 `dependsOn` 的 `dependsOn`，頁面本身是 `TemporalWorkflow` 時也不追。為什麼用 `dependsOn`，見 [README](../reference/configuration.md#workflow-entities)。後端外掛的預設匯出就帶這個 kind（`catalogModuleTemporalWorkflowKind`）。為什麼 execution 不是 catalog 實體、流程怎麼對到實體，見[流程和 catalog 的對應](catalog-model.md)。
+catalog 裡的一個 kind，**一個實體代表一個 Workflow Type** 和它的定義。有了它，流程類型就有 owner、所屬系統、相依關係，也出現在 catalog 關係圖裡。`temporal.io/v1alpha1` 這個 API 版本是這個外掛自己訂的，不是 Temporal 定義的。使用某個流程的元件，用標準的 `spec.dependsOn` 列出它。元件的 Temporal 分頁就會列出它相依的流程類型和執行。合併清單最多包含 20 個流程類型（照實體 reference 順序取前 20 個）。超過時畫面上會提示，其餘從上方的 **Workflow types** 點進去看。只看一層：不追 `dependsOn` 的 `dependsOn`，頁面本身是 `TemporalWorkflow` 時也不追。為什麼用 `dependsOn`，見 [README](../reference/configuration.md#workflow-entities)。後端外掛的預設匯出就帶這個 kind（`catalogModuleTemporalWorkflowKind`）。為什麼 execution 不是 catalog 實體、流程怎麼對到實體，見[流程和 catalog 的對應](catalog-model.md)。
 
 ### 標註（annotations）
 
-不新增任何實體，也可以在既有實體上加三個標註，讓它的流程出現：`temporal.io/namespace`、`temporal.io/task-queue`、`temporal.io/workflow-type`。實體的流程是符合 Task Queue 而且是其中一種流程類型的執行，或在設定的 `entityRef` Search Attribute 裡帶著這個實體參照的執行。見 [Annotations](../reference/configuration.md#annotations)。
+不新增任何實體，也可以在既有實體上加三個標註，讓它的流程出現：`temporal.io/namespace`、`temporal.io/task-queue`、`temporal.io/workflow-type`。實體的流程包含符合 Task Queue 且屬於指定類型的執行。在設定的 `entityRef` Search Attribute 帶著這個實體參照的執行，也會歸到這個實體。見 [Annotations](../reference/configuration.md#annotations)。
 
 ### Pending Search Attribute 的約定
 
@@ -141,7 +150,7 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### 權限與稽核
 
-每個請求都經過 Backstage 權限框架，每個操作都記進 auditor。大部分權限是掛在 catalog 實體上的資源權限，所以政策可以重用 catalog 的規則（「只有元件的 owner 能 Terminate」）；另外 list 權限是針對流程本身，有自己的規則。Temporal 的事件紀錄會記下是誰操作的（`backstage:user:default/jane`）。權限表、政策範例和條件都在 [Permissions](../reference/permissions.md#permissions) 和 [Workflow controls](../reference/permissions.md#workflow-controls)。沒有政策、或用 allow-all 政策時，登入的人什麼都能看、什麼都能做；要給不該有這些權限的人使用前，請先寫政策。檢查怎麼分層，見[運作方式](how-it-works.md)。
+每個請求都經過 Backstage 權限框架，每個操作都記進 auditor。大部分權限是掛在 catalog 實體上的資源權限，政策能重用 catalog 規則（「只有元件的 owner 能 Terminate」）。另外 list 權限針對流程本身，有自己的規則。Temporal 的事件紀錄會記下是誰操作的（`backstage:user:default/jane`）。權限表、政策範例和條件都在 [Permissions](../reference/permissions.md#permissions) 和 [Workflow controls](../reference/permissions.md#workflow-controls)。沒有政策、或用 allow-all 政策時，登入的人什麼都能看、什麼都能做。要開放給不該有這些權限的人前，請先寫政策。檢查怎麼分層，見[運作方式](how-it-works.md)。
 
 ### 操作、Schedule 與範本
 
@@ -149,7 +158,7 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### 訊息說明
 
-`TemporalWorkflow` 實體可以在 `spec.messages` 描述流程的 Signal、Update 和 Query（說明、範例，以及參數的 JSON Schema），讓對話框顯示表單而不是 JSON 欄位。見 [Workflow controls](../reference/permissions.md#workflow-controls)。
+`TemporalWorkflow` 實體可以在 `spec.messages` 描述流程的 Signal、Update 和 Query。填上說明、範例和參數的 JSON Schema 後，對話框會顯示表單，不再只是 JSON 欄位。見 [Workflow controls](../reference/permissions.md#workflow-controls)。
 
 ### 擴充點
 
@@ -157,9 +166,9 @@ export async function releaseWorkflow(input: ReleaseInput) {
 
 ### AI 流程（實驗性形狀）
 
-迴圈（產生、檢查、修改）和 LLM agent 在 Temporal 裡只是一長串 Activity。外掛會把 Temporal 官方 AI 整合的模型呼叫畫成方塊、工具掛在旁邊，還有顯示 prompt、輸出和 token 用量的面板，不需要任何設定。見 [Model calls and tool calls](../reference/screens-and-features.md#model-calls-and-tool-calls)。
+迴圈（產生、檢查、修改）和 LLM agent 在 Temporal 裡只是一長串 Activity。外掛會把 Temporal 官方 AI 整合的模型呼叫畫成方塊，並把工具掛在旁邊。面板會顯示 prompt、輸出和 token 用量，不需要任何設定。見 [Model calls and tool calls](../reference/screens-and-features.md#model-calls-and-tool-calls)。
 
-流程也可以自己用 Temporal 的 Event Groups 把步驟分組（Temporal 的實驗性功能；server 1.32、TypeScript SDK 1.23 以上）。Temporal Web UI 可以依群組篩選事件紀錄；外掛把每個群組畫成框住它的步驟的箱子，可以巢狀、可以收合，底下有三個群組時標 `×3`，並多一個 **Event Groups** 分頁，不需要任何設定。見 [Event groups](../reference/screens-and-features.md#event-groups)。
+流程也可以自己用 Temporal 的 Event Groups 把步驟分組（實驗性功能，需 server 1.32、TypeScript SDK 1.23 以上）。Temporal Web UI 可以依群組篩選事件紀錄。外掛把每個群組畫成框住步驟的箱子，可以巢狀、可以收合，底下有三個群組時標 `×3`。畫面同時多一個 **Event Groups** 分頁，不需要任何設定。見 [Event groups](../reference/screens-and-features.md#event-groups)。
 
 ## 外掛不做的事
 

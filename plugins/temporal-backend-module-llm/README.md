@@ -1,6 +1,6 @@
 # @kwkevinchan/backstage-plugin-temporal-backend-module-llm
 
-Optional backend module of `@kwkevinchan/backstage-plugin-temporal-backend` that recognizes LLM model calls and tool calls in Temporal workflow histories (OpenAI Agents SDK and Vercel AI SDK Temporal integrations), enriches workflow graph nodes and event groups with summaries and token totals, and serves the full model-call record route (`/api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId`).
+This optional backend module for `@kwkevinchan/backstage-plugin-temporal-backend` recognizes LLM model and tool calls in Temporal workflow histories. It supports OpenAI Agents SDK and Vercel AI SDK Temporal integrations. It enriches workflow graph nodes and event groups with summaries and token totals. It also serves the full model-call record route (`/api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId`).
 
 Pair it with `@kwkevinchan/backstage-plugin-temporal-module-llm` on the frontend.
 
@@ -21,4 +21,4 @@ backend.add(
 
 ## Authorization
 
-The `/llm-calls/:eventId` route checks the same read permissions as the workflow graph route via `temporalAccessServiceRef.loadWorkflow` (`temporal.workflow.read` on the matching catalog entity, or `temporal.workflow.list` when opened without an entity). Payloads stored in External Storage are not fetched by the backend.
+The `/llm-calls/:eventId` route checks the same read permissions as the workflow graph route via `temporalAccessServiceRef.loadWorkflow`. It requires `temporal.workflow.read` on the matching catalog entity, or `temporal.workflow.list` when opened without an entity. The backend does not fetch payloads stored in External Storage.
