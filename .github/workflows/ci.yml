@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.filter.outputs.docs_only }}
+      run_smoke: ${{ steps.filter.outputs.run_smoke }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +34,7 @@ jobs:
           if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] \
             || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "run_smoke=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -42,16 +44,25 @@ jobs:
           fi
           if [ -z "$FILES" ]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "run_smoke=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           NON_DOCS="$(printf '%s\n' "$FILES" | grep -Ev '^(docs/|README\.md$|CONTRIBUTING\.md$|SECURITY\.md$|plugins/[^/]+/README\.md$)' || true)"
           if [ -z "$NON_DOCS" ]; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "run_smoke=false" >> "$GITHUB_OUTPUT"
             echo "Docs-only change detected; skipping code build, test, and smoke jobs."
           else
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             echo "Non-doc files changed:"
             printf '%s\n' "$NON_DOCS" | head -n 20
+            SMOKE_FILES="$(printf '%s\n' "$NON_DOCS" | grep -Ev '^(\.github/workflows/release\.yml$|\.changeset/)' || true)"
+            if [ -z "$SMOKE_FILES" ]; then
+              echo "run_smoke=false" >> "$GITHUB_OUTPUT"
+              echo "Only release workflow or changeset files changed; skipping smoke jobs."
+            else
+              echo "run_smoke=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
   boundaries:
@@ -237,7 +248,7 @@ jobs:
   e2e:
     name: Smoke (${{ matrix.app }})
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.run_smoke == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
