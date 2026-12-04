@@ -126,7 +126,7 @@ async function signIn(page: Page) {
   const enter = page.getByRole('button', { name: 'Enter' });
   await expect(enter).toBeVisible();
   await enter.click();
-  await page.waitForURL(/\/catalog|\/$/);
+  await page.waitForURL(/\/catalog/);
   await page.addStyleTag({ content: DISABLE_MOTION_CSS });
 }
 
