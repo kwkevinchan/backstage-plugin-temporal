@@ -377,7 +377,7 @@ does not use Event Groups yet. See [Event groups](reference/screens-and-features
 
 2. **Approvals inbox (`/temporal-approvals`).** Open **Approvals** from the
    sidebar to inspect pending runs whose `TemporalWorkflow` declares
-   `spec.approval`, filter by **Owned by me** or **Initiated by me**, and
+   `spec.approval`, filter by **Awaiting my approval** or **Initiated by me**, and
    approve or reject from the right drawer. See
    [Task 18: Approve or reject workflows](user-guide/18-approve-workflows.md).
 

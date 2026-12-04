@@ -131,6 +131,7 @@ export class TemporalPluginClient {
 
 // @public
 export interface TemporalSearchAttributeNames {
+  approvers?: string;
   entityRef?: string;
   initiator?: string;
 }

@@ -87,6 +87,11 @@ describe('getTemporalWorkflowApproval', () => {
         ...baseWorkflow.spec,
         approval: {
           searchAttribute: 'ReviewPending',
+          approvers: [
+            ' group:default/platform-approvers ',
+            'user:default/alice',
+            'group:default/platform-approvers',
+          ],
           approve: { kind: 'update', name: 'decide', args: { approved: true } },
           reject: { kind: 'update', name: 'decide', args: { approved: false } },
         },
@@ -94,6 +99,7 @@ describe('getTemporalWorkflowApproval', () => {
     });
     expect(single).toEqual({
       searchAttribute: 'ReviewPending',
+      approvers: ['group:default/platform-approvers', 'user:default/alice'],
       approve: { kind: 'update', name: 'decide', args: { approved: true } },
       reject: { kind: 'update', name: 'decide', args: { approved: false } },
     });
@@ -344,11 +350,26 @@ describe('transpileTemporalTemplate', () => {
       summary: 'Request a production service with approval',
     });
     const doList = result.zigflowDocument.do as any[];
-    expect(doList).toHaveLength(4);
+    expect(doList).toHaveLength(5);
+    expect(doList[0].waitForApproval.metadata).toEqual({
+      searchAttributes: {
+        ApprovalPending: { type: 'bool', value: true },
+      },
+    });
     expect(doList[0].waitForApproval.export).toEqual({
       as: { approvedBy: '${ $data.waitForApproval.approvedBy }' },
     });
-    expect(doList[1].createRepo).toEqual({
+    expect(doList[1].clearApprovalPending).toEqual({
+      metadata: {
+        searchAttributes: {
+          ApprovalPending: { type: 'bool', value: false },
+        },
+      },
+      set: {
+        approvalPending: false,
+      },
+    });
+    expect(doList[2].createRepo).toEqual({
       call: 'activity',
       with: {
         name: TEMPORAL_SCAFFOLDER_ACTIVITY_NAME,
@@ -370,8 +391,8 @@ describe('transpileTemporalTemplate', () => {
         as: { repoUrl: '${ $data.createRepo.repoUrl }' },
       },
     });
-    expect(doList[2].waitObservation).toEqual({ wait: { hours: 1 } });
-    expect(doList[3].registerCatalog.with.arguments[0]).toEqual({
+    expect(doList[3].waitObservation).toEqual({ wait: { hours: 1 } });
+    expect(doList[4].registerCatalog.with.arguments[0]).toEqual({
       templateRef:
         'template:default/prod-service-request--exec-registercatalog',
       values: {
@@ -386,6 +407,7 @@ describe('transpileTemporalTemplate', () => {
     });
     expect(visited).toEqual([
       'waitForApproval',
+      'clearApprovalPending',
       'createRepo',
       'waitObservation',
       'registerCatalog',
@@ -423,6 +445,7 @@ describe('transpileTemporalTemplate', () => {
       },
     });
     expect(oneOnly.workflowEntity.spec.approval).toBeUndefined();
+    expect(oneOnly.zigflowDocument.do).toHaveLength(1);
 
     expect(() =>
       transpileTemporalTemplate({
@@ -447,6 +470,70 @@ describe('transpileTemporalTemplate', () => {
         },
       }),
     ).toThrow(/Unsupported bracket expression/);
+  });
+
+  it('uses custom searchAttribute, respects author-declared searchAttributes, and forwards static/dynamic approvers', () => {
+    const custom = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        approval: {
+          searchAttribute: 'SecReviewPending',
+          approvers: [
+            'group:default/sec-reviewers',
+            '${{ parameters.extraApprover }}',
+          ],
+          approve: { kind: 'signal', name: 'approve' },
+          reject: { kind: 'signal', name: 'reject' },
+        },
+      },
+    });
+    const customDo = custom.zigflowDocument.do as any[];
+    expect(customDo[0].waitForApproval.metadata.searchAttributes).toEqual({
+      SecReviewPending: { type: 'bool', value: true },
+    });
+    expect(customDo[1].clearApprovalPending.metadata.searchAttributes).toEqual({
+      SecReviewPending: { type: 'bool', value: false },
+    });
+    // Template 1 forwards both static and dynamic approvers to temporal:workflow:start
+    expect(
+      (custom.requestTemplate.spec as any).steps[0].input.approvers,
+    ).toEqual([
+      'group:default/sec-reviewers',
+      '${{ parameters.extraApprover }}',
+    ]);
+    // Static TemporalWorkflow entity keeps only static approvers (omits ${{ ... }})
+    expect(custom.workflowEntity.spec.approval?.approvers).toEqual([
+      'group:default/sec-reviewers',
+    ]);
+
+    // Escape hatch: if the author already declared ApprovalPending in metadata.searchAttributes, do not overwrite or insert clearApprovalPending
+    const manual = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        do: [
+          {
+            waitForApproval: {
+              metadata: {
+                searchAttributes: {
+                  ApprovalPending: { type: 'bool', value: true },
+                },
+              },
+              listen: {
+                to: {
+                  any: [
+                    { with: { id: 'approve', type: 'signal' } },
+                    { with: { id: 'reject', type: 'signal' } },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(manual.zigflowDocument.do).toHaveLength(1);
   });
 
   it('keeps bracket access to steps inside the same scaffolder block', () => {

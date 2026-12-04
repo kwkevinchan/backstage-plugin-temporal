@@ -187,8 +187,14 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
 
 - `searchAttribute`: Boolean (`Bool`) Search Attribute name (default
   `ApprovalPending`, max 64 characters, matching `SEARCH_ATTRIBUTE_NAME`). Only
-  `Bool` attributes are supported; the workflow itself must upsert it to `true`
-  while awaiting approval and `false` once decided.
+  `Bool` attributes are supported; custom worker workflows must upsert it to
+  `true` while awaiting approval and `false` once decided (workflows transpiled
+  from `TemporalTemplate` inject this automatically).
+- `approvers` _(optional)_: Explicit Backstage entity references (`group:...` or
+  `user:...`) who may approve runs of this workflow. Used by the **Awaiting my
+  approval** filter in `/temporal-approvals` when a run does not set a per-run
+  `temporal.searchAttributes.approvers` value. `spec.owner` identifies the
+  workflow maintainer only and is never treated as an approver.
 - `summaryQuery` _(optional)_: Name of a read-only Temporal Query returning a
   structured summary for the approval drawer (falls back to workflow start input
   when omitted).
@@ -210,17 +216,24 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
 During catalog processing, `transpileTemporalTemplate` emits:
 
 1. A user-facing `Template` (`Template 1`) that calls `temporal:workflow:start`
-   and outputs `workflowUrl` (used by `scaffolder-module-temporal` for
-   zero-config auto-redirect).
+   (forwarding `spec.approval.approvers`, including `${{ parameters.* }}`
+   expressions, when declared) and outputs `workflowUrl` (used by
+   `scaffolder-module-temporal` for zero-config auto-redirect).
 2. One hidden execution `Template` (`Template 2+`) per `scaffolder:` block,
    tagged `internal-only` and annotated with
    `temporal.io/internal-execution-template: 'true'`.
 3. A `TemporalWorkflow` entity carrying `spec.messages`, `spec.approval`
    (auto-derived when `do:` contains a `listen.to.any` or `listen.to.all` step
-   matching `approve`/`reject` — the workflow must still upsert
-   `ApprovalPending`), and optional `spec.definition`.
+   matching `approve`/`reject`, keeping only static non-expression `approvers`),
+   and optional `spec.definition`.
 4. A pure CNCF Serverless Workflow `.zigflow.yaml` document (generated via
    `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>`).
+   When `spec.approval` is present (explicit or derived) and `do:` does not
+   already declare `metadata.searchAttributes` for `searchAttribute`, the
+   transpiler automatically sets `metadata.searchAttributes.<searchAttribute>`
+   to `{ type: bool, value: true }` on the approval `listen` task and inserts a
+   `clearApprovalPending` `set` task immediately after it to reset the attribute
+   to `false` on both approve and reject paths.
 
 Key constraints:
 

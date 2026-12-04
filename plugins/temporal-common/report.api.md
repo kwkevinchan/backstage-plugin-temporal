@@ -355,6 +355,7 @@ export type TemporalWorkflowApprovalAction = {
 export type TemporalWorkflowApprovalSpec = {
   searchAttribute?: string;
   summaryQuery?: string;
+  approvers?: string[];
   approve: TemporalWorkflowApprovalAction;
   reject: TemporalWorkflowApprovalAction;
 };
@@ -754,6 +755,7 @@ export const WORKFLOWS_PATH = '/workflows';
 
 // @public
 export interface WorkflowStartRequest {
+  approvers?: string[];
   // (undocumented)
   args?: JsonValue[];
   // (undocumented)
@@ -787,6 +789,7 @@ export type WorkflowStatusFilter = Exclude<WorkflowStatus, 'Unknown'>;
 
 // @public
 export interface WorkflowSummary {
+  approvers?: string[];
   closeTime?: string;
   entityRef?: string;
   // (undocumented)

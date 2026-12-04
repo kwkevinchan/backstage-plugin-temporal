@@ -77,6 +77,13 @@ export interface Config {
        * entity reference in it.
        */
       initiator?: string;
+      /**
+       * KeywordList attribute that holds the entity references (`group:...` or
+       * `user:...`) of who may approve a workflow. When set, workflows started
+       * with `approvers` carry them in this attribute, and the backend exposes
+       * them on `WorkflowSummary.approvers`.
+       */
+      approvers?: string;
     };
     /**
      * The operations that change workflows: start, signal, update, cancel,

@@ -107,7 +107,8 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 `TemporalWorkflow` 實體可宣告 `spec.approval`，讓選用的 [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../../plugins/temporal-module-approvals) 核准清單（`/temporal-approvals`）知道如何查詢並簽核待決定的流程：
 
-- `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性；流程本身須在等待簽核時 upsert 為 `true`、決定後設為 `false`。
+- `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性；自寫 worker 流程須自行在等待簽核時 upsert 為 `true`、決定後設為 `false`（由 `TemporalTemplate` 轉譯出的流程會自動注入）。
+- `approvers` _（選填）_：明確指定可簽核此流程的 Backstage 實體參照清單（`group:...` 或 `user:...`）。當單筆執行未帶入 `temporal.searchAttributes.approvers` 時，`/temporal-approvals` 的 **Awaiting my approval** 篩選會比對這份清單。`spec.owner` 僅代表流程維護團隊，絕不當作審核人。
 - `summaryQuery` _（選填）_：唯讀 Temporal Query 名稱，供核准抽屜顯示結構化摘要（省略時退回顯示流程起始輸入）。
 - `approve` 與 `reject`：各自指定 `kind`（`signal` 或 `update`）、`name` 與選填的固定 `args`。
 
@@ -120,10 +121,10 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 Catalog 處理時，`transpileTemporalTemplate` 會產出：
 
-1. 給使用者執行的 `Template`（`Template 1`）：呼叫 `temporal:workflow:start` 並輸出 `workflowUrl`（搭配 `scaffolder-module-temporal` 達成零設定自動跳轉）。
+1. 給使用者執行的 `Template`（`Template 1`）：呼叫 `temporal:workflow:start`（若宣告了 `spec.approval.approvers`，會連同 `${{ parameters.* }}` 運算式一併傳入 `approvers`）並輸出 `workflowUrl`（搭配 `scaffolder-module-temporal` 達成零設定自動跳轉）。
 2. 每個 `scaffolder:` 區塊各產出一份隱藏執行 `Template`（`Template 2+`）：附帶 `internal-only` tag 與 `temporal.io/internal-execution-template: 'true'` 標註。
-3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval`（若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all` 會自動推導，但流程仍須自行 upsert `ApprovalPending`）與選填 `spec.definition`。
-4. 純 CNCF Serverless Workflow `.zigflow.yaml`（透過 `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>` 產出）。
+3. 一份 `TemporalWorkflow` 實體：包含 `spec.messages`、`spec.approval`（若 `do:` 含符合 `approve`/`reject` 的 `listen.to.any`／`listen.to.all` 會自動推導，且僅保留靜態非運算式的 `approvers`）與選填 `spec.definition`。
+4. 純 CNCF Serverless Workflow `.zigflow.yaml`（透過 `yarn transpile:temporal-template <input.yaml> --out <output.zigflow.yaml>` 產出）。當有 `spec.approval`（顯式或推導）且作者未於 `do:` 手動宣告該 `searchAttribute` 時，轉譯器會自動在審核 `listen` 步驟注入 `metadata.searchAttributes.<searchAttribute> = { type: bool, value: true }`，並在緊接其後插入 `clearApprovalPending` 步驟於核准與駁回兩條路徑將屬性重設為 `false`。
 
 重要限制：
 

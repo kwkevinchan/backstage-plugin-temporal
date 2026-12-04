@@ -63,6 +63,29 @@ describe('readTemporalServiceOptions', () => {
     expect(options.searchAttributes.entityRef).toBe('BackstageEntityRef');
   });
 
+  it('reads and validates temporal.searchAttributes.approvers', () => {
+    const options = readTemporalServiceOptions(
+      new ConfigReader({
+        temporal: {
+          connection: { address: 'temporal:7233' },
+          searchAttributes: { approvers: 'ApprovalGroups' },
+        },
+      }),
+    );
+    expect(options.searchAttributes.approvers).toBe('ApprovalGroups');
+
+    expect(() =>
+      readTemporalServiceOptions(
+        new ConfigReader({
+          temporal: {
+            connection: { address: 'temporal:7233' },
+            searchAttributes: { approvers: 'bad name!' },
+          },
+        }),
+      ),
+    ).toThrow(/Invalid search attribute name/);
+  });
+
   it.each([
     ['http://ui.example.com:8080/', 'http://ui.example.com:8080'],
     [' https://ui.example.com/temporal// ', 'https://ui.example.com/temporal'],

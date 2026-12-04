@@ -434,6 +434,11 @@ components:
         initiator:
           type: string
           description: Entity reference of the user who started the workflow, from the search attribute `temporal.searchAttributes.initiator`, when configured.
+        approvers:
+          type: array
+          items:
+            type: string
+          description: Entity references of the groups or users who may approve this run, from the search attribute `temporal.searchAttributes.approvers`, when configured.
         workflowEntityRef:
           type: string
           description: The `TemporalWorkflow` entity this run matches, when it is listed for or opened through an entity that depends on one. The permission checks of the operations include this entity.
@@ -481,6 +486,11 @@ components:
         initiator:
           type: string
           description: Entity reference of the user who started the workflow, from the search attribute `temporal.searchAttributes.initiator`, when configured.
+        approvers:
+          type: array
+          items:
+            type: string
+          description: Entity references of the groups or users who may approve this run, from the search attribute `temporal.searchAttributes.approvers`, when configured.
         workflowEntityRef:
           type: string
           description: The `TemporalWorkflow` entity this run matches, when it is listed for or opened through an entity that depends on one. The permission checks of the operations include this entity.
@@ -1238,6 +1248,16 @@ components:
         workflowIdReusePolicy:
           $ref: '#/components/schemas/WorkflowIdReusePolicy'
           description: Optional policy controlling whether an earlier closed execution with the same workflow ID prevents starting a new run.
+        approvers:
+          type:
+            - array
+            - 'null'
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional Backstage entity references (`group:...` or `user:...`) who may approve this run, written to `temporal.searchAttributes.approvers` when configured. `null` is treated as if the field was omitted.
     WorkflowStartResponse:
       type: object
       required:

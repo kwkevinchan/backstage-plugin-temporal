@@ -39,6 +39,8 @@ export interface TemporalSearchAttributeNames {
   entityRef?: string;
   /** Keyword attribute with the user who started a workflow. */
   initiator?: string;
+  /** KeywordList attribute with the groups or users who may approve a workflow. */
+  approvers?: string;
 }
 
 /**
@@ -183,6 +185,7 @@ export function readTemporalServiceOptions(
   const searchAttributes: TemporalSearchAttributeNames = {
     entityRef: temporal.getOptionalString('searchAttributes.entityRef'),
     initiator: temporal.getOptionalString('searchAttributes.initiator'),
+    approvers: temporal.getOptionalString('searchAttributes.approvers'),
   };
   for (const name of Object.values(searchAttributes)) {
     if (name !== undefined && !SEARCH_ATTRIBUTE_NAME.test(name)) {

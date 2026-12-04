@@ -501,6 +501,198 @@ function collectNestedTaskLists(
   return lists;
 }
 
+function hasSearchAttributeInTasks(
+  tasks: JsonObject[],
+  attrName: string,
+): boolean {
+  for (const entry of tasks) {
+    if (!isRecord(entry)) continue;
+    const keys = Object.keys(entry);
+    if (keys.length !== 1) continue;
+    const taskBody = entry[keys[0]];
+    if (!isRecord(taskBody)) continue;
+    if (
+      isRecord(taskBody.metadata) &&
+      isRecord(taskBody.metadata.searchAttributes) &&
+      attrName in taskBody.metadata.searchAttributes
+    ) {
+      return true;
+    }
+    for (const nested of collectNestedTaskLists(taskBody)) {
+      if (hasSearchAttributeInTasks(nested, attrName)) return true;
+    }
+  }
+  return false;
+}
+
+function collectTaskNames(tasks: JsonObject[], out: Set<string>): void {
+  for (const entry of tasks) {
+    if (!isRecord(entry)) continue;
+    const keys = Object.keys(entry);
+    if (keys.length !== 1) continue;
+    out.add(keys[0]);
+    const taskBody = entry[keys[0]];
+    if (!isRecord(taskBody)) continue;
+    for (const nested of collectNestedTaskLists(taskBody)) {
+      collectTaskNames(nested, out);
+    }
+  }
+}
+
+function isApprovalListenTask(
+  taskBody: Record<string, unknown>,
+  approval: TemporalWorkflowApprovalSpec,
+): boolean {
+  if (!isRecord(taskBody.listen) || !isRecord(taskBody.listen.to)) {
+    return false;
+  }
+  const to = taskBody.listen.to;
+  let list: unknown[] = [];
+  if (Array.isArray(to.any)) {
+    list = to.any;
+  } else if (Array.isArray(to.all)) {
+    list = to.all;
+  } else if (isRecord(to.one)) {
+    list = [to.one];
+  }
+  const names = new Set<string>();
+  for (const item of list) {
+    if (!isRecord(item)) continue;
+    const spec = isRecord(item.with) ? item.with : item;
+    if (typeof spec.id === 'string' && spec.id.trim()) {
+      names.add(spec.id.trim());
+    }
+  }
+  return names.has(approval.approve.name) && names.has(approval.reject.name);
+}
+
+function allocateClearStepName(usedNames: Set<string>): string {
+  const base = 'clearApprovalPending';
+  if (!usedNames.has(base)) {
+    usedNames.add(base);
+    return base;
+  }
+  let idx = 2;
+  while (usedNames.has(`${base}${idx}`)) {
+    idx += 1;
+  }
+  const chosen = `${base}${idx}`;
+  usedNames.add(chosen);
+  return chosen;
+}
+
+function injectApprovalSearchAttributes(
+  tasks: JsonObject[],
+  approval: TemporalWorkflowApprovalSpec,
+  attrName: string,
+  usedNames: Set<string>,
+): JsonObject[] {
+  const result: JsonObject[] = [];
+  for (const entry of tasks) {
+    if (!isRecord(entry)) {
+      result.push(entry);
+      continue;
+    }
+    const keys = Object.keys(entry);
+    if (keys.length !== 1) {
+      result.push(entry);
+      continue;
+    }
+    const stepName = keys[0];
+    const taskBody = entry[stepName];
+    if (!isRecord(taskBody)) {
+      result.push(entry);
+      continue;
+    }
+
+    if (isApprovalListenTask(taskBody, approval)) {
+      const existingMeta = isRecord(taskBody.metadata) ? taskBody.metadata : {};
+      const existingAttrs = isRecord(existingMeta.searchAttributes)
+        ? existingMeta.searchAttributes
+        : {};
+      const updatedBody: JsonObject = {
+        ...taskBody,
+        metadata: {
+          ...existingMeta,
+          searchAttributes: {
+            ...existingAttrs,
+            [attrName]: {
+              type: 'bool',
+              value: true,
+            },
+          },
+        },
+      };
+      result.push({ [stepName]: updatedBody });
+
+      const clearStepName = allocateClearStepName(usedNames);
+      result.push({
+        [clearStepName]: {
+          metadata: {
+            searchAttributes: {
+              [attrName]: {
+                type: 'bool',
+                value: false,
+              },
+            },
+          },
+          set: {
+            approvalPending: false,
+          },
+        },
+      });
+      continue;
+    }
+
+    let modified = false;
+    const nextBody: JsonObject = { ...taskBody };
+    if (Array.isArray(taskBody.do)) {
+      nextBody.do = injectApprovalSearchAttributes(
+        taskBody.do as JsonObject[],
+        approval,
+        attrName,
+        usedNames,
+      );
+      modified = true;
+    }
+    if (Array.isArray(taskBody.try)) {
+      nextBody.try = injectApprovalSearchAttributes(
+        taskBody.try as JsonObject[],
+        approval,
+        attrName,
+        usedNames,
+      );
+      modified = true;
+    }
+    if (isRecord(taskBody.catch) && Array.isArray(taskBody.catch.do)) {
+      nextBody.catch = {
+        ...taskBody.catch,
+        do: injectApprovalSearchAttributes(
+          taskBody.catch.do as JsonObject[],
+          approval,
+          attrName,
+          usedNames,
+        ),
+      };
+      modified = true;
+    }
+    if (isRecord(taskBody.fork) && Array.isArray(taskBody.fork.branches)) {
+      nextBody.fork = {
+        ...taskBody.fork,
+        branches: injectApprovalSearchAttributes(
+          taskBody.fork.branches as JsonObject[],
+          approval,
+          attrName,
+          usedNames,
+        ),
+      };
+      modified = true;
+    }
+    result.push(modified ? { [stepName]: nextBody } : entry);
+  }
+  return result;
+}
+
 /**
  * Transpiles a hybrid {@link TemporalTemplateEntityV1alpha1} into:
  * - Template 1 (`requestTemplate`), shown in Backstage `/create`,
@@ -695,7 +887,25 @@ export function transpileTemporalTemplate(
       return { [stepName]: nextBody };
     });
 
-  const zigflowDo = transformTaskList(template.spec.do);
+  const rawApproval =
+    template.spec.approval ?? deriveApprovalFromDo(template.spec.do);
+
+  const transformedDo = transformTaskList(template.spec.do);
+  let zigflowDo = transformedDo;
+  if (rawApproval) {
+    const attrName =
+      rawApproval.searchAttribute?.trim() || DEFAULT_APPROVAL_SEARCH_ATTRIBUTE;
+    if (!hasSearchAttributeInTasks(transformedDo, attrName)) {
+      const usedNames = new Set<string>();
+      collectTaskNames(transformedDo, usedNames);
+      zigflowDo = injectApprovalSearchAttributes(
+        transformedDo,
+        rawApproval,
+        attrName,
+        usedNames,
+      );
+    }
+  }
 
   const zigflowDocument: JsonObject = {
     document: {
@@ -711,8 +921,21 @@ export function transpileTemporalTemplate(
     do: zigflowDo,
   };
 
-  const approval =
-    template.spec.approval ?? deriveApprovalFromDo(template.spec.do);
+  const rawApprovers = rawApproval?.approvers
+    ?.map(entry => entry.trim())
+    .filter(Boolean);
+  const staticApprovers = rawApprovers?.filter(entry => !entry.includes('${{'));
+  const approval: TemporalWorkflowApprovalSpec | undefined = rawApproval
+    ? (() => {
+        const { approvers: _ignored, ...rest } = rawApproval;
+        return {
+          ...rest,
+          ...(staticApprovers && staticApprovers.length > 0
+            ? { approvers: staticApprovers }
+            : {}),
+        };
+      })()
+    : undefined;
 
   const workflowEntity: TemporalWorkflowEntityV1alpha1 = {
     apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
@@ -767,6 +990,14 @@ export function transpileTemporalTemplate(
     ];
   }
 
+  const startStepInput: JsonObject = {
+    entityRef: workflowRef,
+    args: '${{ parameters }}',
+    ...(rawApprovers && rawApprovers.length > 0
+      ? { approvers: rawApprovers }
+      : {}),
+  };
+
   const requestTemplate: Entity = {
     apiVersion: 'scaffolder.backstage.io/v1beta3',
     kind: 'Template',
@@ -792,10 +1023,7 @@ export function transpileTemporalTemplate(
           id: 'start',
           name: 'Start Temporal workflow',
           action: 'temporal:workflow:start',
-          input: {
-            entityRef: workflowRef,
-            args: '${{ parameters }}',
-          },
+          input: startStepInput,
         },
       ],
       output: requestOutput,

@@ -39,6 +39,8 @@ spec:
               title: Rejection reason
   approval:
     searchAttribute: ApprovalPending
+    approvers:
+      - group:default/platform-approvers
     approve:
       kind: signal
       name: approve

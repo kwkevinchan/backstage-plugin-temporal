@@ -33,6 +33,8 @@ temporal:
     entityRef: BackstageEntityRef
     # 記錄由 Backstage 發起或重跑流程之使用者的 Keyword 屬性。
     initiator: BackstageInitiator
+    # 記錄每筆執行審核對象（group:... / user:...）的 KeywordList 屬性，供 /temporal-approvals 篩選。
+    approvers: ApprovalGroups
   # 選用：流程寫入控制開關（預設開啟）與 Signal / Update 白名單。
   control:
     enabled: true
@@ -88,6 +90,7 @@ temporal:
 | `webUi.baseUrl`                        | 後端／前端         | —                    | Temporal Web UI 網址（僅接受 `http:` 或 `https:`），用來產生 **Open in Temporal UI** 連結。                                                                                                                                |
 | `searchAttributes.entityRef`           | 後端               | —                    | 記錄實體參照的 Keyword Search Attribute 名稱。                                                                                                                                                                             |
 | `searchAttributes.initiator`           | 後端               | —                    | 記錄發起或重跑流程之 Backstage 使用者的 Keyword Search Attribute 名稱。                                                                                                                                                    |
+| `searchAttributes.approvers`           | 後端               | —                    | 記錄啟動流程時帶入之明確審核對象（`group:...` 或 `user:...`）的 KeywordList Search Attribute 名稱，並透過 `WorkflowSummary.approvers` 供 `/temporal-approvals` 的 **Awaiting my approval** 篩選使用。                      |
 | `control.enabled`                      | 後端／前端         | `true`               | 是否掛載寫入路由並顯示操作按鈕。設為 `false` 時寫入路由回 404，自訂控制動作也會被略過；見 [Permissions and workflow controls](../../reference/permissions.md#workflow-controls)。                                          |
 | `control.pauseEnabled`                 | 後端／前端         | `false`              | 是否啟用 `POST .../pause`、`POST .../unpause` 與對應按鈕（需 `control.enabled` 不為 `false`、Temporal Server 1.30+ 與 `frontend.WorkflowPauseEnabled`）。辨識已暫停狀態不依賴此鍵。                                        |
 | `control.allowedSignals`               | 後端／前端         | （全部）             | 允許送出的 Signal 名稱白名單。                                                                                                                                                                                             |

@@ -85,6 +85,13 @@ export type TemporalWorkflowApprovalSpec = {
    * approval drawer. Falls back to the workflow's start input when omitted.
    */
   summaryQuery?: string;
+  /**
+   * Explicit Backstage entity references (`group:...` or `user:...`) who may
+   * approve runs of this workflow. Used by the approvals UI for the
+   * "Awaiting my approval" filter when a run does not set a per-run
+   * `approvers` search attribute. `spec.owner` is never used as approvers.
+   */
+  approvers?: string[];
   /** Decision action sent when the approver clicks Approve. */
   approve: TemporalWorkflowApprovalAction;
   /** Decision action sent when the approver clicks Reject. */
@@ -317,9 +324,20 @@ export function getTemporalWorkflowApproval(
     typeof obj.summaryQuery === 'string' && obj.summaryQuery.trim()
       ? obj.summaryQuery.trim()
       : undefined;
+  const approvers = Array.isArray(obj.approvers)
+    ? [
+        ...new Set(
+          obj.approvers
+            .filter((v): v is string => typeof v === 'string')
+            .map(v => v.trim())
+            .filter(Boolean),
+        ),
+      ]
+    : undefined;
   return {
     searchAttribute,
     ...(summaryQuery ? { summaryQuery } : {}),
+    ...(approvers && approvers.length > 0 ? { approvers } : {}),
     approve,
     reject,
   };

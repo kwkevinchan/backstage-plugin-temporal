@@ -135,6 +135,23 @@ describe('temporal:workflow:start', () => {
     );
   });
 
+  it('forwards explicit approvers to client.start', async () => {
+    const { client, options } = setup();
+    const ctx = context({
+      entityRef: 'temporalworkflow:default/release',
+      args: { service: 'orders' },
+      approvers: ['group:default/platform-approvers', 'user:default/alice'],
+    });
+    await createTemporalWorkflowStartAction(options).handler(ctx);
+    expect(client.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityRef: 'temporalworkflow:default/release',
+        approvers: ['group:default/platform-approvers', 'user:default/alice'],
+      }),
+      user,
+    );
+  });
+
   it('needs an entity, or a workflow type and a task queue', async () => {
     const { client, options } = setup();
     await expect(

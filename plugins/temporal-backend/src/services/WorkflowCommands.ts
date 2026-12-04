@@ -97,8 +97,8 @@ interface StartOptions {
   args?: JsonValue[];
   workflowId?: string;
   workflowIdReusePolicy?: WorkflowIdReusePolicy;
-  /** Keyword search attributes to set, by name. */
-  searchAttributes: Record<string, string>;
+  /** Keyword or KeywordList search attributes to set, by name. */
+  searchAttributes: Record<string, string | string[]>;
   identity: string;
 }
 
@@ -248,7 +248,7 @@ export class WorkflowCommands {
     workflow: WorkflowDetail,
     options: {
       workflowId?: string;
-      searchAttributes: Record<string, string>;
+      searchAttributes: Record<string, string | string[]>;
       identity: string;
     },
   ): Promise<WorkflowStartResponse> {
