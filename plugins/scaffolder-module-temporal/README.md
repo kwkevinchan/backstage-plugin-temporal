@@ -9,8 +9,9 @@ Scaffolder frontend module of the unofficial [Backstage Temporal plugin](https:/
   form. Needs the Temporal frontend plugin to provide `temporalApiRef` (from
   `@kwkevinchan/backstage-plugin-temporal-react`).
 - Automatic redirect when a Scaffolder task finishes with a same-origin
-  `temporalWorkflowUrl` output (for example from a hybrid `kind: TemporalTemplate`
-  or a `temporal:workflow:start` output link).
+  `temporalWorkflowUrl` output (a hybrid `kind: TemporalTemplate` adds it automatically;
+  other templates set `temporalWorkflowUrl: ${{ steps.<id>.output.workflowUrl }}`
+  in `output`).
 
 ```sh
 yarn --cwd packages/app add @kwkevinchan/backstage-plugin-scaffolder-module-temporal
@@ -51,7 +52,7 @@ import {
 ```
 
 `TemporalTemplateOutputs` redirects with `replace: true` when a completed task
-emits a same-origin `temporalWorkflowUrl` link and falls back to Backstage's
+has a same-origin `temporalWorkflowUrl` in its `output` and falls back to Backstage's
 `DefaultTemplateOutputs` for all other templates.
 
 ## Options

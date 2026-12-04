@@ -34,7 +34,7 @@
 ## 逐步解釋
 
 1. **驗證身分與功能開關。**
-   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由；`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`（啟用時由 `restrictInternalTemporalTemplates` 向一般使用者隱藏內部執行範本）。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
+   - **做什麼**：`httpAuth.credentials(req)` 驗證 Backstage 憑證。`temporal.control.enabled` 為 `false` 時不掛載控制路由，`pauseEnabled` 非 `true` 時不掛載暫停路由；`temporal.templates.enabled` 非 `true` 時不啟用 `TemporalTemplate`（啟用前，部署者要在自己的 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 或使用 `excludeInternalTemporalTemplatesCondition` 隱藏內部執行範本；外掛不會自動套用）。Actions 與 Scaffolder 模組在 `allowServiceWrites` 為 `false` 時，以 403 擋下非使用者主體寫入。
    - **為什麼**：關閉的功能完全不可達，並預設防止 service token 繞過使用者權限政策。
    - **在哪裡**：
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
@@ -74,7 +74,7 @@
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
 7. **消毒錯誤訊息、Payload 與 External Storage 輸出。**
-   - **做什麼**：`errors.ts` 以 `TEMPORAL_ERROR_MESSAGES` 取代原始 gRPC 訊息，`unexpectedErrorHandler` 將未捕捉 5xx 改為 `'Internal server error'`。`payloads.ts` 在流程圖回應隱藏無法解碼的位元組（僅在通過讀取授權的 `/events/:eventId/payloads` 回傳原始信封供瀏覽器端 `TemporalCodecClient` 解碼，後端不持有解密金鑰），`storageReference.ts` 只解析 S3 參照中繼資料而不讀 S3。
+   - **做什麼**：`errors.ts` 以 `TEMPORAL_ERROR_MESSAGES` 取代原始 gRPC 訊息，`unexpectedErrorHandler` 將未捕捉 5xx 改為 `'Internal server error'`。`payloads.ts` 在流程圖回應隱藏無法解碼的位元組（原始信封只出現在通過讀取授權的 `/events/:eventId/payloads`，以及 Query 與 Update 結果的 `raw` 欄位，供瀏覽器端 `TemporalCodecClient` 解碼，後端不持有解密金鑰），`storageReference.ts` 只解析 S3 參照中繼資料而不讀 S3。
    - **為什麼**：確保伺服器細節、mTLS 路徑、解密金鑰與物件儲存憑證不外洩到後端回應與 log。
    - **在哪裡**：
      - `plugins/temporal-backend/src/lib/errorMessages.ts#TEMPORAL_ERROR_MESSAGES`

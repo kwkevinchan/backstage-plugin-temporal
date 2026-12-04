@@ -52,7 +52,7 @@ returned workflow belongs to the entity, the backend attaches any matching
 
 1. **Match the HTTP route.**
    - **What**: Express matches `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId` and invokes `loadRequestWorkflow`.
-   - **Why**: All single-run read routes (including `/graph`, `/queries`, and `/events/:eventId/payloads`) share one entry helper so auth and validation stay uniform.
+   - **Why**: All single-run read routes (including `/graph`, `/query`, and `/events/:eventId/payloads`) share one entry helper so auth and validation stay uniform.
    - **Where**:
      - `plugins/temporal-backend/src/routes/router.ts#createRouter`
      - `plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`

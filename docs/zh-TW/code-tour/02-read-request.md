@@ -37,7 +37,7 @@
 
 1. **比對 HTTP 路由。**
    - **做什麼**：Express 比對 `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId`，呼叫 `loadRequestWorkflow`。
-   - **為什麼**：全部單一 Run 讀取路由（包含 `/graph`、`/queries` 與 `/events/:eventId/payloads`）共用同一個載入入口，維持驗證一致。
+   - **為什麼**：全部單一 Run 讀取路由（包含 `/graph`、`/query` 與 `/events/:eventId/payloads`）共用同一個載入入口，維持驗證一致。
    - **在哪裡**：
      - `plugins/temporal-backend/src/routes/router.ts#createRouter`
      - `plugins/temporal-backend/src/routes/shared.ts#loadRequestWorkflow`

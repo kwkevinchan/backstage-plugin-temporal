@@ -35,7 +35,7 @@
 ## 逐步解釋
 
 1. **在 catalog 匯入時驗證 `TemporalWorkflow`（與選用的 `TemporalTemplate`）實體。**
-   - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體（含 `spec.approval`），並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。當 `temporal.templates.enabled` 為 `true` 時，一併註冊 `TemporalTemplateEntityProcessor`，透過 `transpileTemporalTemplate` 驗證並發出轉置後的 catalog 實體。
+   - **做什麼**：`catalogModuleTemporalWorkflowKind` 註冊 `TemporalWorkflowEntityProcessor`，以 `temporalWorkflowEntityV1alpha1Schema` 驗證 `temporal.io/v1alpha1` 實體（含 `spec.approval`），並發出雙向 `ownedBy`、`partOf` 與 `dependsOn` 關係。也一律註冊 `TemporalTemplateEntityProcessor`；`temporal.templates.enabled` 不是 `true` 時，它會拒絕 `TemporalTemplate` 實體，啟用時則透過 `transpileTemporalTemplate` 驗證並發出轉置後的 catalog 實體。
    - **為什麼**：不合法的規格在匯入階段即攔截，並融入 Backstage 原生關聯圖與 Scaffolder。
    - **在哪裡**：
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`

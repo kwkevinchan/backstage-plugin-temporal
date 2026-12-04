@@ -57,7 +57,7 @@ permissions on both entities.
 ## Step-by-step
 
 1. **Validate `TemporalWorkflow` (and optional `TemporalTemplate`) entities on catalog ingestion.**
-   - **What**: `catalogModuleTemporalWorkflowKind` registers `TemporalWorkflowEntityProcessor`, which validates `temporal.io/v1alpha1` entities (including `spec.approval`) against `temporalWorkflowEntityV1alpha1Schema` and emits bidirectional `ownedBy`, `partOf`, and `dependsOn` relations. When `temporal.templates.enabled` is `true`, it also registers `TemporalTemplateEntityProcessor`, which validates `TemporalTemplate` entities and emits transpiled catalog entities via `transpileTemporalTemplate`.
+   - **What**: `catalogModuleTemporalWorkflowKind` registers `TemporalWorkflowEntityProcessor`, which validates `temporal.io/v1alpha1` entities (including `spec.approval`) against `temporalWorkflowEntityV1alpha1Schema` and emits bidirectional `ownedBy`, `partOf`, and `dependsOn` relations. It always registers `TemporalTemplateEntityProcessor` too; unless `temporal.templates.enabled` is `true`, it rejects `TemporalTemplate` entities. When enabled, it validates `TemporalTemplate` entities and emits transpiled catalog entities via `transpileTemporalTemplate`.
    - **Why**: Ensures malformed `TemporalWorkflow` or `TemporalTemplate` specs fail at ingestion and integrates with Backstage's catalog graph and Scaffolder.
    - **Where**:
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`

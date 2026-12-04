@@ -40,7 +40,7 @@
    - **為什麼**：安裝者不必分別匯入四個後端元件。
    - **在哪裡**：`plugins/temporal-backend/src/index.ts#temporalPlugin`
 3. **註冊 `TemporalWorkflow`（與選用的 `TemporalTemplate`）catalog kind。**
-   - **做什麼**：catalog 模組將 `TemporalWorkflowEntityProcessor` 掛進 Backstage catalog 處理擴充點，並在 `temporal.templates.enabled` 為 `true` 時一併掛上 `TemporalTemplateEntityProcessor`。
+   - **做什麼**：catalog 模組將 `TemporalWorkflowEntityProcessor` 掛進 Backstage catalog 處理擴充點，並一律掛上 `TemporalTemplateEntityProcessor`；`temporal.templates.enabled` 不是 `true` 時，它會拒絕 `TemporalTemplate` 實體。
    - **為什麼**：匯入實體時以 JSON Schema 驗證 `TemporalWorkflow` 欄位，並可選將 `TemporalTemplate` 轉置為 Scaffolder 範本與 `TemporalWorkflow` 定義。
    - **在哪裡**：
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`

@@ -57,7 +57,7 @@ error handler.
    - **Why**: Callers do not have to wire four separate backend imports manually.
    - **Where**: `plugins/temporal-backend/src/index.ts#temporalPlugin`
 3. **Register the `TemporalWorkflow` (and optional `TemporalTemplate`) catalog kinds.**
-   - **What**: The catalog module attaches `TemporalWorkflowEntityProcessor` to Backstage's catalog processing extension point, and also attaches `TemporalTemplateEntityProcessor` when `temporal.templates.enabled` is `true`.
+   - **What**: The catalog module attaches `TemporalWorkflowEntityProcessor` to Backstage's catalog processing extension point, and always attaches `TemporalTemplateEntityProcessor`, which rejects `TemporalTemplate` entities unless `temporal.templates.enabled` is `true`.
    - **Why**: Catalog ingestion validates `TemporalWorkflow` entities against their JSON schema on load and optionally transpiles `TemporalTemplate` entities into Scaffolder templates and `TemporalWorkflow` definitions.
    - **Where**:
      - `plugins/temporal-backend/src/catalog/module.ts#catalogModuleTemporalWorkflowKind`
