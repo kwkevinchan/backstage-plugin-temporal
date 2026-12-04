@@ -28,7 +28,7 @@
 
 ## 敘述
 
-簽核人從側邊欄打開 `/temporal-approvals`。頁面載入全部 `TemporalWorkflow` 實體，並查詢所選 Namespace 中 `ApprovalPending`（或自訂屬性）為 `true` 的執行中流程。沒有 `spec.approval` 的執行也會一併列出。頁面預設開啟 **All pending**（`all`）分頁。切換到 **Awaiting my approval** 後，簽核人看到指派給自己或所屬群組的申請。點下 **Review** 後，`ApprovalDrawer` 顯示 `summaryQuery` 摘要。簽核人按下 **Approve**，`buildDecisionArgs` 以登入者身分覆寫 `userField`，並透過 `temporal-backend` 送出設定好的 Update。
+簽核人從側邊欄打開 `/temporal-approvals`。頁面載入全部 `TemporalWorkflow` 實體，並查詢所選 Namespace 中 `ApprovalPending`（或自訂屬性）為 `true` 的執行中流程。沒有 `spec.approval` 的執行也會一併列出。頁面預設開啟 **All pending**（`all`）分頁。切換到 **Awaiting my approval** 後，簽核人看到指派給自己或所屬群組的申請。點下 **Review** 後，`ApprovalDrawer` 顯示 `summaryQuery` 摘要。簽核人按下 **Confirm Approve**，`buildDecisionArgs` 以登入者身分覆寫 `userField`，並透過 `temporal-backend` 送出設定好的 Update。
 
 ## 流程圖
 

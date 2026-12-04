@@ -28,7 +28,7 @@ How does `temporal-module-approvals` list pending approvals, filter them per use
 
 ## Narrative
 
-An approver opens `/temporal-approvals` from the sidebar. The page loads all `TemporalWorkflow` entities. It then queries the currently selected namespace for running executions whose `ApprovalPending` (or custom) attribute is `true`, including runs without `spec.approval`. The inbox opens on **All pending** (`all`). Switching to **Awaiting my approval**, the approver sees requests assigned to their user or group ref. They click **Review**, inspect the `summaryQuery` output in `ApprovalDrawer`, and click **Approve**. `buildDecisionArgs` overwrites `userField` with the signed-in user ref and sends the configured Update through `temporal-backend`.
+An approver opens `/temporal-approvals` from the sidebar. The page loads all `TemporalWorkflow` entities. It then queries the currently selected namespace for running executions whose `ApprovalPending` (or custom) attribute is `true`, including runs without `spec.approval`. The inbox opens on **All pending** (`all`). Switching to **Awaiting my approval**, the approver sees requests assigned to their user or group ref. They click **Review**, inspect the `summaryQuery` output in `ApprovalDrawer`, and click **Confirm Approve**. `buildDecisionArgs` overwrites `userField` with the signed-in user ref and sends the configured Update through `temporal-backend`.
 
 ## Diagram
 
