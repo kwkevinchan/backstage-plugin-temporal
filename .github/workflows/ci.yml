@@ -220,6 +220,10 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         run: yarn backstage-cli repo build --all
 
+      - name: TemporalTemplate examples
+        if: needs.changes.outputs.docs_only != 'true'
+        run: yarn check:examples:temporal-template
+
       - name: Clean working tree
         if: needs.changes.outputs.docs_only != 'true'
         run: |

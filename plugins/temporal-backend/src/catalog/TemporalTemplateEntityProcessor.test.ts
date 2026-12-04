@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parse, stringify } from 'yaml';
 import { startTestBackend } from '@backstage/backend-test-utils';
 import type { Entity } from '@backstage/catalog-model';
 import {
@@ -26,6 +29,7 @@ import {
   TEMPORAL_TEMPLATE_KIND,
   TEMPORAL_WORKFLOW_API_VERSION,
   TEMPORAL_WORKFLOW_KIND,
+  transpileTemporalTemplate,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { catalogModuleTemporalWorkflowKind } from './index';
 import { TemporalTemplateEntityProcessor } from './TemporalTemplateEntityProcessor';
@@ -218,5 +222,21 @@ describe('TemporalTemplateEntityProcessor', () => {
     expect(addProcessor).toHaveBeenCalledWith(
       expect.any(TemporalTemplateEntityProcessor),
     );
+  });
+  it('keeps examples/temporal-template-approval/prod-service-request.zigflow.yaml in sync with transpileTemporalTemplate', async () => {
+    const exampleDir = resolve(
+      __dirname,
+      '../../../../examples/temporal-template-approval',
+    );
+    const input = parse(
+      readFileSync(resolve(exampleDir, 'prod-service-request.yaml'), 'utf8'),
+    );
+    await expect(processor.validateEntityKind(input)).resolves.toBe(true);
+    const { zigflowDocument } = transpileTemporalTemplate(input);
+    const committed = readFileSync(
+      resolve(exampleDir, 'prod-service-request.zigflow.yaml'),
+      'utf8',
+    );
+    expect(parse(committed)).toEqual(parse(stringify(zigflowDocument)));
   });
 });

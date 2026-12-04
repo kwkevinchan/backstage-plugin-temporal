@@ -1,0 +1,127 @@
+apiVersion: temporal.io/v1alpha1
+kind: TemporalTemplate
+metadata:
+  name: prod-service-request
+  title: Production Service Request (with Approval)
+  description: Request a new production service, await platform approval, scaffold the repository, and register it in the catalog.
+  tags:
+    - recommended
+    - service
+spec:
+  owner: group:default/platform-team
+  type: service
+  namespace: default
+  taskQueue: platform-approvals
+  activityTaskQueue: scaffolder-activities
+  workflowType: prodServiceRequest
+  definitionTarget: ./prod-service-request.zigflow.yaml
+  messages:
+    signals:
+      - name: approve
+        description: Approve this production service request
+        userField: approvedBy
+        inputSchema:
+          type: object
+          properties:
+            comment:
+              type: string
+              title: Approval comment
+      - name: reject
+        description: Reject this production service request
+        userField: rejectedBy
+        inputSchema:
+          type: object
+          required:
+            - reason
+          properties:
+            reason:
+              type: string
+              title: Rejection reason
+  approval:
+    searchAttribute: ApprovalPending
+    approve:
+      kind: signal
+      name: approve
+    reject:
+      kind: signal
+      name: reject
+  parameters:
+    - title: Service details
+      required:
+        - name
+        - owner
+        - repoUrl
+      properties:
+        name:
+          type: string
+          title: Service name
+        owner:
+          type: string
+          title: Owner
+          ui:field: OwnerPicker
+        repoUrl:
+          type: string
+          title: Repository location
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+  do:
+    - waitForApproval:
+        metadata:
+          timeout: 24h
+        listen:
+          to:
+            any:
+              - with:
+                  id: approve
+                  type: signal
+              - with:
+                  id: reject
+                  type: signal
+    - checkApproval:
+        switch:
+          - rejected:
+              when: ${ ($data.waitForApproval.approvedBy // "") == "" }
+              then: end
+          - approved:
+              then: continue
+    - createRepo:
+        scaffolder:
+          steps:
+            - id: fetch
+              name: Fetch skeleton
+              action: fetch:template
+              input:
+                url: ./skeleton
+                values:
+                  name: ${{ parameters.name }}
+                  owner: ${{ parameters.owner }}
+                  approvedBy: ${{ steps.waitForApproval.output.approvedBy }}
+            - id: publish
+              name: Publish repository
+              action: publish:github
+              input:
+                repoUrl: ${{ parameters.repoUrl }}
+                description: Service ${{ parameters.name }} approved by ${{ steps.waitForApproval.output.approvedBy }}
+          output:
+            repoUrl: ${{ steps.publish.output.remoteUrl }}
+        export:
+          as:
+            repoUrl: ${{ steps.createRepo.output.repoUrl }}
+    - waitForPropagation:
+        wait:
+          seconds: 30
+    - registerCatalog:
+        scaffolder:
+          steps:
+            - id: register
+              name: Register in Catalog
+              action: catalog:register
+              input:
+                repoContentsUrl: ${{ steps.createRepo.output.repoUrl }}
+                catalogInfoPath: /catalog-info.yaml
+  output:
+    links:
+      - title: Track approval workflow
+        url: ${{ steps.start.output.workflowUrl }}
