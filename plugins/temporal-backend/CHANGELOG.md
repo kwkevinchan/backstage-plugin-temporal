@@ -1,5 +1,40 @@
 # @kwkevinchan/backstage-plugin-temporal-backend
 
+## 0.2.0
+
+### Minor Changes
+
+- 0af92e8: Add browser-side Temporal Codec Server decoding:
+
+  - `temporal-common`: add `RawTemporalPayload`, `WorkflowEventPayloadsResponse`, and optional `raw` base64 payload on the `undecodable` branch of `DecodedPayload`.
+  - `temporal-backend`: add `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId/events/:eventId/payloads` (read-only, early-stopping pagination up to 5000 events) and include inline `raw` base64 payloads on undecodable query and update results.
+  - `temporal-react`: add `temporalCodecApiRef`, `TemporalCodecApi`, and `TemporalApi.getEventPayloads`.
+  - `temporal`: add `temporal.codec.endpoint` and `temporal.codec.includeCredentials` frontend configuration, default `TemporalCodecClient` (`POST <endpoint>/decode` with `X-Namespace`, never sending Backstage tokens), lazy decoding in `StepDrawer` / `PayloadView`, and export `useDecodedPayload` + `CodecDecodeContext` from `@kwkevinchan/backstage-plugin-temporal/ui` for companion modules.
+
+- a591323: Add explicit approver references (`spec.approval.approvers`, `temporal.searchAttributes.approvers`, `WorkflowStartRequest.approvers`, and `WorkflowSummary.approvers`) for inbox filtering and display on `/temporal-approvals`'s **Awaiting my approval** tab (never using `TemporalWorkflow.spec.owner` as approvers), and automatically inject `ApprovalPending` `true`/`false` Search Attribute upserts around approval `listen` tasks in `transpileTemporalTemplate`.
+- a55edc0: Add `spec.approval` on `TemporalWorkflow` and hybrid `kind: TemporalTemplate` transpilation:
+
+  - `temporal-common`: add `TemporalWorkflowApprovalSpec`, `TemporalWorkflowApprovalAction`, `DEFAULT_APPROVAL_SEARCH_ATTRIBUTE`, `getTemporalWorkflowApproval`, and the hybrid `TemporalTemplate` transpiler (`transpileTemporalTemplate`, `translateTemplateExpressionsToJq`) that translates unified `${{ ... }}` expressions into CNCF Serverless Workflow 1.0 jq expressions and emits Template 1, hidden `internal-only` Template 2+, `TemporalWorkflow`, and a pure Zigflow workflow document.
+  - `temporal-backend`: extend `TemporalWorkflow` catalog JSON schema with optional `spec.approval` and register `TemporalTemplateEntityProcessor` in `catalogModuleTemporalWorkflowKind` (behind `temporal.templates.enabled`, default `false`).
+
+- f68c0bf: Gate `TemporalTemplate` catalog processing behind `temporal.templates.enabled` (default `false`) and export Permission Policy helpers for locking hidden execution templates:
+
+  - **Behavior change**: `TemporalTemplateEntityProcessor` is now disabled by default until `temporal.templates.enabled: true` is set in `app-config.yaml`. When disabled, encountering a `kind: TemporalTemplate` entity throws an actionable error reminding operators to restrict hidden execution templates first and emits no entities.
+  - **`@kwkevinchan/backstage-plugin-temporal-backend/alpha`**: export `restrictInternalTemporalTemplates(request, user)` and `excludeInternalTemporalTemplatesCondition` to hide `temporal.io/internal-execution-template: 'true'` templates from signed-in human users (service principals bypass `PermissionPolicy` via `ServerPermissionClient`; unauthenticated `!user` calls are left untouched).
+
+### Patch Changes
+
+- 32f92bb: Support browser-side Codec Server decoding for `MarkerRecorded` event `details` maps (local activities and side effects):
+
+  - `temporal-backend`: extract `markerRecordedEventAttributes.details.<name>.payloads` under `details.<name>` in `GET .../events/:eventId/payloads`.
+  - `temporal`: decode map-shaped marker `input` payloads key-by-key in `useDecodedPayload` and merge decoded payloads back into their original keys.
+
+- Updated dependencies [0af92e8]
+- Updated dependencies [a591323]
+- Updated dependencies [a55edc0]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.0
+  - @kwkevinchan/backstage-plugin-temporal-node@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

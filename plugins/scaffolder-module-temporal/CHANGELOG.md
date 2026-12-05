@@ -1,5 +1,22 @@
 # @kwkevinchan/backstage-plugin-scaffolder-module-temporal
 
+## 0.2.0
+
+### Minor Changes
+
+- 7753d0d: Add zero-config automatic redirect to Temporal workflow runs when a Scaffolder task completes with `temporalWorkflowUrl`:
+
+  - New Frontend System (`./alpha`): overrides `sub-page:scaffolder/tasks` with a transparent observer wrapper that preserves the original tasks page and all other template output extensions, redirecting with `replace: true` upon task completion.
+  - Legacy Frontend System (`.`): exports `TemporalTemplateOutputs` for `EXPERIMENTAL_TemplateOutputsComponent`, redirecting on same-origin `temporalWorkflowUrl` and falling back to `DefaultTemplateOutputs` for all other tasks.
+
+### Patch Changes
+
+- Updated dependencies [0af92e8]
+- Updated dependencies [a591323]
+- Updated dependencies [a55edc0]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.0
+  - @kwkevinchan/backstage-plugin-temporal-react@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

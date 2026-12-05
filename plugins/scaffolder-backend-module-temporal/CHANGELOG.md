@@ -1,5 +1,19 @@
 # @kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal
 
+## 0.2.0
+
+### Minor Changes
+
+- a591323: Add explicit approver references (`spec.approval.approvers`, `temporal.searchAttributes.approvers`, `WorkflowStartRequest.approvers`, and `WorkflowSummary.approvers`) for inbox filtering and display on `/temporal-approvals`'s **Awaiting my approval** tab (never using `TemporalWorkflow.spec.owner` as approvers), and automatically inject `ApprovalPending` `true`/`false` Search Attribute upserts around approval `listen` tasks in `transpileTemporalTemplate`.
+
+### Patch Changes
+
+- Updated dependencies [0af92e8]
+- Updated dependencies [a591323]
+- Updated dependencies [a55edc0]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.0
+  - @kwkevinchan/backstage-plugin-temporal-node@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
