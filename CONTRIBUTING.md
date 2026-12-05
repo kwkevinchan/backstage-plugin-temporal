@@ -196,7 +196,10 @@ added for the first time), set up:
      can be registered on npmjs.com), set a short-lived granular `NPM_TOKEN`
      secret in the `npm-release` environment, publish once with `--provenance`,
      register Trusted Publishing on the new package (allowing `npm publish`),
-     and delete the token.
+     and delete the token. The workflow uses `NPM_TOKEN` only for packages
+     that are not on npm yet. Packages already on npm still publish through
+     Trusted Publishing, so their publishing access can keep disallowing
+     tokens.
    - Dry runs (`dry_run: true`) skip both publishing and tagging.
 
 Private packages (`"private": true`) are not published. The development

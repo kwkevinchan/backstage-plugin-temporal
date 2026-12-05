@@ -90,12 +90,28 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Packages already on npm publish through Trusted Publishing (OIDC),
+        # because their publishing access can disallow tokens. NPM_TOKEN is
+        # used only for a package that does not exist on npm yet.
         run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            export YARN_NPM_AUTH_TOKEN="$NPM_TOKEN"
-          fi
-          yarn workspaces foreach --all --no-private --topological \
-            npm publish --access public --provenance --tolerate-republish
+          yarn workspaces foreach --all --no-private --topological exec bash -c '
+            set -euo pipefail
+            name="$(node -p "require(\"./package.json\").name")"
+            status="$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/${name/\//%2f}")"
+            case "$status" in
+              200) unset YARN_NPM_AUTH_TOKEN ;;
+              404)
+                if [ -z "${NPM_TOKEN:-}" ]; then
+                  echo "$name is not on npm yet: set NPM_TOKEN for its first publish." >&2
+                  exit 1
+                fi
+                export YARN_NPM_AUTH_TOKEN="$NPM_TOKEN" ;;
+              *)
+                echo "Could not check $name on npm (HTTP $status)." >&2
+                exit 1 ;;
+            esac
+            yarn npm publish --access public --provenance --tolerate-republish
+          '
 
       - name: Tag release
         if: ${{ !inputs.dry_run }}
