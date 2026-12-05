@@ -1,5 +1,17 @@
 # @kwkevinchan/backstage-plugin-temporal-module-zigflow
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [0af92e8]
+- Updated dependencies [32f92bb]
+- Updated dependencies [a591323]
+- Updated dependencies [a55edc0]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.0
+  - @kwkevinchan/backstage-plugin-temporal-react@0.2.0
+  - @kwkevinchan/backstage-plugin-temporal@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

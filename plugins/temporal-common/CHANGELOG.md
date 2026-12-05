@@ -1,5 +1,22 @@
 # @kwkevinchan/backstage-plugin-temporal-common
 
+## 0.2.0
+
+### Minor Changes
+
+- 0af92e8: Add browser-side Temporal Codec Server decoding:
+
+  - `temporal-common`: add `RawTemporalPayload`, `WorkflowEventPayloadsResponse`, and optional `raw` base64 payload on the `undecodable` branch of `DecodedPayload`.
+  - `temporal-backend`: add `GET /namespaces/:namespace/workflows/:workflowId/runs/:runId/events/:eventId/payloads` (read-only, early-stopping pagination up to 5000 events) and include inline `raw` base64 payloads on undecodable query and update results.
+  - `temporal-react`: add `temporalCodecApiRef`, `TemporalCodecApi`, and `TemporalApi.getEventPayloads`.
+  - `temporal`: add `temporal.codec.endpoint` and `temporal.codec.includeCredentials` frontend configuration, default `TemporalCodecClient` (`POST <endpoint>/decode` with `X-Namespace`, never sending Backstage tokens), lazy decoding in `StepDrawer` / `PayloadView`, and export `useDecodedPayload` + `CodecDecodeContext` from `@kwkevinchan/backstage-plugin-temporal/ui` for companion modules.
+
+- a591323: Add explicit approver references (`spec.approval.approvers`, `temporal.searchAttributes.approvers`, `WorkflowStartRequest.approvers`, and `WorkflowSummary.approvers`) for inbox filtering and display on `/temporal-approvals`'s **Awaiting my approval** tab (never using `TemporalWorkflow.spec.owner` as approvers), and automatically inject `ApprovalPending` `true`/`false` Search Attribute upserts around approval `listen` tasks in `transpileTemporalTemplate`.
+- a55edc0: Add `spec.approval` on `TemporalWorkflow` and hybrid `kind: TemporalTemplate` transpilation:
+
+  - `temporal-common`: add `TemporalWorkflowApprovalSpec`, `TemporalWorkflowApprovalAction`, `DEFAULT_APPROVAL_SEARCH_ATTRIBUTE`, `getTemporalWorkflowApproval`, and the hybrid `TemporalTemplate` transpiler (`transpileTemporalTemplate`, `translateTemplateExpressionsToJq`) that translates unified `${{ ... }}` expressions into CNCF Serverless Workflow 1.0 jq expressions and emits Template 1, hidden `internal-only` Template 2+, `TemporalWorkflow`, and a pure Zigflow workflow document.
+  - `temporal-backend`: extend `TemporalWorkflow` catalog JSON schema with optional `spec.approval` and register `TemporalTemplateEntityProcessor` in `catalogModuleTemporalWorkflowKind` (behind `temporal.templates.enabled`, default `false`).
+
 ## 0.1.0
 
 ### Minor Changes
