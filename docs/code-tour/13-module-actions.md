@@ -59,19 +59,27 @@ An AI assistant connected through MCP calls `get-workflow` to inspect a failed r
      - `plugins/temporal-node/src/client.ts#TemporalPluginClient`
      - `plugins/temporal-node/src/client.ts#CONTROL_DISABLED_MESSAGE`
 5. **Sanitize outputs and 5xx errors.**
-   - **What**: `get-workflow` omits step payloads and stack traces from the returned object. All actions preserve safe 4xx messages and replace 5xx internals with generic text.
+   - **What**: `get-workflow` omits step payloads and stack traces from the returned object. All actions preserve safe 4xx messages and replace 5xx internals with generic text. Only for a `Completed` run of a type in `temporal.actions.resultSummary.workflowTypes` does it read the result, and then it returns only a bounded `summary` and `artifacts`.
    - **Why**: Reduces prompt-injection surface and stops sensitive payloads or internal errors from leaking to external LLM providers.
    - **Where**:
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
+     - `plugins/temporal-backend-module-actions/src/statusExtras.ts#summarizeResult`
+6. **Tell that a run waits for approval.**
+   - **What**: For a `Running` run whose `ApprovalPending` search attribute is true, `get-workflow` returns `inputRequired` and `awaited` (from `ApprovalGroups`, else the approvers of the run). It returns neither once the run has closed.
+   - **Why**: Lets a caller that follows long-running workflows show who has to approve, without reading search attributes itself.
+   - **Where**:
+     - `plugins/temporal-backend-module-actions/src/statusExtras.ts#approvalSignalOf`
 
 ## Rules
 
-| Rule                                                                                                                     | Guarding test                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `temporal.actions.allowServiceWrites` defaults to `false` and blocks non-user callers on `start`, `signal`, and `update` | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/module.test.ts`          |
-| `get-workflow` strips payloads and stack traces from step summaries                                                      | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/actions.backend.test.ts` |
-| 5xx errors are masked while 4xx validation and disabled-control errors stay clear                                        | `plugins/temporal-backend-module-actions/src/actions.test.ts`                                                                        |
-| All actions delegate caller identity to `/api/temporal/...` through `TemporalPluginClient`                               | `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                |
+| Rule                                                                                                                          | Guarding test                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `temporal.actions.allowServiceWrites` defaults to `false` and blocks non-user callers on `start`, `signal`, and `update`      | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/module.test.ts`                                                                              |
+| `get-workflow` strips payloads and stack traces from step summaries                                                           | `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                     |
+| `get-workflow` reads no result unless the workflow type is allowed, and returns only a bounded `summary` and safe `artifacts` | `plugins/temporal-backend-module-actions/src/statusExtras.test.ts`, `plugins/temporal-backend-module-actions/src/actions.test.ts`, `plugins/temporal-backend-module-actions/src/actions.backend.test.ts` |
+| `inputRequired` and `awaited` appear only while a running run waits for approval                                              | `plugins/temporal-backend-module-actions/src/statusExtras.test.ts`, `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                |
+| 5xx errors are masked while 4xx validation and disabled-control errors stay clear                                             | `plugins/temporal-backend-module-actions/src/actions.test.ts`                                                                                                                                            |
+| All actions delegate caller identity to `/api/temporal/...` through `TemporalPluginClient`                                    | `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                                                                                    |
 
 ## Related
 
