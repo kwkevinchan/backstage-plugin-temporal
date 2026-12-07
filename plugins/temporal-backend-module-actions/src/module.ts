@@ -34,7 +34,10 @@ import { registerTemporalActions } from './actions';
  * that is not a signed-in user can invoke the actions that change workflows
  * only with `temporal.actions.allowServiceWrites`. A service principal is
  * then recorded as `plugin:temporal`, and the Temporal backend does not
- * apply permission policies to it.
+ * apply permission policies to it. `get-workflow` also tells when a run waits
+ * for approval (`inputRequired`, `awaited`) and, for the workflow types in
+ * `temporal.actions.resultSummary.workflowTypes`, returns a bounded `summary`
+ * and `artifacts` of a completed run.
  *
  * @public
  */
@@ -60,6 +63,10 @@ export const temporalActionsModule = createBackendModule({
           allowServiceWrites:
             config.getOptionalBoolean('temporal.actions.allowServiceWrites') ??
             false,
+          resultSummaryWorkflowTypes:
+            config.getOptionalStringArray(
+              'temporal.actions.resultSummary.workflowTypes',
+            ) ?? [],
           // As the Temporal backend plugin reads it.
           defaultNamespace:
             config.getOptionalString('temporal.connection.defaultNamespace') ??

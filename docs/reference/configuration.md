@@ -82,6 +82,11 @@ temporal:
   # invoke write actions (start, signal, update). Defaults to false.
   actions:
     allowServiceWrites: false
+    # Optional: let get-workflow return a bounded text summary and artifact links
+    # of a completed run, for these workflow types only. Defaults to none, so
+    # no result is read.
+    # resultSummary:
+    #   workflowTypes: [incidentInvestigation]
   # Optional (Scaffolder backend module): allow non-user service principals to
   # invoke write actions (start, signal, update). Defaults to false.
   scaffolder:
@@ -124,6 +129,7 @@ temporal:
 | `definitions.maxReadsPerMinute`        | `120`                | Zigflow module: most URL reads (cache hits not counted) started per minute per backend process; above it the Definition tab shows an error until the minute ends.                                                                                                                                                                                                                                                              |
 | `definitions.readFileLocations`        | `false`              | Zigflow module: read definitions next to entities from `file:` locations (development catalogs).                                                                                                                                                                                                                                                                                                                               |
 | `actions.allowServiceWrites`           | `false`              | Actions module: allow service principals (for example static `backend.auth.externalAccess` tokens) to call write actions (`start-workflow`, `signal-workflow`, `update-workflow`). Read actions remain available regardless of this setting.                                                                                                                                                                                   |
+| `actions.resultSummary.workflowTypes`  | none                 | Actions module: workflow types (exact names) whose result `get-workflow` may read when a run has completed, to return a text `summary` (at most 2000 characters) and up to 20 `artifacts` with `http` or `https` links. Nothing else of the result is returned. Without it, no result is read.                                                                                                                                 |
 | `scaffolder.allowServiceWrites`        | `false`              | Scaffolder module: allow non-user service principals (for example tasks started with a static `backend.auth.externalAccess` token) to run write actions (`temporal:workflow:start`, `temporal:workflow:signal`, `temporal:workflow:update`). `temporal:workflow:wait` accepts any initiator regardless of this setting.                                                                                                        |
 | `templates.enabled`                    | `false`              | Enable hybrid `kind: TemporalTemplate` catalog processing (`TemporalTemplateEntityProcessor`). Disabled by default so hidden `internal-only` execution templates are never emitted until your Permission Policy (using `restrictInternalTemporalTemplates` or RBAC) restricts `temporal.io/internal-execution-template: 'true'` to service principals; see [Permissions](permissions.md#locking-internal-execution-templates). |
 | `pagePath`                             | `/temporal`          | Path of the Temporal page in the app, for the links to runs (`workflowUrl`) that the Scaffolder and actions registry modules return. Set it when the app mounts the page elsewhere.                                                                                                                                                                                                                                            |

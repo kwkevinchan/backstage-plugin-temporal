@@ -28,6 +28,20 @@ export interface Config {
        * (`list-workflows`, `get-workflow`) stay available.
        */
       allowServiceWrites?: boolean;
+      /**
+       * Lets `get-workflow` return a bounded `summary` and `artifacts` of a
+       * completed run. Off unless `workflowTypes` lists the type of the run:
+       * the action then reads the result of that run as the caller (the
+       * permission checks of the Temporal plugin apply) and takes only a text
+       * `summary` (at most 2000 characters) and up to 20 `artifacts` with
+       * `http` or `https` links from the top of the result or from its
+       * `report` object. Nothing else of the result is returned. Defaults to
+       * no workflow type, so no result is read.
+       */
+      resultSummary?: {
+        /** Exact workflow type names, for example `["incidentInvestigation"]`. */
+        workflowTypes?: string[];
+      };
     };
   };
 }

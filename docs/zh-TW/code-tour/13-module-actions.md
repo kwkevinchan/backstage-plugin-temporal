@@ -59,19 +59,27 @@
      - `plugins/temporal-node/src/client.ts#TemporalPluginClient`
      - `plugins/temporal-node/src/client.ts#CONTROL_DISABLED_MESSAGE`
 5. **消毒回應內容與 5xx 錯誤。**
-   - **做什麼**：`get-workflow` 省略步驟 Payload 與 stack trace。所有動作保留安全的 4xx 訊息，並以固定文字遮蔽 5xx 內部錯誤。
+   - **做什麼**：`get-workflow` 省略步驟 Payload 與 stack trace。所有動作保留安全的 4xx 訊息，並以固定文字遮蔽 5xx 內部錯誤。只有類型列在 `temporal.actions.resultSummary.workflowTypes`、且狀態為 `Completed` 的執行才會讀取結果，而且只回傳有長度上限的 `summary` 與 `artifacts`。
    - **為什麼**：縮小 prompt injection 攻擊面，避免敏感 Payload 或後端細節外洩至外部 LLM 供應商。
    - **在哪裡**：
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
+     - `plugins/temporal-backend-module-actions/src/statusExtras.ts#summarizeResult`
+6. **告知執行正在等核准。**
+   - **做什麼**：執行中且 `ApprovalPending` search attribute 為 true 的流程，`get-workflow` 會回傳 `inputRequired` 與 `awaited`（來自 `ApprovalGroups`，沒有時用該次執行的核准人）。執行結束後兩者都不回傳。
+   - **為什麼**：讓追蹤長時間流程的呼叫方不必自己讀 search attribute，就能顯示該由誰核准。
+   - **在哪裡**：
+     - `plugins/temporal-backend-module-actions/src/statusExtras.ts#approvalSignalOf`
 
 ## 規則表
 
-| 規則                                                                                                | 守住它的測試                                                                                                                         |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `temporal.actions.allowServiceWrites` 預設 `false`，在 `start`、`signal`、`update` 拒絕非使用者主體 | `plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/temporal-backend-module-actions/src/module.test.ts`          |
-| `get-workflow` 過濾步驟摘要中的 Payload 與 stack trace                                              | `plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/temporal-backend-module-actions/src/actions.backend.test.ts` |
-| 遮蔽 5xx 內部細節，同時保留明確的 4xx 驗證與關閉控制訊息                                            | `plugins/temporal-backend-module-actions/src/actions.test.ts`                                                                        |
-| 全部動作透過 `TemporalPluginClient` 將原呼叫者身分代理至 `/api/temporal/...`                        | `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                |
+| 規則                                                                                                | 守住它的測試                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `temporal.actions.allowServiceWrites` 預設 `false`，在 `start`、`signal`、`update` 拒絕非使用者主體 | `plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/temporal-backend-module-actions/src/module.test.ts`                                                                              |
+| `get-workflow` 過濾步驟摘要中的 Payload 與 stack trace                                              | `plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                     |
+| `get-workflow` 在流程類型未被允許時不讀取結果，且只回傳有長度上限的 `summary` 與安全的 `artifacts`  | `plugins/temporal-backend-module-actions/src/statusExtras.test.ts`、`plugins/temporal-backend-module-actions/src/actions.test.ts`、`plugins/temporal-backend-module-actions/src/actions.backend.test.ts` |
+| `inputRequired` 與 `awaited` 只在執行中的流程等核准時出現                                           | `plugins/temporal-backend-module-actions/src/statusExtras.test.ts`、`plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                |
+| 遮蔽 5xx 內部細節，同時保留明確的 4xx 驗證與關閉控制訊息                                            | `plugins/temporal-backend-module-actions/src/actions.test.ts`                                                                                                                                            |
+| 全部動作透過 `TemporalPluginClient` 將原呼叫者身分代理至 `/api/temporal/...`                        | `plugins/temporal-backend-module-actions/src/actions.backend.test.ts`                                                                                                                                    |
 
 ## 延伸
 

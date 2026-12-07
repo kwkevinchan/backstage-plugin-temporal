@@ -75,13 +75,13 @@ documentation linked there of
 
 ## Actions
 
-| Action            | `readOnly` | `destructive` | `idempotent` | Does                                                                                                     |
-| ----------------- | ---------- | ------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| `list-workflows`  | yes        | no            | yes          | The most recent runs of an entity: `entityRef`; `status`, `limit` (10, at most 50)                       |
-| `get-workflow`    | yes        | no            | yes          | One run: `workflowId`; `runId`, `namespace`, `entityRef`. Status, times, initiator, steps, failure, link |
-| `start-workflow`  | no         | yes           | no           | Starts a workflow: `entityRef`, or `workflowType` and `taskQueue`; `namespace`, `workflowId`, `args`     |
-| `signal-workflow` | no         | yes           | no           | Sends a signal: `workflowId`, `name`; `runId`, `namespace`, `entityRef`, `args`                          |
-| `update-workflow` | no         | yes           | no           | Sends an update and returns its result: the same input as `signal-workflow`                              |
+| Action            | `readOnly` | `destructive` | `idempotent` | Does                                                                                                                                      |
+| ----------------- | ---------- | ------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `list-workflows`  | yes        | no            | yes          | The most recent runs of an entity: `entityRef`; `status`, `limit` (10, at most 50)                                                        |
+| `get-workflow`    | yes        | no            | yes          | One run: `workflowId`; `runId`, `namespace`, `entityRef`. Status, times, initiator, steps, failure, link, approval wait, optional summary |
+| `start-workflow`  | no         | yes           | no           | Starts a workflow: `entityRef`, or `workflowType` and `taskQueue`; `namespace`, `workflowId`, `args`                                      |
+| `signal-workflow` | no         | yes           | no           | Sends a signal: `workflowId`, `name`; `runId`, `namespace`, `entityRef`, `args`                                                           |
+| `update-workflow` | no         | yes           | no           | Sends an update and returns its result: the same input as `signal-workflow`                                                               |
 
 The attributes are static, so they describe the worst case of each call. The
 actions that change workflows are `destructive` because the module does not
@@ -111,7 +111,8 @@ actions with `backend.actions.filter.exclude` (`attributes: { destructive: true 
 `get-workflow` returns the status, type, start and close time, the initiator
 (when the plugin records it in the `temporal.searchAttributes.initiator`
 search attribute), the number of steps that are completed, running and failed
-with the names of those that run now, the failure of a failed run, and
+with the names of those that run now, the failure of a failed run, the approval
+wait and the summary described below, and
 `workflowUrl`, the link to the run in Backstage. The failure has the
 message, kind, and type, and the messages of its causes. Stack traces and the
 payloads of steps are never returned. The step counts use the step kinds that
@@ -127,6 +128,59 @@ Without `runId`, `get-workflow`, `signal-workflow` and `update-workflow` use
 the latest run of the workflow ID. Without `namespace`, they use the namespace
 of the entity in `entityRef`, else `temporal.connection.defaultNamespace`.
 `list-workflows` returns the `namespace`, `workflowId` and `runId` to give.
+
+### Approval wait and result summary
+
+For a caller that follows a long-running workflow (for example the
+`preset: temporal` of
+[`backstage-plugin-ai-chat`](https://github.com/kwkevinchan/backstage-plugin-ai-chat)),
+`get-workflow` returns more fields in two cases. They are left out otherwise,
+so the output for other callers is unchanged. The field names are the ones that
+the preset reads (`/status`, `/summary`, `/awaited`, `/inputRequired`,
+`/artifacts`, `/workflowUrl`, `/steps/*`, `/failure/message`).
+
+**A run that waits for approval.** While a run is `Running` and its Bool search
+attribute `ApprovalPending` is true (the attribute that the approval templates
+of the Temporal plugin set), the output has `inputRequired: true`. `awaited` is
+who has to approve, as one line of at most 200 characters: the KeywordList
+search attribute `ApprovalGroups`, or else the approvers of the run
+(`temporal.searchAttributes.approvers`). It is left out when the run names no
+one. Once the run has closed, neither field is returned, even if the attribute
+is still true. The attribute names are fixed: `ApprovalPending` and
+`ApprovalGroups`.
+
+**A summary of a completed run (off by default).** `get-workflow` never returns
+the result of a workflow as it is: a result can be large and can hold personal
+or secret data. Name the workflow types whose result may be read, and only for a
+`Completed` run of one of them the action reads the result, as the caller, with
+the permission checks of the Temporal plugin, and returns two fields taken from
+the agreed shape:
+
+```yaml
+# app-config.yaml
+temporal:
+  actions:
+    resultSummary:
+      workflowTypes:
+        - incidentInvestigation # exact workflow type names; none by default
+```
+
+- `summary`: the text in `summary` at the top of the result, or else in
+  `report.summary`. Control characters and everything from the first line of a
+  stack trace are removed, and the text is cut at 2000 characters.
+- `artifacts`: the list `artifacts` at the top of the result, or else in
+  `report.artifacts`, with at most 20 items of `{ name, description?, url?,
+mimeType? }`. An item needs a `name`. A `url` is kept only when it is an
+  absolute `http:` or `https:` link without a user name or password; the text
+  fields are cut (200, 500 and 100 characters).
+
+Anything else in the result is dropped. A workflow that returns another shape,
+a result that is not JSON (for example an encrypted one), a type that is not
+listed, and a failure to read the result (including a refusal by the
+permission check) all leave the two fields out, and the rest of the output is
+the same. The workflow writes `summary` and `artifacts`, so treat them as
+untrusted data like the other fields. List only workflow types whose result
+shape you control.
 
 ### Not in this version
 

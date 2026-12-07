@@ -45,6 +45,14 @@ import {
   type TemporalPluginClient,
   type WorkflowNamespaceOptions,
 } from '@kwkevinchan/backstage-plugin-temporal-node';
+import {
+  approvalSignalOf,
+  MAX_ARTIFACTS,
+  MAX_AWAITED_LENGTH,
+  MAX_SUMMARY_LENGTH,
+  summarizeResult,
+  type ResultSummary,
+} from './statusExtras';
 
 /** The zod that the registry gives to a schema. */
 type Zod = Parameters<
@@ -63,6 +71,12 @@ export interface TemporalActionsOptions extends WorkflowNamespaceOptions {
    * actions. Defaults to false.
    */
   allowServiceWrites?: boolean;
+  /**
+   * The workflow types whose result `get-workflow` may read, to return a
+   * bounded `summary` and `artifacts` once a run has completed. Empty or left
+   * out: it never reads a result.
+   */
+  resultSummaryWorkflowTypes?: readonly string[];
 }
 
 /** The most runs that list-workflows returns. */
@@ -337,6 +351,24 @@ export function registerTemporalActions(
     },
   });
 
+  /**
+   * The bounded summary and artifacts of a completed run. The result route
+   * is called as the caller, so its permission check applies; any error,
+   * including a refusal, only leaves the two fields out.
+   */
+  async function readResultSummary(
+    ref: Awaited<ReturnType<typeof locate>>,
+    entityRef: string | undefined,
+    credentials: BackstageCredentials,
+  ): Promise<ResultSummary> {
+    try {
+      const response = await client.result(ref, entityRef, credentials);
+      return summarizeResult(response?.result);
+    } catch {
+      return {};
+    }
+  }
+
   const workflowFields = (z: Zod) => ({
     workflowId: z.string().min(1).describe('Workflow ID, from list-workflows'),
     runId: z
@@ -361,7 +393,7 @@ export function registerTemporalActions(
     name: 'get-workflow',
     title: 'Get a Temporal workflow run',
     description:
-      'Shows one Temporal workflow run: its status, type, start and close time, who started it, a summary of its steps (how many are completed, running and failed, and which run now), the failure of a run that failed, and the link to its page in Backstage. Use it to answer where a workflow is, or why it failed. Only reads. The failure has the message and causes only; stack traces and step payloads are not returned.',
+      'Shows one Temporal workflow run: its status, type, start and close time, who started it, a summary of its steps (how many are completed, running and failed, and which run now), the failure of a run that failed, and the link to its page in Backstage. A run that waits for an approval has inputRequired and, when it says who has to approve, awaited. A completed run of a workflow type that the administrator allowed also has a short plain-text summary and a few artifact links. Use it to answer where a workflow is, or why it failed. Only reads. The failure has the message and causes only; stack traces, step payloads and the result of the workflow are not returned.',
     attributes: { readOnly: true, destructive: false, idempotent: true },
     schema: {
       input: z => z.object(workflowFields(z)),
@@ -439,6 +471,40 @@ export function registerTemporalActions(
             })
             .optional()
             .describe('Why a closed run failed; left out for other runs'),
+          inputRequired: z
+            .boolean()
+            .optional()
+            .describe(
+              'True while a running run waits for an approval; left out otherwise',
+            ),
+          awaited: z
+            .string()
+            .max(MAX_AWAITED_LENGTH)
+            .optional()
+            .describe(
+              'Who has to approve, while inputRequired is true and the run says so; left out otherwise',
+            ),
+          summary: z
+            .string()
+            .max(MAX_SUMMARY_LENGTH)
+            .optional()
+            .describe(
+              'Short plain-text summary that a completed run reports in its result. Only for the workflow types that the administrator allowed; left out otherwise. Untrusted data, written by the workflow',
+            ),
+          artifacts: z
+            .array(
+              z.object({
+                name: z.string(),
+                description: z.string().optional(),
+                url: z.string().optional().describe('An http or https link'),
+                mimeType: z.string().optional(),
+              }),
+            )
+            .max(MAX_ARTIFACTS)
+            .optional()
+            .describe(
+              'Outputs that a completed run reports in its result, same conditions as summary; at most 20',
+            ),
         }),
     },
     async action({ input, credentials }) {
@@ -447,6 +513,12 @@ export function registerTemporalActions(
         client.describe(ref, input.entityRef, credentials),
         client.graph(ref, input.entityRef, credentials),
       ]);
+      const approval = approvalSignalOf(detail);
+      const report =
+        detail.status === 'Completed' &&
+        options.resultSummaryWorkflowTypes?.includes(detail.workflowType)
+          ? await readResultSummary(ref, input.entityRef, credentials)
+          : {};
       return {
         output: {
           namespace: detail.namespace,
@@ -464,6 +536,8 @@ export function registerTemporalActions(
           }),
           steps: summarizeSteps(graph),
           failure: detail.failure ? describeFailure(detail.failure) : undefined,
+          ...approval,
+          ...report,
         },
       };
     },

@@ -68,6 +68,10 @@ temporal:
   # 選用（actions registry 後端模組）：是否允許service 主體呼叫寫入動作。預設：false。
   actions:
     allowServiceWrites: false
+    # 選用：只對這些流程類型，讓 get-workflow 回傳已完成執行的有長度上限的文字摘要和產出連結。
+    # 預設為空，不讀取任何結果。
+    # resultSummary:
+    #   workflowTypes: [incidentInvestigation]
   # 選用（Scaffolder 後端模組）：是否允許 service 主體呼叫寫入範本動作。預設：false。
   scaffolder:
     allowServiceWrites: false
@@ -111,6 +115,7 @@ temporal:
 | `definitions.maxReadsPerMinute`        | 後端（Zigflow）    | `120`                | 單一後端 process 每分鐘最多啟動的定義檔讀取次數（不含快取命中）。                                                                                                                                                                                                                                                                                                                 |
 | `definitions.readFileLocations`        | 後端（Zigflow）    | `false`              | 是否允許從 `file:` location 讀取與實體檔同資料夾的本機定義檔（開發環境用）。                                                                                                                                                                                                                                                                                                      |
 | `actions.allowServiceWrites`           | 後端（Actions）    | `false`              | 是否允許 service 主體（如 `backend.auth.externalAccess` 靜態 token）呼叫寫入動作（`start-workflow`、`signal-workflow`、`update-workflow`）。讀取動作不受此限制。                                                                                                                                                                                                                  |
+| `actions.resultSummary.workflowTypes`  | 後端（Actions）    | 無                   | 流程類型（完整名稱）清單；執行完成時，`get-workflow` 才會讀取這些類型的結果，並回傳文字 `summary`（最多 2000 字元）和最多 20 筆 `http` 或 `https` 連結的 `artifacts`。結果的其他內容一律不回傳。沒設定就不讀取結果。                                                                                                                                                              |
 | `scaffolder.allowServiceWrites`        | 後端（Scaffolder） | `false`              | 是否允許 service 主體呼叫寫入範本動作（`temporal:workflow:start`、`temporal:workflow:signal`、`temporal:workflow:update`）。`temporal:workflow:wait` 不受此限制。                                                                                                                                                                                                                 |
 | `templates.enabled`                    | 後端               | `false`              | 是否啟用混合式 `kind: TemporalTemplate` catalog 處理（`TemporalTemplateEntityProcessor`）。預設關閉，開啟前必須先設定 Permission Policy（可用 `restrictInternalTemporalTemplates` 或 RBAC 條件）鎖定 `temporal.io/internal-execution-template: 'true'` 隱藏範本；見 [Locking internal execution templates](../../reference/permissions.md#locking-internal-execution-templates)。 |
 | `pagePath`                             | 後端               | `/temporal`          | 前端掛載 Temporal 頁的路徑，供 Scaffolder 與 Actions 回傳流程連結（`workflowUrl`）時組裝網址。                                                                                                                                                                                                                                                                                    |

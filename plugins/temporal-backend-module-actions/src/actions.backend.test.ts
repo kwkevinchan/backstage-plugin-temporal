@@ -36,6 +36,9 @@ import { temporalActionsModule } from './module';
 
 type DenyRule = string | { permission: string; resourceRef: string };
 
+// Built from parts so that the linter's script URL rule does not match the test data.
+const SCRIPT_URL = ['java', 'script:alert(1)'].join('');
+
 const user = mockCredentials.user('user:default/alice');
 
 const ordersEntity = {
@@ -111,6 +114,22 @@ const failedHistory = [
   closeEvent,
 ];
 
+const b64 = (text: string) => Buffer.from(text).toString('base64');
+const jsonPayload = (value: unknown) => ({
+  metadata: { encoding: b64('json/plain') },
+  data: b64(JSON.stringify(value)),
+});
+
+function completedEvent(result: unknown) {
+  return {
+    eventId: '2',
+    eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED',
+    workflowExecutionCompletedEventAttributes: {
+      result: { payloads: [jsonPayload(result)] },
+    },
+  };
+}
+
 function isDenied(
   request: { permission: { name: string }; resourceRef?: string },
   deny: DenyRule[],
@@ -132,9 +151,22 @@ describe('temporalActionsModule against the Temporal backend', () => {
   });
 
   async function setup(
-    options: { deny?: DenyRule[]; allowServiceWrites?: boolean } = {},
+    options: {
+      deny?: DenyRule[];
+      allowServiceWrites?: boolean;
+      /** Run status without the `WORKFLOW_EXECUTION_STATUS_` prefix. */
+      status?: string;
+      /** Plain values of the search attributes of the run. */
+      searchAttributes?: Record<string, unknown>;
+      /** The close event of the run, by default a failure. */
+      closeEvent?: typeof closeEvent | ReturnType<typeof completedEvent>;
+      /** Values under `temporal.actions`. */
+      actionsConfig?: object;
+    } = {},
   ) {
     const deny = options.deny ?? [];
+    const close = options.closeEvent ?? closeEvent;
+    const history = [failedHistory[0], close];
     const workflowService = {
       describeWorkflowExecution: jest.fn(async (req: any) => ({
         workflowExecutionInfo: {
@@ -144,14 +176,22 @@ describe('temporalActionsModule against the Temporal backend', () => {
           },
           type: { name: 'orderWorkflow' },
           taskQueue: 'orders',
-          status: 'WORKFLOW_EXECUTION_STATUS_FAILED',
+          status: `WORKFLOW_EXECUTION_STATUS_${options.status ?? 'FAILED'}`,
           startTime: { seconds: '1700000000', nanos: 0 },
           historyLength: '2',
+          searchAttributes: {
+            indexedFields: Object.fromEntries(
+              Object.entries(options.searchAttributes ?? {}).map(([k, v]) => [
+                k,
+                jsonPayload(v),
+              ]),
+            ) as Record<string, unknown>,
+          },
         },
         pendingActivities: [],
       })),
       getWorkflowExecutionHistoryReverse: jest.fn(async () => ({
-        history: { events: [structuredClone(closeEvent)] },
+        history: { events: [structuredClone(close)] },
       })),
       getWorkflowExecutionHistory: jest.fn(async (req: any) => {
         const filter = req?.historyEventFilterType;
@@ -161,7 +201,7 @@ describe('temporalActionsModule against the Temporal backend', () => {
           filter === 'CLOSE_EVENT';
         return {
           history: {
-            events: structuredClone(onlyClose ? [closeEvent] : failedHistory),
+            events: structuredClone(onlyClose ? [close] : history),
           },
           nextPageToken: new Uint8Array(),
         };
@@ -237,10 +277,16 @@ describe('temporalActionsModule against the Temporal backend', () => {
           data: {
             app: { baseUrl: 'http://backstage' },
             temporal:
-              options.allowServiceWrites === undefined
+              options.allowServiceWrites === undefined &&
+              options.actionsConfig === undefined
                 ? {}
                 : {
-                    actions: { allowServiceWrites: options.allowServiceWrites },
+                    actions: {
+                      ...(options.allowServiceWrites === undefined
+                        ? {}
+                        : { allowServiceWrites: options.allowServiceWrites }),
+                      ...options.actionsConfig,
+                    },
                   },
           },
         }),
@@ -622,6 +668,7 @@ describe('temporalActionsModule against the Temporal backend', () => {
           status: 'WORKFLOW_EXECUTION_STATUS_RUNNING',
           startTime: { seconds: '1700000000', nanos: 0 },
           historyLength: '2',
+          searchAttributes: { indexedFields: {} },
         },
         pendingActivities: [],
       }),
@@ -668,5 +715,113 @@ describe('temporalActionsModule against the Temporal backend', () => {
     expect(
       optedIn.workflowService.updateWorkflowExecution,
     ).toHaveBeenCalledTimes(1);
+  });
+
+  describe('approval signal and result summary', () => {
+    const input = {
+      workflowId: 'order-1',
+      runId: 'run-1',
+      namespace: 'default',
+      entityRef: 'component:default/orders',
+    };
+    const report = {
+      report: { summary: 'Root cause: disk full' },
+      artifacts: [
+        { name: 'Report', url: 'https://reports.example.com/1' },
+        { name: 'Bad', url: SCRIPT_URL },
+      ],
+      secretField: 'must-not-appear',
+    };
+
+    it('gives a running run that waits for approval inputRequired and awaited', async () => {
+      const { invoke } = await setup({
+        status: 'RUNNING',
+        searchAttributes: {
+          ApprovalPending: true,
+          ApprovalGroups: ['group:default/sre'],
+        },
+      });
+      const { output } = await invoke('get-workflow', input);
+      expect(output).toMatchObject({
+        status: 'Running',
+        inputRequired: true,
+        awaited: 'group:default/sre',
+      });
+      expect(output).not.toHaveProperty('summary');
+    });
+
+    it('does not keep the approval signal after the run has closed', async () => {
+      const { invoke } = await setup({
+        status: 'COMPLETED',
+        closeEvent: completedEvent({ summary: 'ok' }),
+        searchAttributes: {
+          ApprovalPending: true,
+          ApprovalGroups: ['group:default/sre'],
+        },
+      });
+      const { output } = await invoke('get-workflow', input);
+      expect(output).toMatchObject({ status: 'Completed' });
+      expect(output).not.toHaveProperty('inputRequired');
+      expect(output).not.toHaveProperty('awaited');
+    });
+
+    it('reads no result by default, so a completed run has no summary', async () => {
+      const { invoke } = await setup({
+        status: 'COMPLETED',
+        closeEvent: completedEvent(report),
+      });
+      const { output } = await invoke('get-workflow', input);
+      expect(output).not.toHaveProperty('summary');
+      expect(output).not.toHaveProperty('artifacts');
+      expect(JSON.stringify(output)).not.toContain('must-not-appear');
+    });
+
+    it('returns only the bounded summary and safe artifacts for an allowed workflow type', async () => {
+      const { invoke } = await setup({
+        status: 'COMPLETED',
+        closeEvent: completedEvent(report),
+        actionsConfig: {
+          resultSummary: { workflowTypes: ['orderWorkflow'] },
+        },
+      });
+      const { output } = await invoke('get-workflow', input);
+      expect(output).toMatchObject({
+        status: 'Completed',
+        summary: 'Root cause: disk full',
+        artifacts: [
+          { name: 'Report', url: 'https://reports.example.com/1' },
+          { name: 'Bad' },
+        ],
+      });
+      expect(JSON.stringify(output)).not.toContain('must-not-appear');
+      expect(JSON.stringify(output)).not.toContain(SCRIPT_URL);
+    });
+
+    it('does not return a summary for a workflow type that is not allowed', async () => {
+      const { invoke } = await setup({
+        status: 'COMPLETED',
+        closeEvent: completedEvent(report),
+        actionsConfig: {
+          resultSummary: { workflowTypes: ['otherWorkflow'] },
+        },
+      });
+      const { output } = await invoke('get-workflow', input);
+      expect(output).not.toHaveProperty('summary');
+      expect(output).not.toHaveProperty('artifacts');
+    });
+
+    it('answers without a summary when the result is not of the agreed shape', async () => {
+      const { invoke } = await setup({
+        status: 'COMPLETED',
+        closeEvent: completedEvent({ orderId: 'o-1', total: 12 }),
+        actionsConfig: {
+          resultSummary: { workflowTypes: ['orderWorkflow'] },
+        },
+      });
+      const { output } = await invoke('get-workflow', input);
+      expect(output).toMatchObject({ status: 'Completed' });
+      expect(output).not.toHaveProperty('summary');
+      expect(output).not.toHaveProperty('artifacts');
+    });
   });
 });
