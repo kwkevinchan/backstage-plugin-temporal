@@ -16,10 +16,10 @@
 
 import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-common';
 
-/** Default Bool search attribute that is true while a workflow waits for approval. */
-export const DEFAULT_APPROVAL_PENDING_ATTRIBUTE = 'ApprovalPending';
-/** Default KeywordList (or Keyword) search attribute that names who has to approve. */
-export const DEFAULT_APPROVAL_GROUPS_ATTRIBUTE = 'ApprovalGroups';
+/** Bool search attribute that is true while a workflow waits for approval. */
+const APPROVAL_PENDING_ATTRIBUTE = 'ApprovalPending';
+/** KeywordList (or Keyword) search attribute that names who has to approve. */
+const APPROVAL_GROUPS_ATTRIBUTE = 'ApprovalGroups';
 
 /** The longest `awaited` label. */
 export const MAX_AWAITED_LENGTH = 200;
@@ -31,12 +31,6 @@ const MAX_ARTIFACT_NAME_LENGTH = 200;
 const MAX_ARTIFACT_DESCRIPTION_LENGTH = 500;
 const MAX_ARTIFACT_URL_LENGTH = 2000;
 const MAX_ARTIFACT_MIME_TYPE_LENGTH = 100;
-
-/** Names of the search attributes that tell that a workflow waits for approval. */
-export interface ApprovalSignalOptions {
-  pendingAttribute: string;
-  groupsAttribute: string;
-}
 
 /** One artifact of a result: a name and optional description, link and media type. */
 export interface WorkflowArtifact {
@@ -110,9 +104,8 @@ function isTrue(value: unknown): boolean {
  */
 function awaitedLabel(
   detail: Pick<WorkflowDetail, 'searchAttributes' | 'approvers'>,
-  groupsAttribute: string,
 ): string | undefined {
-  const groups = detail.searchAttributes?.[groupsAttribute];
+  const groups = detail.searchAttributes?.[APPROVAL_GROUPS_ATTRIBUTE];
   const names = (Array.isArray(groups) ? groups : [groups]).filter(
     (g): g is string => typeof g === 'string',
   );
@@ -126,19 +119,18 @@ function awaitedLabel(
 }
 
 /**
- * The approval signal of a run: only a run that is Running and whose pending
- * attribute is true waits for approval. Nothing for any other run, so the
- * signal never outlives the wait.
+ * The approval signal of a run: only a run that is Running and whose
+ * `ApprovalPending` search attribute is true waits for approval. Nothing for
+ * any other run, so the signal never outlives the wait.
  */
 export function approvalSignalOf(
   detail: Pick<WorkflowDetail, 'status' | 'searchAttributes' | 'approvers'>,
-  options: ApprovalSignalOptions,
 ): { inputRequired: true; awaited?: string } | undefined {
   if (detail.status !== 'Running') return undefined;
-  if (!isTrue(detail.searchAttributes?.[options.pendingAttribute])) {
+  if (!isTrue(detail.searchAttributes?.[APPROVAL_PENDING_ATTRIBUTE])) {
     return undefined;
   }
-  const awaited = awaitedLabel(detail, options.groupsAttribute);
+  const awaited = awaitedLabel(detail);
   return { inputRequired: true, ...(awaited ? { awaited } : {}) };
 }
 

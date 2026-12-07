@@ -250,7 +250,7 @@ describe('temporalActionsModule', () => {
       searchAttributes: { ApprovalPending: true, ApprovalGroups: ['sre'] },
     };
 
-    it('reads no result and tells the approval wait with the default attribute names', async () => {
+    it('reads no result and tells the approval wait with ApprovalPending and ApprovalGroups', async () => {
       const { output } = await run(undefined, waiting);
       expect(output).toMatchObject({ inputRequired: true, awaited: 'sre' });
       const completed = await run(undefined, { status: 'Completed' });
@@ -269,27 +269,6 @@ describe('temporalActionsModule', () => {
         { status: 'Completed' },
       );
       expect(other.urls.some(u => u.endsWith('/result'))).toBe(false);
-    });
-
-    it('reads the attribute names from temporal.actions.approvalSignal', async () => {
-      const { output } = await run(
-        {
-          approvalSignal: {
-            pendingAttribute: 'Waiting',
-            groupsAttribute: 'Who',
-          },
-        },
-        {
-          status: 'Running',
-          searchAttributes: { Waiting: true, Who: ['team-b'] },
-        },
-      );
-      expect(output).toMatchObject({ inputRequired: true, awaited: 'team-b' });
-      const ignored = await run(
-        { approvalSignal: { pendingAttribute: 'Waiting' } },
-        waiting,
-      );
-      expect(ignored.output).not.toHaveProperty('inputRequired');
     });
   });
 });

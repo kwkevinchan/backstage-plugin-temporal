@@ -42,20 +42,6 @@ export interface Config {
         /** Exact workflow type names, for example `["incidentInvestigation"]`. */
         workflowTypes?: string[];
       };
-      /**
-       * The search attributes with which `get-workflow` tells that a running
-       * run waits for approval (`inputRequired`, `awaited`).
-       */
-      approvalSignal?: {
-        /** Bool attribute that is true while the run waits. Defaults to `ApprovalPending`. */
-        pendingAttribute?: string;
-        /**
-         * KeywordList attribute that names who has to approve; the approvers
-         * of the run (`temporal.searchAttributes.approvers`) when the run has
-         * none. Defaults to `ApprovalGroups`.
-         */
-        groupsAttribute?: string;
-      };
     };
   };
 }

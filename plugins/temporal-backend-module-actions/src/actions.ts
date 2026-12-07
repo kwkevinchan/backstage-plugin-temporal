@@ -47,8 +47,6 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   approvalSignalOf,
-  DEFAULT_APPROVAL_GROUPS_ATTRIBUTE,
-  DEFAULT_APPROVAL_PENDING_ATTRIBUTE,
   MAX_ARTIFACTS,
   MAX_AWAITED_LENGTH,
   MAX_SUMMARY_LENGTH,
@@ -79,11 +77,6 @@ export interface TemporalActionsOptions extends WorkflowNamespaceOptions {
    * out: it never reads a result.
    */
   resultSummaryWorkflowTypes?: readonly string[];
-  /**
-   * The search attributes that tell that a run waits for approval. The
-   * defaults are `ApprovalPending` (Bool) and `ApprovalGroups` (KeywordList).
-   */
-  approvalSignal?: { pendingAttribute?: string; groupsAttribute?: string };
 }
 
 /** The most runs that list-workflows returns. */
@@ -520,14 +513,7 @@ export function registerTemporalActions(
         client.describe(ref, input.entityRef, credentials),
         client.graph(ref, input.entityRef, credentials),
       ]);
-      const approval = approvalSignalOf(detail, {
-        pendingAttribute:
-          options.approvalSignal?.pendingAttribute ??
-          DEFAULT_APPROVAL_PENDING_ATTRIBUTE,
-        groupsAttribute:
-          options.approvalSignal?.groupsAttribute ??
-          DEFAULT_APPROVAL_GROUPS_ATTRIBUTE,
-      });
+      const approval = approvalSignalOf(detail);
       const report =
         detail.status === 'Completed' &&
         options.resultSummaryWorkflowTypes?.includes(detail.workflowType)

@@ -146,16 +146,8 @@ who has to approve, as one line of at most 200 characters: the KeywordList
 search attribute `ApprovalGroups`, or else the approvers of the run
 (`temporal.searchAttributes.approvers`). It is left out when the run names no
 one. Once the run has closed, neither field is returned, even if the attribute
-is still true. To use other attribute names, set them:
-
-```yaml
-# app-config.yaml
-temporal:
-  actions:
-    approvalSignal:
-      pendingAttribute: ApprovalPending # default
-      groupsAttribute: ApprovalGroups # default
-```
+is still true. The attribute names are fixed: `ApprovalPending` and
+`ApprovalGroups`.
 
 **A summary of a completed run (off by default).** `get-workflow` never returns
 the result of a workflow as it is: a result can be large and can hold personal

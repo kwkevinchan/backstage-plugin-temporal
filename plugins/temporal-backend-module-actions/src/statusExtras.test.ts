@@ -26,11 +26,6 @@ import {
 // Built from parts so that the linter's script URL rule does not match the test data.
 const SCRIPT_URL = ['java', 'script:alert(1)'].join('');
 
-const options = {
-  pendingAttribute: 'ApprovalPending',
-  groupsAttribute: 'ApprovalGroups',
-};
-
 const payload = (value: unknown) => ({ encoding: 'json/plain', value });
 
 describe('boundedText', () => {
@@ -95,7 +90,6 @@ describe('approvalSignalOf', () => {
           ApprovalPending: true,
           ApprovalGroups: ['group:default/sre', 'group:default/ops'],
         }),
-        options,
       ),
     ).toEqual({
       inputRequired: true,
@@ -107,7 +101,6 @@ describe('approvalSignalOf', () => {
     expect(
       approvalSignalOf(
         running({ ApprovalPending: [true], ApprovalGroups: 'team-a' }),
-        options,
       ),
     ).toEqual({ inputRequired: true, awaited: 'team-a' });
   });
@@ -116,12 +109,11 @@ describe('approvalSignalOf', () => {
     expect(
       approvalSignalOf(
         running({ ApprovalPending: true }, ['user:default/bob']),
-        options,
       ),
     ).toEqual({ inputRequired: true, awaited: 'user:default/bob' });
-    expect(
-      approvalSignalOf(running({ ApprovalPending: true }), options),
-    ).toEqual({ inputRequired: true });
+    expect(approvalSignalOf(running({ ApprovalPending: true }))).toEqual({
+      inputRequired: true,
+    });
   });
 
   it('limits awaited to one line of 200 characters', () => {
@@ -130,7 +122,6 @@ describe('approvalSignalOf', () => {
         ApprovalPending: true,
         ApprovalGroups: ['a\nb\u0000', 'x'.repeat(500)],
       }),
-      options,
     );
     expect(signal?.awaited).toHaveLength(MAX_AWAITED_LENGTH);
     expect(signal?.awaited?.startsWith('a b, xxx')).toBe(true);
@@ -147,16 +138,13 @@ describe('approvalSignalOf', () => {
     'is nothing for a %s run, even when the attribute is still true',
     status => {
       expect(
-        approvalSignalOf(
-          {
-            status: status as any,
-            searchAttributes: {
-              ApprovalPending: true,
-              ApprovalGroups: ['team-a'],
-            },
+        approvalSignalOf({
+          status: status as any,
+          searchAttributes: {
+            ApprovalPending: true,
+            ApprovalGroups: ['team-a'],
           },
-          options,
-        ),
+        }),
       ).toBeUndefined();
     },
   );
@@ -167,21 +155,10 @@ describe('approvalSignalOf', () => {
       expect(
         approvalSignalOf(
           running({ ApprovalPending: value, ApprovalGroups: ['team-a'] }),
-          options,
         ),
       ).toBeUndefined();
     },
   );
-
-  it('uses the attribute names that it is given', () => {
-    const custom = { pendingAttribute: 'Waiting', groupsAttribute: 'Who' };
-    expect(
-      approvalSignalOf(running({ Waiting: true, Who: ['x'] }), custom),
-    ).toEqual({ inputRequired: true, awaited: 'x' });
-    expect(
-      approvalSignalOf(running({ ApprovalPending: true }), custom),
-    ).toBeUndefined();
-  });
 });
 
 describe('summarizeResult', () => {

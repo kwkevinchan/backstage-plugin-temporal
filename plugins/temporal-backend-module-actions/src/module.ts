@@ -67,14 +67,6 @@ export const temporalActionsModule = createBackendModule({
             config.getOptionalStringArray(
               'temporal.actions.resultSummary.workflowTypes',
             ) ?? [],
-          approvalSignal: {
-            pendingAttribute: config.getOptionalString(
-              'temporal.actions.approvalSignal.pendingAttribute',
-            ),
-            groupsAttribute: config.getOptionalString(
-              'temporal.actions.approvalSignal.groupsAttribute',
-            ),
-          },
           // As the Temporal backend plugin reads it.
           defaultNamespace:
             config.getOptionalString('temporal.connection.defaultNamespace') ??

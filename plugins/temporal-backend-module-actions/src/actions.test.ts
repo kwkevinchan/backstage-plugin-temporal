@@ -426,27 +426,6 @@ describe('get-workflow', () => {
       }
     });
 
-    it('reads the attribute names from the options', async () => {
-      const { client, invoke } = setup(
-        [],
-        {},
-        {
-          approvalSignal: {
-            pendingAttribute: 'Waiting',
-            groupsAttribute: 'Who',
-          },
-        },
-      );
-      client.describe.mockResolvedValue(
-        detail({ searchAttributes: { Waiting: true, Who: ['team-a'] } }),
-      );
-      client.graph.mockResolvedValue(graph());
-      expect((await get(invoke)).output).toMatchObject({
-        inputRequired: true,
-        awaited: 'team-a',
-      });
-    });
-
     it('does not read the result unless the workflow type is allowed', async () => {
       for (const options of [
         {},
