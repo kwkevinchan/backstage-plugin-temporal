@@ -176,4 +176,120 @@ describe('temporalActionsModule', () => {
       fetchOptIn.mockRestore();
     }
   });
+
+  describe('get-workflow configuration', () => {
+    async function run(actions: object | undefined, detail: object) {
+      const registry = actionsRegistryServiceMock();
+      await startTestBackend({
+        features: [
+          temporalActionsModule,
+          createServiceFactory({
+            service: actionsRegistryServiceRef,
+            deps: {},
+            factory: () => registry,
+          }),
+          catalogServiceMock.factory({ entities: [] }),
+          mockServices.rootConfig.factory({
+            data: {
+              app: { baseUrl: 'http://backstage' },
+              ...(actions ? { temporal: { actions } } : {}),
+            },
+          }),
+        ],
+      });
+      const urls: string[] = [];
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(async input => {
+          const url = String(input);
+          urls.push(url);
+          const json = (body: unknown) =>
+            new Response(JSON.stringify(body), { status: 200 });
+          if (url.endsWith('/graph')) {
+            return json({
+              status: 'Running',
+              nodes: [],
+              edges: [],
+              completedSteps: 0,
+              totalSteps: 0,
+              truncated: false,
+            });
+          }
+          if (url.endsWith('/result')) {
+            return json({
+              status: 'Completed',
+              result: {
+                encoding: 'json/plain',
+                value: { report: { summary: 'All done' } },
+              },
+            });
+          }
+          return json({
+            namespace: 'default',
+            workflowId: 'wf-1',
+            runId: 'run-1',
+            workflowType: 'investigate',
+            pendingActivities: [],
+            ...detail,
+          });
+        });
+      try {
+        const { output } = await registry.invoke({
+          id: 'test:get-workflow',
+          input: { workflowId: 'wf-1', runId: 'run-1' },
+          credentials: mockCredentials.user('user:default/alice'),
+        });
+        return { output: output as any, urls };
+      } finally {
+        fetchMock.mockRestore();
+      }
+    }
+
+    const waiting = {
+      status: 'Running',
+      searchAttributes: { ApprovalPending: true, ApprovalGroups: ['sre'] },
+    };
+
+    it('reads no result and tells the approval wait with the default attribute names', async () => {
+      const { output } = await run(undefined, waiting);
+      expect(output).toMatchObject({ inputRequired: true, awaited: 'sre' });
+      const completed = await run(undefined, { status: 'Completed' });
+      expect(completed.urls.some(u => u.endsWith('/result'))).toBe(false);
+      expect(completed.output).not.toHaveProperty('summary');
+    });
+
+    it('reads the result of the workflow types in temporal.actions.resultSummary.workflowTypes', async () => {
+      const allowed = await run(
+        { resultSummary: { workflowTypes: ['investigate'] } },
+        { status: 'Completed' },
+      );
+      expect(allowed.output.summary).toBe('All done');
+      const other = await run(
+        { resultSummary: { workflowTypes: ['other'] } },
+        { status: 'Completed' },
+      );
+      expect(other.urls.some(u => u.endsWith('/result'))).toBe(false);
+    });
+
+    it('reads the attribute names from temporal.actions.approvalSignal', async () => {
+      const { output } = await run(
+        {
+          approvalSignal: {
+            pendingAttribute: 'Waiting',
+            groupsAttribute: 'Who',
+          },
+        },
+        {
+          status: 'Running',
+          searchAttributes: { Waiting: true, Who: ['team-b'] },
+        },
+      );
+      expect(output).toMatchObject({ inputRequired: true, awaited: 'team-b' });
+      const ignored = await run(
+        { approvalSignal: { pendingAttribute: 'Waiting' } },
+        waiting,
+      );
+      expect(ignored.output).not.toHaveProperty('inputRequired');
+    });
+  });
 });

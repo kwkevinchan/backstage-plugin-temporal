@@ -26,6 +26,7 @@ import {
   RUNNING,
   registerTemporalActions,
   STEP_KINDS,
+  type TemporalActionsOptions,
 } from './actions';
 // The sets of the backend are not public, so the test reads them from its source.
 // eslint-disable-next-line @backstage/no-relative-monorepo-imports
@@ -58,13 +59,14 @@ const summary = (over: object = {}) => ({
 function setup(
   entities: any[] = [],
   clientOverrides: Record<string, jest.Mock> = {},
-  options: { allowServiceWrites?: boolean } = {},
+  options: Partial<TemporalActionsOptions> = {},
 ) {
   const client = {
     listEntityWorkflows: jest.fn(),
     latestRunId: jest.fn().mockResolvedValue('run-1'),
     describe: jest.fn(),
     graph: jest.fn(),
+    result: jest.fn(),
     start: jest.fn(),
     send: jest.fn(),
     ...clientOverrides,
@@ -364,6 +366,165 @@ describe('get-workflow', () => {
     await expect(
       invoke('get-workflow', { workflowId: 'order-1', runId: 'run-1' }),
     ).rejects.toThrow(/refused this for the signed-in user: Denied/);
+  });
+
+  describe('approval signal and result summary', () => {
+    const detail = (over: object = {}) => ({
+      ...summary(),
+      taskQueue: 'orders',
+      pendingActivities: [],
+      ...over,
+    });
+    const resultOf = (value: unknown) => ({
+      status: 'Completed',
+      result: { encoding: 'json/plain', value },
+    });
+    const get = (invoke: any) =>
+      invoke('get-workflow', { workflowId: 'order-1', runId: 'run-1' });
+    const allowed = { resultSummaryWorkflowTypes: ['orderWorkflow'] };
+
+    it('adds inputRequired and awaited while a running run waits for approval', async () => {
+      const { client, invoke } = setup();
+      client.describe.mockResolvedValue(
+        detail({
+          searchAttributes: {
+            ApprovalPending: true,
+            ApprovalGroups: ['group:default/sre'],
+          },
+        }),
+      );
+      client.graph.mockResolvedValue(graph());
+      const { output } = await get(invoke);
+      expect(output).toMatchObject({
+        status: 'Running',
+        inputRequired: true,
+        awaited: 'group:default/sre',
+      });
+      expect(client.result).not.toHaveBeenCalled();
+    });
+
+    it('leaves both out when the run does not wait, or has closed', async () => {
+      const { client, invoke } = setup();
+      client.graph.mockResolvedValue(graph());
+      for (const over of [
+        { searchAttributes: { ApprovalPending: false } },
+        { searchAttributes: {} },
+        {},
+        {
+          status: 'Completed',
+          searchAttributes: { ApprovalPending: true, ApprovalGroups: ['x'] },
+        },
+        {
+          status: 'Failed',
+          searchAttributes: { ApprovalPending: true, ApprovalGroups: ['x'] },
+        },
+      ]) {
+        client.describe.mockResolvedValue(detail(over));
+        const { output } = await get(invoke);
+        expect(output).not.toHaveProperty('inputRequired');
+        expect(output).not.toHaveProperty('awaited');
+      }
+    });
+
+    it('reads the attribute names from the options', async () => {
+      const { client, invoke } = setup(
+        [],
+        {},
+        {
+          approvalSignal: {
+            pendingAttribute: 'Waiting',
+            groupsAttribute: 'Who',
+          },
+        },
+      );
+      client.describe.mockResolvedValue(
+        detail({ searchAttributes: { Waiting: true, Who: ['team-a'] } }),
+      );
+      client.graph.mockResolvedValue(graph());
+      expect((await get(invoke)).output).toMatchObject({
+        inputRequired: true,
+        awaited: 'team-a',
+      });
+    });
+
+    it('does not read the result unless the workflow type is allowed', async () => {
+      for (const options of [
+        {},
+        { resultSummaryWorkflowTypes: [] },
+        { resultSummaryWorkflowTypes: ['otherWorkflow'] },
+      ]) {
+        const { client, invoke } = setup([], {}, options);
+        client.describe.mockResolvedValue(detail({ status: 'Completed' }));
+        client.graph.mockResolvedValue(graph());
+        client.result.mockResolvedValue(resultOf({ summary: 'secret' }));
+        const { output } = await get(invoke);
+        expect(client.result).not.toHaveBeenCalled();
+        expect(output).not.toHaveProperty('summary');
+        expect(output).not.toHaveProperty('artifacts');
+      }
+    });
+
+    it('reads the result of a completed allowed run as the caller and returns the bounded fields', async () => {
+      const { client, invoke } = setup([], {}, allowed);
+      client.describe.mockResolvedValue(detail({ status: 'Completed' }));
+      client.graph.mockResolvedValue(graph());
+      client.result.mockResolvedValue(
+        resultOf({
+          summary: 'Done: 3 findings',
+          artifacts: [{ name: 'Report', url: 'https://example.com/r' }],
+          token: 'must-not-appear',
+        }),
+      );
+      const { output } = await invoke('get-workflow', {
+        workflowId: 'order-1',
+        runId: 'run-1',
+        namespace: 'default',
+        entityRef: 'component:default/orders',
+      });
+      expect(client.result).toHaveBeenCalledWith(
+        { namespace: 'default', workflowId: 'order-1', runId: 'run-1' },
+        'component:default/orders',
+        user,
+      );
+      expect(output).toMatchObject({
+        summary: 'Done: 3 findings',
+        artifacts: [{ name: 'Report', url: 'https://example.com/r' }],
+      });
+      expect(JSON.stringify(output)).not.toContain('must-not-appear');
+    });
+
+    it('does not read the result of a run that has not completed', async () => {
+      const { client, invoke } = setup([], {}, allowed);
+      client.graph.mockResolvedValue(graph());
+      for (const status of ['Running', 'Failed', 'Canceled', 'TimedOut']) {
+        client.describe.mockResolvedValue(detail({ status }));
+        await get(invoke);
+      }
+      expect(client.result).not.toHaveBeenCalled();
+    });
+
+    it('still answers when the result cannot be read or has another shape', async () => {
+      const { client, invoke } = setup([], {}, allowed);
+      client.describe.mockResolvedValue(detail({ status: 'Completed' }));
+      client.graph.mockResolvedValue(graph());
+      for (const failure of [
+        responseError(403, 'Denied'),
+        responseError(500, 'boom'),
+        new Error('network'),
+      ]) {
+        client.result.mockRejectedValueOnce(await failure);
+        const { output } = await get(invoke);
+        expect(output).toMatchObject({ status: 'Completed' });
+        expect(output).not.toHaveProperty('summary');
+      }
+      for (const value of [resultOf('plain text'), undefined, null]) {
+        client.result.mockResolvedValueOnce(value);
+        const { output } = await get(invoke);
+        expect(output).toMatchObject({ status: 'Completed' });
+        expect(output).not.toHaveProperty('summary');
+        expect(output).not.toHaveProperty('artifacts');
+      }
+    });
   });
 });
 
