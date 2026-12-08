@@ -1,5 +1,11 @@
 # @kwkevinchan/backstage-plugin-temporal-node
 
+## 0.2.1
+
+### Patch Changes
+
+- @kwkevinchan/backstage-plugin-temporal-common@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

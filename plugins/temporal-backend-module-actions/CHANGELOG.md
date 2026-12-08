@@ -1,5 +1,13 @@
 # @kwkevinchan/backstage-plugin-temporal-backend-module-actions
 
+## 0.2.1
+
+### Patch Changes
+
+- 4634dd6: `temporal:get-workflow` now returns `inputRequired` and `awaited` while a running workflow waits for approval (its `ApprovalPending` search attribute is true; `ApprovalGroups`, or the approvers of the run, name who has to approve). It can also return a bounded plain-text `summary` and up to 20 `artifacts` with `http`/`https` links for a completed run. This is off by default: set `temporal.actions.resultSummary.workflowTypes` to the workflow types whose result may be read. The result is read as the caller, only the agreed fields are returned, and any failure to read it leaves them out. The attribute names are `ApprovalPending` and `ApprovalGroups`. The field names match the `preset: temporal` of `backstage-plugin-ai-chat`, and the output is unchanged for a caller that does not use them.
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.1
+  - @kwkevinchan/backstage-plugin-temporal-node@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

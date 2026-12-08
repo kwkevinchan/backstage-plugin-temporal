@@ -1,6 +1,6 @@
 {
   "name": "@kwkevinchan/backstage-plugin-temporal-module-approvals",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Module of the unofficial Backstage Temporal plugin providing a dedicated /temporal-approvals page, approval drawer with browser-side codec decoding, and pending approvals card",
   "license": "Apache-2.0",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "@kwkevinchan/backstage-plugin-temporal-common",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Common types, permissions, API paths, annotations, and TemporalWorkflow entity helpers for the Backstage Temporal plugin",
   "license": "Apache-2.0",
   "keywords": [

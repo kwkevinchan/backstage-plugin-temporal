@@ -1,6 +1,6 @@
 {
   "name": "@kwkevinchan/backstage-plugin-temporal-react",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Web library for the Backstage Temporal plugin: temporalApiRef, extension prop and definition types, and frontend extension blueprints",
   "license": "Apache-2.0",
   "keywords": [

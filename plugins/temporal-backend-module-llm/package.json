@@ -1,6 +1,6 @@
 {
   "name": "@kwkevinchan/backstage-plugin-temporal-backend-module-llm",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Module of the unofficial Backstage Temporal backend plugin that reads LLM model calls and tool calls from workflow histories",
   "license": "Apache-2.0",
   "keywords": [
