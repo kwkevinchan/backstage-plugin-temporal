@@ -1,5 +1,8 @@
 # @kwkevinchan/backstage-plugin-temporal-common
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-common.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-common)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+
 Shared definitions for the unofficial Backstage Temporal plugin:
 
 - `.` (`@kwkevinchan/backstage-plugin-temporal-common`): permissions and

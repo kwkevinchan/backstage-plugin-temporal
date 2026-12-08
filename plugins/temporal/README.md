@@ -1,33 +1,24 @@
 # @kwkevinchan/backstage-plugin-temporal
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+
 Unofficial Backstage frontend plugin for [Temporal](https://temporal.io).
 
 ## Purpose
 
-Shows Temporal workflows next to the catalog entities that own them: a
-**Temporal** tab with the workflow executions and their progress, a details page with
-the step graph, a **Timeline** tab (steps on a time axis), events and details, queries,
-schedules, cards for
-`TemporalWorkflow` entities (one entity is one workflow type and its
-definition) and a **Temporal** page. Works with the legacy
-and the new frontend system of Backstage 1.56. The **Definition** tab for
-workflows written in YAML (Zigflow) is a separate package,
-[`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-zigflow/README.md).
-Model calls and tool calls of the official Temporal AI integrations are shown
-in the graph with an LLM panel when you install the separate
-[`@kwkevinchan/backstage-plugin-temporal-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-llm/README.md)
-and
-[`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md)
-packages (experimental shape). A standalone `/temporal-approvals` inbox and
-Home card for workflows declaring `spec.approval` live in
-[`@kwkevinchan/backstage-plugin-temporal-module-approvals`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-approvals/README.md).
-When `temporal.codec.endpoint` is set, the browser lazily decodes encrypted
-step inputs/outputs, marker details, and query/update results against your
-Temporal Codec Server without giving decryption keys to the backend. The buttons that start, signal, update, cancel, terminate and
-rerun workflows, run custom backend actions, and pause, resume, and run
-schedules come with the plugin. They show nothing when
-`temporal.control.enabled` is false (the backend then serves none of those
-routes).
+Shows Temporal workflows next to the catalog entities that own them. Works with both the legacy and the new frontend system of Backstage 1.56.
+
+- **Entity views:** A **Temporal** tab lists workflow executions and their progress. Cards render `TemporalWorkflow` entities (one entity represents one workflow type and its definition), alongside a standalone **Temporal** page.
+- **Run details:** Displays the step graph, a **Timeline** tab (steps on a time axis), events and details, queries, and schedules.
+- **Workflow and schedule controls:** Includes buttons to start, signal, update, cancel, terminate, and rerun workflows, run custom backend actions, and pause, resume, and run schedules. When `temporal.control.enabled` is `false`, the backend serves none of those routes and the buttons show nothing.
+- **Browser-side codec decoding:** When `temporal.codec.endpoint` is set, the browser lazily decodes encrypted payloads against your Temporal Codec Server. This covers step inputs/outputs, marker details, and query/update results. The backend never receives decryption keys.
+
+Optional companion modules extend the UI:
+
+- **Zigflow definitions:** The **Definition** tab for workflows written in YAML (Zigflow) lives in [`@kwkevinchan/backstage-plugin-temporal-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-zigflow/README.md).
+- **LLM observability (experimental):** Install [`@kwkevinchan/backstage-plugin-temporal-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-llm/README.md) and [`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md) for official Temporal AI integrations. They display model calls and tool calls in the graph with an LLM panel.
+- **Approvals inbox:** A standalone `/temporal-approvals` inbox and Home card for workflows declaring `spec.approval` live in [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-module-approvals/README.md).
 
 ## Installation
 
@@ -35,45 +26,32 @@ routes).
 yarn --cwd packages/app add @kwkevinchan/backstage-plugin-temporal
 ```
 
-It needs the backend plugin
-[`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/README.md):
-without it the pages show an error that says the backend does not serve the
-Temporal plugin and names that package. This package does not depend on the
-backend package. Shared types, permissions, and annotations live in
-[`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md).
-See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) for the setup of both frontend systems and
-the configuration.
+- Requires [`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/README.md) at runtime. Without it, pages show an error stating that the backend does not serve the Temporal plugin and naming that package.
+- Does not depend on the backend package directly.
+- Shared types, permissions, and annotations live in [`@kwkevinchan/backstage-plugin-temporal-common`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-common/README.md).
+- See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal#readme) for setup of both frontend systems and configuration.
 
 ## API
 
-New frontend system (`@kwkevinchan/backstage-plugin-temporal/alpha`):
-the default export is the plugin, with the entity content, the Temporal
-page, the entity cards, the APIs (`api:temporal`, `api:temporal/codec`) and the buttons of the operations
-(`temporal-workflow-action:temporal/controls`,
-`temporal-workflow-list-action:temporal/start` and
-`temporal-schedule-action:temporal/controls`). To turn the operations off,
-set `temporal.control.enabled: false`. Disable the three button extensions in
-`app.extensions` only to remove individual buttons. The plugin's extensions
-are not exported by name. To change one, use
-`plugin.getExtension('page:temporal').override(...)` with
-`plugin.withOverrides(...)` (see
-[Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md)
-in the repository README). Besides the plugin, `./alpha` exports `TemporalControlActionBlueprint`. The
-other five blueprints (`TemporalWorkflowActionBlueprint`,
-`TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`,
-`TemporalWorkflowSectionBlueprint`, `TemporalStepExtensionBlueprint`) live in
-[`@kwkevinchan/backstage-plugin-temporal-react/alpha`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
+### New frontend system (`@kwkevinchan/backstage-plugin-temporal/alpha`)
 
-The legacy system uses the main entry point (`.`) and the new one `./alpha`.
-Both show the same pages and read the same shared extensions, but they differ
-in the extension ID and how duplicates are handled, in the error and loading
-boundary of an extension, in the check of a section title, in the frame of the
-Temporal page, and in the order and the custom `id` of actions. See [Entry
-points and the two frontend
-systems](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md#entry-points-and-the-two-frontend-systems)
-in the repository README.
+- **Default export:** The plugin, including the entity content, Temporal page, entity cards, APIs (`api:temporal`, `api:temporal/codec`), and operation buttons (`temporal-workflow-action:temporal/controls`, `temporal-workflow-list-action:temporal/start`, `temporal-schedule-action:temporal/controls`).
+- **Disabling controls:** Set `temporal.control.enabled: false` to turn all operations off. Disable the three button extensions in `app.extensions` only to remove individual buttons.
+- **Overriding extensions:** Extensions are not exported by name. Override one with `plugin.getExtension('page:temporal').override(...)` and `plugin.withOverrides(...)` (see [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) in the repository README).
+- **Blueprints:** `./alpha` exports `TemporalControlActionBlueprint`. The other five blueprints (`TemporalWorkflowActionBlueprint`, `TemporalWorkflowListActionBlueprint`, `TemporalScheduleActionBlueprint`, `TemporalWorkflowSectionBlueprint`, `TemporalStepExtensionBlueprint`) live in [`@kwkevinchan/backstage-plugin-temporal-react/alpha`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
 
-Legacy frontend system:
+### Entry points and frontend system differences
+
+The legacy system uses the main entry point (`.`) and the new system uses `./alpha`. Both render the same pages and read the same shared extensions, with differences in:
+
+- Extension IDs and duplicate handling.
+- Error and loading boundaries of an extension.
+- Section title checks and the frame of the Temporal page.
+- Action ordering and custom action `id` values.
+
+See [Entry points and the two frontend systems](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md#entry-points-and-the-two-frontend-systems) for details.
+
+### Legacy frontend system (`.`)
 
 | Export                                                                                | What it is                                             |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -87,34 +65,13 @@ Legacy frontend system:
 | `TemporalCodecClient`                                                                 | Browser-side Codec Server client (`TemporalCodecApi`). |
 | `createTemporalControlActionDef`                                                      | A button that runs a custom backend action.            |
 
-`EntityTemporalContent` and `TemporalPage` show the buttons of the
-operations first. The `workflowActions`, `workflowListActions`, and
-`scheduleActions` props add yours after them.
+`EntityTemporalContent` and `TemporalPage` render the built-in operation buttons first. The `workflowActions`, `workflowListActions`, and `scheduleActions` props add custom buttons after them.
 
 ## Extension points
 
-The frontend API refs (`temporalApiRef`, `TemporalApi`, `temporalCodecApiRef`,
-`TemporalCodecApi`), the legacy extension
-definition and prop types (`TemporalWorkflowActionDef`,
-`TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`,
-`TemporalScheduleActionDef`, `TemporalStepExtensionDef`,
-`TemporalWorkflowExtensionProps`, `TemporalWorkflowListActionProps`,
-`TemporalScheduleActionProps`), and the five workflow/schedule/step blueprints
-(`./alpha`) live in
-[`@kwkevinchan/backstage-plugin-temporal-react`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md).
-Because `temporal-react` is a `web-library` package, any frontend plugin can
-import it without triggering `@backstage/no-mixed-plugin-imports`.
-`TemporalControlActionBlueprint` and `createTemporalControlActionDef` remain in
-`@kwkevinchan/backstage-plugin-temporal`, so importing them from a frontend
-plugin with another `pluginId` still triggers
-`@backstage/no-mixed-plugin-imports`.
+- **[`@kwkevinchan/backstage-plugin-temporal-react`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-react/README.md):** Exports frontend API refs (`temporalApiRef`, `TemporalApi`, `temporalCodecApiRef`, `TemporalCodecApi`) and the five workflow, schedule, and step blueprints (`./alpha`). It also exports legacy extension definition and prop types (`TemporalWorkflowActionDef`, `TemporalWorkflowSectionDef`, `TemporalWorkflowListActionDef`, `TemporalScheduleActionDef`, `TemporalStepExtensionDef`, `TemporalWorkflowExtensionProps`, `TemporalWorkflowListActionProps`, `TemporalScheduleActionProps`). Because `temporal-react` is a `web-library` package, any frontend plugin can import it without triggering `@backstage/no-mixed-plugin-imports`.
+- **`@kwkevinchan/backstage-plugin-temporal`:** Keeps `TemporalControlActionBlueprint` and `createTemporalControlActionDef`. Importing them from a frontend plugin with another `pluginId` still triggers `@backstage/no-mixed-plugin-imports`.
+- **`@kwkevinchan/backstage-plugin-temporal-common`:** Exports permissions, annotation constants, and backend API response types (`WorkflowDetail`, `WorkflowSummary`, and the others).
+- **`./ui` (alpha):** Exports page building blocks for companion packages such as the Approvals, Zigflow, and LLM modules. Breaking changes come in a minor version while the plugin is `0.x`, never in a patch.
 
-The permissions, the annotation constants and the response types of the
-backend API (`WorkflowDetail`, `WorkflowSummary` and the others) are in
-`@kwkevinchan/backstage-plugin-temporal-common`. `./ui`
-has building blocks of the pages for companion packages such as the Approvals,
-Zigflow, and LLM modules (alpha: a change that breaks them comes in a minor
-version while the plugin is `0.x`, never in a patch).
-
-See [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) in the repository README for
-examples.
+See [Extending](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/public-interfaces.md) for examples.

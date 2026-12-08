@@ -1,5 +1,8 @@
 # @kwkevinchan/backstage-plugin-temporal-module-llm
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-module-llm.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-module-llm)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+
 Optional frontend module of `@kwkevinchan/backstage-plugin-temporal` that renders LLM model calls, tool calls, model-to-tool arrows, full prompt/response inspection panels, timeline markers, and event-group token totals.
 
 Pair it with `@kwkevinchan/backstage-plugin-temporal-backend-module-llm` on the backend.

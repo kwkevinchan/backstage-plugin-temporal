@@ -1,5 +1,8 @@
 # @kwkevinchan/backstage-plugin-temporal-react
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-react.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-react)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+
 Web library for frontend plugins, app modules, and companion packages that
 integrate with the unofficial Backstage Temporal plugin:
 

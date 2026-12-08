@@ -1,5 +1,8 @@
 # @kwkevinchan/backstage-plugin-scaffolder-module-temporal
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-scaffolder-module-temporal.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-scaffolder-module-temporal)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+
 Scaffolder frontend module of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md):
 
 - `TemporalWorkflowPicker` lists workflows to choose from, for the template

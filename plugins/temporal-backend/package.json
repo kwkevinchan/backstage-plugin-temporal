@@ -96,5 +96,8 @@
     "config.d.ts",
     "src/schema/openapi.yaml"
   ],
-  "configSchema": "config.d.ts"
+  "configSchema": "config.d.ts",
+  "engines": {
+    "node": ">=22"
+  }
 }

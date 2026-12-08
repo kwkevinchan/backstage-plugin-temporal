@@ -1,19 +1,13 @@
 # @kwkevinchan/backstage-plugin-temporal-module-zigflow
 
-Unofficial module of the Backstage Temporal plugin
-([`@kwkevinchan/backstage-plugin-temporal`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal/README.md)) with the
-**Definition** tab for workflows written in the Serverless Workflow DSL and
-run by [Zigflow](https://github.com/zigflow/zigflow). It reads the
-definitions through the backend module
-[`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-zigflow/README.md).
-Apps without Zigflow workflows do not need either package.
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-module-zigflow.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-module-zigflow)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
 
-Workflows written in YAML can show their definition on the **Definition**
-tab of their `TemporalWorkflow` entity. The format is the CNCF Serverless
-Workflow DSL 1.0 (now called the Open Workflow Specification) in the flavor
-that [Zigflow](https://github.com/zigflow/zigflow) 0.18 runs on Temporal:
-`document.dsl: 1.0.0`, `document.workflowType` and `document.taskQueue`
-(the standard `document.name` works too).
+Unofficial module of the Backstage Temporal plugin ([`@kwkevinchan/backstage-plugin-temporal`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal/README.md)) that adds a **Definition** tab for Serverless Workflow DSL workflows run by [Zigflow](https://github.com/zigflow/zigflow).
+
+It reads definitions through [`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-zigflow/README.md). Apps without Zigflow workflows do not need either package.
+
+Workflows written in YAML show their definition on the **Definition** tab of their `TemporalWorkflow` entity. The format is CNCF Serverless Workflow DSL 1.0 (Open Workflow Specification) as run by [Zigflow](https://github.com/zigflow/zigflow) 0.18 on Temporal. Required fields are `document.dsl: 1.0.0`, `document.workflowType`, and `document.taskQueue` (standard `document.name` also works).
 
 | Definition tab: YAML and graph                                                                                                     | A run on top of the graph                                                                                                                      |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -105,37 +99,18 @@ spec:
 | `format` | `serverless-workflow` (a YAML workflow, drawn as a graph).                                                                                                                          |
 | `target` | A relative path within the entity's repository (`backstage.io/managed-by-location`), or an absolute `http(s)` URL allowed by `temporal.definitions.allow`. At most 2048 characters. |
 
-Why this shape: `target` means the same as `spec.target` of Backstage
-`Location` entities (relative or absolute), and an object with a `format`
-can take other DSLs later. The file is not inlined into the entity (as
-`$text` placeholders of API entities are): the catalog would store a copy
-of every file in every entity, without the size limit and the checks below,
-and would show changes only after the next refresh. The backend reads the
-file when the tab opens instead.
+Why this shape:
 
-Without `spec.definition`, the Definition tab of a workflow written in code
-links to the source from the `backstage.io/source-location` and
-`backstage.io/view-url` annotations, without reading any file.
+- `target` matches `spec.target` of Backstage `Location` entities (relative or absolute). An object with `format` can support other DSLs later.
+- The backend reads the file when the tab opens instead of inlining it into the entity (unlike `$text` on API entities). That avoids storing copies in the catalog, enforces the size and security checks below, and shows repository changes without waiting for a catalog refresh.
+
+Without `spec.definition`, the **Definition** tab of a workflow written in code links to the source from `backstage.io/source-location` and `backstage.io/view-url` without reading any file.
 
 ## Reading the file
 
-- A relative `target` is resolved against the entity's
-  `backstage.io/managed-by-location` with the integration's rules and must stay
-  in the same repository: same integration, repository and branch for GitHub,
-  GitLab, Bitbucket Cloud and Server, Azure DevOps and Gitea. Each of these URL
-  shapes is recognized only on hosts of its own integration type (and on hosts
-  without an integration). On other hosts, such as Gerrit, AWS CodeCommit and
-  Harness, and for other URL shapes, such as S3 objects, the target must stay
-  in the folder of the entity file or below it. For an entity file at the root
-  of a host without an integration, that folder is the whole host: the bucket
-  for an S3 virtual-hosted URL such as
-  `https://my-bucket.s3.us-east-1.amazonaws.com/catalog-info.yaml`, and every
-  path of any other host. To narrow it, give the host `paths` in
-  `backend.reading.allow`. S3 path-style hosts, where the first path segment
-  is the bucket, are excluded. Paths climbing out with `..` or resolving to
-  another repository are rejected. The file must be within that allowed
-  scope (the entity's repository or folder for relative targets, or
-  the allowed `host` and `paths` for absolute URLs) up to `maxBytes`.
+- **Relative `target` on SCM integrations:** Resolved against `backstage.io/managed-by-location` using the integration's rules. For GitHub, GitLab, Bitbucket Cloud and Server, Azure DevOps, and Gitea, it must stay in the same integration, repository, and branch. Each URL shape is recognized only on hosts of its own integration type (and on hosts without an integration).
+- **Relative `target` on other hosts:** On Gerrit, AWS CodeCommit, Harness, and S3 objects, the target must stay in or below the entity file's folder. For an entity file at the root of a host without an integration, that folder is the whole host. That covers the bucket for S3 virtual-hosted URLs (like `https://my-bucket.s3.us-east-1.amazonaws.com/catalog-info.yaml`) and every path on other hosts. To narrow it, set `paths` in `backend.reading.allow`. S3 path-style hosts, where the first path segment is the bucket, are excluded.
+- **Path boundaries:** Paths climbing out with `..` or resolving to another repository are rejected. Every file must stay within the allowed scope up to `maxBytes`. That scope is the entity's repository or folder for relative targets, or the allowed `host` and `paths` for absolute URLs.
 - An absolute `http(s)` URL is rejected by default and read only when its host
   and `paths` prefix match `temporal.definitions.allow`. When `paths` is omitted
   on a host with a configured Backstage integration, entity authors can read
@@ -216,13 +191,11 @@ tasks by the names Zigflow 0.18 gives what it starts:
 | The target of a `switch` case (a `do` task)                  | Child workflow named after the task                                                                                      |
 | `listen` for signals or updates                              | The signals or updates by name (`all`: every one must arrive)                                                            |
 
-Not marked, because no event names them: `set`, `switch`, `wait` (its timer
-has no name), `raise`, the boxes of `do`, `for` and `try`, and tasks that
-run inside a child workflow (fork branches, switch targets). A name that two
-tasks share (two `call: activity` of the same activity) is not marked
-either, since the history cannot tell them apart. Steps of the run that
-match no task are counted under the legend. If no step matches any task, the
-tab warns and marks identifiable tasks `Unknown` instead of `Not reached`.
+Some tasks are not marked on the overlay:
+
+- **Tasks with no named event:** `set`, `switch`, `wait` (its timer has no name), `raise`, and the container boxes of `do`, `for`, and `try`. Tasks running inside a child workflow (fork branches, switch targets) are also not marked.
+- **Duplicate names:** A name shared by two tasks, such as two `call: activity` tasks of the same activity, is not marked. The history cannot tell them apart.
+- **Unmatched runs:** Steps of the run that match no task are counted under the legend. If no step matches any task, the tab warns and marks identifiable tasks `Unknown` instead of `Not reached`.
 
 ## Configuration
 

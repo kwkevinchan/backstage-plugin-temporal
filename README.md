@@ -1,5 +1,10 @@
 # Backstage plugin for Temporal
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal)
+[![CI](https://github.com/kwkevinchan/backstage-plugin-temporal/actions/workflows/ci.yml/badge.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Backstage 1.56](https://img.shields.io/badge/Backstage-1.56-9BF0E1.svg)](https://backstage.io)
+
 > **Unofficial.** This project is a community plugin. It is not affiliated with,
 > endorsed by, or supported by Temporal Technologies, Inc. or the Backstage
 > project. "Temporal" is used only to describe what the plugin connects to.
