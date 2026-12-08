@@ -4,7 +4,6 @@
 [![CI](https://github.com/kwkevinchan/backstage-plugin-temporal/actions/workflows/ci.yml/badge.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Backstage 1.56](https://img.shields.io/badge/Backstage-1.56-9BF0E1.svg)](https://backstage.io)
-[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal)
 
 > **Unofficial.** This project is a community plugin. It is not affiliated with,
 > endorsed by, or supported by Temporal Technologies, Inc. or the Backstage

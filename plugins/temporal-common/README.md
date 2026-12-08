@@ -2,7 +2,6 @@
 
 [![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-common.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-common)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
-[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-common)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-common)
 
 Shared definitions for the unofficial Backstage Temporal plugin:
 

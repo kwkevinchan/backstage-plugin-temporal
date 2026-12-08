@@ -2,7 +2,6 @@
 
 [![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
-[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-scaffolder-backend-module-temporal)
 
 Scaffolder actions of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md). Templates can start a Temporal workflow, wait for it, and send it a signal or an update.
 

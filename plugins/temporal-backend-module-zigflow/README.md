@@ -2,7 +2,6 @@
 
 [![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
-[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow)
 
 Unofficial module of the Backstage Temporal backend plugin ([`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/README.md)) for workflows written in the Serverless Workflow DSL and run by [Zigflow](https://github.com/zigflow/zigflow).
 

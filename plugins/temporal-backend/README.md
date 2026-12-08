@@ -2,7 +2,6 @@
 
 [![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-backend.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-backend)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
-[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-backend)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-backend)
 
 Unofficial Backstage backend plugin for [Temporal](https://temporal.io).
 
