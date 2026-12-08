@@ -1,5 +1,13 @@
 # @kwkevinchan/backstage-plugin-temporal
 
+## 0.2.1
+
+### Patch Changes
+
+- Add npm and License badges, break up dense package README paragraphs into scannable lists, and declare `"engines": { "node": ">=22" }` across all 13 published packages.
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.1
+  - @kwkevinchan/backstage-plugin-temporal-react@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

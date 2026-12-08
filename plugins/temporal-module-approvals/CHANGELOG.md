@@ -1,5 +1,14 @@
 # @kwkevinchan/backstage-plugin-temporal-module-approvals
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @kwkevinchan/backstage-plugin-temporal@0.2.1
+  - @kwkevinchan/backstage-plugin-temporal-common@0.2.1
+  - @kwkevinchan/backstage-plugin-temporal-react@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
