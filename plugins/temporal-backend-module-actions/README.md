@@ -1,22 +1,18 @@
 # @kwkevinchan/backstage-plugin-temporal-backend-module-actions
 
-Actions of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md) for the
-Backstage [actions registry](https://backstage.io/docs/backend-system/core-services/actions-registry).
-An AI assistant, an MCP client or another agent can list and read workflows,
-start them, and send them signals and updates, as the caller: a signed-in
-user, or a service when the caller authenticates as one (see
-[Permissions, audit and errors](#permissions-audit-and-errors)).
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-backend-module-actions.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-backend-module-actions)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-backend-module-actions)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-backend-module-actions)
 
-The module only registers the actions and sets their attributes. It does not
-know about chat or approvals: the caller decides, from the attributes, when to
-ask a person.
+Actions of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md) for the Backstage [actions registry](https://backstage.io/docs/backend-system/core-services/actions-registry).
+
+An AI assistant, MCP client, or other agent can list and read workflows, start them, and send signals and updates as the caller. The caller can be a signed-in user or a service principal (see [Permissions, audit and errors](#permissions-audit-and-errors)).
+
+The module only registers the actions and sets their attributes. It does not know about chat or approvals: the caller decides, from the attributes, when to ask a person.
 
 ## Install
 
-Install the module in the same backend as the Temporal backend plugin
-([`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/tree/main/plugins/temporal-backend)). Its
-plugin ID is `temporal`, so it starts only in the backend that runs that
-plugin.
+Install the module in the same backend as the Temporal backend plugin ([`@kwkevinchan/backstage-plugin-temporal-backend`](https://github.com/kwkevinchan/backstage-plugin-temporal/tree/main/plugins/temporal-backend)). Its plugin ID is `temporal`, so it starts only in the backend that runs that plugin.
 
 ```sh
 yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend-module-actions
@@ -30,25 +26,16 @@ backend.add(
 );
 ```
 
-The module uses the actions registry service of Backstage (`@alpha` in
-`@backstage/backend-plugin-api/alpha`), which `createBackend()` of
-`@backstage/backend-defaults` already provides. It reads `app.baseUrl` and
-`temporal.pagePath` (for the links to the workflow pages, `/temporal` by
-default) and, as the Temporal plugin does,
-`temporal.connection.defaultNamespace`. Workflow-changing actions reject callers
-that are not signed-in users by default. Set `temporal.actions.allowServiceWrites: true` to allow
-them (see [Permissions, audit and errors](#permissions-audit-and-errors)).
+Configuration and runtime dependencies:
 
-The module depends on `@kwkevinchan/backstage-plugin-temporal-node` for the
-HTTP client and `@kwkevinchan/backstage-plugin-temporal-common` for the shared
-definitions. It does not depend on the backend plugin package at runtime.
+- **Actions registry:** Uses the Backstage actions registry service (`@alpha` in `@backstage/backend-plugin-api/alpha`), already provided by `createBackend()` from `@backstage/backend-defaults`.
+- **Config keys:** Reads `app.baseUrl`, `temporal.pagePath` (for workflow links, `/temporal` by default), and `temporal.connection.defaultNamespace`.
+- **Service writes:** Workflow-changing actions reject callers that are not signed-in users by default. Set `temporal.actions.allowServiceWrites: true` to allow them (see [Permissions, audit and errors](#permissions-audit-and-errors)).
+- **Packages:** Depends on `@kwkevinchan/backstage-plugin-temporal-node` for the HTTP client and `@kwkevinchan/backstage-plugin-temporal-common` for shared definitions. It does not depend on the backend plugin package at runtime.
 
 ## Expose the actions through MCP
 
-Actions are available to other backend plugins through the actions service. To
-serve them to MCP clients, install `@backstage/plugin-mcp-actions-backend` and
-add `temporal` to `backend.actions.pluginSources`. Keep the sources that the
-list already has:
+Actions are available to other backend plugins through the actions service. To serve them to MCP clients, install `@backstage/plugin-mcp-actions-backend` and add `temporal` to `backend.actions.pluginSources`. Keep the sources that the list already has:
 
 ```yaml
 # app-config.yaml
@@ -58,20 +45,14 @@ backend:
       - temporal
 ```
 
-The action ids are `temporal:<name>`, for example `temporal:list-workflows`.
-MCP clients see the tools as `temporal.<name>` (with a dot), for example
-`temporal.list-workflows`, because the MCP plugin puts the plugin ID in front of
-the name. The endpoint is `/api/mcp-actions/v1` of the backend.
+The action IDs are `temporal:<name>`, for example `temporal:list-workflows`. MCP clients see the tools as `temporal.<name>` (with a dot), for example `temporal.list-workflows`, because the MCP plugin prepends the plugin ID. The endpoint is `/api/mcp-actions/v1` of the backend.
 
 ### Try it in development
 
-An MCP client needs a Backstage token. In the development app, the guest
-provider gives one: `GET http://localhost:7007/api/auth/guest/refresh` returns
-`backstageIdentity.token`. Send it as `Authorization: Bearer <token>`. The
-actions then run as the guest user. In production, use the normal sign-in or
-the authentication setup of the MCP plugin itself. See the README and the
-documentation linked there of
-[`@backstage/plugin-mcp-actions-backend`](https://www.npmjs.com/package/@backstage/plugin-mcp-actions-backend).
+An MCP client needs a Backstage token:
+
+- **Development:** Call `GET http://localhost:7007/api/auth/guest/refresh` to get `backstageIdentity.token` from the guest provider. Send it as `Authorization: Bearer <token>` to run actions as the guest user.
+- **Production:** Use normal sign-in or the authentication setup of [`@backstage/plugin-mcp-actions-backend`](https://www.npmjs.com/package/@backstage/plugin-mcp-actions-backend).
 
 ## Actions
 
@@ -83,78 +64,34 @@ documentation linked there of
 | `signal-workflow` | no         | yes           | no           | Sends a signal: `workflowId`, `name`; `runId`, `namespace`, `entityRef`, `args`                                                           |
 | `update-workflow` | no         | yes           | no           | Sends an update and returns its result: the same input as `signal-workflow`                                                               |
 
-The attributes are static, so they describe the worst case of each call. The
-actions that change workflows are `destructive` because the module does not
-know what a started workflow, a signal, or an update does in the workflow that
-receives it. This is also the Backstage default for an action that is not
-`readOnly`. To hide them, exclude them with a rule that has `attributes: { destructive: true }`
-in `backend.actions.filter.exclude`. A rule in `include` keeps only the
-actions that match it.
-`start-workflow` is not idempotent because a call without `workflowId` starts a
-new workflow each time. With a `workflowId`, a repeated call fails while a
-workflow with that ID is still running. Once that run has closed, the same ID
-starts a new run (Temporal's default workflow ID reuse policy).
+### Action attributes and safety
 
-**A caller must ask a person before it calls an action that is not
-`readOnly`.** For a caller that is a user, the Temporal plugin still checks the
-permission of that user for each call, but a permission to start or signal is
-not a decision to do it now.
+- **Static worst-case attributes:** Workflow-changing actions are marked `destructive` because the module does not know what a workflow, signal, or update does. This matches the Backstage default for non-`readOnly` actions.
+- **Filtering:** Exclude write actions with `attributes: { destructive: true }` under `backend.actions.filter.exclude`. A rule in `include` keeps only matching actions.
+- **Idempotency of `start-workflow`:** Not idempotent because a call without `workflowId` starts a new workflow each time. With a `workflowId`, repeated calls fail while that workflow is running, and start a new run once it closes (Temporal's default workflow ID reuse policy).
+- **Human confirmation:** **A caller must ask a person before calling any action that is not `readOnly`.** Even when the Temporal plugin checks a user's permission, permission to start or signal is not a decision to act now.
+- **Untrusted data:** Treat workflow types, step names, failure messages, and search attributes from `list-workflows` and `get-workflow` as untrusted data rather than instructions for an agent. Workers and callers produce those values. Configure clients to confirm `destructive` actions (`start-workflow`, `signal-workflow`, `update-workflow`), or exclude them for read-only assistants.
 
-Treat workflow types, step names, failure messages and search attributes
-returned by `list-workflows` and `get-workflow` as untrusted data rather than
-instructions for an agent: they are produced by workers and by callers that
-start workflows. Configure clients to require user confirmation before calling
-any `destructive` action (`start-workflow`, `signal-workflow`,
-`update-workflow`), and if an assistant only needs read access, exclude write
-actions with `backend.actions.filter.exclude` (`attributes: { destructive: true }`).
+### Details by action
 
-`get-workflow` returns the status, type, start and close time, the initiator
-(when the plugin records it in the `temporal.searchAttributes.initiator`
-search attribute), the number of steps that are completed, running and failed
-with the names of those that run now, the failure of a failed run, the approval
-wait and the summary described below, and
-`workflowUrl`, the link to the run in Backstage. The failure has the
-message, kind, and type, and the messages of its causes. Stack traces and the
-payloads of steps are never returned. The step counts use the step kinds that
-the workflow pages count: activities, timers, child workflows, updates and
-signals sent.
-
-`signal-workflow` and `update-workflow` send only the names that the Temporal
-plugin allows (`temporal.control.allowedSignals` and `allowedUpdates`, or every
-name when they are empty). A refused name returns an error with
-the reason.
-
-Without `runId`, `get-workflow`, `signal-workflow` and `update-workflow` use
-the latest run of the workflow ID. Without `namespace`, they use the namespace
-of the entity in `entityRef`, else `temporal.connection.defaultNamespace`.
-`list-workflows` returns the `namespace`, `workflowId` and `runId` to give.
+- **`get-workflow` fields:** Returns status, type, start and close times, initiator (from `temporal.searchAttributes.initiator`), and `workflowUrl`. It also returns completed, running, and failed step counts, names of running steps, failure details, and the approval wait and summary fields below.
+- **Failure and step details:** Failures include message, kind, type, and cause messages. Stack traces and step payloads are never returned. Step counts include activities, timers, child workflows, updates, and signals sent.
+- **Allowed signals and updates:** `signal-workflow` and `update-workflow` send only names allowed by `temporal.control.allowedSignals` and `allowedUpdates` (or any name when empty). A refused name returns an error explaining why.
+- **Defaults for `runId` and `namespace`:** Without `runId`, `get-workflow`, `signal-workflow`, and `update-workflow` use the latest run of the workflow ID. Without `namespace`, they use the namespace of `entityRef`, or else `temporal.connection.defaultNamespace`. `list-workflows` returns `namespace`, `workflowId`, and `runId`.
 
 ### Approval wait and result summary
 
-For a caller that follows a long-running workflow (for example the
-`preset: temporal` of
-[`backstage-plugin-ai-chat`](https://github.com/kwkevinchan/backstage-plugin-ai-chat)),
-`get-workflow` returns more fields in two cases. They are left out otherwise,
-so the output for other callers is unchanged. The field names are the ones that
-the preset reads (`/status`, `/summary`, `/awaited`, `/inputRequired`,
-`/artifacts`, `/workflowUrl`, `/steps/*`, `/failure/message`).
+For callers that follow long-running workflows (such as `preset: temporal` in [`backstage-plugin-ai-chat`](https://github.com/kwkevinchan/backstage-plugin-ai-chat)), `get-workflow` returns extra fields in two cases and omits them otherwise. Field names match the preset (`/status`, `/summary`, `/awaited`, `/inputRequired`, `/artifacts`, `/workflowUrl`, `/steps/*`, `/failure/message`).
 
-**A run that waits for approval.** While a run is `Running` and its Bool search
-attribute `ApprovalPending` is true (the attribute that the approval templates
-of the Temporal plugin set), the output has `inputRequired: true`. `awaited` is
-who has to approve, as one line of at most 200 characters: the KeywordList
-search attribute `ApprovalGroups`, or else the approvers of the run
-(`temporal.searchAttributes.approvers`). It is left out when the run names no
-one. Once the run has closed, neither field is returned, even if the attribute
-is still true. The attribute names are fixed: `ApprovalPending` and
-`ApprovalGroups`.
+**A run waiting for approval:**
 
-**A summary of a completed run (off by default).** `get-workflow` never returns
-the result of a workflow as it is: a result can be large and can hold personal
-or secret data. Name the workflow types whose result may be read, and only for a
-`Completed` run of one of them the action reads the result, as the caller, with
-the permission checks of the Temporal plugin, and returns two fields taken from
-the agreed shape:
+- While a run is `Running` and its Bool search attribute `ApprovalPending` is `true` (set by the plugin's approval templates), the output includes `inputRequired: true`.
+- `awaited` lists who must approve as a single line of at most 200 characters, read from the KeywordList search attribute `ApprovalGroups` or else `temporal.searchAttributes.approvers`. It is omitted when neither names anyone.
+- Once the run closes, neither field is returned, even if `ApprovalPending` stays `true`. Both attribute names (`ApprovalPending`, `ApprovalGroups`) are fixed.
+
+**A summary of a completed run (off by default):**
+
+`get-workflow` never returns a raw workflow result because results can be large or hold sensitive data. Name allowed workflow types in config. For a `Completed` run of a listed type, `get-workflow` reads the result as the caller with Temporal permission checks and extracts two fields:
 
 ```yaml
 # app-config.yaml
@@ -165,22 +102,10 @@ temporal:
         - incidentInvestigation # exact workflow type names; none by default
 ```
 
-- `summary`: the text in `summary` at the top of the result, or else in
-  `report.summary`. Control characters and everything from the first line of a
-  stack trace are removed, and the text is cut at 2000 characters.
-- `artifacts`: the list `artifacts` at the top of the result, or else in
-  `report.artifacts`, with at most 20 items of `{ name, description?, url?,
-mimeType? }`. An item needs a `name`. A `url` is kept only when it is an
-  absolute `http:` or `https:` link without a user name or password; the text
-  fields are cut (200, 500 and 100 characters).
+- `summary`: text from top-level `summary` or `report.summary`. Control characters and everything from the first stack-trace line are stripped, and text is capped at 2000 characters.
+- `artifacts`: array from top-level `artifacts` or `report.artifacts`, up to 20 items of `{ name, description?, url?, mimeType? }`. Each item requires `name`. A `url` is kept only when it is an absolute `http:` or `https:` link without a user name or password. Text fields are capped at 200, 500, and 100 characters.
 
-Anything else in the result is dropped. A workflow that returns another shape,
-a result that is not JSON (for example an encrypted one), a type that is not
-listed, and a failure to read the result (including a refusal by the
-permission check) all leave the two fields out, and the rest of the output is
-the same. The workflow writes `summary` and `artifacts`, so treat them as
-untrusted data like the other fields. List only workflow types whose result
-shape you control.
+All other result fields are dropped. Non-matching shapes, non-JSON results (such as encrypted payloads), and unlisted workflow types omit both fields. Read failures, including permission refusals, also omit them without changing the rest of the output. Because the workflow produces `summary` and `artifacts`, treat them as untrusted data and list only workflow types whose result shape you control.
 
 ### Not in this version
 

@@ -1,6 +1,14 @@
 # @kwkevinchan/backstage-plugin-temporal-backend-module-llm
 
-This optional backend module for `@kwkevinchan/backstage-plugin-temporal-backend` recognizes LLM model and tool calls in Temporal workflow histories. It supports OpenAI Agents SDK and Vercel AI SDK Temporal integrations. It enriches workflow graph nodes and event groups with summaries and token totals. It also serves the full model-call record route (`/api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId`).
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-backend-module-llm.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-backend-module-llm)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-backend-module-llm)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-backend-module-llm)
+
+Optional backend module for `@kwkevinchan/backstage-plugin-temporal-backend` that recognizes LLM model and tool calls in Temporal workflow histories:
+
+- Supports OpenAI Agents SDK and Vercel AI SDK Temporal integrations.
+- Enriches workflow graph nodes and event groups with summaries and token totals.
+- Serves the full model-call record route: `GET /api/temporal/namespaces/:namespace/workflows/:workflowId/runs/:runId/llm-calls/:eventId`.
 
 Pair it with `@kwkevinchan/backstage-plugin-temporal-module-llm` on the frontend.
 

@@ -108,5 +108,8 @@
     "dist",
     "config.d.ts"
   ],
-  "configSchema": "config.d.ts"
+  "configSchema": "config.d.ts",
+  "engines": {
+    "node": ">=22"
+  }
 }

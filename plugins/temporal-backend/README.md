@@ -1,5 +1,9 @@
 # @kwkevinchan/backstage-plugin-temporal-backend
 
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-backend.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-backend)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-backend)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-backend)
+
 Unofficial Backstage backend plugin for [Temporal](https://temporal.io).
 
 ## Purpose
@@ -47,23 +51,14 @@ yarn --cwd packages/backend add @kwkevinchan/backstage-plugin-temporal-backend
 backend.add(import('@kwkevinchan/backstage-plugin-temporal-backend'));
 ```
 
-It needs the catalog and the permission framework, and
-`temporal.connection` in the app config. Allow the kind in the catalog
-rules to use `TemporalWorkflow` entities. Before setting
-`temporal.templates.enabled: true` for hybrid `TemporalTemplate` entities,
-restrict hidden `internal-only` execution templates in your Permission Policy
-with `restrictInternalTemporalTemplates` (see
-[Locking internal execution templates](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/permissions.md#locking-internal-execution-templates)).
-In a backend without the catalog
-plugin the catalog module is skipped. Payloads that workers store in S3
-with Temporal External Storage are shown by their location (`s3://bucket/key`
-and the SHA-256). The backend never reads the bucket, so it needs no
-credentials for it. See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md) for the configuration and the
-permission policy.
+Setup requirements and behavior:
 
-The backend reads the External Storage references in the history with its
-own code. It does not depend on the experimental driver packages of the
-Temporal SDK.
+- **Prerequisites:** Requires the catalog plugin, the permission framework, and `temporal.connection` in `app-config.yaml`. In a backend without the catalog plugin, Backstage skips the catalog module.
+- **Catalog kinds:** Allow `TemporalWorkflow` in your catalog rules to ingest workflow entities.
+- **Hybrid templates:** Before setting `temporal.templates.enabled: true` for `TemporalTemplate` entities, restrict hidden `internal-only` execution templates in your Permission Policy with `restrictInternalTemporalTemplates` (see [Locking internal execution templates](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/docs/reference/permissions.md#locking-internal-execution-templates)).
+- **External Storage:** Payloads stored in S3 with Temporal External Storage appear by location (`s3://bucket/key` and SHA-256). The backend reads those references from history with its own code, without experimental Temporal SDK driver packages. It never reads the bucket, so no S3 credentials are needed.
+
+See the [repository README](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/README.md) for full configuration and permission policy setup.
 
 ## Exports
 
@@ -108,11 +103,9 @@ in the repository README for examples.
 | POST   | `.../workflows/:workflowId/runs/:runId/query`                       | `temporal.workflow.query` + read              |
 
 Optional backend modules add routes under `/api/temporal`:
-[`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-zigflow/README.md)
-adds `GET .../definition`, and
-[`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md)
-adds `GET .../llm-calls/:eventId` (experimental) and graph enrichment for model
-and tool calls.
+
+- [`@kwkevinchan/backstage-plugin-temporal-backend-module-zigflow`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-zigflow/README.md): adds `GET .../definition`.
+- [`@kwkevinchan/backstage-plugin-temporal-backend-module-llm`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend-module-llm/README.md): adds `GET .../llm-calls/:eventId` (experimental) and graph enrichment for model and tool calls.
 
 The routes that change workflows, unless `temporal.control.enabled` is
 false:
@@ -133,18 +126,14 @@ false:
 | POST   | `/namespaces/:namespace/schedules/:scheduleId/unpause`    | `temporal.workflow.start` (+ list without `entityRef`)                        |
 | POST   | `/namespaces/:namespace/schedules/:scheduleId/trigger`    | `temporal.workflow.start` (+ list without `entityRef`)                        |
 
-`GET /namespaces/:namespace/workflows/:workflowId` lists the runs of one
-workflow ID (a `WorkflowListResponse`, with `pageSize` and `pageToken`). Every
-other route of one workflow names its run. With `entityRef`, the list needs
-`temporal.workflow.read` on the entity and has only the runs that are the
-entity's workflows. The entity must be in the namespace of the path (404
-otherwise). Child workflows of the entity's workflows are not listed. Without
-`entityRef`, it needs `temporal.workflow.list`, whose conditions apply to every
-run. Runs that continued as new are listed. The order is the one Temporal's
-visibility store returns (with SQL visibility, the running run first, then the
-last closed), and runs past the retention period of the namespace are not
-listed. A workflow ID with a quote, a backslash or a control character cannot
-be listed (400): open its run by run ID.
+### Listing runs of one workflow ID
+
+`GET /namespaces/:namespace/workflows/:workflowId` lists the runs of one workflow ID (`WorkflowListResponse`, with `pageSize` and `pageToken`). Every other single-workflow route names its run.
+
+- **With `entityRef`:** Needs `temporal.workflow.read` on the entity and returns only that entity's runs. The entity must be in the path namespace (404 otherwise). Child workflows are not listed.
+- **Without `entityRef`:** Needs `temporal.workflow.list`, whose conditions apply to every run.
+- **Order and retention:** Runs that continued as new are listed. Order matches Temporal's visibility store (with SQL visibility, the running run first, then the last closed). Runs past the namespace retention period are not listed.
+- **Invalid IDs:** A workflow ID with a quote, backslash, or control character cannot be listed (400). Open its run by run ID instead.
 
 Query parameters:
 
@@ -158,20 +147,11 @@ Query parameters:
 - `entityRef` on every route under `.../workflows/:workflowId/runs/:runId`
   and on the schedule operations.
 
-On a workflow route, `entityRef` names the entity the permission is checked on,
-and the workflow must belong to it (404 otherwise). Without it,
-`temporal.workflow.list` allows the workflows it covers. When it does not, the
-entity comes from the `searchAttributes.entityRef` search attribute.
+### Permission checks on workflow routes
 
-The routes that change one workflow (signal, update, cancel, terminate,
-rerun, custom actions) and query first load the workflow with the read
-checks above (`temporal.workflow.read` on the entity, or
-`temporal.workflow.list` without `entityRef`), then check their own
-permission on the workflow's entity: a caller with `temporal.workflow.signal`
-but without read access is refused. Without `entityRef`, a workflow the
-caller may not open gets the same 404 as a workflow that does not exist,
-unless the list permission allows every workflow. A caller that no
-permission could allow gets 403.
+- **Entity scope:** With `entityRef`, the backend checks permission on that entity and verifies the workflow belongs to it (404 otherwise). Without `entityRef`, `temporal.workflow.list` covers allowed workflows, or the entity comes from `searchAttributes.entityRef`.
+- **Two-step check on mutations and queries:** Mutating routes (signal, update, cancel, terminate, rerun, custom actions) and query run the read checks first. That means `temporal.workflow.read` on the entity, or `temporal.workflow.list` without `entityRef`. They then check their own permission on the workflow's entity, so a caller with `temporal.workflow.signal` but without read access is refused.
+- **404 vs 403:** Without `entityRef`, a workflow the caller cannot open returns 404 (matching a missing workflow), unless the list permission allows every workflow. A caller that no permission can allow receives 403.
 
 Bodies are JSON:
 
@@ -205,30 +185,24 @@ Error and chain behavior:
   current state of the schedule.
 - Custom actions answer 409 when the action does not apply to the workflow.
 
-The routes that change workflows (signal, update, cancel, terminate, rerun,
-start, custom actions, and the schedule operations) do not exist when
-`temporal.control.enabled` is false: they answer 404 without a body, like the
-definition route without the Zigflow backend module. Errors of the routes that
-exist have the JSON error body of the Backstage backend. Query and
-`GET .../message-definitions` (the signals, updates, and queries a running
-workflow defines) are always served: a query needs `temporal.workflow.query`,
-and the message definition list needs only the read permission. The schedule
-operations take `?entityRef=` (the schedule must start one of the entity's
-workflow types) or, without it, need the permission without conditions. Pause
-and unpause take an optional body `{ "note": "..." }`.
+### Disabled control routes, queries, and schedules
+
+- **When `temporal.control.enabled` is `false`:** Mutating routes (signal, update, cancel, terminate, rerun, start, custom actions, and schedule operations) are not registered. They return 404 without a body, just like the definition route without the Zigflow backend module. Errors on registered routes return the Backstage JSON error body.
+- **Always-on read routes:** Query and `GET .../message-definitions` (the signals, updates, and queries a running workflow defines) are always served. Query needs `temporal.workflow.query`, and message definitions need only the read permission.
+- **Schedule operations:** Accept `?entityRef=` (the schedule must start one of the entity's workflow types) or require the permission without conditions. Pause and unpause accept an optional body `{ "note": "..." }`.
 
 ### OpenAPI spec
 
-[`src/schema/openapi.yaml`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/src/schema/openapi.yaml),
-published with the package, describes this API in OpenAPI 3.1: the
-parameters, bodies and responses of every route and the error body. The
-paths are relative to `/api/temporal`. Extension fields list the permissions a
-route checks (`x-temporal-permissions`), the routes that
-`temporal.control.enabled: false` removes (`x-temporal-control`), the
-experimental routes (`x-temporal-experimental`), and the definition route of
-the Zigflow backend module (`x-temporal-module`). Experimental routes and fields
-can change before the first stable release. The tests of the routes
-check their requests and responses against it.
+[`src/schema/openapi.yaml`](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/plugins/temporal-backend/src/schema/openapi.yaml) is published with the package and describes this API in OpenAPI 3.1 (parameters, bodies, responses, and error body). Paths are relative to `/api/temporal`.
+
+Extension fields in the schema:
+
+- `x-temporal-permissions`: permissions each route checks.
+- `x-temporal-control`: routes removed when `temporal.control.enabled: false`.
+- `x-temporal-experimental`: experimental routes and fields that can change before the first stable release.
+- `x-temporal-module`: the definition route added by the Zigflow backend module.
+
+Route tests validate their requests and responses against this spec.
 
 To show it in the catalog, register an `API` entity that reads the file of
 the version you run. Replace `main` with the commit SHA of that release, not

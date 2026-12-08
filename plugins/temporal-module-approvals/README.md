@@ -1,4 +1,8 @@
-# `@kwkevinchan/backstage-plugin-temporal-module-approvals`
+# @kwkevinchan/backstage-plugin-temporal-module-approvals
+
+[![npm version](https://img.shields.io/npm/v/@kwkevinchan/backstage-plugin-temporal-module-approvals.svg)](https://www.npmjs.com/package/@kwkevinchan/backstage-plugin-temporal-module-approvals)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kwkevinchan/backstage-plugin-temporal/blob/main/LICENSE)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/@kwkevinchan/backstage-plugin-temporal-module-approvals)](https://socket.dev/npm/package/@kwkevinchan/backstage-plugin-temporal-module-approvals)
 
 Optional frontend module of the unofficial [Backstage Temporal plugin](https://github.com/kwkevinchan/backstage-plugin-temporal) that provides:
 
