@@ -1296,3 +1296,171 @@ describe('signal and update names', () => {
     expect(MAX_MESSAGE_NAME_LENGTH).toBe(BACKEND_MAX_MESSAGE_NAME_LENGTH);
   });
 });
+
+describe('approval notifications on start', () => {
+  const approvalEntity = {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'TemporalWorkflow',
+    metadata: {
+      name: 'prod-deploy',
+      title: 'Production Deploy',
+    },
+    spec: {
+      type: 'deploy',
+      owner: 'group:default/platform',
+      workflowType: 'prodDeployWorkflow',
+      taskQueue: 'deploy-queue',
+      approval: {
+        approvers: ['group:default/sre', 'user:default/bob'],
+        approve: { kind: 'update', name: 'approve' },
+        reject: { kind: 'update', name: 'reject' },
+      },
+    },
+  };
+
+  function setupNotifications(opts?: {
+    enabled?: boolean;
+    entities?: any[];
+    sendImpl?: () => Promise<void>;
+  }) {
+    const base = setup();
+    const send = jest.fn(opts?.sendImpl ?? (async () => undefined));
+    const catalog = catalogServiceMock({
+      entities: opts?.entities ?? [approvalEntity],
+    });
+    const options = {
+      ...base.options,
+      catalog,
+      notifications: { send },
+      approvalNotificationsEnabled: opts?.enabled ?? true,
+    };
+    return { ...base, options, send, catalog };
+  }
+
+  it('notifies static spec.approval.approvers when enabled', async () => {
+    const { options, send } = setupNotifications({ enabled: true });
+    const ctx = context({
+      entityRef: 'temporalworkflow:default/prod-deploy',
+    });
+    await createTemporalWorkflowStartAction(options).handler(ctx);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      recipients: {
+        type: 'entity',
+        entityRef: ['group:default/sre', 'user:default/bob'],
+      },
+      payload: expect.objectContaining({
+        title: 'Approval required: Production Deploy',
+        description: expect.stringContaining('user:default/alice'),
+        link: '/temporal-approvals',
+        topic: 'temporal-approval',
+      }),
+    });
+  });
+
+  it('prefers dynamic input.approvers over static spec.approval.approvers', async () => {
+    const { options, send } = setupNotifications({ enabled: true });
+    const ctx = context({
+      entityRef: 'temporalworkflow:default/prod-deploy',
+      approvers: ['user:default/carol', 'group:default/security'],
+    });
+    await createTemporalWorkflowStartAction(options).handler(ctx);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      recipients: {
+        type: 'entity',
+        entityRef: ['user:default/carol', 'group:default/security'],
+      },
+      payload: expect.objectContaining({
+        title: 'Approval required: Production Deploy',
+        link: '/temporal-approvals',
+      }),
+    });
+  });
+
+  it('does not notify when global config is disabled', async () => {
+    const { options, send, catalog } = setupNotifications({ enabled: false });
+    const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
+    await createTemporalWorkflowStartAction(options).handler(
+      context({ entityRef: 'temporalworkflow:default/prod-deploy' }),
+    );
+    expect(send).not.toHaveBeenCalled();
+    expect(getEntityByRef).not.toHaveBeenCalled();
+  });
+
+  it('does not notify when disabled via step input notifyApprovers: false', async () => {
+    const { options, send } = setupNotifications({ enabled: true });
+    await createTemporalWorkflowStartAction(options).handler(
+      context({
+        entityRef: 'temporalworkflow:default/prod-deploy',
+        notifyApprovers: false,
+      }),
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not notify when disabled via spec.approval.notifyApprovers: false', async () => {
+    const optedOut = {
+      ...approvalEntity,
+      spec: {
+        ...approvalEntity.spec,
+        approval: {
+          ...approvalEntity.spec.approval,
+          notifyApprovers: false,
+        },
+      },
+    };
+    const { options, send } = setupNotifications({
+      enabled: true,
+      entities: [optedOut],
+    });
+    await createTemporalWorkflowStartAction(options).handler(
+      context({ entityRef: 'temporalworkflow:default/prod-deploy' }),
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not notify for entities without spec.approval', async () => {
+    const plainEntity = {
+      ...approvalEntity,
+      spec: {
+        type: 'deploy',
+        owner: 'group:default/platform',
+        workflowType: 'prodDeployWorkflow',
+        taskQueue: 'deploy-queue',
+      },
+    };
+    const { options, send } = setupNotifications({
+      enabled: true,
+      entities: [plainEntity],
+    });
+    await createTemporalWorkflowStartAction(options).handler(
+      context({ entityRef: 'temporalworkflow:default/prod-deploy' }),
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('still starts workflow and logs warning when notifications backend is unavailable', async () => {
+    const { options, send } = setupNotifications({
+      enabled: true,
+      sendImpl: async () => {
+        throw new Error('404 Not Found: notifications backend not installed');
+      },
+    });
+    const ctx = context({
+      entityRef: 'temporalworkflow:default/prod-deploy',
+    });
+    const warn = jest.spyOn(ctx.logger, 'warn');
+    await expect(
+      createTemporalWorkflowStartAction(options).handler(ctx),
+    ).resolves.toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(ctx.output).toHaveBeenCalledWith(
+      'workflowUrl',
+      expect.stringContaining('/temporal/'),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Could not send approval notification'),
+    );
+  });
+});

@@ -92,6 +92,11 @@ export type TemporalWorkflowApprovalSpec = {
    * as approvers; authorization is enforced by your Backstage Permission Policy.
    */
   approvers?: string[];
+  /**
+   * When `false`, suppresses automatic approval notifications for this workflow
+   * even when `temporal.approval.notifications.enabled` is `true`.
+   */
+  notifyApprovers?: boolean;
   /** Decision action sent when the approver clicks Approve. */
   approve: TemporalWorkflowApprovalAction;
   /** Decision action sent when the approver clicks Reject. */
@@ -334,10 +339,13 @@ export function getTemporalWorkflowApproval(
         ),
       ]
     : undefined;
+  const notifyApprovers =
+    typeof obj.notifyApprovers === 'boolean' ? obj.notifyApprovers : undefined;
   return {
     searchAttribute,
     ...(summaryQuery ? { summaryQuery } : {}),
     ...(approvers && approvers.length > 0 ? { approvers } : {}),
+    ...(notifyApprovers !== undefined ? { notifyApprovers } : {}),
     approve,
     reject,
   };

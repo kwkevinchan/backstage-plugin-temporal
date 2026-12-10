@@ -16,6 +16,20 @@
 
 export interface Config {
   temporal?: {
+    /** Approval workflow settings. */
+    approval?: {
+      /** Optional automatic Backstage Notifications for approval workflows. */
+      notifications?: {
+        /**
+         * When true, `temporal:workflow:start` sends a Backstage notification
+         * to the workflow's approvers (dynamic `input.approvers` or static
+         * `spec.approval.approvers`) via `@backstage/plugin-notifications-node`.
+         * Individual templates or steps can still opt out with
+         * `notifyApprovers: false`. Defaults to false.
+         */
+        enabled?: boolean;
+      };
+    };
     /** Scaffolder module (`scaffolder-backend-module-temporal`). */
     scaffolder?: {
       /**

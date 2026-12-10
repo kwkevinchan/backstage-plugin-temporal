@@ -1038,6 +1038,7 @@ export function transpileTemporalTemplate(
     ...(rawApprovers && rawApprovers.length > 0
       ? { approvers: rawApprovers }
       : {}),
+    ...(approval?.notifyApprovers === false ? { notifyApprovers: false } : {}),
   };
 
   const requestTemplate: Entity = {

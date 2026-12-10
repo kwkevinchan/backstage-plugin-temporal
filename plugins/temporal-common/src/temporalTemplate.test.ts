@@ -642,4 +642,23 @@ describe('transpileTemporalTemplate', () => {
       "${{ steps['fetch-base'].output.remoteUrl }}",
     );
   });
+
+  it('forwards spec.approval.notifyApprovers: false to the start step and TemporalWorkflow', () => {
+    const { workflowEntity, requestTemplate } = transpileTemporalTemplate({
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        approval: {
+          approvers: ['group:default/sre'],
+          notifyApprovers: false,
+          approve: { kind: 'update', name: 'approve' },
+          reject: { kind: 'update', name: 'reject' },
+        },
+      },
+    });
+    expect((workflowEntity.spec as any).approval.notifyApprovers).toBe(false);
+    expect((requestTemplate.spec as any).steps[0].input.notifyApprovers).toBe(
+      false,
+    );
+  });
 });

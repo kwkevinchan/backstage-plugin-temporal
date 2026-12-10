@@ -19,6 +19,7 @@ import {
   createBackendModule,
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { notificationService } from '@backstage/plugin-notifications-node';
 import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
 import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
@@ -51,8 +52,16 @@ export const scaffolderTemporalModule = createBackendModule({
         auth: coreServices.auth,
         config: coreServices.rootConfig,
         catalog: catalogServiceRef,
+        notifications: notificationService,
       },
-      async init({ scaffolder, discovery, auth, config, catalog }) {
+      async init({
+        scaffolder,
+        discovery,
+        auth,
+        config,
+        catalog,
+        notifications,
+      }) {
         const options = {
           client: new TemporalPluginClient(discovery, auth),
           auth,
@@ -61,6 +70,11 @@ export const scaffolderTemporalModule = createBackendModule({
               'temporal.scaffolder.allowServiceWrites',
             ) ?? false,
           catalog,
+          notifications,
+          approvalNotificationsEnabled:
+            config.getOptionalBoolean(
+              'temporal.approval.notifications.enabled',
+            ) ?? false,
           appBaseUrl: config.getString('app.baseUrl'),
           pagePath: config.getOptionalString('temporal.pagePath'),
           // As the Temporal backend plugin reads it.
