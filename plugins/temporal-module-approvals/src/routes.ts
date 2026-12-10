@@ -24,3 +24,13 @@ import { createRouteRef } from '@backstage/core-plugin-api';
 export const temporalApprovalsRouteRef = createRouteRef({
   id: 'temporal-approvals',
 });
+
+/**
+ * Route reference for the standalone `/my-requests` personal requests overview
+ * page.
+ *
+ * @public
+ */
+export const temporalMyRequestsRouteRef = createRouteRef({
+  id: 'temporal-my-requests',
+});
