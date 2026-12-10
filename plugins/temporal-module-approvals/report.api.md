@@ -15,6 +15,15 @@ export function TemporalApprovalsPage(props: {
 export const temporalApprovalsRouteRef: RouteRef<undefined>;
 
 // @public
+export function TemporalMyRequestsPage(props: {
+  searchAttribute?: string;
+  scaffolderRootPath?: string;
+}): JSX_2.Element;
+
+// @public
+export const temporalMyRequestsRouteRef: RouteRef<undefined>;
+
+// @public
 export function TemporalPendingApprovalsCard(props: {
   namespace?: string;
   searchAttribute?: string;

@@ -22,19 +22,23 @@ import {
   createFrontendModule,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { RiCheckboxCircleLine } from '@remixicon/react';
-import { temporalApprovalsRouteRef } from './routes';
+import { RiCheckboxCircleLine, RiFileList3Line } from '@remixicon/react';
+import {
+  temporalApprovalsRouteRef,
+  temporalMyRequestsRouteRef,
+} from './routes';
 
 /**
  * New Frontend System entry point of
  * `@kwkevinchan/backstage-plugin-temporal-module-approvals`: registers the
- * standalone `/temporal-approvals` page (with sidebar title and icon) on the
- * `temporal` plugin.
+ * standalone `/temporal-approvals` and `/my-requests` pages (with sidebar
+ * titles and icons) on the `temporal` plugin.
  *
  * @packageDocumentation
  */
 
 const approvalsRouteRef = convertLegacyRouteRef(temporalApprovalsRouteRef);
+const myRequestsRouteRef = convertLegacyRouteRef(temporalMyRequestsRouteRef);
 
 /**
  * Standalone `/temporal-approvals` page extension. Its `title` and `icon`
@@ -57,12 +61,32 @@ export const temporalApprovalsPage = PageBlueprint.make({
 });
 
 /**
- * Frontend module adding the dedicated Temporal approvals page to the
- * `temporal` plugin.
+ * Standalone `/my-requests` page extension. Its `title` and `icon` list it
+ * in the sidebar.
+ *
+ * @alpha
+ */
+export const temporalMyRequestsPage = PageBlueprint.make({
+  name: 'my-requests',
+  params: {
+    path: '/my-requests',
+    title: 'My Requests',
+    icon: <RiFileList3Line size="1em" />,
+    routeRef: myRequestsRouteRef,
+    loader: () =>
+      import('./components/TemporalMyRequestsPage').then(m =>
+        compatWrapper(<m.TemporalMyRequestsContent />),
+      ),
+  },
+});
+
+/**
+ * Frontend module adding the dedicated Temporal approvals and personal
+ * requests overview pages to the `temporal` plugin.
  *
  * @alpha
  */
 export default createFrontendModule({
   pluginId: 'temporal',
-  extensions: [temporalApprovalsPage],
+  extensions: [temporalApprovalsPage, temporalMyRequestsPage],
 });
