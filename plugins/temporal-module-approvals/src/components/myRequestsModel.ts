@@ -29,21 +29,10 @@ import type { ApprovalEntityInfo } from './approvalModel';
 
 export type MyRequestsTab = 'requests' | 'awaiting';
 export type MyRequestsStatusFilter = 'all' | 'running';
-export type MyRequestRowKind = 'temporal' | 'scaffolder';
 
-/**
- * A Scaffolder task that may also carry evaluated runtime `output` fields
- * (such as `workflowUrl` or `temporalWorkflowUrl`).
- */
 export type ScaffolderTaskWithOutput = ScaffolderTask & {
   output?: ScaffolderTaskOutput;
 };
-
-export interface ParsedWorkflowUrlRef {
-  namespace: string;
-  workflowId: string;
-  runId?: string;
-}
 
 export interface TaskWorkflowLinkHint {
   namespace?: string;
@@ -55,54 +44,70 @@ export interface TaskWorkflowLinkHint {
 }
 
 export interface MyRequestRow {
-  /** Stable unique row key. */
   id: string;
-  /** Whether the row opens a Temporal workflow detail page or a Scaffolder task page. */
-  kind: MyRequestRowKind;
-  /** Human-readable request name (entity/template title or workflow type). */
+  kind: 'temporal' | 'scaffolder';
   title: string;
-  /** Secondary identifier line (workflow ID / type or task ID / template ref). */
   subtitle: string;
-  /** Display status label (`Running`, `Completed`, `processing`, etc.). */
   status: string;
-  /** True while the underlying workflow or task is still in progress. */
   isActive: boolean;
-  /** True when the workflow is currently waiting for an approval decision. */
   isAwaitingApproval: boolean;
-  /** Initial stage text before optional live progress is fetched. */
   stage: string;
-  /** ISO 8601 start timestamp used for sorting and elapsed duration. */
   startedAt?: string;
-  /** ISO 8601 close timestamp when known. */
   endedAt?: string;
-  /** Relative or absolute link target opened when the user selects the row. */
   href: string;
-  /** Underlying Temporal run when present (including deduplicated TemporalTemplate runs). */
   workflow?: WorkflowSummary;
-  /** Underlying Scaffolder task when present (standalone or merged into a Temporal run). */
   scaffolderTask?: ScaffolderTaskWithOutput;
 }
 
-const TEMPORAL_WORKFLOW_URL_RE =
+const TEMPORAL_URL_RE =
   /\/namespaces\/([^/?#]+)\/workflows\/([^/?#]+)(?:\/(?:runs\/)?([^/?#]+))?/;
 
-function safeDecode(segment: string): string {
+const SCAFFOLDER_STATUS_LABEL: Record<ScaffolderTaskStatus, string> = {
+  open: 'Queued',
+  processing: 'Running',
+  completed: 'Completed',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+  skipped: 'Skipped',
+};
+
+const SCAFFOLDER_STAGE_LABEL: Record<ScaffolderTaskStatus, string> = {
+  ...SCAFFOLDER_STATUS_LABEL,
+  processing: 'Running task',
+};
+
+const decodeSeg = (s: string) => {
   try {
-    return decodeURIComponent(segment);
+    return decodeURIComponent(s);
   } catch {
-    return segment;
+    return s;
   }
+};
+
+const nonEmptyLiteral = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed && !trimmed.includes('${{') ? trimmed : undefined;
+};
+
+const toTimestampMs = (iso?: string) => {
+  const ms = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
+export function workflowRunKey(wf: {
+  namespace: string;
+  workflowId: string;
+  runId: string;
+}): string {
+  return `${wf.namespace}:${wf.workflowId}:${wf.runId}`;
 }
 
-/**
- * Extracts `{ namespace, workflowId, runId }` from a Temporal workflow detail
- * URL (relative path or full `http(s)://` URL).
- */
+/** Extracts `{ namespace, workflowId, runId }` from a Temporal workflow URL. */
 export function parseTemporalWorkflowUrl(
   rawUrl: string | undefined,
-): ParsedWorkflowUrlRef | undefined {
-  if (!rawUrl || typeof rawUrl !== 'string') return undefined;
-  const trimmed = rawUrl.trim();
+): { namespace: string; workflowId: string; runId?: string } | undefined {
+  const trimmed = rawUrl?.trim();
   if (!trimmed) return undefined;
   let pathname = trimmed;
   if (/^https?:\/\//i.test(trimmed)) {
@@ -112,32 +117,21 @@ export function parseTemporalWorkflowUrl(
       return undefined;
     }
   }
-  const match = TEMPORAL_WORKFLOW_URL_RE.exec(pathname);
-  if (!match) return undefined;
+  const m = TEMPORAL_URL_RE.exec(pathname);
+  if (!m) return undefined;
   return {
-    namespace: safeDecode(match[1]),
-    workflowId: safeDecode(match[2]),
-    ...(match[3] ? { runId: safeDecode(match[3]) } : {}),
+    namespace: decodeSeg(m[1]),
+    workflowId: decodeSeg(m[2]),
+    ...(m[3] ? { runId: decodeSeg(m[3]) } : {}),
   };
 }
 
-/**
- * Converts a full same-origin or relative workflow URL into a safe in-app
- * path, returning undefined for non-HTTP(S) / unexpected URLs.
- */
-function toSafeInAppWorkflowPath(
-  rawUrl: string | undefined,
-): string | undefined {
-  if (!rawUrl || typeof rawUrl !== 'string') return undefined;
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return undefined;
-  if (trimmed.startsWith('/')) {
-    return trimmed;
-  }
-  if (/^https?:\/\//i.test(trimmed)) {
+function toInAppPath(rawUrl: string): string | undefined {
+  if (rawUrl.startsWith('/')) return rawUrl;
+  if (/^https?:\/\//i.test(rawUrl)) {
     try {
-      const parsed = new URL(trimmed);
-      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      const u = new URL(rawUrl);
+      return `${u.pathname}${u.search}${u.hash}`;
     } catch {
       return undefined;
     }
@@ -145,85 +139,49 @@ function toSafeInAppWorkflowPath(
   return undefined;
 }
 
-function readStringField(
-  record: Record<string, unknown> | undefined,
-  key: string,
-): string | undefined {
-  const value = record?.[key];
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function isTemplateExpression(value: string): boolean {
-  return value.includes('${{');
-}
-
 /**
- * Inspects a Scaffolder task's runtime `output` and `spec.steps` to determine
- * whether it launched a Temporal workflow and how to match it against the
- * Temporal workflow list.
+ * Extracts Temporal workflow linkage from a Scaffolder task's runtime `output`
+ * (`temporalWorkflowUrl`, `workflowUrl`, `links`) or `temporal:workflow:start` step.
  */
 export function extractTaskWorkflowRef(
   task: ScaffolderTaskWithOutput,
 ): TaskWorkflowLinkHint | undefined {
   const output = task.output as Record<string, unknown> | undefined;
+  const urls = [
+    nonEmptyLiteral(output?.temporalWorkflowUrl),
+    nonEmptyLiteral(output?.workflowUrl),
+    ...(Array.isArray(output?.links)
+      ? output.links.map(l =>
+          l && typeof l === 'object'
+            ? nonEmptyLiteral((l as Record<string, unknown>).url)
+            : undefined,
+        )
+      : []),
+  ].filter((u): u is string => Boolean(u));
 
-  // 1. Check evaluated runtime output (`temporalWorkflowUrl`, `workflowUrl`, `links`).
-  const candidateUrls: string[] = [];
-  const directTemporalUrl = readStringField(output, 'temporalWorkflowUrl');
-  if (directTemporalUrl && !isTemplateExpression(directTemporalUrl)) {
-    candidateUrls.push(directTemporalUrl);
-  }
-  const directWorkflowUrl = readStringField(output, 'workflowUrl');
-  if (directWorkflowUrl && !isTemplateExpression(directWorkflowUrl)) {
-    candidateUrls.push(directWorkflowUrl);
-  }
-  if (Array.isArray(output?.links)) {
-    for (const link of output.links) {
-      if (link && typeof link === 'object') {
-        const url = readStringField(link as Record<string, unknown>, 'url');
-        if (url && !isTemplateExpression(url)) {
-          candidateUrls.push(url);
-        }
-      }
-    }
-  }
-
-  for (const url of candidateUrls) {
+  for (const url of urls) {
     const parsed = parseTemporalWorkflowUrl(url);
     if (parsed) {
       return {
-        namespace: parsed.namespace,
-        workflowId: parsed.workflowId,
-        runId: parsed.runId,
-        workflowUrl: toSafeInAppWorkflowPath(url),
+        ...parsed,
+        workflowUrl: toInAppPath(url),
         isTemporalStartTask: true,
       };
     }
   }
 
-  // 2. Inspect `spec.steps` for `temporal:workflow:start` (used by TemporalTemplate).
-  const steps = Array.isArray(task.spec?.steps) ? task.spec.steps : [];
-  const startStep = steps.find(s => s.action === 'temporal:workflow:start');
-  if (!startStep) {
-    return undefined;
-  }
+  const startStep = task.spec?.steps?.find(
+    s => s.action === 'temporal:workflow:start',
+  );
+  if (!startStep) return undefined;
 
   const input = (startStep.input ?? {}) as Record<string, unknown>;
-  const explicitWorkflowId = readStringField(input, 'workflowId');
-  const workflowType = readStringField(input, 'workflowType');
-  const entityRef = readStringField(input, 'entityRef');
-  const namespace = readStringField(input, 'namespace');
-
-  let inferredWorkflowId: string | undefined;
-  if (explicitWorkflowId && !isTemplateExpression(explicitWorkflowId)) {
-    inferredWorkflowId = explicitWorkflowId;
-  } else {
-    let prefix: string | undefined;
-    if (workflowType && !isTemplateExpression(workflowType)) {
-      prefix = workflowType;
-    } else if (entityRef && !isTemplateExpression(entityRef)) {
+  let workflowId = nonEmptyLiteral(input.workflowId);
+  if (!workflowId) {
+    const workflowType = nonEmptyLiteral(input.workflowType);
+    const entityRef = nonEmptyLiteral(input.entityRef);
+    let prefix = workflowType;
+    if (!prefix && entityRef) {
       try {
         prefix = parseEntityRef(entityRef).name;
       } catch {
@@ -231,27 +189,18 @@ export function extractTaskWorkflowRef(
       }
     }
     if (prefix) {
-      inferredWorkflowId = `${prefix}-${task.id}${
+      workflowId = `${prefix}-${task.id}${
         startStep.id ? `-${startStep.id}` : ''
       }`;
     }
   }
 
   return {
-    namespace:
-      namespace && !isTemplateExpression(namespace) ? namespace : undefined,
-    workflowId: inferredWorkflowId,
+    namespace: nonEmptyLiteral(input.namespace),
+    workflowId,
     stepId: startStep.id,
     isTemporalStartTask: true,
   };
-}
-
-export function workflowRunKey(workflow: {
-  namespace: string;
-  workflowId: string;
-  runId: string;
-}): string {
-  return `${workflow.namespace}:${workflow.workflowId}:${workflow.runId}`;
 }
 
 export function isInitiatedByCurrentUser(
@@ -265,75 +214,19 @@ export function isInitiatedByCurrentUser(
   );
 }
 
-export function isTemporalStatusActive(status: string): boolean {
-  return status === 'Running' || status === 'Paused';
-}
-
-export function isScaffolderStatusActive(
-  status: ScaffolderTaskStatus,
-): boolean {
-  return status === 'open' || status === 'processing';
-}
-
 function getTaskTitle(task: ScaffolderTask): string {
   const info = task.spec?.templateInfo;
-  const entityTitle = info?.entity?.metadata?.title;
-  if (entityTitle && entityTitle.trim()) return entityTitle.trim();
-  const entityName = info?.entity?.metadata?.name;
-  if (entityName && entityName.trim()) return entityName.trim();
-  if (info?.entityRef && info.entityRef.trim()) return info.entityRef.trim();
-  return task.id;
-}
-
-function formatScaffolderStatus(status: ScaffolderTaskStatus): string {
-  switch (status) {
-    case 'open':
-      return 'Queued';
-    case 'processing':
-      return 'Running';
-    case 'completed':
-      return 'Completed';
-    case 'failed':
-      return 'Failed';
-    case 'cancelled':
-      return 'Cancelled';
-    case 'skipped':
-      return 'Skipped';
-    default:
-      return status;
-  }
-}
-
-function initialScaffolderStage(status: ScaffolderTaskStatus): string {
-  switch (status) {
-    case 'open':
-      return 'Queued';
-    case 'processing':
-      return 'Running task';
-    case 'completed':
-      return 'Completed';
-    case 'failed':
-      return 'Failed';
-    case 'cancelled':
-      return 'Cancelled';
-    case 'skipped':
-      return 'Skipped';
-    default:
-      return status;
-  }
-}
-
-function parseTimestampMs(iso: string | undefined): number {
-  if (!iso) return 0;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? 0 : ms;
+  return (
+    info?.entity?.metadata?.title?.trim() ||
+    info?.entity?.metadata?.name?.trim() ||
+    info?.entityRef?.trim() ||
+    task.id
+  );
 }
 
 /**
- * Merges Temporal workflows initiated by the signed-in user and owned
- * Scaffolder tasks into a single newest-first list, deduplicating
- * `TemporalTemplate` / `temporal:workflow:start` tasks against their
- * corresponding Temporal workflow runs.
+ * Merges user-initiated Temporal workflows and owned Scaffolder tasks into a
+ * newest-first list, deduplicating `TemporalTemplate` launches into one row.
  */
 export function mergeMyRequests(options: {
   workflows: WorkflowSummary[];
@@ -352,24 +245,19 @@ export function mergeMyRequests(options: {
     '',
   );
 
-  // Index Temporal workflows by exact run key and by workflowId (newest first).
+  const sortedWorkflows = [...options.workflows].sort(
+    (a, b) => toTimestampMs(b.startTime) - toTimestampMs(a.startTime),
+  );
   const byRunKey = new Map<string, WorkflowSummary>();
   const byWorkflowId = new Map<string, WorkflowSummary>();
-  const sortedWorkflows = [...options.workflows].sort(
-    (a, b) => parseTimestampMs(b.startTime) - parseTimestampMs(a.startTime),
-  );
   for (const wf of sortedWorkflows) {
     const key = workflowRunKey(wf);
-    if (!byRunKey.has(key)) {
-      byRunKey.set(key, wf);
-    }
-    if (!byWorkflowId.has(wf.workflowId)) {
-      byWorkflowId.set(wf.workflowId, wf);
-    }
+    if (!byRunKey.has(key)) byRunKey.set(key, wf);
+    if (!byWorkflowId.has(wf.workflowId)) byWorkflowId.set(wf.workflowId, wf);
   }
 
-  const matchedTaskByRunKey = new Map<string, ScaffolderTaskWithOutput>();
-  const standaloneTasks: Array<{
+  const mergedTasks = new Map<string, ScaffolderTaskWithOutput>();
+  const standalone: Array<{
     task: ScaffolderTaskWithOutput;
     hint?: TaskWorkflowLinkHint;
   }> = [];
@@ -377,7 +265,6 @@ export function mergeMyRequests(options: {
   for (const task of options.tasks) {
     const hint = extractTaskWorkflowRef(task);
     let matched: WorkflowSummary | undefined;
-
     if (hint) {
       if (hint.namespace && hint.workflowId && hint.runId) {
         matched = byRunKey.get(
@@ -392,50 +279,39 @@ export function mergeMyRequests(options: {
         matched = byWorkflowId.get(hint.workflowId);
       }
       if (!matched && hint.isTemporalStartTask) {
-        const suffixWithStep = hint.stepId
-          ? `-${task.id}-${hint.stepId}`
-          : undefined;
-        const suffixTaskOnly = `-${task.id}`;
+        const suffixWithStep = hint.stepId ? `-${task.id}-${hint.stepId}` : '';
         matched = sortedWorkflows.find(
           wf =>
             (suffixWithStep && wf.workflowId.endsWith(suffixWithStep)) ||
-            wf.workflowId.endsWith(suffixTaskOnly),
+            wf.workflowId.endsWith(`-${task.id}`),
         );
       }
     }
-
     if (matched) {
       const key = workflowRunKey(matched);
-      if (!matchedTaskByRunKey.has(key)) {
-        matchedTaskByRunKey.set(key, task);
-      }
+      if (!mergedTasks.has(key)) mergedTasks.set(key, task);
     } else {
-      standaloneTasks.push({ task, hint });
+      standalone.push({ task, hint });
     }
   }
 
-  const rows: MyRequestRow[] = [];
-
-  for (const wf of sortedWorkflows) {
+  const rows: MyRequestRow[] = sortedWorkflows.map(wf => {
     const key = workflowRunKey(wf);
-    const mergedTask = matchedTaskByRunKey.get(key);
+    const mergedTask = mergedTasks.get(key);
     const entityInfo = options.entityIndex.get(
       `${wf.namespace}:${wf.workflowType}`,
     );
     const isAwaitingApproval = options.pendingApprovalRunKeys.has(key);
-    const isActive = isTemporalStatusActive(wf.status);
-    const title =
-      entityInfo?.title ??
-      (mergedTask ? getTaskTitle(mergedTask) : undefined) ??
-      wf.workflowType;
-
-    rows.push({
+    return {
       id: `temporal:${key}`,
       kind: 'temporal',
-      title,
+      title:
+        entityInfo?.title ??
+        (mergedTask ? getTaskTitle(mergedTask) : undefined) ??
+        wf.workflowType,
       subtitle: `${wf.workflowId} · ${wf.workflowType}`,
       status: wf.status,
-      isActive,
+      isActive: wf.status === 'Running' || wf.status === 'Paused',
       isAwaitingApproval,
       stage: isAwaitingApproval ? 'Awaiting approval' : wf.status,
       startedAt: wf.startTime ?? mergedTask?.createdAt,
@@ -447,25 +323,23 @@ export function mergeMyRequests(options: {
       })}`,
       workflow: wf,
       ...(mergedTask ? { scaffolderTask: mergedTask } : {}),
-    });
-  }
+    };
+  });
 
-  for (const { task, hint } of standaloneTasks) {
-    const title = getTaskTitle(task);
-    const templateRef = task.spec?.templateInfo?.entityRef;
-    const isActive = isScaffolderStatusActive(task.status);
+  for (const { task, hint } of standalone) {
+    const isActive = task.status === 'open' || task.status === 'processing';
     const useWorkflowHref =
       task.status === 'completed' && Boolean(hint?.workflowUrl);
-
+    const templateRef = task.spec?.templateInfo?.entityRef;
     rows.push({
       id: `scaffolder:${task.id}`,
       kind: useWorkflowHref ? 'temporal' : 'scaffolder',
-      title,
+      title: getTaskTitle(task),
       subtitle: templateRef ? `${task.id} · ${templateRef}` : task.id,
-      status: formatScaffolderStatus(task.status),
+      status: SCAFFOLDER_STATUS_LABEL[task.status] ?? task.status,
       isActive,
       isAwaitingApproval: false,
-      stage: initialScaffolderStage(task.status),
+      stage: SCAFFOLDER_STAGE_LABEL[task.status] ?? task.status,
       startedAt: task.createdAt,
       endedAt: !isActive ? task.lastHeartbeatAt : undefined,
       href:
@@ -476,50 +350,41 @@ export function mergeMyRequests(options: {
     });
   }
 
-  rows.sort(
-    (a, b) => parseTimestampMs(b.startedAt) - parseTimestampMs(a.startedAt),
+  return rows.sort(
+    (a, b) => toTimestampMs(b.startedAt) - toTimestampMs(a.startedAt),
   );
-  return rows;
 }
 
-/**
- * Resolves the human-readable current stage label for a row, incorporating
- * optional live `WorkflowProgressResponse` data for active Temporal runs.
- */
 export function resolveRowStage(
   row: MyRequestRow,
   progress?: WorkflowProgressResponse,
 ): string {
-  if (row.isAwaitingApproval) {
-    return 'Awaiting approval';
-  }
+  if (row.isAwaitingApproval) return 'Awaiting approval';
   if (row.workflow && progress) {
-    if (progress.current && progress.current.trim()) {
-      return progress.current.trim();
-    }
+    if (progress.current?.trim()) return progress.current.trim();
     if (row.isActive) {
-      const done = progress.completedSteps;
-      return done === 1 ? '1 step done' : `${done} steps done`;
+      return progress.completedSteps === 1
+        ? '1 step done'
+        : `${progress.completedSteps} steps done`;
     }
   }
   return row.stage;
 }
 
-/**
- * Formats the elapsed duration from `startTime` to `endTime` (or `nowMs` while
- * active).
- */
 export function formatElapsedDuration(
   startTime: string | undefined,
   endTime?: string | undefined,
   nowMs: number = Date.now(),
 ): string {
-  if (!startTime) return '—';
-  const started = Date.parse(startTime);
+  const started = startTime ? Date.parse(startTime) : Number.NaN;
   if (Number.isNaN(started)) return '—';
   const parsedEnd = endTime ? Date.parse(endTime) : Number.NaN;
-  const end = Number.isNaN(parsedEnd) ? nowMs : parsedEnd;
-  const diffSec = Math.max(0, Math.floor((end - started) / 1000));
+  const diffSec = Math.max(
+    0,
+    Math.floor(
+      ((Number.isNaN(parsedEnd) ? nowMs : parsedEnd) - started) / 1000,
+    ),
+  );
   if (diffSec < 60) return `${diffSec}s`;
   const days = Math.floor(diffSec / 86400);
   const hours = Math.floor((diffSec % 86400) / 3600);
@@ -529,9 +394,6 @@ export function formatElapsedDuration(
   return `${minutes}m`;
 }
 
-/**
- * Filters merged request rows by active/all status and free-text search.
- */
 export function filterMyRequests(
   rows: MyRequestRow[],
   options: {
@@ -542,14 +404,11 @@ export function filterMyRequests(
 ): MyRequestRow[] {
   const q = options.search.trim().toLocaleLowerCase('en-US');
   return rows.filter(row => {
-    if (options.statusFilter === 'running' && !row.isActive) {
-      return false;
-    }
+    if (options.statusFilter === 'running' && !row.isActive) return false;
     if (!q) return true;
     const stage = resolveRowStage(row, options.progressByRowId?.[row.id]);
-    const haystack = [row.title, row.subtitle, row.status, stage]
-      .join(' ')
-      .toLocaleLowerCase('en-US');
-    return haystack.includes(q);
+    return `${row.title} ${row.subtitle} ${row.status} ${stage}`
+      .toLocaleLowerCase('en-US')
+      .includes(q);
   });
 }

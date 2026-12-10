@@ -49,20 +49,17 @@ import {
   Loading,
   PanelCard,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
-import { ApprovalDrawer } from './ApprovalDrawer';
+import { ApprovalsListWithDrawer } from './ApprovalsListWithDrawer';
 import {
-  type ApprovalAttributeFailure,
   type ApprovalEntityInfo,
   buildApprovalEntityIndex,
   collectNamespaceSearchAttributes,
   describeAttributeFailures,
   filterPendingApprovals,
-  formatWaitingDuration,
   isAwaitingMyApproval,
   listApprovalCandidates,
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
-  resolveItemApprovers,
 } from './approvalModel';
 import {
   filterMyRequests,
@@ -79,10 +76,12 @@ import {
 const MAX_PROGRESS_CONCURRENCY = 4;
 const SCAFFOLDER_TASK_LIMIT = 100;
 
+const errorText = (reason: unknown) =>
+  reason instanceof Error ? reason.message : String(reason);
+
 function useTemporalRootPath(): string {
   try {
-    const rootRoute = useRouteRef(temporalPlugin.routes.root);
-    return rootRoute().replace(/\/+$/, '');
+    return useRouteRef(temporalPlugin.routes.root)().replace(/\/+$/, '');
   } catch {
     return '/temporal';
   }
@@ -102,8 +101,7 @@ export function TemporalMyRequestsContent(props: {
   const catalogApi = useApi(catalogApiRef);
   const identityApi = useApi(identityApiRef);
   const configApi = useApi(configApiRef);
-  const apiHolder = useApiHolder();
-  const scaffolderApi = apiHolder.get(scaffolderApiRef);
+  const scaffolderApi = useApiHolder().get(scaffolderApiRef);
   const temporalRootPath = useTemporalRootPath();
 
   const defaultNamespace =
@@ -151,22 +149,17 @@ export function TemporalMyRequestsContent(props: {
 
   useEffect(() => {
     let cancelled = false;
-    identityApi
-      .getBackstageIdentity()
-      .then(id => {
-        if (!cancelled) {
-          setIdentity({
-            loaded: true,
-            userEntityRef: id.userEntityRef,
-            ownershipEntityRefs: id.ownershipEntityRefs ?? [],
-          });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setIdentity({ loaded: true, ownershipEntityRefs: [] });
-        }
-      });
+    identityApi.getBackstageIdentity().then(
+      id =>
+        !cancelled &&
+        setIdentity({
+          loaded: true,
+          userEntityRef: id.userEntityRef,
+          ownershipEntityRefs: id.ownershipEntityRefs ?? [],
+        }),
+      () =>
+        !cancelled && setIdentity({ loaded: true, ownershipEntityRefs: [] }),
+    );
     return () => {
       cancelled = true;
     };
@@ -175,103 +168,76 @@ export function TemporalMyRequestsContent(props: {
   const load = useCallback(
     async (isRefresh = false) => {
       const requestId = ++latestRequest.current;
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setInitialLoading(true);
-      }
+      if (isRefresh) setRefreshing(true);
+      else setInitialLoading(true);
       setError(undefined);
       setWarnings([]);
 
       try {
         const nextWarnings: string[] = [];
-
-        const [entitiesResult, workflowsResult, tasksResult] =
-          await Promise.allSettled([
-            catalogApi.getEntities({
-              filter: { kind: TEMPORAL_WORKFLOW_KIND },
-            }),
-            temporalApi.listWorkflows({
-              namespace,
-              pageSize: LIST_PAGE_SIZE.max,
-            }),
-            scaffolderApi
-              ? scaffolderApi.listTasks({
-                  filterByOwnership: 'owned',
-                  limit: SCAFFOLDER_TASK_LIMIT,
-                })
-              : Promise.resolve({ tasks: [] as ScaffolderTaskWithOutput[] }),
-          ]);
-
+        const [entitiesRes, workflowsRes, tasksRes] = await Promise.allSettled([
+          catalogApi.getEntities({ filter: { kind: TEMPORAL_WORKFLOW_KIND } }),
+          temporalApi.listWorkflows({
+            namespace,
+            pageSize: LIST_PAGE_SIZE.max,
+          }),
+          scaffolderApi
+            ? scaffolderApi.listTasks({
+                filterByOwnership: 'owned',
+                limit: SCAFFOLDER_TASK_LIMIT,
+              })
+            : Promise.resolve({ tasks: [] as ScaffolderTaskWithOutput[] }),
+        ]);
         if (requestId !== latestRequest.current) return;
 
-        const nextEntityIndex =
-          entitiesResult.status === 'fulfilled'
-            ? buildApprovalEntityIndex(
-                entitiesResult.value.items,
-                defaultNamespace,
-              )
-            : new Map<string, ApprovalEntityInfo>();
-        if (entitiesResult.status === 'rejected') {
-          nextWarnings.push(
-            `Could not load TemporalWorkflow catalog entities: ${
-              entitiesResult.reason instanceof Error
-                ? entitiesResult.reason.message
-                : String(entitiesResult.reason)
-            }`,
-          );
-        }
-
-        const nextWorkflows =
-          workflowsResult.status === 'fulfilled'
-            ? workflowsResult.value.items
-            : [];
-        if (workflowsResult.status === 'rejected') {
-          nextWarnings.push(
-            `Could not load Temporal workflows: ${
-              workflowsResult.reason instanceof Error
-                ? workflowsResult.reason.message
-                : String(workflowsResult.reason)
-            }`,
-          );
-        }
-
-        const nextTasks =
-          tasksResult.status === 'fulfilled'
-            ? (tasksResult.value.tasks as ScaffolderTaskWithOutput[])
-            : [];
-        if (tasksResult.status === 'rejected') {
-          nextWarnings.push(
-            `Could not load Scaffolder tasks: ${
-              tasksResult.reason instanceof Error
-                ? tasksResult.reason.message
-                : String(tasksResult.reason)
-            }`,
-          );
-        }
-
-        // If every primary data source failed, surface a fatal error alert.
-        const bothPrimaryFailed =
-          workflowsResult.status === 'rejected' &&
-          (!scaffolderApi || tasksResult.status === 'rejected');
-        if (bothPrimaryFailed) {
-          const reason = workflowsResult.reason;
+        if (
+          workflowsRes.status === 'rejected' &&
+          (!scaffolderApi || tasksRes.status === 'rejected')
+        ) {
           setError(
-            reason instanceof Error ? reason : new Error(String(reason)),
+            workflowsRes.reason instanceof Error
+              ? workflowsRes.reason
+              : new Error(String(workflowsRes.reason)),
           );
           return;
         }
 
-        // Load pending approvals for stage labeling and the Awaiting My Approval tab.
+        const nextEntityIndex =
+          entitiesRes.status === 'fulfilled'
+            ? buildApprovalEntityIndex(
+                entitiesRes.value.items,
+                defaultNamespace,
+              )
+            : new Map<string, ApprovalEntityInfo>();
+        if (entitiesRes.status === 'rejected') {
+          nextWarnings.push(
+            `Could not load TemporalWorkflow entities: ${errorText(
+              entitiesRes.reason,
+            )}`,
+          );
+        }
+        if (workflowsRes.status === 'rejected') {
+          nextWarnings.push(
+            `Could not load Temporal workflows: ${errorText(
+              workflowsRes.reason,
+            )}`,
+          );
+        }
+        if (tasksRes.status === 'rejected') {
+          nextWarnings.push(
+            `Could not load Scaffolder tasks: ${errorText(tasksRes.reason)}`,
+          );
+        }
+
         let nextApprovals: PendingApprovalItem[] = [];
         try {
-          const searchAttributes = collectNamespaceSearchAttributes(
+          const attrs = collectNamespaceSearchAttributes(
             nextEntityIndex,
             namespace,
             defaultSearchAttribute,
           );
           const { listings, failures } = await listApprovalCandidates(
-            searchAttributes,
+            attrs,
             attr =>
               temporalApi.listWorkflows({
                 namespace,
@@ -284,7 +250,7 @@ export function TemporalMyRequestsContent(props: {
           if (failures.length > 0) {
             nextWarnings.push(
               `Some approval search attributes could not be listed: ${describeAttributeFailures(
-                failures as ApprovalAttributeFailure[],
+                failures,
               )}`,
             );
           }
@@ -293,15 +259,19 @@ export function TemporalMyRequestsContent(props: {
             nextEntityIndex,
           );
         } catch {
-          // Pending approval attributes may not be registered in every namespace;
-          // keep showing My Requests without failing the whole page.
+          // Approval search attributes may not be registered in every namespace.
         }
 
         if (requestId !== latestRequest.current) return;
-
         setEntityIndex(nextEntityIndex);
-        setWorkflows(nextWorkflows);
-        setTasks(nextTasks);
+        setWorkflows(
+          workflowsRes.status === 'fulfilled' ? workflowsRes.value.items : [],
+        );
+        setTasks(
+          tasksRes.status === 'fulfilled'
+            ? (tasksRes.value.tasks as ScaffolderTaskWithOutput[])
+            : [],
+        );
         setPendingApprovals(nextApprovals);
         setWarnings(nextWarnings);
         setProgressByRowId({});
@@ -309,15 +279,12 @@ export function TemporalMyRequestsContent(props: {
         const activeRuns = new Set(nextApprovals.map(m => m.workflow.runId));
         setSubmittedRunIds(prev => {
           if (prev.size === 0) return prev;
-          const next = new Set<string>();
-          for (const id of prev) {
-            if (activeRuns.has(id)) next.add(id);
-          }
-          return next;
+          return new Set([...prev].filter(id => activeRuns.has(id)));
         });
       } catch (err) {
-        if (requestId !== latestRequest.current) return;
-        setError(err instanceof Error ? err : new Error(String(err)));
+        if (requestId === latestRequest.current) {
+          setError(err instanceof Error ? err : new Error(String(err)));
+        }
       } finally {
         if (requestId === latestRequest.current) {
           setInitialLoading(false);
@@ -349,18 +316,12 @@ export function TemporalMyRequestsContent(props: {
     [activePendingApprovals],
   );
 
-  const myWorkflows = useMemo(
-    () =>
-      workflows.filter(wf =>
-        isInitiatedByCurrentUser(wf, identity.userEntityRef),
-      ),
-    [workflows, identity.userEntityRef],
-  );
-
   const mergedRows = useMemo(
     () =>
       mergeMyRequests({
-        workflows: myWorkflows,
+        workflows: workflows.filter(wf =>
+          isInitiatedByCurrentUser(wf, identity.userEntityRef),
+        ),
         tasks,
         pendingApprovalRunKeys,
         entityIndex,
@@ -368,7 +329,8 @@ export function TemporalMyRequestsContent(props: {
         scaffolderRootPath: props.scaffolderRootPath,
       }),
     [
-      myWorkflows,
+      workflows,
+      identity.userEntityRef,
       tasks,
       pendingApprovalRunKeys,
       entityIndex,
@@ -377,7 +339,6 @@ export function TemporalMyRequestsContent(props: {
     ],
   );
 
-  // Load live current step for active Temporal rows that are not awaiting approval.
   useEffect(() => {
     const targets = mergedRows.filter(
       row => row.workflow && row.isActive && !row.isAwaitingApproval,
@@ -386,7 +347,6 @@ export function TemporalMyRequestsContent(props: {
 
     let cancelled = false;
     let cursor = 0;
-
     const worker = async () => {
       while (!cancelled && cursor < targets.length) {
         const current = targets[cursor++];
@@ -407,11 +367,8 @@ export function TemporalMyRequestsContent(props: {
       }
     };
 
-    const workerCount = Math.min(MAX_PROGRESS_CONCURRENCY, targets.length);
-    for (let i = 0; i < workerCount; i += 1) {
-      void worker();
-    }
-
+    const count = Math.min(MAX_PROGRESS_CONCURRENCY, targets.length);
+    for (let i = 0; i < count; i += 1) void worker();
     return () => {
       cancelled = true;
     };
@@ -421,17 +378,11 @@ export function TemporalMyRequestsContent(props: {
     () => mergedRows.filter(r => r.isActive).length,
     [mergedRows],
   );
-
   const visibleRequests = useMemo(
     () =>
-      filterMyRequests(mergedRows, {
-        statusFilter,
-        search,
-        progressByRowId,
-      }),
+      filterMyRequests(mergedRows, { statusFilter, search, progressByRowId }),
     [mergedRows, statusFilter, search, progressByRowId],
   );
-
   const awaitingMyApprovalItems = useMemo(
     () =>
       activePendingApprovals.filter(item =>
@@ -439,7 +390,6 @@ export function TemporalMyRequestsContent(props: {
       ),
     [activePendingApprovals, identity.ownershipEntityRefs],
   );
-
   const visibleApprovals = useMemo(
     () =>
       filterPendingApprovals(activePendingApprovals, {
@@ -455,7 +405,6 @@ export function TemporalMyRequestsContent(props: {
       identity.ownershipEntityRefs,
     ],
   );
-
   const selectedApprovalItem = useMemo(
     () =>
       awaitingMyApprovalItems.find(
@@ -463,6 +412,8 @@ export function TemporalMyRequestsContent(props: {
       ),
     [awaitingMyApprovalItems, selectedApprovalRunId],
   );
+
+  const ready = !initialLoading && identity.loaded && !error;
 
   return (
     <Container my="4">
@@ -560,7 +511,7 @@ export function TemporalMyRequestsContent(props: {
         {(initialLoading || !identity.loaded) && <Loading />}
         {error && <ErrorAlert error={error} />}
 
-        {!initialLoading && identity.loaded && !error && tab === 'requests' && (
+        {ready && tab === 'requests' && (
           <PanelCard title="My Requests">
             {visibleRequests.length === 0 ? (
               <Text as="p" variant="body-small" color="secondary">
@@ -568,145 +519,68 @@ export function TemporalMyRequestsContent(props: {
               </Text>
             ) : (
               <Flex direction="column" gap="2">
-                {visibleRequests.map(row => {
-                  const stage = resolveRowStage(row, progressByRowId[row.id]);
-                  const elapsed = formatElapsedDuration(
-                    row.startedAt,
-                    row.endedAt,
-                  );
-                  return (
-                    <div
-                      key={row.id}
-                      data-testid={`request-row-${row.id}`}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 12,
-                        padding: '10px 12px',
-                        borderRadius: 6,
-                        border: '1px solid var(--bui-border, #ddd)',
-                      }}
-                    >
-                      <Flex direction="column" gap="1">
-                        <Link
-                          to={row.href}
-                          style={{
-                            fontWeight: 600,
-                            textDecoration: 'none',
-                            color: 'inherit',
-                          }}
-                        >
-                          {row.title}
-                        </Link>
-                        <Text
-                          as="span"
-                          variant="body-x-small"
-                          color="secondary"
-                        >
-                          {`${row.subtitle} · Status: ${row.status} · Stage: ${stage} · Elapsed: ${elapsed}`}
-                        </Text>
-                      </Flex>
-                      <Link to={row.href} style={{ fontSize: 13 }}>
-                        Open
+                {visibleRequests.map(row => (
+                  <div
+                    key={row.id}
+                    data-testid={`request-row-${row.id}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: '10px 12px',
+                      borderRadius: 6,
+                      border: '1px solid var(--bui-border, #ddd)',
+                    }}
+                  >
+                    <Flex direction="column" gap="1">
+                      <Link
+                        to={row.href}
+                        style={{
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                          color: 'inherit',
+                        }}
+                      >
+                        {row.title}
                       </Link>
-                    </div>
-                  );
-                })}
+                      <Text as="span" variant="body-x-small" color="secondary">
+                        {`${row.subtitle} · Status: ${
+                          row.status
+                        } · Stage: ${resolveRowStage(
+                          row,
+                          progressByRowId[row.id],
+                        )} · Elapsed: ${formatElapsedDuration(
+                          row.startedAt,
+                          row.endedAt,
+                        )}`}
+                      </Text>
+                    </Flex>
+                    <Link to={row.href} style={{ fontSize: 13 }}>
+                      Open
+                    </Link>
+                  </div>
+                ))}
               </Flex>
             )}
           </PanelCard>
         )}
 
-        {!initialLoading && identity.loaded && !error && tab === 'awaiting' && (
-          <div
-            style={{
-              display: 'grid',
-              gap: 16,
-              gridTemplateColumns: selectedApprovalItem
-                ? 'minmax(0, 1fr) minmax(360px, 460px)'
-                : 'minmax(0, 1fr)',
-              alignItems: 'start',
+        {ready && tab === 'awaiting' && (
+          <ApprovalsListWithDrawer
+            title="Awaiting my approval"
+            emptyText="No workflows are waiting for your approval."
+            rowTestIdPrefix="my-approval-row"
+            items={visibleApprovals}
+            selectedItem={selectedApprovalItem}
+            userEntityRef={identity.userEntityRef}
+            onSelect={setSelectedApprovalRunId}
+            onDecided={runId => {
+              setSubmittedRunIds(prev => new Set(prev).add(runId));
+              setSelectedApprovalRunId(undefined);
+              void load(true);
             }}
-          >
-            <PanelCard title="Awaiting my approval">
-              {visibleApprovals.length === 0 ? (
-                <Text as="p" variant="body-small" color="secondary">
-                  No workflows are waiting for your approval.
-                </Text>
-              ) : (
-                <Flex direction="column" gap="2">
-                  {visibleApprovals.map(item => {
-                    const approvers = resolveItemApprovers(item);
-                    return (
-                      <div
-                        key={`${item.workflow.workflowId}:${item.workflow.runId}`}
-                        data-testid={`my-approval-row-${item.workflow.workflowId}`}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 12,
-                          padding: '10px 12px',
-                          borderRadius: 6,
-                          border:
-                            selectedApprovalRunId === item.workflow.runId
-                              ? '1px solid var(--bui-border-strong, #666)'
-                              : '1px solid var(--bui-border, #ddd)',
-                        }}
-                      >
-                        <Flex direction="column" gap="1">
-                          <Text as="span" variant="body-medium" weight="bold">
-                            {item.entityInfo?.title ??
-                              item.workflow.workflowType}
-                          </Text>
-                          <Text
-                            as="span"
-                            variant="body-x-small"
-                            color="secondary"
-                          >
-                            {`${item.workflow.workflowId} · ${
-                              item.workflow.workflowType
-                            } · Initiator: ${
-                              item.workflow.initiator ?? 'unknown'
-                            }${
-                              approvers.length > 0
-                                ? ` · Approvers: ${approvers.join(', ')}`
-                                : ''
-                            } · Waiting: ${formatWaitingDuration(
-                              item.workflow.startTime,
-                            )}`}
-                          </Text>
-                        </Flex>
-                        <Button
-                          variant="secondary"
-                          size="small"
-                          onPress={() =>
-                            setSelectedApprovalRunId(item.workflow.runId)
-                          }
-                        >
-                          Review
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </Flex>
-              )}
-            </PanelCard>
-
-            {selectedApprovalItem && (
-              <ApprovalDrawer
-                item={selectedApprovalItem}
-                userEntityRef={identity.userEntityRef}
-                onClose={() => setSelectedApprovalRunId(undefined)}
-                onDecided={runId => {
-                  setSubmittedRunIds(prev => new Set(prev).add(runId));
-                  setSelectedApprovalRunId(undefined);
-                  void load(true);
-                }}
-              />
-            )}
-          </div>
+          />
         )}
       </Flex>
     </Container>

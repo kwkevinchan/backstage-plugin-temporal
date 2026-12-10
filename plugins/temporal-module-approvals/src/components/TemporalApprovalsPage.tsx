@@ -37,12 +37,8 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
-import {
-  ErrorAlert,
-  Loading,
-  PanelCard,
-} from '@kwkevinchan/backstage-plugin-temporal/ui';
-import { ApprovalDrawer } from './ApprovalDrawer';
+import { ErrorAlert, Loading } from '@kwkevinchan/backstage-plugin-temporal/ui';
+import { ApprovalsListWithDrawer } from './ApprovalsListWithDrawer';
 import {
   type ApprovalFilterTab,
   buildApprovalEntityIndex,
@@ -50,13 +46,11 @@ import {
   collectNamespaceSearchAttributes,
   describeAttributeFailures,
   filterPendingApprovals,
-  formatWaitingDuration,
   isAwaitingMyApproval,
   isInitiatedByUser,
   listApprovalCandidates,
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
-  resolveItemApprovers,
 } from './approvalModel';
 
 /**
@@ -323,92 +317,20 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
         {error && <ErrorAlert error={error} />}
 
         {!initialLoading && !error && (
-          <div
-            style={{
-              display: 'grid',
-              gap: 16,
-              gridTemplateColumns: selectedItem
-                ? 'minmax(0, 1fr) minmax(360px, 460px)'
-                : 'minmax(0, 1fr)',
-              alignItems: 'start',
+          <ApprovalsListWithDrawer
+            title="Pending approvals"
+            emptyText="No workflows are waiting for approval."
+            rowTestIdPrefix="approval-row"
+            items={visibleItems}
+            selectedItem={selectedItem}
+            userEntityRef={identity.userEntityRef}
+            onSelect={setSelectedRunId}
+            onDecided={runId => {
+              setSubmittedRunIds(prev => new Set(prev).add(runId));
+              setSelectedRunId(undefined);
+              void load(true);
             }}
-          >
-            <PanelCard title="Pending approvals">
-              {visibleItems.length === 0 ? (
-                <Text as="p" variant="body-small" color="secondary">
-                  No workflows are waiting for approval.
-                </Text>
-              ) : (
-                <Flex direction="column" gap="2">
-                  {visibleItems.map(item => {
-                    const approvers = resolveItemApprovers(item);
-                    return (
-                      <div
-                        key={`${item.workflow.workflowId}:${item.workflow.runId}`}
-                        data-testid={`approval-row-${item.workflow.workflowId}`}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 12,
-                          padding: '10px 12px',
-                          borderRadius: 6,
-                          border:
-                            selectedRunId === item.workflow.runId
-                              ? '1px solid var(--bui-border-strong, #666)'
-                              : '1px solid var(--bui-border, #ddd)',
-                        }}
-                      >
-                        <Flex direction="column" gap="1">
-                          <Text as="span" variant="body-medium" weight="bold">
-                            {item.entityInfo?.title ??
-                              item.workflow.workflowType}
-                          </Text>
-                          <Text
-                            as="span"
-                            variant="body-x-small"
-                            color="secondary"
-                          >
-                            {`${item.workflow.workflowId} · ${
-                              item.workflow.workflowType
-                            } · Initiator: ${
-                              item.workflow.initiator ?? 'unknown'
-                            }${
-                              approvers.length > 0
-                                ? ` · Approvers: ${approvers.join(', ')}`
-                                : ''
-                            } · Waiting: ${formatWaitingDuration(
-                              item.workflow.startTime,
-                            )}`}
-                          </Text>
-                        </Flex>
-                        <Button
-                          variant="secondary"
-                          size="small"
-                          onPress={() => setSelectedRunId(item.workflow.runId)}
-                        >
-                          Review
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </Flex>
-              )}
-            </PanelCard>
-
-            {selectedItem && (
-              <ApprovalDrawer
-                item={selectedItem}
-                userEntityRef={identity.userEntityRef}
-                onClose={() => setSelectedRunId(undefined)}
-                onDecided={runId => {
-                  setSubmittedRunIds(prev => new Set(prev).add(runId));
-                  setSelectedRunId(undefined);
-                  void load(true);
-                }}
-              />
-            )}
-          </div>
+          />
         )}
       </Flex>
     </Container>
