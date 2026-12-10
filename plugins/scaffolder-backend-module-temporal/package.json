@@ -44,6 +44,7 @@
     "@backstage/catalog-model": "backstage:^",
     "@backstage/errors": "backstage:^",
     "@backstage/plugin-catalog-node": "backstage:^",
+    "@backstage/plugin-notifications-node": "backstage:^",
     "@backstage/plugin-scaffolder-node": "backstage:^",
     "@backstage/types": "backstage:^",
     "@kwkevinchan/backstage-plugin-temporal-common": "workspace:^",

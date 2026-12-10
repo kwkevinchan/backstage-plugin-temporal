@@ -26,10 +26,12 @@ import {
   NotFoundError,
   ResponseError,
 } from '@backstage/errors';
+import type { NotificationService } from '@backstage/plugin-notifications-node';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import type { JsonValue } from '@backstage/types';
 import {
   exampleArgs,
+  getTemporalWorkflowApproval,
   WorkflowMessageResponse,
   type WorkflowStatus,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -55,6 +57,14 @@ export interface TemporalActionsOptions extends WorkflowNamespaceOptions {
   appBaseUrl: string;
   /** The path of the Temporal page (`temporal.pagePath`), for the link. */
   pagePath?: string;
+  /** Optional Backstage notification service for notifying workflow approvers. */
+  notifications?: NotificationService;
+  /**
+   * When true, `temporal:workflow:start` notifies approvers of started
+   * `TemporalWorkflow` entities that declare `spec.approval`
+   * (`temporal.approval.notifications.enabled`). Defaults to false.
+   */
+  approvalNotificationsEnabled?: boolean;
 }
 
 /**
@@ -224,6 +234,13 @@ export function createTemporalWorkflowStartAction(
             .describe(
               'Expected approver entity references (group:... or user:...), written to temporal.searchAttributes.approvers when configured to filter the approvals inbox',
             ),
+        notifyApprovers: z =>
+          z
+            .boolean()
+            .optional()
+            .describe(
+              'Set false to skip automatic approval notifications for this step even when temporal.approval.notifications.enabled is true',
+            ),
       },
       output: {
         namespace: z => z.string(),
@@ -241,6 +258,7 @@ export function createTemporalWorkflowStartAction(
         namespace,
         workflowId,
         approvers,
+        notifyApprovers,
       } = ctx.input;
       if (!entityRef && (!workflowType || !taskQueue)) {
         throw new InputError('Give entityRef, or workflowType and taskQueue');
@@ -326,6 +344,70 @@ export function createTemporalWorkflowStartAction(
           pagePath: options.pagePath,
         }),
       );
+
+      if (
+        options.approvalNotificationsEnabled &&
+        options.notifications &&
+        notifyApprovers !== false &&
+        entityRef
+      ) {
+        const notifications = options.notifications;
+        await ctx.checkpoint({
+          key: `temporal.notify.${ctx.step?.id ?? 'start'}`,
+          fn: async () => {
+            try {
+              const entity = await options.catalog.getEntityByRef(entityRef, {
+                credentials,
+              });
+              const approval = entity
+                ? getTemporalWorkflowApproval(entity)
+                : undefined;
+              if (!entity || !approval || approval.notifyApprovers === false) {
+                return false;
+              }
+              const dynamicApprovers = (approvers ?? [])
+                .map(s => s.trim())
+                .filter(Boolean);
+              const recipients = [
+                ...new Set(
+                  dynamicApprovers.length > 0
+                    ? dynamicApprovers
+                    : approval.approvers ?? [],
+                ),
+              ];
+              if (recipients.length === 0) {
+                return false;
+              }
+              const workflowTitle =
+                entity.metadata.title?.trim() || entity.metadata.name;
+              const initiator = options.auth.isPrincipal(credentials, 'user')
+                ? credentials.principal.userEntityRef
+                : 'A workflow task';
+              await notifications.send({
+                recipients: {
+                  type: 'entity',
+                  entityRef: recipients,
+                },
+                payload: {
+                  title: `Approval required: ${workflowTitle}`,
+                  description: `${initiator} started ${workflowTitle} (${started.workflowId}).`,
+                  link: '/temporal-approvals',
+                  topic: 'temporal-approval',
+                  severity: 'normal',
+                },
+              });
+              return true;
+            } catch (error) {
+              ctx.logger.warn(
+                `Could not send approval notification for ${
+                  started.workflowId
+                }: ${error instanceof Error ? error.message : String(error)}`,
+              );
+              return false;
+            }
+          },
+        });
+      }
     },
   });
 }
