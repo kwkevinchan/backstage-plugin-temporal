@@ -192,6 +192,50 @@ export interface TemporalEventGroupColumn {
 }
 
 /**
+ * Semantic color tone for a step's status display.
+ *
+ * @public
+ */
+export type TemporalStepTone =
+  | 'success'
+  | 'danger'
+  | 'warning'
+  | 'info'
+  | 'neutral';
+
+/**
+ * Context about the workflow execution currently being displayed, passed to
+ * optional step extension hooks.
+ *
+ * @public
+ */
+export interface TemporalStepContext {
+  workflow?: Pick<
+    WorkflowDetail,
+    | 'namespace'
+    | 'workflowType'
+    | 'workflowId'
+    | 'runId'
+    | 'entityRef'
+    | 'workflowEntityRef'
+    | 'workflowTypeEntityRef'
+  >;
+  entityRef?: string;
+}
+
+/**
+ * Semantic status override returned by a step extension for a matched step.
+ *
+ * @public
+ */
+export interface TemporalStepStatusOverride {
+  /** Overrides the semantic color tone (`tp-tone-<tone>`). */
+  tone?: TemporalStepTone;
+  /** Overrides the human-readable status label (for example `Rejected`). */
+  label?: string;
+}
+
+/**
  * Extension contributed by a frontend module (such as
  * `@kwkevinchan/backstage-plugin-temporal-module-llm`) to customize how
  * enriched workflow steps and event groups render across the graph, drawer,
@@ -203,6 +247,22 @@ export interface TemporalStepExtensionDef {
   id: string;
   /** True when this extension owns custom rendering for `step`. */
   matches(step: WorkflowGraphNode): boolean;
+  /**
+   * Optional React hook mounted once per workflow detail view to load
+   * workflow-scoped metadata (such as catalog entity configuration) whose
+   * return value is passed to {@link TemporalStepExtensionDef.stepStatus} as
+   * `context.data`.
+   */
+  useWorkflowData?(context: TemporalStepContext): unknown;
+  /**
+   * Optional semantic status override (`tone` and/or `label`) applied to the
+   * step in the graph node, step drawer, and timeline without replacing the
+   * entire node renderer.
+   */
+  stepStatus?(
+    step: WorkflowGraphNode,
+    context?: TemporalStepContext & { data?: unknown },
+  ): TemporalStepStatusOverride | undefined;
   /** Optional custom node box size for graph layout. */
   nodeSize?(
     step: WorkflowGraphNode,

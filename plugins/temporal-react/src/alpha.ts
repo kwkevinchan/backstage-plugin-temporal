@@ -28,10 +28,13 @@
 export { temporalWorkflowExtensionsApiRef } from './api';
 export type {
   TemporalEventGroupColumn,
+  TemporalStepContext,
   TemporalStepDrawerProps,
   TemporalStepExtensionDef,
   TemporalStepExtraEdge,
   TemporalStepNodeProps,
+  TemporalStepStatusOverride,
+  TemporalStepTone,
   TemporalWorkflowExtensionsApi,
 } from './extensions';
 export {

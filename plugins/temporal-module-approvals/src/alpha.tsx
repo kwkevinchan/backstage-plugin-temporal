@@ -22,7 +22,9 @@ import {
   createFrontendModule,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
+import { TemporalStepExtensionBlueprint } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { RiCheckboxCircleLine, RiFileList3Line } from '@remixicon/react';
+import { temporalApprovalStepExtension } from './components/approvalStepExtension';
 import {
   temporalApprovalsRouteRef,
   temporalMyRequestsRouteRef,
@@ -32,7 +34,7 @@ import {
  * New Frontend System entry point of
  * `@kwkevinchan/backstage-plugin-temporal-module-approvals`: registers the
  * standalone `/temporal-approvals` and `/my-requests` pages (with sidebar
- * titles and icons) on the `temporal` plugin.
+ * titles and icons) and the approval step extension on the `temporal` plugin.
  *
  * @packageDocumentation
  */
@@ -81,12 +83,30 @@ export const temporalMyRequestsPage = PageBlueprint.make({
 });
 
 /**
- * Frontend module adding the dedicated Temporal approvals and personal
- * requests overview pages to the `temporal` plugin.
+ * Step extension styling approval and rejection signals/updates according to
+ * `spec.approval` (`temporal-step-extension:temporal/approvals`).
+ *
+ * @alpha
+ */
+export const temporalApprovalStepExtensionBlueprint =
+  TemporalStepExtensionBlueprint.make({
+    name: 'approvals',
+    params: {
+      extension: temporalApprovalStepExtension,
+    },
+  });
+
+/**
+ * Frontend module adding the dedicated Temporal approvals page, personal
+ * requests overview page, and approval step extension to the `temporal` plugin.
  *
  * @alpha
  */
 export default createFrontendModule({
   pluginId: 'temporal',
-  extensions: [temporalApprovalsPage, temporalMyRequestsPage],
+  extensions: [
+    temporalApprovalsPage,
+    temporalMyRequestsPage,
+    temporalApprovalStepExtensionBlueprint,
+  ],
 });

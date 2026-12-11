@@ -73,6 +73,23 @@ export const temporalScheduleActionDataRef: ConfigurableExtensionDataRef<
 >;
 
 // @public
+export interface TemporalStepContext {
+  // (undocumented)
+  entityRef?: string;
+  // (undocumented)
+  workflow?: Pick<
+    WorkflowDetail,
+    | 'namespace'
+    | 'workflowType'
+    | 'workflowId'
+    | 'runId'
+    | 'entityRef'
+    | 'workflowEntityRef'
+    | 'workflowTypeEntityRef'
+  >;
+}
+
+// @public
 export interface TemporalStepDrawerProps {
   // (undocumented)
   entityRef?: string;
@@ -142,10 +159,17 @@ export interface TemporalStepExtensionDef {
   renderTimelineIcon?: ComponentType<{
     step: WorkflowGraphNode;
   }>;
+  stepStatus?(
+    step: WorkflowGraphNode,
+    context?: TemporalStepContext & {
+      data?: unknown;
+    },
+  ): TemporalStepStatusOverride | undefined;
   stepTitle?(step: WorkflowGraphNode): string | undefined;
   timelineBarAttributes?(
     step: WorkflowGraphNode,
   ): Record<string, string | boolean | undefined>;
+  useWorkflowData?(context: TemporalStepContext): unknown;
 }
 
 // @public
@@ -175,6 +199,20 @@ export interface TemporalStepNodeProps {
   // (undocumented)
   step: WorkflowGraphNode;
 }
+
+// @public
+export interface TemporalStepStatusOverride {
+  label?: string;
+  tone?: TemporalStepTone;
+}
+
+// @public
+export type TemporalStepTone =
+  | 'success'
+  | 'danger'
+  | 'warning'
+  | 'info'
+  | 'neutral';
 
 // @alpha
 export const TemporalWorkflowActionBlueprint: ExtensionBlueprint<{

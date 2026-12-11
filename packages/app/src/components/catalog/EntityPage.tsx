@@ -43,11 +43,15 @@ import {
   createTemporalControlActionDef,
 } from '@kwkevinchan/backstage-plugin-temporal';
 import { TemporalWorkflowActionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { temporalApprovalStepExtension } from '@kwkevinchan/backstage-plugin-temporal-module-approvals';
 import { temporalLlmStepExtension } from '@kwkevinchan/backstage-plugin-temporal-module-llm';
 import { EntityTemporalDefinitionContent } from '@kwkevinchan/backstage-plugin-temporal-module-zigflow';
 import { CopyWorkflowIdAction } from '../temporal/CopyWorkflowIdAction';
 
-export const temporalStepExtensions = [temporalLlmStepExtension];
+export const temporalStepExtensions = [
+  temporalLlmStepExtension,
+  temporalApprovalStepExtension,
+];
 
 // Signal, Update, Cancel, Terminate, Rerun, Start workflow and the schedule
 // buttons come with the plugin; these are added after them.

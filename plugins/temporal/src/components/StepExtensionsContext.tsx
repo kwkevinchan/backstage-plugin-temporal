@@ -14,18 +14,140 @@
  * limitations under the License.
  */
 
-import { createContext, useContext } from 'react';
-import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
+import type {
+  TemporalStepContext,
+  TemporalStepExtensionDef,
+} from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
+import { statusLabel, statusTone, type Tone } from './status';
 
 const EMPTY: TemporalStepExtensionDef[] = [];
+const EMPTY_DATA: Record<string, unknown> = {};
 
-const StepExtensionsContext = createContext<TemporalStepExtensionDef[]>(EMPTY);
+interface StepExtensionsState {
+  extensions: TemporalStepExtensionDef[];
+  context?: TemporalStepContext;
+  dataById: Record<string, unknown>;
+}
 
-export const StepExtensionsProvider = StepExtensionsContext.Provider;
+const StepExtensionsContext = createContext<StepExtensionsState>({
+  extensions: EMPTY,
+  dataById: EMPTY_DATA,
+});
+
+function ExtensionDataBridge(props: {
+  ext: TemporalStepExtensionDef;
+  context: TemporalStepContext;
+  onData: (id: string, data: unknown) => void;
+}) {
+  const { ext, context, onData } = props;
+  const data = ext.useWorkflowData!(context);
+  useEffect(() => {
+    onData(ext.id, data);
+  }, [ext.id, data, onData]);
+  return null;
+}
+
+export function StepExtensionsProvider(props: {
+  value: TemporalStepExtensionDef[];
+  context?: TemporalStepContext;
+  children: ReactNode;
+}) {
+  const { value, context, children } = props;
+  const [dataById, setDataById] = useState<Record<string, unknown>>(EMPTY_DATA);
+
+  const handleData = useCallback((id: string, data: unknown) => {
+    setDataById(prev => (prev[id] === data ? prev : { ...prev, [id]: data }));
+  }, []);
+
+  const loaders = useMemo(
+    () => (context ? value.filter(ext => Boolean(ext.useWorkflowData)) : EMPTY),
+    [value, context],
+  );
+
+  const state = useMemo<StepExtensionsState>(
+    () => ({ extensions: value, context, dataById }),
+    [value, context, dataById],
+  );
+
+  return (
+    <StepExtensionsContext.Provider value={state}>
+      {context &&
+        loaders.map(ext => (
+          <ExtensionDataBridge
+            key={ext.id}
+            ext={ext}
+            context={context}
+            onData={handleData}
+          />
+        ))}
+      {children}
+    </StepExtensionsContext.Provider>
+  );
+}
 
 export function useStepExtensions(
   override?: TemporalStepExtensionDef[],
 ): TemporalStepExtensionDef[] {
-  const fromContext = useContext(StepExtensionsContext);
+  const fromContext = useContext(StepExtensionsContext).extensions;
   return override ?? fromContext;
+}
+
+export interface ResolvedStepStatus {
+  tone: Tone;
+  label: string;
+  toneOverride?: Tone;
+  labelOverride?: string;
+}
+
+/**
+ * Resolves a step's semantic tone and status label, letting the first matching
+ * step extension override either or both while falling back to the default
+ * `statusTone(step.status)` / `statusLabel(step.status)`.
+ */
+export function resolveStepStatus(
+  step: WorkflowGraphNode,
+  extensions: TemporalStepExtensionDef[],
+  context?: TemporalStepContext,
+  dataById: Record<string, unknown> = EMPTY_DATA,
+): ResolvedStepStatus {
+  let toneOverride: Tone | undefined;
+  let labelOverride: string | undefined;
+
+  for (const ext of extensions) {
+    if (!ext.stepStatus || !ext.matches(step)) continue;
+    const override = ext.stepStatus(step, {
+      ...context,
+      data: dataById[ext.id],
+    });
+    if (!override) continue;
+    if (!toneOverride && override.tone) toneOverride = override.tone;
+    if (!labelOverride && override.label) labelOverride = override.label;
+    if (toneOverride && labelOverride) break;
+  }
+
+  return {
+    tone: toneOverride ?? statusTone(step.status),
+    label: labelOverride ?? statusLabel(step.status),
+    toneOverride,
+    labelOverride,
+  };
+}
+
+export function useResolvedStepStatus(
+  step: WorkflowGraphNode,
+  override?: TemporalStepExtensionDef[],
+): ResolvedStepStatus {
+  const state = useContext(StepExtensionsContext);
+  const extensions = override ?? state.extensions;
+  return resolveStepStatus(step, extensions, state.context, state.dataById);
 }

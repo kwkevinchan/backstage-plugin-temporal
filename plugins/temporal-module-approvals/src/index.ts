@@ -31,3 +31,4 @@ export {
 export { TemporalApprovalsPage } from './components/TemporalApprovalsPage';
 export { TemporalMyRequestsPage } from './components/TemporalMyRequestsPage';
 export { TemporalPendingApprovalsCard } from './components/TemporalPendingApprovalsCard';
+export { temporalApprovalStepExtension } from './components/approvalStepExtension';

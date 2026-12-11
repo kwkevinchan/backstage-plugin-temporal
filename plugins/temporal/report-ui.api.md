@@ -300,5 +300,7 @@ export function workflowLink(ref: {
 // @alpha
 export function WorkflowStatusLabel(props: {
   status: AnyStatus;
+  tone?: Tone;
+  label?: string;
 }): JSX_2.Element;
 ```

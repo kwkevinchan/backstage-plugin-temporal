@@ -34,9 +34,12 @@ import {
   RiTimerLine,
   RiForbidLine,
 } from '@remixicon/react';
-import { isActiveStatus, statusLabel, statusTone } from '../status';
+import { isActiveStatus } from '../status';
 import { isOpenStep, retryBadge, stepBoxText } from '../steps';
-import { useStepExtensions } from '../StepExtensionsContext';
+import {
+  useResolvedStepStatus,
+  useStepExtensions,
+} from '../StepExtensionsContext';
 import { tp } from '../styles';
 import { kindTint } from './edgeKind';
 
@@ -95,6 +98,7 @@ export const StepNode = memo(function StepNodeView(
 ) {
   const { step, selected, onSelect, workflowRunning } = props.data;
   const stepExtensions = useStepExtensions();
+  const resolvedStatus = useResolvedStepStatus(step);
   const active = workflowRunning && isActiveStatus(step.status);
   const hasCountdown = isOpenStep(step) && Boolean(step.deadline);
   const [now, setNow] = useState(() => Date.now());
@@ -139,7 +143,7 @@ export const StepNode = memo(function StepNodeView(
   const text = stepBoxText(step, now, { nextRun: props.data.nextRun });
   // "Continued as new" is the title already.
   const status =
-    statusLabel(step.status) === text.title ? '' : statusLabel(step.status);
+    resolvedStatus.label === text.title ? '' : resolvedStatus.label;
   return (
     <>
       <Handle
@@ -150,14 +154,14 @@ export const StepNode = memo(function StepNodeView(
       />
       <button
         type="button"
-        className={tp('tp-node', `tp-tone-${statusTone(step.status)}`)}
+        className={tp('tp-node', `tp-tone-${resolvedStatus.tone}`)}
         data-kind-tint={kindTint(step.kind)}
         data-selected={selected}
         data-dashed={dashed}
         data-active={active}
         data-status={step.status}
         data-testid={`step-${step.id}`}
-        aria-label={`${text.title}, ${statusLabel(step.status)}${
+        aria-label={`${text.title}, ${resolvedStatus.label}${
           badge ? `, attempt ${step.attempt}` : ''
         }`}
         aria-pressed={selected}

@@ -22,7 +22,10 @@ import {
   UNREADABLE_LABEL_TEXT,
 } from '../groupText';
 import type { GroupHue } from '../graph/eventGroups';
-import { useStepExtensions } from '../StepExtensionsContext';
+import {
+  useResolvedStepStatus,
+  useStepExtensions,
+} from '../StepExtensionsContext';
 import { kindLabel } from '../steps';
 import { statusLabel } from '../status';
 import { tp } from '../styles';
@@ -49,6 +52,8 @@ export function Bar(props: {
 }) {
   const { row, win } = props;
   const extensions = useStepExtensions();
+  const resolvedStatus = useResolvedStepStatus(row.node);
+  const effectiveTone = resolvedStatus.toneOverride ?? row.tone;
   const extAttrs = extensions.reduce<
     Record<string, string | boolean | undefined>
   >((acc, ext) => {
@@ -57,13 +62,13 @@ export function Bar(props: {
     return attrs ? { ...acc, ...attrs } : acc;
   }, {});
   const common = {
-    'aria-label': rowLabel(row, extensions),
+    'aria-label': rowLabel(row, extensions, resolvedStatus.labelOverride),
     'aria-pressed': props.selected,
     'data-testid': `timeline-bar-${row.id}`,
     'data-selected': props.selected,
     'data-open': row.open,
     'data-dashed': row.dashed,
-    'data-tone': row.tone,
+    'data-tone': effectiveTone,
     'data-shape': row.shape,
     ...extAttrs,
     onClick: () => props.onSelect(row.id),
@@ -80,7 +85,7 @@ export function Bar(props: {
     return (
       <button
         type="button"
-        className={tp('tp-tl-point', `tp-tone-${row.tone}`)}
+        className={tp('tp-tl-point', `tp-tone-${effectiveTone}`)}
         style={{ left: `${left}%` }}
         {...common}
       />
@@ -105,7 +110,7 @@ export function Bar(props: {
   return (
     <button
       type="button"
-      className={tp('tp-tl-bar', `tp-tone-${row.tone}`)}
+      className={tp('tp-tl-bar', `tp-tone-${effectiveTone}`)}
       style={{ left: `${place.left}%`, width: `${place.width}%` }}
       {...common}
     >

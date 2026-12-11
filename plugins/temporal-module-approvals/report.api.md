@@ -5,6 +5,7 @@
 ```ts
 import { JSX as JSX_2 } from 'react';
 import { RouteRef } from '@backstage/core-plugin-api';
+import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 // @public
 export function TemporalApprovalsPage(props: {
@@ -13,6 +14,9 @@ export function TemporalApprovalsPage(props: {
 
 // @public
 export const temporalApprovalsRouteRef: RouteRef<undefined>;
+
+// @public
+export const temporalApprovalStepExtension: TemporalStepExtensionDef;
 
 // @public
 export function TemporalMyRequestsPage(props: {
