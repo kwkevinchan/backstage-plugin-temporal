@@ -16,11 +16,12 @@
 
 import temporalApprovalsModule, {
   temporalApprovalsPage,
+  temporalApprovalStepExtensionBlueprint,
   temporalMyRequestsPage,
 } from './alpha';
 
 describe('Temporal approvals module (new frontend system)', () => {
-  it('registers the approvals and my-requests pages on the temporal plugin', () => {
+  it('registers the approvals page, my-requests page, and approval step extension on the temporal plugin', () => {
     expect(temporalApprovalsModule.$$type).toBe('@backstage/FrontendModule');
     expect(temporalApprovalsModule.pluginId).toBe('temporal');
     const internal = temporalApprovalsModule as unknown as {
@@ -29,8 +30,12 @@ describe('Temporal approvals module (new frontend system)', () => {
     expect(internal.extensions).toEqual([
       expect.objectContaining({ id: 'page:temporal/approvals' }),
       expect.objectContaining({ id: 'page:temporal/my-requests' }),
+      expect.objectContaining({
+        id: 'temporal-step-extension:temporal/approvals',
+      }),
     ]);
     expect(temporalApprovalsPage).toBeDefined();
     expect(temporalMyRequestsPage).toBeDefined();
+    expect(temporalApprovalStepExtensionBlueprint).toBeDefined();
   });
 });

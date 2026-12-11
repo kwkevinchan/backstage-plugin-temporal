@@ -161,6 +161,11 @@ export function WorkflowDetailPage(
     showGroup,
   } = useDetailSelection({ runKey, nodes, eventGroups });
 
+  const stepContext = useMemo(
+    () => (workflow ? { workflow, entityRef } : undefined),
+    [workflow, entityRef],
+  );
+
   // Back to the list with its filters and page, as it was left.
   const back = (
     <Link
@@ -234,7 +239,7 @@ export function WorkflowDetailPage(
   };
 
   return (
-    <StepExtensionsProvider value={stepExtensions}>
+    <StepExtensionsProvider value={stepExtensions} context={stepContext}>
       <Flex direction="column" gap="4">
         {back}
         <WorkflowHeader

@@ -20,7 +20,10 @@ import type {
   WorkflowGraphNode,
   WorkflowNodeStatus,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { StepDrawer } from '../StepDrawer';
 import { StepExtensionsProvider } from '../StepExtensionsContext';
+import { Bar } from '../timeline/TimelineRows';
+import { TimelineTooltip } from '../timeline/TimelineTooltip';
 import { StepNode, type StepFlowNode } from './StepNode';
 
 jest.mock('@xyflow/react', () => ({
@@ -218,5 +221,132 @@ describe('StepNode', () => {
       'data-active',
       'false',
     );
+  });
+
+  it('applies stepStatus tone and label overrides from a matching extension and preserves defaults otherwise', () => {
+    const signalStep = makeStep('Completed', {
+      id: 'sig-reject',
+      kind: 'signal',
+      name: 'reject',
+    });
+    const otherStep = makeStep('Completed', {
+      id: 'sig-other',
+      kind: 'signal',
+      name: 'notify',
+    });
+    const approvalConfig = { rejectName: 'reject' };
+    const extension = {
+      id: 'semantic-status',
+      matches: (s: WorkflowGraphNode) => s.kind === 'signal',
+      useWorkflowData: () => approvalConfig,
+      stepStatus: (
+        s: WorkflowGraphNode,
+        ctx?: { data?: unknown },
+      ): { tone: 'danger'; label: string } | undefined => {
+        const cfg = ctx?.data as { rejectName?: string } | undefined;
+        if (s.name === cfg?.rejectName) {
+          return { tone: 'danger', label: 'Rejected' };
+        }
+        return undefined;
+      },
+    };
+
+    render(
+      <StepExtensionsProvider
+        value={[extension]}
+        context={{
+          workflow: {
+            namespace: 'default',
+            workflowType: 'deployWorkflow',
+            workflowId: 'wf-1',
+            runId: 'run-1',
+          },
+        }}
+      >
+        <StepNode {...makeNodeProps(signalStep, false)} />
+        <StepNode {...makeNodeProps(otherStep, false)} />
+      </StepExtensionsProvider>,
+    );
+
+    const rejectNode = screen.getByTestId('step-sig-reject');
+    expect(rejectNode.className).toContain('tp-tone-danger');
+    expect(rejectNode).toHaveTextContent('Rejected · Signal');
+    expect(rejectNode).toHaveAttribute('aria-label', 'reject, Rejected');
+
+    const otherNode = screen.getByTestId('step-sig-other');
+    expect(otherNode.className).toContain('tp-tone-success');
+    expect(otherNode).toHaveTextContent('Completed · Signal');
+  });
+
+  it('applies stepStatus tone and label overrides in StepDrawer, Timeline Bar, and TimelineTooltip', () => {
+    const rejectStep = makeStep('Completed', {
+      id: 'sig-reject',
+      kind: 'signal',
+      name: 'reject',
+      startTime: '2026-01-01T00:00:10Z',
+    });
+    const extension = {
+      id: 'semantic-status',
+      matches: (s: WorkflowGraphNode) => s.kind === 'signal',
+      stepStatus: (s: WorkflowGraphNode) =>
+        s.name === 'reject'
+          ? { tone: 'danger' as const, label: 'Rejected' }
+          : undefined,
+    };
+    const row = {
+      id: rejectStep.id,
+      node: rejectStep,
+      shape: 'point' as const,
+      at: Date.parse('2026-01-01T00:00:10Z'),
+      span: {
+        start: Date.parse('2026-01-01T00:00:10Z'),
+        end: Date.parse('2026-01-01T00:00:10Z'),
+      },
+      tone: 'success' as const,
+      open: false,
+      dashed: false,
+      retries: 0,
+    };
+
+    render(
+      <StepExtensionsProvider value={[extension]}>
+        <StepDrawer
+          step={rejectStep}
+          nodes={[rejectStep]}
+          workflowRef={{
+            namespace: 'default',
+            workflowId: 'wf-1',
+            runId: 'run-1',
+          }}
+          workflowHref={() => '#'}
+          onClose={jest.fn()}
+          onSelectStep={jest.fn()}
+        />
+        <Bar
+          row={row}
+          win={{
+            start: Date.parse('2026-01-01T00:00:00Z'),
+            end: Date.parse('2026-01-01T00:01:00Z'),
+          }}
+          selected={false}
+          onSelect={jest.fn()}
+          onHover={jest.fn()}
+          onLeave={jest.fn()}
+        />
+        <TimelineTooltip row={row} x={0} y={0} above={false} />
+      </StepExtensionsProvider>,
+    );
+
+    const drawer = screen.getByTestId('step-drawer');
+    expect(drawer).toHaveTextContent('Rejected');
+    expect(drawer.querySelector('.tp-tone-danger')).not.toBeNull();
+
+    const bar = screen.getByTestId('timeline-bar-sig-reject');
+    expect(bar).toHaveAttribute('data-tone', 'danger');
+    expect(bar.className).toContain('tp-tone-danger');
+    expect(bar).toHaveAttribute('aria-label', 'reject, Rejected');
+
+    const tooltip = screen.getByTestId('timeline-tooltip');
+    expect(tooltip).toHaveTextContent('Rejected');
   });
 });

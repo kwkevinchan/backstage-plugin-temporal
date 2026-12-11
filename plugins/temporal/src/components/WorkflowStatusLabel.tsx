@@ -27,11 +27,23 @@ import {
   RiQuestionLine,
 } from '@remixicon/react';
 import { RUN_HELP } from './RunHelp';
-import { AnyStatus, statusLabel, statusTone } from './status';
+import { AnyStatus, statusLabel, statusTone, type Tone } from './status';
 import { tp } from './styles';
 
-function StatusIcon(props: { status: AnyStatus; size?: number }) {
+function StatusIcon(props: { status: AnyStatus; tone?: Tone; size?: number }) {
   const size = props.size ?? 16;
+  if (props.tone && props.tone !== statusTone(props.status)) {
+    switch (props.tone) {
+      case 'danger':
+        return <RiCloseCircleFill size={size} aria-hidden />;
+      case 'warning':
+        return <RiErrorWarningFill size={size} aria-hidden />;
+      case 'success':
+        return <RiCheckboxCircleFill size={size} aria-hidden />;
+      default:
+        break;
+    }
+  }
   switch (props.status) {
     case 'Running':
       return (
@@ -71,9 +83,14 @@ function StatusIcon(props: { status: AnyStatus; size?: number }) {
  *
  * @alpha
  */
-export function WorkflowStatusLabel(props: { status: AnyStatus }) {
-  const label = statusLabel(props.status);
-  if (props.status === 'Running') {
+export function WorkflowStatusLabel(props: {
+  status: AnyStatus;
+  tone?: Tone;
+  label?: string;
+}) {
+  const label = props.label ?? statusLabel(props.status);
+  const tone = props.tone ?? statusTone(props.status);
+  if (props.status === 'Running' && !props.tone) {
     // The spinner turns; with reduced motion requested it stands still as a
     // full ring.
     return (
@@ -88,13 +105,13 @@ export function WorkflowStatusLabel(props: { status: AnyStatus }) {
   }
   return (
     <span
-      className={tp('tp-status', `tp-tone-${statusTone(props.status)}`)}
+      className={tp('tp-status', `tp-tone-${tone}`)}
       data-status={props.status}
       // Continued as new is the Temporal name of the status; the title says
       // what it means.
       title={props.status === 'ContinuedAsNew' ? RUN_HELP : undefined}
     >
-      <StatusIcon status={props.status} />
+      <StatusIcon status={props.status} tone={props.tone} />
       <span className={tp('tp-status-text')}>{label}</span>
     </span>
   );

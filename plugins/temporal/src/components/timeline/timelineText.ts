@@ -44,9 +44,13 @@ export function rowName(
 export function rowLabel(
   row: TimelineRow,
   extensions: TemporalStepExtensionDef[] = [],
+  statusLabelOverride?: string,
 ): string {
   const { node } = row;
-  const parts = [rowName(row, extensions), statusLabel(node.status)];
+  const parts = [
+    rowName(row, extensions),
+    statusLabelOverride ?? statusLabel(node.status),
+  ];
   if (row.queued) parts.push(`queued ${duration(row.queued)}`);
   if (row.run && row.shape === 'bar') {
     parts.push(

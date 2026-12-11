@@ -41,5 +41,8 @@ export type {
   TemporalStepNodeProps,
   TemporalStepDrawerProps,
   TemporalEventGroupColumn,
+  TemporalStepContext,
   TemporalStepExtensionDef,
+  TemporalStepStatusOverride,
+  TemporalStepTone,
 } from './extensions';

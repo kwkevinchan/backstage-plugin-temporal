@@ -27,7 +27,10 @@ import { DefinitionList } from './DefinitionList';
 import { FailureView } from './FailureView';
 import { deadlineText, formatDuration, formatTime } from './format';
 import { JsonView, PayloadView } from './PayloadView';
-import { useStepExtensions } from './StepExtensionsContext';
+import {
+  useResolvedStepStatus,
+  useStepExtensions,
+} from './StepExtensionsContext';
 import { kindLabel } from './steps';
 import { WorkflowStatusLabel } from './WorkflowStatusLabel';
 import { tp } from './styles';
@@ -70,6 +73,7 @@ export interface StepDrawerProps {
 export function StepDrawer(props: StepDrawerProps) {
   const { step, workflowHref, onClose } = props;
   const stepExtensions = useStepExtensions(props.stepExtensions);
+  const resolvedStatus = useResolvedStepStatus(step, props.stepExtensions);
   const matching = stepExtensions.filter(ext => ext.matches(step));
   const duration =
     step.startTime && step.startTime !== step.endTime
@@ -116,7 +120,11 @@ export function StepDrawer(props: StepDrawerProps) {
             {titleText}
           </Text>
           <div style={{ marginTop: 4 }}>
-            <WorkflowStatusLabel status={step.status} />
+            <WorkflowStatusLabel
+              status={step.status}
+              tone={resolvedStatus.toneOverride}
+              label={resolvedStatus.labelOverride}
+            />
           </div>
         </div>
         <ButtonIcon

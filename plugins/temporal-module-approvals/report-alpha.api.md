@@ -12,6 +12,7 @@ import { IconElement } from '@backstage/frontend-plugin-api';
 import { JSX as JSX_2 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
 
 // @alpha
 const _default: FrontendModule;
@@ -92,6 +93,23 @@ export const temporalApprovalsPage: OverridableExtensionDefinition<{
     loader?: () => Promise<JSX_2.Element>;
     routeRef?: RouteRef;
     noHeader?: boolean;
+  };
+}>;
+
+// @alpha
+export const temporalApprovalStepExtensionBlueprint: OverridableExtensionDefinition<{
+  kind: 'temporal-step-extension';
+  name: 'approvals';
+  config: {};
+  configInput: {};
+  output: ExtensionDataRef<
+    TemporalStepExtensionDef,
+    'temporal.step-extension',
+    {}
+  >;
+  inputs: {};
+  params: {
+    extension: TemporalStepExtensionDef;
   };
 }>;
 

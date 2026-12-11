@@ -16,9 +16,11 @@
 
 import type { ReactNode } from 'react';
 import { formatTime } from '../format';
-import { useStepExtensions } from '../StepExtensionsContext';
+import {
+  useResolvedStepStatus,
+  useStepExtensions,
+} from '../StepExtensionsContext';
 import { kindLabel } from '../steps';
-import { statusLabel } from '../status';
 import { tp } from '../styles';
 import type { TimelineRow } from './timeline';
 import { duration, retryText, rowName } from './timelineText';
@@ -33,8 +35,9 @@ export function TimelineTooltip(props: {
   const { row } = props;
   const { node } = row;
   const extensions = useStepExtensions();
+  const resolvedStatus = useResolvedStepStatus(node);
   const items: [string, ReactNode][] = [
-    ['Status', statusLabel(node.status)],
+    ['Status', resolvedStatus.label],
     ['Waiting for', node.waitingFor],
     [
       'Scheduled',
