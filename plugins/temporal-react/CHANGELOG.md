@@ -1,5 +1,18 @@
 # @kwkevinchan/backstage-plugin-temporal-react
 
+## 0.3.0
+
+### Minor Changes
+
+- ea8ccb7: Add generic semantic step status overrides (`stepStatus` and `useWorkflowData`) to `TemporalStepExtensionDef` in `@kwkevinchan/backstage-plugin-temporal-react` and apply them across `StepNode`, `StepDrawer`, and the Timeline in `@kwkevinchan/backstage-plugin-temporal`.
+
+  Contribute `temporalApprovalStepExtension` from `@kwkevinchan/backstage-plugin-temporal-module-approvals` so completed `spec.approval.reject` signals/updates render with `danger` tone and `Rejected` status text (and `spec.approval.approve` renders with `success` tone and `Approved` status text) while workflows without `spec.approval` retain their default appearance.
+
+### Patch Changes
+
+- Updated dependencies [564092d]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

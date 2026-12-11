@@ -1,6 +1,6 @@
 {
   "name": "@kwkevinchan/backstage-plugin-temporal-node",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Node library for the Backstage Temporal plugin: shared Temporal client service, HTTP plugin client, access service ref, control extension point, and permission resource ref",
   "license": "Apache-2.0",
   "keywords": [
