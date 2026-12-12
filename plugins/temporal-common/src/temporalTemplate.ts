@@ -563,7 +563,10 @@ function isApprovalListenTask(
       names.add(spec.id.trim());
     }
   }
-  return names.has(approval.approve.name) && names.has(approval.reject.name);
+  return (
+    names.has(approval.approve.name) &&
+    (!approval.reject || names.has(approval.reject.name))
+  );
 }
 
 function allocateClearStepName(usedNames: Set<string>): string {

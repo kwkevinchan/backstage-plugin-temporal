@@ -59,6 +59,12 @@ export type TemporalWorkflowApprovalAction = {
   /** Signal or update handler name on the workflow. */
   name: string;
   /**
+   * Optional button label shown in the approvals UI (for example `Send Reply`
+   * for single-action human-input flows). Defaults to `Approve` / `Reject`
+   * in dual-action mode or `Submit` in single-action mode.
+   */
+  label?: string;
+  /**
    * Optional fixed properties merged into the submitted payload object, useful
    * when both approve and reject target a single decision handler (for example
    * `{ approved: true }` and `{ approved: false }`).
@@ -69,7 +75,7 @@ export type TemporalWorkflowApprovalAction = {
 /**
  * Optional approval configuration on a `TemporalWorkflow` entity, used by the
  * approvals UI module to list pending approvals, load a lazy summary, and send
- * approve or reject decisions.
+ * approve/reject decisions or single-action human responses.
  *
  * @public
  */
@@ -97,10 +103,13 @@ export type TemporalWorkflowApprovalSpec = {
    * even when `temporal.approval.notifications.enabled` is `true`.
    */
   notifyApprovers?: boolean;
-  /** Decision action sent when the approver clicks Approve. */
+  /** Decision action sent when the approver clicks Approve (or the sole action in single-action mode). */
   approve: TemporalWorkflowApprovalAction;
-  /** Decision action sent when the approver clicks Reject. */
-  reject: TemporalWorkflowApprovalAction;
+  /**
+   * Optional decision action sent when the approver clicks Reject. Omit for
+   * single-action reply flows (for example `ask_human`).
+   */
+  reject?: TemporalWorkflowApprovalAction;
 };
 
 /**
@@ -292,6 +301,9 @@ function parseApprovalAction(
     kind: obj.kind,
     name: obj.name.trim(),
   };
+  if (typeof obj.label === 'string' && obj.label.trim()) {
+    action.label = obj.label.trim();
+  }
   if (
     obj.args !== undefined &&
     typeof obj.args === 'object' &&
@@ -319,8 +331,8 @@ export function getTemporalWorkflowApproval(
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
   const approve = parseApprovalAction(obj.approve);
+  if (!approve) return undefined;
   const reject = parseApprovalAction(obj.reject);
-  if (!approve || !reject) return undefined;
   const searchAttribute =
     typeof obj.searchAttribute === 'string' && obj.searchAttribute.trim()
       ? obj.searchAttribute.trim()
@@ -347,6 +359,6 @@ export function getTemporalWorkflowApproval(
     ...(approvers && approvers.length > 0 ? { approvers } : {}),
     ...(notifyApprovers !== undefined ? { notifyApprovers } : {}),
     approve,
-    reject,
+    ...(reject ? { reject } : {}),
   };
 }

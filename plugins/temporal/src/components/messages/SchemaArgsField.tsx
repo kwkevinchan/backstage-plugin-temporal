@@ -130,6 +130,74 @@ export function SchemaArgsField(props: MessageArgsFieldProps) {
   );
 }
 
+const DEFAULT_TEXTAREA_ROWS = 4;
+
+function isMultilineStringSchema(node: Record<string, unknown>): boolean {
+  if (node.type !== 'string') return false;
+  return (
+    node['ui:widget'] === 'textarea' ||
+    node['x-multiline'] === true ||
+    node.multiline === true ||
+    node.format === 'textarea' ||
+    node.format === 'multiline'
+  );
+}
+
+function textareaRowsOf(node: Record<string, unknown>): number {
+  const uiOpts = node['ui:options'];
+  const raw =
+    (uiOpts && typeof uiOpts === 'object' && !Array.isArray(uiOpts)
+      ? (uiOpts as Record<string, unknown>).rows
+      : undefined) ?? node['x-rows'];
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.min(20, Math.max(2, Math.floor(raw)));
+  }
+  return DEFAULT_TEXTAREA_ROWS;
+}
+
+/**
+ * Derives an RJSF `UiSchema` from JSON Schema metadata so string fields marked
+ * with `'ui:widget': 'textarea'`, `'x-multiline': true`, `multiline: true`,
+ * or `format: 'textarea' | 'multiline'` render as resizable `<textarea>` inputs.
+ */
+function buildPropertyUiSchema(node: unknown): UiSchema | undefined {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) {
+    return undefined;
+  }
+  const obj = node as Record<string, unknown>;
+  if (isMultilineStringSchema(obj)) {
+    return {
+      'ui:widget': 'textarea',
+      'ui:options': { rows: textareaRowsOf(obj) },
+    };
+  }
+  const out: UiSchema = {};
+  let hasEntries = false;
+  if (
+    obj.properties &&
+    typeof obj.properties === 'object' &&
+    !Array.isArray(obj.properties)
+  ) {
+    for (const [key, propSchema] of Object.entries(
+      obj.properties as Record<string, unknown>,
+    )) {
+      const child = buildPropertyUiSchema(propSchema);
+      if (child) {
+        out[key] = child;
+        hasEntries = true;
+      }
+    }
+  }
+  if (obj.items) {
+    const child = buildPropertyUiSchema(obj.items);
+    if (child) {
+      out.items = child;
+      hasEntries = true;
+    }
+  }
+  return hasEntries ? out : undefined;
+}
+
 function SchemaForm(props: MessageArgsFieldProps & { schema: JsonObject }) {
   const { messageDefinition, userEntityRef, onChange } = props;
   const schema = props.schema as RJSFSchema;
@@ -160,13 +228,23 @@ function SchemaForm(props: MessageArgsFieldProps & { schema: JsonObject }) {
         : { args: [data === undefined ? null : data] },
     );
   }, [data, schema, onChange]);
-  const uiSchema = useMemo<UiSchema>(
-    () => ({
+  const uiSchema = useMemo<UiSchema>(() => {
+    const derived = buildPropertyUiSchema(schema) ?? {};
+    return {
+      ...derived,
       'ui:submitButtonOptions': { norender: true },
-      ...(field ? { [field]: { 'ui:readonly': true } } : {}),
-    }),
-    [field],
-  );
+      ...(field
+        ? {
+            [field]: {
+              ...(typeof derived[field] === 'object' && derived[field] !== null
+                ? (derived[field] as UiSchema)
+                : {}),
+              'ui:readonly': true,
+            },
+          }
+        : {}),
+    };
+  }, [schema, field]);
   return (
     <div className={tp('tp-schema-form')} data-testid="message-form">
       <Form

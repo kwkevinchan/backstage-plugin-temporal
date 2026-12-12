@@ -96,7 +96,10 @@ export function ApprovalDrawer(props: {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
 
-  const activeAction = approval?.[decisionMode];
+  const isSingleAction = Boolean(approval?.approve && !approval?.reject);
+  const activeAction = isSingleAction
+    ? approval?.approve
+    : approval?.[decisionMode];
   const activeMessageSpec = activeAction
     ? findMessageSpec(entityInfo?.entity, activeAction)
     : undefined;
@@ -204,11 +207,15 @@ export function ApprovalDrawer(props: {
           { entityRef },
         );
       }
+      const dualSentLabel =
+        decisionMode === 'approve'
+          ? approval?.approve.label || 'Approval'
+          : approval?.reject?.label || 'Rejection';
+      const sentLabel = isSingleAction
+        ? approval?.approve.label || 'Response'
+        : dualSentLabel;
       alertApi?.post({
-        message:
-          decisionMode === 'approve'
-            ? `Approval sent for ${workflow.workflowId}.`
-            : `Rejection sent for ${workflow.workflowId}.`,
+        message: `${sentLabel} sent for ${workflow.workflowId}.`,
         severity: 'success',
         display: 'transient',
       });
@@ -227,6 +234,15 @@ export function ApprovalDrawer(props: {
   })}`;
 
   const approvers = resolveItemApprovers(item);
+  const approveButtonLabel = approval?.approve.label || 'Approve';
+  const rejectButtonLabel = approval?.reject?.label || 'Reject';
+  const dualSubmitLabel =
+    decisionMode === 'approve'
+      ? `Confirm ${approveButtonLabel}`
+      : `Confirm ${rejectButtonLabel}`;
+  const submitButtonLabel = isSingleAction
+    ? approval?.approve.label || 'Submit'
+    : dualSubmitLabel;
 
   return (
     <PanelCard
@@ -282,25 +298,29 @@ export function ApprovalDrawer(props: {
 
         {approval && controlsEnabled && activeAction && (
           <Flex direction="column" gap="3">
-            <Flex gap="2">
-              <Button
-                variant={decisionMode === 'approve' ? 'primary' : 'secondary'}
-                size="small"
-                onPress={() => setDecisionMode('approve')}
-              >
-                Approve
-              </Button>
-              <Button
-                variant={decisionMode === 'reject' ? 'primary' : 'secondary'}
-                size="small"
-                onPress={() => setDecisionMode('reject')}
-              >
-                Reject
-              </Button>
-            </Flex>
+            {!isSingleAction && (
+              <Flex gap="2">
+                <Button
+                  variant={decisionMode === 'approve' ? 'primary' : 'secondary'}
+                  size="small"
+                  onPress={() => setDecisionMode('approve')}
+                >
+                  {approveButtonLabel}
+                </Button>
+                <Button
+                  variant={decisionMode === 'reject' ? 'primary' : 'secondary'}
+                  size="small"
+                  onPress={() => setDecisionMode('reject')}
+                >
+                  {rejectButtonLabel}
+                </Button>
+              </Flex>
+            )}
 
             <SchemaArgsField
-              key={`${workflow.runId}:${decisionMode}:${activeAction.name}`}
+              key={`${workflow.runId}:${
+                isSingleAction ? 'single' : decisionMode
+              }:${activeAction.name}`}
               messageDefinition={activeMessageDefinition}
               userEntityRef={userEntityRef}
               onChange={setParsedArgs}
@@ -315,9 +335,7 @@ export function ApprovalDrawer(props: {
                 isDisabled={submitting || 'error' in parsedArgs}
                 onPress={() => void submitDecision()}
               >
-                {decisionMode === 'approve'
-                  ? 'Confirm Approve'
-                  : 'Confirm Reject'}
+                {submitButtonLabel}
               </Button>
             </Flex>
           </Flex>

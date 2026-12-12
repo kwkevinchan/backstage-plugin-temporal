@@ -669,6 +669,154 @@ describe('TemporalApprovalsPage', () => {
       screen.getByText(/ApprovalPending: ApprovalPending is not a registered/),
     ).toBeInTheDocument();
   });
+
+  it('supports single-action ask_human reply with multiline textarea, userField attribution, and approvers filtering', async () => {
+    const user = userEvent.setup();
+    const entities = [
+      {
+        apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+        kind: TEMPORAL_WORKFLOW_KIND,
+        metadata: {
+          name: 'code-agent-ask-human',
+          namespace: 'default',
+          title: 'Code Agent Question',
+        },
+        spec: {
+          owner: 'group:default/platform',
+          workflowType: 'codeAgentWorkflow',
+          messages: {
+            signals: [
+              {
+                name: 'humanAnswer',
+                userField: 'answeredBy',
+                inputSchema: {
+                  type: 'object',
+                  required: ['answer'],
+                  properties: {
+                    answer: {
+                      type: 'string',
+                      title: 'Your Answer',
+                      'ui:widget': 'textarea',
+                    },
+                    answeredBy: {
+                      type: 'string',
+                      title: 'Answered By',
+                    },
+                  },
+                },
+              },
+            ],
+          },
+          approval: {
+            approvers: ['group:default/platform-eng'],
+            approve: {
+              kind: 'signal',
+              name: 'humanAnswer',
+              label: 'Send Reply',
+            },
+          },
+        },
+      },
+    ];
+
+    const temporalApi = {
+      listWorkflows: jest.fn().mockResolvedValue({
+        items: [
+          {
+            namespace: 'default',
+            workflowId: 'agent-run-1',
+            runId: 'run-agent-1',
+            workflowType: 'codeAgentWorkflow',
+            status: 'Running',
+            initiator: 'user:default/bob',
+            approvers: ['group:default/platform-eng'],
+            startTime: new Date().toISOString(),
+          },
+        ],
+      }),
+      getWorkflowHistory: jest.fn().mockResolvedValue({ events: [] }),
+      signalWorkflow: jest.fn().mockResolvedValue({ runId: 'run-agent-1' }),
+    } as unknown as TemporalApi;
+    const catalogApi = {
+      getEntities: jest.fn().mockResolvedValue({ items: entities }),
+    } as unknown as CatalogApi;
+    const identityApi = {
+      getBackstageIdentity: jest.fn().mockResolvedValue({
+        type: 'user',
+        userEntityRef: 'user:default/alice',
+        ownershipEntityRefs: [
+          'user:default/alice',
+          'group:default/platform-eng',
+        ],
+      }),
+    } as unknown as IdentityApi;
+    const alertApi = { post: jest.fn() } as unknown as AlertApi;
+
+    render(
+      <MemoryRouter>
+        <TestApiProvider
+          apis={[
+            [temporalApiRef, temporalApi],
+            [catalogApiRef, catalogApi],
+            [identityApiRef, identityApi],
+            [alertApiRef, alertApi],
+            [configApiRef, mockApis.config({ data: {} })],
+          ]}
+        >
+          <TemporalApprovalsPage />
+        </TestApiProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Awaiting my approval (1)')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('approval-row-agent-run-1')).toHaveTextContent(
+      'Approvers: group:default/platform-eng',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('approval-drawer')).toBeInTheDocument();
+    });
+
+    // Single-action mode hides Approve / Reject toggle buttons
+    expect(
+      screen.queryByRole('button', { name: 'Approve' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Reject' }),
+    ).not.toBeInTheDocument();
+
+    const answerInput = screen.getByLabelText(/Your Answer/);
+    expect(answerInput.tagName).toBe('TEXTAREA');
+    await user.type(
+      answerInput,
+      'Use Postgres 16.{enter}Keep migrations strict.',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Send Reply' }));
+
+    await waitFor(() => {
+      expect(temporalApi.signalWorkflow).toHaveBeenCalledWith(
+        {
+          namespace: 'default',
+          workflowId: 'agent-run-1',
+          runId: 'run-agent-1',
+        },
+        {
+          name: 'humanAnswer',
+          args: [
+            {
+              answer: 'Use Postgres 16.\nKeep migrations strict.',
+              answeredBy: 'user:default/alice',
+            },
+          ],
+        },
+        { entityRef: 'temporalworkflow:default/code-agent-ask-human' },
+      );
+    });
+  });
 });
 
 describe('TemporalPendingApprovalsCard', () => {

@@ -94,6 +94,7 @@ export function resolveApprovalStepStatus(
   if (step.status !== 'Completed') return undefined;
 
   if (
+    approval.reject &&
     step.kind === approval.reject.kind &&
     step.name === approval.reject.name
   ) {
