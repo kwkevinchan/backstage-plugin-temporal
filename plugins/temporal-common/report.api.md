@@ -348,6 +348,7 @@ export interface TemporalTemplateTranspileResult {
 export type TemporalWorkflowApprovalAction = {
   kind: 'signal' | 'update';
   name: string;
+  label?: string;
   args?: JsonObject;
 };
 
@@ -358,7 +359,7 @@ export type TemporalWorkflowApprovalSpec = {
   approvers?: string[];
   notifyApprovers?: boolean;
   approve: TemporalWorkflowApprovalAction;
-  reject: TemporalWorkflowApprovalAction;
+  reject?: TemporalWorkflowApprovalAction;
 };
 
 // @public

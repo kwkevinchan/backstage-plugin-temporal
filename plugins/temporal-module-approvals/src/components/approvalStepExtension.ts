@@ -94,6 +94,7 @@ export function resolveApprovalStepStatus(
   if (step.status !== 'Completed') return undefined;
 
   if (
+    approval.reject &&
     step.kind === approval.reject.kind &&
     step.name === approval.reject.name
   ) {
@@ -103,7 +104,10 @@ export function resolveApprovalStepStatus(
     step.kind === approval.approve.kind &&
     step.name === approval.approve.name
   ) {
-    return { tone: 'success', label: 'Approved' };
+    const label = approval.reject
+      ? 'Approved'
+      : approval.approve.label ?? 'Submitted';
+    return { tone: 'success', label };
   }
   return undefined;
 }

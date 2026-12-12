@@ -111,6 +111,11 @@
   border: 1px solid var(--bui-border-2);
   border-radius: var(--bui-radius-2, 4px);
 }
+.tp-schema-form :global(textarea.form-control) {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.45;
+}
 .tp-schema-form :global(.form-control:focus) {
   outline: 2px solid var(--bui-ring);
   outline-offset: 1px;

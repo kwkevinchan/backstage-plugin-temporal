@@ -93,6 +93,32 @@ describe('resolveApprovalStepStatus', () => {
     ).toEqual({ tone: 'success', label: 'Approved' });
   });
 
+  it('uses approve.label or Submitted for single-action spec.approval without reject', () => {
+    expect(
+      resolveApprovalStepStatus(
+        makeNode({ kind: 'signal', name: 'humanAnswer' }),
+        {
+          searchAttribute: 'ApprovalPending',
+          approve: {
+            kind: 'signal',
+            name: 'humanAnswer',
+            label: 'Send Reply',
+          },
+        },
+      ),
+    ).toEqual({ tone: 'success', label: 'Send Reply' });
+
+    expect(
+      resolveApprovalStepStatus(
+        makeNode({ kind: 'signal', name: 'humanAnswer' }),
+        {
+          searchAttribute: 'ApprovalPending',
+          approve: { kind: 'signal', name: 'humanAnswer' },
+        },
+      ),
+    ).toEqual({ tone: 'success', label: 'Submitted' });
+  });
+
   it('returns undefined for kind mismatch, non-approval signals, non-completed steps, or missing spec.approval', () => {
     expect(
       resolveApprovalStepStatus(

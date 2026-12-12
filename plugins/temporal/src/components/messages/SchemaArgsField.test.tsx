@@ -15,6 +15,7 @@
  */
 
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderInTestApp } from '@backstage/test-utils';
 import type { JsonObject } from '@backstage/types';
 import validator from '@rjsf/validator-ajv8';
@@ -148,5 +149,42 @@ describe('SchemaArgsField', () => {
     expect(await fallbackNote(onChange)).toMatch(
       /form of the input schema could not be shown/,
     );
+  });
+
+  it('renders multiline string fields as textarea and preserves newlines in args', async () => {
+    const user = userEvent.setup();
+    const onChange = await render({
+      type: 'object',
+      required: ['answer'],
+      properties: {
+        answer: {
+          type: 'string',
+          title: 'Answer',
+          'ui:widget': 'textarea',
+          'ui:options': { rows: 6 },
+        },
+        notes: {
+          type: 'string',
+          title: 'Notes',
+          'x-multiline': true,
+        },
+        summary: {
+          type: 'string',
+          title: 'Summary',
+          format: 'textarea',
+        },
+      },
+    });
+
+    const answerField = screen.getByLabelText(/Answer/);
+    expect(answerField.tagName).toBe('TEXTAREA');
+    expect(answerField).toHaveAttribute('rows', '6');
+    expect(screen.getByLabelText(/Notes/).tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText(/Summary/).tagName).toBe('TEXTAREA');
+
+    await user.type(answerField, 'Line 1{enter}Line 2');
+    expect(onChange).toHaveBeenLastCalledWith({
+      args: [expect.objectContaining({ answer: 'Line 1\nLine 2' })],
+    });
   });
 });

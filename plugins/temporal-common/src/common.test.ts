@@ -19,8 +19,11 @@ import {
   buildEntityWorkflowsPath,
   buildWorkflowPath,
   buildWorkflowRunPath,
+  getTemporalWorkflowApproval,
   isTemporalAvailable,
   parseTemporalAnnotations,
+  TEMPORAL_WORKFLOW_API_VERSION,
+  TEMPORAL_WORKFLOW_KIND,
   temporalPermissions,
 } from './index';
 
@@ -110,5 +113,38 @@ describe('temporal common', () => {
       ['temporal.workflow.terminate', 'catalog-entity'],
       ['temporal.workflow.rerun', 'catalog-entity'],
     ]);
+  });
+
+  it('parses single-action spec.approval and returns undefined when reject is present but invalid', () => {
+    const baseEntity = (approval: Record<string, any>): Entity => ({
+      apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+      kind: TEMPORAL_WORKFLOW_KIND,
+      metadata: { name: 'ask-human' },
+      spec: {
+        owner: 'group:default/platform',
+        workflowType: 'codeAgentWorkflow',
+        approval,
+      },
+    });
+
+    expect(
+      getTemporalWorkflowApproval(
+        baseEntity({
+          approve: { kind: 'signal', name: 'humanAnswer', label: 'Send Reply' },
+        }),
+      ),
+    ).toEqual({
+      searchAttribute: 'ApprovalPending',
+      approve: { kind: 'signal', name: 'humanAnswer', label: 'Send Reply' },
+    });
+
+    expect(
+      getTemporalWorkflowApproval(
+        baseEntity({
+          approve: { kind: 'signal', name: 'approve' },
+          reject: { kind: 'signl', name: 'reject' },
+        }),
+      ),
+    ).toBeUndefined();
   });
 });
