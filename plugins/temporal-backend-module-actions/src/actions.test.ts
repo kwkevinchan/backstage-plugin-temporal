@@ -589,6 +589,92 @@ describe('start-workflow', () => {
       invoke('start-workflow', { entityRef: 'temporalworkflow:default/r' }),
     ).rejects.toThrow(/refused this.*Missing temporal\.workflow\.start/);
   });
+
+  it('forwards workflowIdReusePolicy to client.start and rejects invalid values', async () => {
+    const { client, invoke } = setup();
+    client.start.mockResolvedValue({
+      namespace: 'default',
+      workflowId: 'grant-1',
+      runId: 'run-1',
+    });
+
+    await invoke('start-workflow', {
+      entityRef: 'temporalworkflow:default/release',
+      workflowId: 'grant-1',
+      workflowIdReusePolicy: 'REJECT_DUPLICATE',
+      args: { taskId: 't-1' },
+    });
+
+    expect(client.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workflowId: 'grant-1',
+        workflowIdReusePolicy: 'REJECT_DUPLICATE',
+        args: [{ taskId: 't-1' }],
+      }),
+      expect.anything(),
+    );
+
+    await expect(
+      invoke('start-workflow', {
+        entityRef: 'temporalworkflow:default/release',
+        workflowId: 'grant-2',
+        workflowIdReusePolicy: 'INVALID_POLICY',
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('applies defaultWorkflowIdReusePolicy when input omits it and lets input override', async () => {
+    const { client, invoke } = setup(
+      [],
+      {},
+      { defaultWorkflowIdReusePolicy: 'REJECT_DUPLICATE' },
+    );
+    client.start.mockResolvedValue({
+      namespace: 'default',
+      workflowId: 'wf-default',
+      runId: 'run-1',
+    });
+
+    await invoke('start-workflow', {
+      workflowType: 'orderWorkflow',
+      taskQueue: 'orders',
+      workflowId: 'wf-default',
+    });
+    expect(client.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        workflowId: 'wf-default',
+        workflowIdReusePolicy: 'REJECT_DUPLICATE',
+      }),
+      expect.anything(),
+    );
+
+    await invoke('start-workflow', {
+      workflowType: 'orderWorkflow',
+      taskQueue: 'orders',
+      workflowId: 'wf-override',
+      workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',
+    });
+    expect(client.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        workflowId: 'wf-override',
+        workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('documents structured JSON args and forbids stringified JSON in schema', async () => {
+    const { registry } = setup();
+    const { actions } = await registry.list();
+    const startAction = actions.find(a => a.name === 'start-workflow');
+    const argsProp = (
+      startAction?.schema?.input as {
+        properties?: Record<string, { description?: string }>;
+      }
+    )?.properties?.args;
+    expect(argsProp?.description).toMatch(/JSON object.*JSON array/i);
+    expect(argsProp?.description).toMatch(/do NOT serialize.*JSON string/i);
+  });
 });
 
 describe('signal-workflow', () => {

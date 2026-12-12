@@ -14,14 +14,16 @@
  * limitations under the License.
  */
 
+import { InputError } from '@backstage/errors';
 import {
   coreServices,
   createBackendModule,
 } from '@backstage/backend-plugin-api';
 import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import type { WorkflowIdReusePolicy } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { TemporalPluginClient } from '@kwkevinchan/backstage-plugin-temporal-node';
-import { registerTemporalActions } from './actions';
+import { registerTemporalActions, WORKFLOW_ID_REUSE_POLICIES } from './actions';
 
 /**
  * Module of the Temporal plugin that registers the actions
@@ -54,6 +56,25 @@ export const temporalActionsModule = createBackendModule({
         catalog: catalogServiceRef,
       },
       async init({ actionsRegistry, discovery, auth, config, catalog }) {
+        const rawReusePolicy = config.getOptionalString(
+          'temporal.actions.defaultWorkflowIdReusePolicy',
+        );
+        let defaultWorkflowIdReusePolicy: WorkflowIdReusePolicy | undefined;
+        if (rawReusePolicy !== undefined) {
+          if (
+            !(WORKFLOW_ID_REUSE_POLICIES as readonly string[]).includes(
+              rawReusePolicy,
+            )
+          ) {
+            throw new InputError(
+              `Invalid temporal.actions.defaultWorkflowIdReusePolicy "${rawReusePolicy}". Expected one of: ${WORKFLOW_ID_REUSE_POLICIES.join(
+                ', ',
+              )}`,
+            );
+          }
+          defaultWorkflowIdReusePolicy =
+            rawReusePolicy as WorkflowIdReusePolicy;
+        }
         registerTemporalActions(actionsRegistry, {
           client: new TemporalPluginClient(discovery, auth),
           auth,
@@ -63,6 +84,7 @@ export const temporalActionsModule = createBackendModule({
           allowServiceWrites:
             config.getOptionalBoolean('temporal.actions.allowServiceWrites') ??
             false,
+          defaultWorkflowIdReusePolicy,
           resultSummaryWorkflowTypes:
             config.getOptionalStringArray(
               'temporal.actions.resultSummary.workflowTypes',

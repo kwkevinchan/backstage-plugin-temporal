@@ -36,6 +36,7 @@ import {
   type WorkflowFailure,
   type WorkflowGraphNode,
   type WorkflowGraphResponse,
+  type WorkflowIdReusePolicy,
   type WorkflowMessageResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
@@ -54,6 +55,13 @@ import {
   type ResultSummary,
 } from './statusExtras';
 
+/** Valid workflow ID reuse policies accepted by `start-workflow`. */
+export const WORKFLOW_ID_REUSE_POLICIES = [
+  'ALLOW_DUPLICATE',
+  'ALLOW_DUPLICATE_FAILED_ONLY',
+  'REJECT_DUPLICATE',
+] as const satisfies readonly WorkflowIdReusePolicy[];
+
 /** The zod that the registry gives to a schema. */
 type Zod = Parameters<
   ActionsRegistryActionOptions<any, any>['schema']['input']
@@ -71,6 +79,11 @@ export interface TemporalActionsOptions extends WorkflowNamespaceOptions {
    * actions. Defaults to false.
    */
   allowServiceWrites?: boolean;
+  /**
+   * Default `workflowIdReusePolicy` forwarded by `start-workflow` when the
+   * caller does not supply one.
+   */
+  defaultWorkflowIdReusePolicy?: WorkflowIdReusePolicy;
   /**
    * The workflow types whose result `get-workflow` may read, to return a
    * bounded `summary` and `artifacts` once a run has completed. Empty or left
@@ -578,11 +591,17 @@ export function registerTemporalActions(
             .describe(
               'Workflow ID; one is made from the workflow type when left out. Starting again with the same ID fails while that workflow is still running',
             ),
+          workflowIdReusePolicy: z
+            .enum(WORKFLOW_ID_REUSE_POLICIES)
+            .optional()
+            .describe(
+              'Policy when a closed run already used workflowId: ALLOW_DUPLICATE, ALLOW_DUPLICATE_FAILED_ONLY, or REJECT_DUPLICATE',
+            ),
           args: z
             .any()
             .optional()
             .describe(
-              'Arguments: an array is the argument list, any other value the only argument',
+              'Arguments as a JSON object (single argument) or JSON array (argument list). Pass structured JSON directly; do NOT serialize an object or array into a JSON string.',
             ),
         }),
       output: z =>
@@ -599,6 +618,8 @@ export function registerTemporalActions(
       if (!entityRef && (!workflowType || !taskQueue)) {
         throw new InputError('Give entityRef, or workflowType and taskQueue');
       }
+      const workflowIdReusePolicy =
+        input.workflowIdReusePolicy ?? options.defaultWorkflowIdReusePolicy;
       const started = await client.start(
         {
           entityRef,
@@ -606,6 +627,7 @@ export function registerTemporalActions(
           taskQueue,
           namespace: entityRef ? undefined : namespace,
           workflowId,
+          ...(workflowIdReusePolicy ? { workflowIdReusePolicy } : {}),
           args: exampleArgs(input.args as JsonValue | undefined),
         },
         credentials,

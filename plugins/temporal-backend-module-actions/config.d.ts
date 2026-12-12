@@ -29,6 +29,16 @@ export interface Config {
        */
       allowServiceWrites?: boolean;
       /**
+       * Default `workflowIdReusePolicy` applied by `start-workflow` when the
+       * caller does not specify one (`ALLOW_DUPLICATE`,
+       * `ALLOW_DUPLICATE_FAILED_ONLY`, or `REJECT_DUPLICATE`). Left out: uses
+       * the Temporal server default.
+       */
+      defaultWorkflowIdReusePolicy?:
+        | 'ALLOW_DUPLICATE'
+        | 'ALLOW_DUPLICATE_FAILED_ONLY'
+        | 'REJECT_DUPLICATE';
+      /**
        * Lets `get-workflow` return a bounded `summary` and `artifacts` of a
        * completed run. Off unless `workflowTypes` lists the type of the run:
        * the action then reads the result of that run as the caller (the
