@@ -332,7 +332,11 @@ export function getTemporalWorkflowApproval(
   const obj = raw as Record<string, unknown>;
   const approve = parseApprovalAction(obj.approve);
   if (!approve) return undefined;
-  const reject = parseApprovalAction(obj.reject);
+  let reject: TemporalWorkflowApprovalAction | undefined;
+  if (obj.reject !== undefined) {
+    reject = parseApprovalAction(obj.reject);
+    if (!reject) return undefined;
+  }
   const searchAttribute =
     typeof obj.searchAttribute === 'string' && obj.searchAttribute.trim()
       ? obj.searchAttribute.trim()

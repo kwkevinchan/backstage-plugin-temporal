@@ -110,7 +110,7 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 - `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性。自寫 worker 流程須自行在等待簽核時 upsert 為 `true`，決定後設為 `false`。由 `TemporalTemplate` 轉譯出的流程會自動注入。
 - `approvers` _（選填）_：預期審核對象的 Backstage 實體參照清單（`group:...` 或 `user:...`）。這個欄位用來篩選並顯示 `/temporal-approvals` 的 **Awaiting my approval** 頁籤，在單筆執行未帶入 `temporal.searchAttributes.approvers` 時使用。`spec.owner` 僅代表流程維護團隊，絕不當作審核人。`approvers` 只用於收件匣篩選與顯示，誰能核准一律由 Backstage Permission Policy 決定。有權啟動流程的人也可自行填入單筆 `approvers` 值。
 - `summaryQuery` _（選填）_：唯讀 Temporal Query 名稱，供核准抽屜顯示結構化摘要（省略時退回顯示流程起始輸入）。
-- `approve` 與 `reject`：各自指定 `kind`（`signal` 或 `update`）、`name` 與選填的固定 `args`。
+- `approve`（必填）與 `reject` _（選填）_：各自指定 `kind`（`signal` 或 `update`）、`name`、選填的 `label`（抽屜按鈕文字）與選填的固定 `args`。省略 `reject` 時進入單一按鈕模式（例如人類自由文字回覆），抽屜僅顯示單一送出鈕而非核准／駁回切換鈕。
 
 ## `TemporalTemplate`（混合式簽核範本）
 

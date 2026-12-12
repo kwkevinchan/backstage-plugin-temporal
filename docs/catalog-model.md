@@ -201,8 +201,11 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
 - `summaryQuery` _(optional)_: Name of a read-only Temporal Query returning a
   structured summary for the approval drawer (falls back to workflow start input
   when omitted).
-- `approve` and `reject`: Each specifies `kind` (`signal` or `update`), `name`,
-  and optional fixed `args`.
+- `approve` (required) and `reject` _(optional)_: Each specifies `kind`
+  (`signal` or `update`), `name`, optional `label` (button text in the approval
+  drawer), and optional fixed `args`. Omit `reject` for single-action reply
+  flows (such as human-input questions); the drawer then shows a single submit
+  button instead of an Approve/Reject toggle.
 
 ## `TemporalTemplate` (hybrid approval templates)
 
