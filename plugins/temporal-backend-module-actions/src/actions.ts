@@ -48,6 +48,7 @@ import {
 } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
   approvalSignalOf,
+  reauthSignalOf,
   MAX_ARTIFACTS,
   MAX_AWAITED_LENGTH,
   MAX_SUMMARY_LENGTH,
@@ -406,7 +407,7 @@ export function registerTemporalActions(
     name: 'get-workflow',
     title: 'Get a Temporal workflow run',
     description:
-      'Shows one Temporal workflow run: its status, type, start and close time, who started it, a summary of its steps (how many are completed, running and failed, and which run now), the failure of a run that failed, and the link to its page in Backstage. A run that waits for an approval has inputRequired and, when it says who has to approve, awaited. A completed run of a workflow type that the administrator allowed also has a short plain-text summary and a few artifact links. Use it to answer where a workflow is, or why it failed. Only reads. The failure has the message and causes only; stack traces, step payloads and the result of the workflow are not returned.',
+      'Shows one Temporal workflow run: its status, type, start and close time, who started it, a summary of its steps (how many are completed, running and failed, and which run now), the failure of a run that failed, and the link to its page in Backstage. A run that waits for an approval has inputRequired and, when it says who has to approve, awaited. A run that waits for its initiator to sign in again has reauthRequired. A completed run of a workflow type that the administrator allowed also has a short plain-text summary and a few artifact links. Use it to answer where a workflow is, or why it failed. Only reads. The failure has the message and causes only; stack traces, step payloads and the result of the workflow are not returned.',
     attributes: { readOnly: true, destructive: false, idempotent: true },
     schema: {
       input: z => z.object(workflowFields(z)),
@@ -497,6 +498,12 @@ export function registerTemporalActions(
             .describe(
               'Who has to approve, while inputRequired is true and the run says so; left out otherwise',
             ),
+          reauthRequired: z
+            .boolean()
+            .optional()
+            .describe(
+              'True while a running run waits for its initiator to sign in again; left out otherwise',
+            ),
           summary: z
             .string()
             .max(MAX_SUMMARY_LENGTH)
@@ -527,6 +534,7 @@ export function registerTemporalActions(
         client.graph(ref, input.entityRef, credentials),
       ]);
       const approval = approvalSignalOf(detail);
+      const reauth = reauthSignalOf(detail);
       const report =
         detail.status === 'Completed' &&
         options.resultSummaryWorkflowTypes?.includes(detail.workflowType)
@@ -550,6 +558,7 @@ export function registerTemporalActions(
           steps: summarizeSteps(graph),
           failure: detail.failure ? describeFailure(detail.failure) : undefined,
           ...approval,
+          ...reauth,
           ...report,
         },
       };

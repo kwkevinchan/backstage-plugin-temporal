@@ -403,6 +403,27 @@ describe('get-workflow', () => {
       expect(client.result).not.toHaveBeenCalled();
     });
 
+    it('adds reauthRequired while a running run waits to sign in again', async () => {
+      const { client, invoke } = setup();
+      client.graph.mockResolvedValue(graph());
+      client.describe.mockResolvedValue(
+        detail({ searchAttributes: { ReauthPending: true } }),
+      );
+      const { output } = await get(invoke);
+      expect(output).toMatchObject({ status: 'Running', reauthRequired: true });
+      expect(output).not.toHaveProperty('inputRequired');
+
+      for (const over of [
+        { searchAttributes: { ReauthPending: false } },
+        { searchAttributes: {} },
+        { status: 'Completed', searchAttributes: { ReauthPending: true } },
+      ]) {
+        client.describe.mockResolvedValue(detail(over));
+        const { output: other } = await get(invoke);
+        expect(other).not.toHaveProperty('reauthRequired');
+      }
+    });
+
     it('leaves both out when the run does not wait, or has closed', async () => {
       const { client, invoke } = setup();
       client.graph.mockResolvedValue(graph());

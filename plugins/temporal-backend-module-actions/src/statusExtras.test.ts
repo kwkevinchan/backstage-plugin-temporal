@@ -16,6 +16,7 @@
 
 import {
   approvalSignalOf,
+  reauthSignalOf,
   boundedText,
   summarizeResult,
   MAX_ARTIFACTS,
@@ -73,6 +74,35 @@ describe('boundedText', () => {
     expect(boundedText(42, 10)).toBeUndefined();
     expect(boundedText({ a: 1 }, 10)).toBeUndefined();
     expect(boundedText(undefined, 10)).toBeUndefined();
+  });
+});
+
+describe('reauthSignalOf', () => {
+  const run = (status: string, searchAttributes?: object) => ({
+    status: status as any,
+    searchAttributes: searchAttributes as any,
+  });
+
+  it('is reauthRequired while a running run waits to sign in again', () => {
+    expect(reauthSignalOf(run('Running', { ReauthPending: true }))).toEqual({
+      reauthRequired: true,
+    });
+    expect(reauthSignalOf(run('Running', { ReauthPending: [true] }))).toEqual({
+      reauthRequired: true,
+    });
+  });
+
+  it('is left out when the run does not wait, or has closed', () => {
+    for (const detail of [
+      run('Running', { ReauthPending: false }),
+      run('Running', { ApprovalPending: true }),
+      run('Running', {}),
+      run('Running'),
+      run('Completed', { ReauthPending: true }),
+      run('Failed', { ReauthPending: true }),
+    ]) {
+      expect(reauthSignalOf(detail)).toBeUndefined();
+    }
   });
 });
 

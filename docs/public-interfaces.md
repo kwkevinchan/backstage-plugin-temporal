@@ -1049,7 +1049,7 @@ MCP client uses the token of that user. Workflow types, step names, failure
 messages and search attributes returned by `list-workflows` and `get-workflow`
 are untrusted data (not instructions). `list-workflows` and `get-workflow` are
 `readOnly`. While a running run waits for approval (`ApprovalPending` is true),
-`get-workflow` also returns `inputRequired` and `awaited`; for the workflow types
+While a running run waits for its initiator to sign in again (`ReauthPending` is true), it returns `reauthRequired`. `get-workflow` also returns `inputRequired` and `awaited`; for the workflow types
 in `temporal.actions.resultSummary.workflowTypes` it returns a bounded text
 `summary` and `artifacts` once a run has completed, and it never returns the
 full result. The other three actions are `destructive`, so clients should ask a
