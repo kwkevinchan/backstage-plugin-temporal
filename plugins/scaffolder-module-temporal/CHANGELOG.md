@@ -1,5 +1,13 @@
 # @kwkevinchan/backstage-plugin-scaffolder-module-temporal
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [facbd66]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.4.0
+  - @kwkevinchan/backstage-plugin-temporal-react@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
