@@ -1,5 +1,18 @@
 # @kwkevinchan/backstage-plugin-temporal-backend-module-actions
 
+## 0.4.0
+
+### Minor Changes
+
+- 1dc6951: Expose `workflowIdReusePolicy` (`ALLOW_DUPLICATE`, `ALLOW_DUPLICATE_FAILED_ONLY`, `REJECT_DUPLICATE`) on `temporal:start-workflow`, add optional `temporal.actions.defaultWorkflowIdReusePolicy` configuration, and clarify in the `args` schema description that structured JSON objects or arrays must not be serialized into JSON strings.
+- d7e6d46: `temporal:get-workflow` returns `reauthRequired: true` while a running run waits for its initiator to sign in again (`ReauthPending` search attribute is true), in the same way it returns `inputRequired` from `ApprovalPending`.
+
+### Patch Changes
+
+- Updated dependencies [facbd66]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.4.0
+  - @kwkevinchan/backstage-plugin-temporal-node@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @kwkevinchan/backstage-plugin-temporal-module-approvals
 
+## 0.4.0
+
+### Minor Changes
+
+- facbd66: Support multiline `<textarea>` fields in `SchemaArgsField` (via `'ui:widget': 'textarea'`, `'x-multiline': true`, `multiline: true`, or `format: 'textarea' | 'multiline'`) and add single-action reply mode plus optional custom button `label` to `TemporalWorkflowApprovalSpec` / `ApprovalDrawer` (allowing `spec.approval` to omit `reject` for `ask_human`-style workflows while keeping dual-button Approve/Reject flows unchanged).
+
+### Patch Changes
+
+- Updated dependencies [facbd66]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.4.0
+  - @kwkevinchan/backstage-plugin-temporal@0.4.0
+  - @kwkevinchan/backstage-plugin-temporal-react@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
