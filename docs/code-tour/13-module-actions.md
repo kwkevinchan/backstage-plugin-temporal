@@ -65,7 +65,7 @@ An AI assistant connected through MCP calls `get-workflow` to inspect a failed r
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/temporal-backend-module-actions/src/statusExtras.ts#summarizeResult`
 6. **Tell that a run waits for approval.**
-   - **What**: For a `Running` run whose `ApprovalPending` search attribute is true, `get-workflow` returns `inputRequired` and `awaited` (from `ApprovalGroups`, else the approvers of the run). It returns neither once the run has closed.
+   - **What**: For a `Running` run whose `ApprovalPending` search attribute is true, `get-workflow` returns `inputRequired` and `awaited` (from `ApprovalGroups`, else the approvers of the run). It returns neither once the run has closed. For a `Running` run whose `ReauthPending` search attribute is true, it returns `reauthRequired`.
    - **Why**: Lets a caller that follows long-running workflows show who has to approve, without reading search attributes itself.
    - **Where**:
      - `plugins/temporal-backend-module-actions/src/statusExtras.ts#approvalSignalOf`

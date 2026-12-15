@@ -65,7 +65,7 @@
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/temporal-backend-module-actions/src/statusExtras.ts#summarizeResult`
 6. **告知執行正在等核准。**
-   - **做什麼**：執行中且 `ApprovalPending` search attribute 為 true 的流程，`get-workflow` 會回傳 `inputRequired` 與 `awaited`（來自 `ApprovalGroups`，沒有時用該次執行的核准人）。執行結束後兩者都不回傳。
+   - **做什麼**：執行中且 `ApprovalPending` search attribute 為 true 的流程，`get-workflow` 會回傳 `inputRequired` 與 `awaited`（來自 `ApprovalGroups`，沒有時用該次執行的核准人）。執行結束後兩者都不回傳。執行中且 `ReauthPending` search attribute 為 true 的流程，會回傳 `reauthRequired`。
    - **為什麼**：讓追蹤長時間流程的呼叫方不必自己讀 search attribute，就能顯示該由誰核准。
    - **在哪裡**：
      - `plugins/temporal-backend-module-actions/src/statusExtras.ts#approvalSignalOf`

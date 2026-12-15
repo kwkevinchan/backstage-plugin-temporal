@@ -18,6 +18,7 @@ import type { WorkflowDetail } from '@kwkevinchan/backstage-plugin-temporal-comm
 
 /** Bool search attribute that is true while a workflow waits for approval. */
 const APPROVAL_PENDING_ATTRIBUTE = 'ApprovalPending';
+const REAUTH_PENDING_ATTRIBUTE = 'ReauthPending';
 /** KeywordList (or Keyword) search attribute that names who has to approve. */
 const APPROVAL_GROUPS_ATTRIBUTE = 'ApprovalGroups';
 
@@ -132,6 +133,21 @@ export function approvalSignalOf(
   }
   const awaited = awaitedLabel(detail);
   return { inputRequired: true, ...(awaited ? { awaited } : {}) };
+}
+
+/**
+ * Whether a run waits for its initiator to sign in again: only a run that is
+ * Running and whose `ReauthPending` search attribute is true. Nothing for any
+ * other run, so the signal never outlives the wait.
+ */
+export function reauthSignalOf(
+  detail: Pick<WorkflowDetail, 'status' | 'searchAttributes'>,
+): { reauthRequired: true } | undefined {
+  if (detail.status !== 'Running') return undefined;
+  if (!isTrue(detail.searchAttributes?.[REAUTH_PENDING_ATTRIBUTE])) {
+    return undefined;
+  }
+  return { reauthRequired: true };
 }
 
 /** An absolute `http:` or `https:` link without credentials, or undefined. */

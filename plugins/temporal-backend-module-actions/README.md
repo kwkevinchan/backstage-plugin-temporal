@@ -88,6 +88,11 @@ For callers that follow long-running workflows (such as `preset: temporal` in [`
 - `awaited` lists who must approve as a single line of at most 200 characters, read from the KeywordList search attribute `ApprovalGroups` or else `temporal.searchAttributes.approvers`. It is omitted when neither names anyone.
 - Once the run closes, neither field is returned, even if `ApprovalPending` stays `true`. Both attribute names (`ApprovalPending`, `ApprovalGroups`) are fixed.
 
+**A run waiting for its initiator to sign in again:**
+
+- While a run is `Running` and its Bool search attribute `ReauthPending` is `true`, the output includes `reauthRequired: true`.
+- Once the run closes, the field is not returned, even if `ReauthPending` stays `true`. The attribute name `ReauthPending` is fixed.
+
 **A summary of a completed run (off by default):**
 
 `get-workflow` never returns a raw workflow result because results can be large or hold sensitive data. Name allowed workflow types in config. For a `Completed` run of a listed type, `get-workflow` reads the result as the caller with Temporal permission checks and extracts two fields:
