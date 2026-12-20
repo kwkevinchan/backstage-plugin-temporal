@@ -17,6 +17,7 @@
 import type { Entity } from '@backstage/catalog-model';
 import type { JsonObject, JsonValue } from '@backstage/types';
 import type { TemporalWorkflowMessagesSpec } from './messages';
+import { sha256Hex } from './sha256';
 import {
   DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
   TEMPORAL_WORKFLOW_API_VERSION,
@@ -42,10 +43,14 @@ export const TEMPORAL_TEMPLATE_KIND = 'TemporalTemplate';
 
 /**
  * Annotation placed on hidden execution templates emitted by
- * {@link transpileTemporalTemplate} so permission policies can restrict them
- * to service principals.
+ * {@link transpileTemporalTemplate} in `external-task` mode so permission
+ * policies can restrict them to service principals.
  *
  * @public
+ * @deprecated Prefer `spec.scaffolderExecution: in-process` with
+ * `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`,
+ * which executes `scaffolder:` blocks directly without emitting hidden
+ * execution templates.
  */
 export const TEMPORAL_INTERNAL_EXECUTION_ANNOTATION =
   'temporal.io/internal-execution-template';
@@ -60,20 +65,74 @@ export const TEMPORAL_PARENT_TEMPLATE_ANNOTATION =
   'temporal.io/parent-template';
 
 /**
- * Default Temporal activity name invoked by transpiled Zigflow workflows to
- * execute an embedded `scaffolder:` block via Backstage Scaffolder.
+ * Default Temporal activity name invoked by transpiled Zigflow workflows in
+ * `external-task` mode to start and poll a hidden Backstage Scaffolder task.
  *
  * @public
+ * @deprecated Prefer `spec.scaffolderExecution: in-process`, which invokes
+ * {@link TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME} in the Backstage scaffolder
+ * worker module.
  */
 export const TEMPORAL_SCAFFOLDER_ACTIVITY_NAME = 'runScaffolderTemplate';
 
 /**
- * Tag added to hidden execution templates emitted from embedded `scaffolder:`
- * blocks.
+ * Temporal activity name invoked by transpiled Zigflow workflows when
+ * `spec.scaffolderExecution` is `'in-process'`. Executed by the Backstage
+ * scaffolder worker module (`@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`).
  *
  * @public
  */
+export const TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME = 'executeScaffolderBlock';
+
+/**
+ * Tag added to hidden execution templates emitted from embedded `scaffolder:`
+ * blocks in `external-task` mode.
+ *
+ * @public
+ * @deprecated Prefer `spec.scaffolderExecution: in-process`, which does not
+ * emit hidden execution templates.
+ */
 export const TEMPORAL_INTERNAL_EXECUTION_TAG = 'internal-only';
+
+/**
+ * Execution mode for embedded `scaffolder:` blocks in a `TemporalTemplate`.
+ *
+ * - `'external-task'` (default, deprecated): emits hidden `internal-only`
+ *   execution templates and invokes `runScaffolderTemplate` on an external
+ *   worker.
+ * - `'in-process'`: emits no hidden templates and invokes
+ *   `executeScaffolderBlock` on the Backstage scaffolder worker module.
+ *
+ * @public
+ */
+export type TemporalTemplateScaffolderExecutionMode =
+  | 'external-task'
+  | 'in-process';
+
+/**
+ * An embedded `scaffolder:` block inside a `TemporalTemplate` `spec.do` task.
+ *
+ * @public
+ */
+export interface TemporalTemplateScaffolderBlock {
+  /** Scaffolder steps to run sequentially in a shared temporary workspace. */
+  steps: JsonObject[];
+  /** Optional output object returned as the Temporal activity result. */
+  output?: JsonObject;
+}
+
+/**
+ * Optional settings for {@link transpileTemporalTemplate}.
+ *
+ * @public
+ */
+export interface TemporalTemplateTranspileOptions {
+  /**
+   * Fallback Temporal task queue for `in-process` `scaffolder:` activities
+   * when `spec.activityTaskQueue` is omitted.
+   */
+  defaultActivityTaskQueue?: string;
+}
 
 /**
  * A `TemporalTemplate` entity combining Backstage Scaffolder `parameters` and
@@ -96,8 +155,16 @@ export interface TemporalTemplateEntityV1alpha1 extends Entity {
     /** Task queue the Zigflow workflow runs on. */
     taskQueue: string;
     /**
-     * Optional task queue for the `runScaffolderTemplate` activity workers,
-     * written into `with.taskQueue` on transpiled `scaffolder:` steps.
+     * Execution mode for embedded `scaffolder:` blocks. Defaults to
+     * `'external-task'` for backward compatibility. Set to `'in-process'` to
+     * execute blocks directly in the Backstage scaffolder worker module
+     * without emitting hidden execution templates.
+     */
+    scaffolderExecution?: TemporalTemplateScaffolderExecutionMode;
+    /**
+     * Task queue for scaffolder activity workers, written into `with.taskQueue`
+     * on transpiled `scaffolder:` steps. Required when `scaffolderExecution` is
+     * `'in-process'` (unless supplied via transpiler options).
      */
     activityTaskQueue?: string;
     /** Temporal namespace; defaults to the backend default namespace. */
@@ -145,7 +212,11 @@ export interface TemporalTemplateTranspileResult {
   requestTemplate: Entity;
   /**
    * Hidden Scaffolder Templates (Template 2+) emitted for each embedded
-   * `scaffolder:` block in `spec.do`.
+   * `scaffolder:` block in `spec.do` when `scaffolderExecution` is
+   * `'external-task'` (empty in `'in-process'` mode).
+   *
+   * @deprecated Prefer `spec.scaffolderExecution: in-process`, which executes
+   * blocks directly in Backstage and emits no hidden execution templates.
    */
   executionTemplates: Entity[];
   /** `TemporalWorkflow` entity representing the orchestrated workflow. */
@@ -175,10 +246,341 @@ const MUSTACHE_EXPRESSION = /\$\{\{\s*([\s\S]*?)\s*\}\}/g;
 const JQ_SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const UNSUPPORTED_BRACKET_SYNTAX = /\b(?:steps|parameters)\s*\[/;
 const INNER_BRACKET_STEP = /\bsteps\s*\[\s*(['"])([^'"\]]+)\1\s*\]/g;
+const IN_PROCESS_PARAM_EXPR =
+  /^parameters(?:\.([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*))?$/;
+const IN_PROCESS_STEP_EXPR =
+  /^steps\.([A-Za-z0-9_-]+)\.output(?:\.([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*))?$/;
 const MAX_ENTITY_NAME_LENGTH = 63;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function canonicalJsonStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value
+      .map(item => (item === undefined ? 'null' : canonicalJsonStringify(item)))
+      .join(',')}]`;
+  }
+  const keys = Object.keys(value as Record<string, unknown>)
+    .filter(k => (value as Record<string, unknown>)[k] !== undefined)
+    .sort();
+  return `{${keys
+    .map(
+      k =>
+        `${JSON.stringify(k)}:${canonicalJsonStringify(
+          (value as Record<string, unknown>)[k],
+        )}`,
+    )
+    .join(',')}}`;
+}
+
+/**
+ * Computes a deterministic SHA-256 hex digest of an embedded `scaffolder:`
+ * block (`steps` and optional `output`). The transpiler embeds this hash into
+ * `executeScaffolderBlock` activity arguments and the worker verifies it
+ * against the catalog entity before running any step.
+ *
+ * @public
+ */
+export function computeScaffolderBlockHash(
+  block: TemporalTemplateScaffolderBlock,
+): string {
+  const normalized: Record<string, unknown> = {
+    steps: block.steps,
+    ...(block.output !== undefined ? { output: block.output } : {}),
+  };
+  return sha256Hex(canonicalJsonStringify(normalized));
+}
+
+function findScaffolderBlockInTasks(
+  tasks: JsonObject[],
+  blockId: string,
+): TemporalTemplateScaffolderBlock | undefined {
+  for (const entry of tasks) {
+    if (!isRecord(entry)) continue;
+    const keys = Object.keys(entry);
+    if (keys.length !== 1) continue;
+    const stepName = keys[0];
+    const taskBody = entry[stepName];
+    if (!isRecord(taskBody)) continue;
+
+    if (stepName === blockId && isRecord(taskBody.scaffolder)) {
+      const rawSteps = Array.isArray(taskBody.scaffolder.steps)
+        ? (taskBody.scaffolder.steps as JsonObject[])
+        : [];
+      const rawOutput = isRecord(taskBody.scaffolder.output)
+        ? (taskBody.scaffolder.output as JsonObject)
+        : undefined;
+      return {
+        steps: rawSteps,
+        ...(rawOutput !== undefined ? { output: rawOutput } : {}),
+      };
+    }
+
+    for (const nested of collectNestedTaskLists(taskBody)) {
+      const found = findScaffolderBlockInTasks(nested, blockId);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Locates an embedded `scaffolder:` block by its Zigflow task ID (`blockId`)
+ * anywhere inside `template.spec.do` (including nested `do`, `try`, `catch`,
+ * and `fork.branches`).
+ *
+ * @public
+ */
+export function findTemporalTemplateScaffolderBlock(
+  template: TemporalTemplateEntityV1alpha1,
+  blockId: string,
+): TemporalTemplateScaffolderBlock | undefined {
+  if (!Array.isArray(template.spec?.do)) {
+    return undefined;
+  }
+  return findScaffolderBlockInTasks(template.spec.do, blockId);
+}
+
+interface OuterStepRefTree {
+  whole: boolean;
+  fields: Set<string>;
+}
+
+function validateAndCollectInProcessExpressions(
+  value: JsonValue,
+  blockId: string,
+  allInnerStepIds: Set<string>,
+  priorInnerStepIds: Set<string>,
+  outerRefs: Map<string, OuterStepRefTree>,
+  locationLabel: string,
+): void {
+  if (typeof value === 'string') {
+    if (!value.includes('${{')) return;
+    MUSTACHE_EXPRESSION.lastIndex = 0;
+    let match: RegExpExecArray | null = MUSTACHE_EXPRESSION.exec(value);
+    while (match !== null) {
+      const expr = match[1].trim();
+      if (!expr) {
+        throw new Error(
+          `Empty expression in scaffolder block "${blockId}" (${locationLabel}).`,
+        );
+      }
+      if (expr.includes('|')) {
+        throw new Error(
+          `Unsupported Nunjucks filter expression "${expr}" in scaffolder block "${blockId}" (${locationLabel}); in-process execution supports only parameters.* and steps.<id>.output.* dot paths.`,
+        );
+      }
+      if (/\bsecrets\b/.test(expr)) {
+        throw new Error(
+          `Unsupported secrets expression "${expr}" in scaffolder block "${blockId}" (${locationLabel}); secrets are not available in in-process execution.`,
+        );
+      }
+      if (IN_PROCESS_PARAM_EXPR.test(expr)) {
+        match = MUSTACHE_EXPRESSION.exec(value);
+        continue;
+      }
+      const stepMatch = IN_PROCESS_STEP_EXPR.exec(expr);
+      if (stepMatch) {
+        const [, refStepId, fieldPath] = stepMatch;
+        if (allInnerStepIds.has(refStepId)) {
+          if (!priorInnerStepIds.has(refStepId)) {
+            throw new Error(
+              `Invalid forward or self reference "${expr}" in scaffolder block "${blockId}" (${locationLabel}); inner steps may only reference earlier steps in the same block.`,
+            );
+          }
+        } else {
+          let entry = outerRefs.get(refStepId);
+          if (!entry) {
+            entry = { whole: false, fields: new Set<string>() };
+            outerRefs.set(refStepId, entry);
+          }
+          if (!fieldPath) {
+            entry.whole = true;
+          } else {
+            entry.fields.add(fieldPath);
+          }
+        }
+        match = MUSTACHE_EXPRESSION.exec(value);
+        continue;
+      }
+      throw new Error(
+        `Unsupported expression "${expr}" in scaffolder block "${blockId}" (${locationLabel}); in-process execution supports only parameters.<path> and steps.<id>.output.<path> dot notation.`,
+      );
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      validateAndCollectInProcessExpressions(
+        item,
+        blockId,
+        allInnerStepIds,
+        priorInnerStepIds,
+        outerRefs,
+        locationLabel,
+      );
+    }
+    return;
+  }
+  if (isRecord(value)) {
+    for (const v of Object.values(value)) {
+      if (v !== undefined) {
+        validateAndCollectInProcessExpressions(
+          v as JsonValue,
+          blockId,
+          allInnerStepIds,
+          priorInnerStepIds,
+          outerRefs,
+          locationLabel,
+        );
+      }
+    }
+  }
+}
+
+function setNestedJqField(
+  target: JsonObject,
+  segments: string[],
+  jqExpr: string,
+): void {
+  let cursor = target;
+  for (let i = 0; i < segments.length - 1; i += 1) {
+    const seg = segments[i];
+    const existing = cursor[seg];
+    if (typeof existing === 'string') {
+      // A broader parent path is already captured as a jq expression.
+      return;
+    }
+    if (!isRecord(existing)) {
+      cursor[seg] = {};
+    }
+    cursor = cursor[seg] as JsonObject;
+  }
+  const leaf = segments[segments.length - 1];
+  if (typeof cursor[leaf] !== 'string') {
+    cursor[leaf] = jqExpr;
+  }
+}
+
+function buildOuterStepOutputsJq(
+  outerRefs: Map<string, OuterStepRefTree>,
+): JsonObject {
+  const result: JsonObject = {};
+  for (const [stepId, refTree] of outerRefs) {
+    if (refTree.whole || refTree.fields.size === 0) {
+      result[stepId] = `\${ ${formatJqPath('$data', [stepId])} }`;
+      continue;
+    }
+    const stepObj: JsonObject = {};
+    const sortedFields = [...refTree.fields].sort(
+      (a, b) => a.split('.').length - b.split('.').length || a.localeCompare(b),
+    );
+    for (const fieldPath of sortedFields) {
+      const segments = fieldPath.split('.');
+      setNestedJqField(
+        stepObj,
+        segments,
+        `\${ ${formatJqPath('$data', [stepId, ...segments])} }`,
+      );
+    }
+    result[stepId] = stepObj;
+  }
+  return result;
+}
+
+/**
+ * Validates an embedded `scaffolder:` block for `in-process` execution mode.
+ * Rejects unsupported step features (`if`, `each`, `secrets`) and unsupported
+ * template expressions (Nunjucks filters, bracket syntax, unknown roots, and
+ * forward inner step references).
+ *
+ * @public
+ */
+export function validateInProcessScaffolderBlock(
+  blockId: string,
+  block: TemporalTemplateScaffolderBlock,
+): JsonObject {
+  if (!Array.isArray(block.steps)) {
+    throw new Error(
+      `Scaffolder block "${blockId}" must define a steps array for in-process execution.`,
+    );
+  }
+  const allInnerStepIds = new Set<string>();
+  for (let i = 0; i < block.steps.length; i += 1) {
+    const step = block.steps[i];
+    if (!isRecord(step)) {
+      throw new Error(
+        `Scaffolder block "${blockId}" step at index ${i} must be an object.`,
+      );
+    }
+    const stepId = typeof step.id === 'string' ? step.id.trim() : '';
+    if (!stepId) {
+      throw new Error(
+        `Scaffolder block "${blockId}" step at index ${i} must declare a non-empty string id.`,
+      );
+    }
+    if (allInnerStepIds.has(stepId)) {
+      throw new Error(
+        `Duplicate step id "${stepId}" in scaffolder block "${blockId}".`,
+      );
+    }
+    allInnerStepIds.add(stepId);
+    const action = typeof step.action === 'string' ? step.action.trim() : '';
+    if (!action) {
+      throw new Error(
+        `Scaffolder block "${blockId}" step "${stepId}" must declare a non-empty string action.`,
+      );
+    }
+    if (step.if !== undefined) {
+      throw new Error(
+        `Unsupported step "if" condition on step "${stepId}" in scaffolder block "${blockId}" for in-process execution.`,
+      );
+    }
+    if (step.each !== undefined) {
+      throw new Error(
+        `Unsupported step "each" loop on step "${stepId}" in scaffolder block "${blockId}" for in-process execution.`,
+      );
+    }
+    if (step.secrets !== undefined) {
+      throw new Error(
+        `Unsupported step "secrets" on step "${stepId}" in scaffolder block "${blockId}" for in-process execution.`,
+      );
+    }
+  }
+
+  const outerRefs = new Map<string, OuterStepRefTree>();
+  const priorInnerStepIds = new Set<string>();
+  for (const step of block.steps) {
+    const stepId = (step.id as string).trim();
+    if (step.input !== undefined) {
+      validateAndCollectInProcessExpressions(
+        step.input as JsonValue,
+        blockId,
+        allInnerStepIds,
+        priorInnerStepIds,
+        outerRefs,
+        `step "${stepId}"`,
+      );
+    }
+    priorInnerStepIds.add(stepId);
+  }
+  if (block.output !== undefined) {
+    validateAndCollectInProcessExpressions(
+      block.output as JsonValue,
+      blockId,
+      allInnerStepIds,
+      priorInnerStepIds,
+      outerRefs,
+      'output',
+    );
+  }
+
+  return buildOuterStepOutputsJq(outerRefs);
 }
 
 function sanitizeEntityNameSegment(raw: string): string {
@@ -750,6 +1152,7 @@ function injectApprovalSearchAttributes(
  */
 export function transpileTemporalTemplate(
   template: TemporalTemplateEntityV1alpha1,
+  options?: TemporalTemplateTranspileOptions,
 ): TemporalTemplateTranspileResult {
   const entityNamespace = template.metadata.namespace || 'default';
   const baseName = template.metadata.name;
@@ -757,9 +1160,15 @@ export function transpileTemporalTemplate(
   const workflowType = template.spec.workflowType?.trim() || baseName;
   const workflowRef = `${TEMPORAL_WORKFLOW_KIND.toLowerCase()}:${entityNamespace}/${baseName}`;
   const parameterSchemas = extractParameterSchemas(template.spec.parameters);
+  const inProcess = template.spec.scaffolderExecution === 'in-process';
+  const resolvedActivityTaskQueue =
+    template.spec.activityTaskQueue?.trim() ||
+    options?.defaultActivityTaskQueue?.trim() ||
+    undefined;
 
   const executionTemplates: Entity[] = [];
   const usedExecNames = new Set<string>();
+  const seenInProcessBlockIds = new Set<string>();
 
   const nextExecName = (stepName: string): string => {
     const rawCandidate = `${baseName}--exec-${sanitizeEntityNameSegment(
@@ -807,6 +1216,80 @@ export function transpileTemporalTemplate(
         const rawSteps = Array.isArray(scaffolderBlock.steps)
           ? (scaffolderBlock.steps as JsonObject[])
           : [];
+
+        if (inProcess) {
+          if (!resolvedActivityTaskQueue) {
+            throw new Error(
+              `TemporalTemplate "${parentRef}" uses scaffolderExecution: in-process and must specify spec.activityTaskQueue (matching temporal.scaffolderWorker.taskQueue).`,
+            );
+          }
+          if (seenInProcessBlockIds.has(stepName)) {
+            throw new Error(
+              `Duplicate scaffolder block id "${stepName}" in TemporalTemplate "${parentRef}".`,
+            );
+          }
+          seenInProcessBlockIds.add(stepName);
+
+          const rawOutput = isRecord(scaffolderBlock.output)
+            ? (scaffolderBlock.output as JsonObject)
+            : undefined;
+          const blockDef: TemporalTemplateScaffolderBlock = {
+            steps: rawSteps,
+            ...(rawOutput !== undefined ? { output: rawOutput } : {}),
+          };
+          const stepOutputsJq = validateInProcessScaffolderBlock(
+            stepName,
+            blockDef,
+          );
+          const blockHash = computeScaffolderBlockHash(blockDef);
+
+          const activityArg: JsonObject = {
+            templateRef: parentRef,
+            blockId: stepName,
+            blockHash,
+            values: '${ $input }',
+            ...(Object.keys(stepOutputsJq).length > 0
+              ? { stepOutputs: stepOutputsJq }
+              : {}),
+          };
+
+          const existingMeta = isRecord(taskBody.metadata)
+            ? (translateTemplateExpressionsToJq(
+                taskBody.metadata as JsonValue,
+              ) as JsonObject)
+            : {};
+          const existingActivityOpts = isRecord(existingMeta.activityOptions)
+            ? existingMeta.activityOptions
+            : undefined;
+          const mergedMetadata: JsonObject = {
+            ...existingMeta,
+            activityOptions: existingActivityOpts ?? {
+              startToCloseTimeout: '15m',
+              heartbeatTimeout: '60s',
+              retryPolicy: {
+                maximumAttempts: 3,
+              },
+            },
+          };
+
+          const nextBody: JsonObject = {
+            metadata: mergedMetadata,
+            call: 'activity',
+            with: {
+              name: TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME,
+              taskQueue: resolvedActivityTaskQueue,
+              arguments: [activityArg],
+            },
+          };
+          for (const [k, v] of Object.entries(taskBody)) {
+            if (k === 'scaffolder' || k === 'metadata' || v === undefined) {
+              continue;
+            }
+            nextBody[k] = translateTemplateExpressionsToJq(v as JsonValue);
+          }
+          return { [stepName]: nextBody };
+        }
+
         const innerStepIds = new Set<string>();
         for (const s of rawSteps) {
           if (isRecord(s) && typeof s.id === 'string' && s.id.trim()) {

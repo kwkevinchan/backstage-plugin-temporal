@@ -162,14 +162,16 @@ export interface Config {
     templates?: {
       /**
        * Enable processing of hybrid `kind: TemporalTemplate` entities into
-       * request templates, hidden `internal-only` execution templates, and
-       * `TemporalWorkflow` entities. Defaults to `false`.
+       * request templates and `TemporalWorkflow` entities (and, for templates
+       * using the deprecated default `external-task` mode, hidden
+       * `internal-only` execution templates). Defaults to `false`.
        *
-       * Before enabling this option, configure your Backstage Permission
-       * Policy to restrict `temporal.io/internal-execution-template: 'true'`
-       * entities to service principals (for example using
-       * `restrictInternalTemporalTemplates` from
-       * `@kwkevinchan/backstage-plugin-temporal-backend/alpha`).
+       * Prefer `spec.scaffolderExecution: in-process` with
+       * `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`,
+       * which emits no hidden execution templates. For templates still using
+       * `external-task` mode, configure your Backstage Permission Policy to
+       * restrict `temporal.io/internal-execution-template: 'true'` entities to
+       * service principals before enabling this option.
        */
       enabled?: boolean;
     };

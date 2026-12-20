@@ -37,6 +37,9 @@ const CATALOG_ENTITY_RESOURCE_TYPE = 'catalog-entity';
  * Permission Policy already defines custom `catalog.entity.read` conditions.
  *
  * @alpha
+ * @deprecated Prefer `spec.scaffolderExecution: in-process` with
+ * `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`,
+ * which emits no hidden execution templates.
  */
 export const excludeInternalTemporalTemplatesCondition: PermissionCriteria<
   PermissionCondition<'catalog-entity'>
@@ -68,6 +71,9 @@ export const excludeInternalTemporalTemplatesCondition: PermissionCriteria<
  * ```
  *
  * @alpha
+ * @deprecated Prefer `spec.scaffolderExecution: in-process` with
+ * `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`,
+ * which emits no hidden execution templates.
  */
 export function restrictInternalTemporalTemplates(
   request: PolicyQuery,

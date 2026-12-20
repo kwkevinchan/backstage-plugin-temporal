@@ -24,12 +24,12 @@ export const createTemporalWorkflowConditionalDecision: (
   conditions: PermissionCriteria<PermissionCondition<'temporal-workflow'>>,
 ) => ConditionalPolicyDecision;
 
-// @alpha
+// @alpha @deprecated
 export const excludeInternalTemporalTemplatesCondition: PermissionCriteria<
   PermissionCondition<'catalog-entity'>
 >;
 
-// @alpha
+// @alpha @deprecated
 export function restrictInternalTemporalTemplates(
   request: PolicyQuery,
   user?: PolicyQueryUser,

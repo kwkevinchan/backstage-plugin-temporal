@@ -1,4 +1,9 @@
 /*
+ * @deprecated Prefer `spec.scaffolderExecution: in-process` with
+ * `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`,
+ * which executes embedded `scaffolder:` blocks directly inside Backstage
+ * without hidden execution templates or static `externalAccess` tokens.
+ *
  * Reference Temporal Worker activities for invoking a hidden internal-only
  * Backstage Scaffolder execution template from a Zigflow / Temporal workflow.
  *

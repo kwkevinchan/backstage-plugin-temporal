@@ -52,12 +52,17 @@ const DISABLED_ERROR_MESSAGE =
  */
 export class TemporalTemplateEntityProcessor implements CatalogProcessor {
   readonly #enabled: boolean;
+  readonly #defaultActivityTaskQueue?: string;
   readonly #validate = entityKindSchemaValidator(
     temporalTemplateEntityV1alpha1Schema,
   );
 
-  constructor(options?: { enabled?: boolean }) {
+  constructor(options?: {
+    enabled?: boolean;
+    defaultActivityTaskQueue?: string;
+  }) {
     this.#enabled = options?.enabled ?? false;
+    this.#defaultActivityTaskQueue = options?.defaultActivityTaskQueue;
   }
 
   getProcessorName(): string {
@@ -71,7 +76,19 @@ export class TemporalTemplateEntityProcessor implements CatalogProcessor {
       }
       return false;
     }
-    return this.#validate(entity) !== false;
+    const valid = this.#validate(entity) !== false;
+    if (
+      valid &&
+      isTemporalTemplateEntity(entity) &&
+      entity.spec.scaffolderExecution === 'in-process'
+    ) {
+      // Reject unsupported in-process expressions, step features, or missing
+      // activityTaskQueue during catalog validation rather than at runtime.
+      transpileTemporalTemplate(entity as TemporalTemplateEntityV1alpha1, {
+        defaultActivityTaskQueue: this.#defaultActivityTaskQueue,
+      });
+    }
+    return valid;
   }
 
   async postProcessEntity(
@@ -137,7 +154,9 @@ export class TemporalTemplateEntityProcessor implements CatalogProcessor {
     );
 
     const { requestTemplate, executionTemplates, workflowEntity } =
-      transpileTemporalTemplate(template);
+      transpileTemporalTemplate(template, {
+        defaultActivityTaskQueue: this.#defaultActivityTaskQueue,
+      });
     emit(processingResult.entity(location, requestTemplate));
     for (const execTemplate of executionTemplates) {
       emit(processingResult.entity(location, execTemplate));

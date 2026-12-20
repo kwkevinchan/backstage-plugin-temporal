@@ -50,6 +50,11 @@ export function buildWorkflowPath(
 export function buildWorkflowRunPath(ref: WorkflowRunRef): string;
 
 // @public
+export function computeScaffolderBlockHash(
+  block: TemporalTemplateScaffolderBlock,
+): string;
+
+// @public
 export type DecodedPayload =
   | {
       encoding: string;
@@ -84,6 +89,12 @@ export interface ExternalPayload {
   // (undocumented)
   store: string;
 }
+
+// @public
+export function findTemporalTemplateScaffolderBlock(
+  template: TemporalTemplateEntityV1alpha1,
+  blockId: string,
+): TemporalTemplateScaffolderBlock | undefined;
 
 // @public
 export function getDependsOnTemporalWorkflowRefs(entity: Entity): string[];
@@ -213,11 +224,11 @@ export const SCHEDULES_PATH = '/schedules';
 // @public
 export const TEMPORAL_DEFINITION_FORMATS: readonly ['serverless-workflow'];
 
-// @public
+// @public @deprecated
 export const TEMPORAL_INTERNAL_EXECUTION_ANNOTATION =
   'temporal.io/internal-execution-template';
 
-// @public
+// @public @deprecated
 export const TEMPORAL_INTERNAL_EXECUTION_TAG = 'internal-only';
 
 // @public
@@ -227,8 +238,11 @@ export const TEMPORAL_NAMESPACE_ANNOTATION = 'temporal.io/namespace';
 export const TEMPORAL_PARENT_TEMPLATE_ANNOTATION =
   'temporal.io/parent-template';
 
-// @public
+// @public @deprecated
 export const TEMPORAL_SCAFFOLDER_ACTIVITY_NAME = 'runScaffolderTemplate';
+
+// @public
+export const TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME = 'executeScaffolderBlock';
 
 // @public
 export const TEMPORAL_TASK_QUEUE_ANNOTATION = 'temporal.io/task-queue';
@@ -323,6 +337,7 @@ export interface TemporalTemplateEntityV1alpha1 extends Entity {
     type: string;
     workflowType?: string;
     taskQueue: string;
+    scaffolderExecution?: TemporalTemplateScaffolderExecutionMode;
     activityTaskQueue?: string;
     namespace?: string;
     system?: string;
@@ -337,7 +352,24 @@ export interface TemporalTemplateEntityV1alpha1 extends Entity {
 }
 
 // @public
+export interface TemporalTemplateScaffolderBlock {
+  output?: JsonObject;
+  steps: JsonObject[];
+}
+
+// @public
+export type TemporalTemplateScaffolderExecutionMode =
+  | 'external-task'
+  | 'in-process';
+
+// @public
+export interface TemporalTemplateTranspileOptions {
+  defaultActivityTaskQueue?: string;
+}
+
+// @public
 export interface TemporalTemplateTranspileResult {
+  // @deprecated
   executionTemplates: Entity[];
   requestTemplate: Entity;
   workflowEntity: TemporalWorkflowEntityV1alpha1;
@@ -445,7 +477,14 @@ export function translateTemplateExpressionsToJq(value: JsonValue): JsonValue;
 // @public
 export function transpileTemporalTemplate(
   template: TemporalTemplateEntityV1alpha1,
+  options?: TemporalTemplateTranspileOptions,
 ): TemporalTemplateTranspileResult;
+
+// @public
+export function validateInProcessScaffolderBlock(
+  blockId: string,
+  block: TemporalTemplateScaffolderBlock,
+): JsonObject;
 
 // @public
 export const WORKFLOW_STATUSES: readonly WorkflowStatusFilter[];
