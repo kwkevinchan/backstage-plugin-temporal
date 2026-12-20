@@ -428,16 +428,19 @@ export function getTemporalWorkflowContract(
     return undefined;
   }
   const operations: TemporalWorkflowContractOperation[] = [];
+  const seenNames = new Set<string>();
   for (const item of raw.operations) {
     if (!isJsonObject(item)) return undefined;
     const name = typeof item.name === 'string' ? item.name.trim() : '';
     if (
       !name ||
+      seenNames.has(name) ||
       !isJsonObject(item.inputSchema) ||
       !isJsonObject(item.outputSchema)
     ) {
       return undefined;
     }
+    seenNames.add(name);
     const description =
       typeof item.description === 'string' && item.description.trim()
         ? item.description.trim()

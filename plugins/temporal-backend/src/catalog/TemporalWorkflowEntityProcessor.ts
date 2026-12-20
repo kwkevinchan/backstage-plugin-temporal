@@ -59,7 +59,25 @@ export class TemporalWorkflowEntityProcessor implements CatalogProcessor {
    * Throws with the schema errors for an invalid `TemporalWorkflow`.
    */
   async validateEntityKind(entity: Entity): Promise<boolean> {
-    return this.#validate(entity) !== false;
+    const valid = this.#validate(entity) !== false;
+    if (valid && isTemporalWorkflowEntity(entity)) {
+      const operations = (
+        entity.spec as { contract?: { operations?: Array<{ name?: string }> } }
+      )?.contract?.operations;
+      if (Array.isArray(operations)) {
+        const seen = new Set<string>();
+        for (const op of operations) {
+          const name = typeof op?.name === 'string' ? op.name.trim() : '';
+          if (seen.has(name)) {
+            throw new Error(
+              `Duplicate operation name "${name}" in TemporalWorkflow spec.contract.operations`,
+            );
+          }
+          seen.add(name);
+        }
+      }
+    }
+    return valid;
   }
 
   async postProcessEntity(

@@ -844,20 +844,20 @@ The kind: `apiVersion: temporal.io/v1alpha1`, `kind: TemporalWorkflow`
 (`TemporalWorkflowEntityV1alpha1`), one entity per workflow type. The catalog
 module validates it with its JSON schema.
 
-| `spec` field   | Required | Meaning                                                                                                                                                |
-| -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `owner`        | yes      | Owner reference (`ownedBy` / `ownerOf`)                                                                                                                |
-| `workflowType` | yes      | The workflow type                                                                                                                                      |
-| `taskQueue`    |          | Its task queue                                                                                                                                         |
-| `namespace`    |          | Its namespace; default `connection.defaultNamespace`                                                                                                   |
-| `system`       |          | System reference (`partOf` / `hasPart`)                                                                                                                |
-| `lifecycle`    |          | As on components                                                                                                                                       |
-| `dependsOn`    |          | References (`dependsOn` / `dependencyOf`)                                                                                                              |
-| `exampleInput` |          | Arguments filled in "Start workflow"                                                                                                                   |
-| `messages`     |          | `signals`, `updates`, `queries`: `name`, `description`, `inputSchema`, `example`, `userField`                                                          |
-| `approval`     |          | `searchAttribute` (default `ApprovalPending`), `summaryQuery?`, `approvers?`, `approve`, `reject` (`{ kind, name, args? }`), for `/temporal-approvals` |
-| `contract`     |          | `version`, `operations[]` (`{ name, description?, inputSchema, outputSchema }`): versioned JSON Schema contract validated by callers at runtime        |
-| `definition`   |          | `format` (`serverless-workflow`), `target` (Definition tab)                                                                                            |
+| `spec` field   | Required | Meaning                                                                                                                                                                                         |
+| -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`        | yes      | Owner reference (`ownedBy` / `ownerOf`)                                                                                                                                                         |
+| `workflowType` | yes      | The workflow type                                                                                                                                                                               |
+| `taskQueue`    |          | Its task queue                                                                                                                                                                                  |
+| `namespace`    |          | Its namespace; default `connection.defaultNamespace`                                                                                                                                            |
+| `system`       |          | System reference (`partOf` / `hasPart`)                                                                                                                                                         |
+| `lifecycle`    |          | As on components                                                                                                                                                                                |
+| `dependsOn`    |          | References (`dependsOn` / `dependencyOf`)                                                                                                                                                       |
+| `exampleInput` |          | Arguments filled in "Start workflow"                                                                                                                                                            |
+| `messages`     |          | `signals`, `updates`, `queries`: `name`, `description`, `inputSchema`, `example`, `userField`                                                                                                   |
+| `approval`     |          | `searchAttribute` (default `ApprovalPending`), `summaryQuery?`, `approvers?`, `approve`, `reject` (`{ kind, name, args? }`), for `/temporal-approvals`                                          |
+| `contract`     |          | `version`, `operations[]` (`{ name, description?, inputSchema, outputSchema }`, unique `name`): versioned JSON Schema draft-07 contract (may include `$schema`) validated by callers at runtime |
+| `definition`   |          | `format` (`serverless-workflow`), `target` (Definition tab)                                                                                                                                     |
 
 Other entities link to a workflow entity with the standard `spec.dependsOn`
 (`temporalworkflow:default/order-workflow`). When `temporal.templates.enabled`

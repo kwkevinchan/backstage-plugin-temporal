@@ -143,6 +143,7 @@ const temporalWorkflowContractSchema = {
       type: 'string',
       minLength: 1,
       maxLength: 64,
+      pattern: '\\S',
       description: 'Contract schema version (for example 1.0.0 or v1).',
     },
     operations: {

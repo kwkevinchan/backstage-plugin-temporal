@@ -325,10 +325,12 @@ spec:
 | `dependsOn` | `dependsOn` / `dependencyOf` |
 
 `spec.contract` (`version`, `operations`) declares an optional versioned JSON
-Schema contract for the workflow. Each operation entry specifies a `name`,
-optional `description`, `inputSchema`, and `outputSchema` so external callers
-and orchestrators can validate inputs and outputs at runtime without sharing
-code packages.
+Schema contract for the workflow. Each operation entry specifies a unique
+`name`, optional `description`, `inputSchema`, and `outputSchema` so external
+callers and orchestrators can validate inputs and outputs at runtime without
+sharing code packages. `inputSchema` and `outputSchema` use **JSON Schema
+draft-07** (matching Backstage Catalog validation) and may include an explicit
+`$schema` keyword.
 
 `spec.definition` (`format`, `target`) points to the file of the workflow
 for its **Definition** tab: a YAML workflow (`serverless-workflow`), drawn as

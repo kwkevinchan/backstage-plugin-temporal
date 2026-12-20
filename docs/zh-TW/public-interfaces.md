@@ -497,20 +497,20 @@ Scaffolder 和 actions registry 後端模組另外讀 Backstage 本身的 `app.b
 
 Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`TemporalWorkflowEntityV1alpha1`）。catalog 模組用它的 JSON schema 驗證，一個實體對應一個 workflow type。
 
-| `spec` 欄位    | 必填 | 意思                                                                                                                                                      |
-| -------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`        | 是   | 擁有者 reference（`ownedBy` / `ownerOf`）                                                                                                                 |
-| `workflowType` | 是   | Workflow type                                                                                                                                             |
-| `taskQueue`    |      | 它的 task queue                                                                                                                                           |
-| `namespace`    |      | 它的 namespace；預設是 `connection.defaultNamespace`                                                                                                      |
-| `system`       |      | System reference（`partOf` / `hasPart`）                                                                                                                  |
-| `lifecycle`    |      | 和 component 一樣                                                                                                                                         |
-| `dependsOn`    |      | Reference（`dependsOn` / `dependencyOf`）                                                                                                                 |
-| `exampleInput` |      | 「Start workflow」預先填入的參數                                                                                                                          |
-| `messages`     |      | `signals`、`updates`、`queries`：`name`、`description`、`inputSchema`、`example`、`userField`                                                             |
-| `approval`     |      | `searchAttribute`（預設 `ApprovalPending`）、`summaryQuery?`、`approvers?`、`approve`、`reject`（`{ kind, name, args? }`），供 `/temporal-approvals` 使用 |
-| `contract`     |      | `version`、`operations[]`（`{ name, description?, inputSchema, outputSchema }`）：帶版本號的 JSON Schema 契約，供呼叫端與編排器在執行期驗證               |
-| `definition`   |      | `format`（`serverless-workflow`）、`target`（Definition 分頁）                                                                                            |
+| `spec` 欄位    | 必填 | 意思                                                                                                                                                                                    |
+| -------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`        | 是   | 擁有者 reference（`ownedBy` / `ownerOf`）                                                                                                                                               |
+| `workflowType` | 是   | Workflow type                                                                                                                                                                           |
+| `taskQueue`    |      | 它的 task queue                                                                                                                                                                         |
+| `namespace`    |      | 它的 namespace；預設是 `connection.defaultNamespace`                                                                                                                                    |
+| `system`       |      | System reference（`partOf` / `hasPart`）                                                                                                                                                |
+| `lifecycle`    |      | 和 component 一樣                                                                                                                                                                       |
+| `dependsOn`    |      | Reference（`dependsOn` / `dependencyOf`）                                                                                                                                               |
+| `exampleInput` |      | 「Start workflow」預先填入的參數                                                                                                                                                        |
+| `messages`     |      | `signals`、`updates`、`queries`：`name`、`description`、`inputSchema`、`example`、`userField`                                                                                           |
+| `approval`     |      | `searchAttribute`（預設 `ApprovalPending`）、`summaryQuery?`、`approvers?`、`approve`、`reject`（`{ kind, name, args? }`），供 `/temporal-approvals` 使用                               |
+| `contract`     |      | `version`、`operations[]`（`{ name, description?, inputSchema, outputSchema }`，`name` 不可重複）：帶版本號的 JSON Schema draft-07 契約（可帶 `$schema`），供呼叫端與編排器在執行期驗證 |
+| `definition`   |      | `format`（`serverless-workflow`）、`target`（Definition 分頁）                                                                                                                          |
 
 其他實體用標準的 `spec.dependsOn` 連到流程實體（`temporalworkflow:default/order-workflow`）。`temporal.templates.enabled` 為 `true` 時，catalog 模組也會處理選用的 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` 實體（`TemporalTemplateEntityV1alpha1`）。它會產生面向使用者的 Scaffolder `Template`、隱藏的 `internal-only` 執行 `Template`，以及 `TemporalWorkflow` 實體。這些對應關係（標註、`spec` 與 `spec.dependsOn`）由 catalog 實體的作者宣告。管理員應透過限制 catalog 的新增與編輯權限來控管邊界。細節和範例見[設定參考](../reference/configuration.md#workflow-entities)。設計的理由見[流程和 catalog 的對應](catalog-model.md)（含 `TemporalTemplate`）。
 

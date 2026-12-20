@@ -191,17 +191,65 @@ describe('TemporalWorkflowEntityProcessor', () => {
         ],
         unknownField: true,
       },
+      {
+        version: '   ',
+        operations: [
+          {
+            name: 'execute',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+          },
+        ],
+      },
+      {
+        version: '1.0.0',
+        operations: [
+          {
+            name: 'execute',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+          },
+          {
+            name: 'execute',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+          },
+        ],
+      },
     ]) {
+      const entityWithBadContract = workflow({
+        owner: 'team-a',
+        workflowType: 'codeAgentWorkflow',
+        contract: badContract as JsonObject,
+      });
       await expect(
-        processor.validateEntityKind(
-          workflow({
-            owner: 'team-a',
-            workflowType: 'codeAgentWorkflow',
-            contract: badContract as JsonObject,
-          }),
-        ),
+        processor.validateEntityKind(entityWithBadContract),
       ).rejects.toThrow();
     }
+
+    expect(
+      getTemporalWorkflowContract(
+        workflow({
+          owner: 'team-a',
+          workflowType: 'codeAgentWorkflow',
+          contract: {
+            version: '1.0.0',
+            operations: [
+              {
+                name: 'execute',
+                inputSchema: { type: 'object' },
+                outputSchema: { type: 'object' },
+              },
+              {
+                name: 'execute',
+                inputSchema: { type: 'object' },
+                outputSchema: { type: 'object' },
+              },
+            ],
+          },
+        }),
+      ),
+    ).toBeUndefined();
   });
 
   it('leaves other kinds to other processors', async () => {
