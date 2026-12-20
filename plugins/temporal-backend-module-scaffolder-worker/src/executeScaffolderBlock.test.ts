@@ -758,6 +758,54 @@ describe('createExecuteScaffolderBlockActivity', () => {
       false,
     );
     expect(step2Ran).toBe(false);
+
+    // Case 3: if an in-flight step runs past shutdownGraceTimeMs during worker shutdown, its signal is aborted so shutdown stays bounded.
+    let boundedStepAborted = false;
+    const hungAction = createTemplateAction({
+      id: 'test:long',
+      handler: async ctx => {
+        await new Promise<void>((_resolve, reject) => {
+          ctx.signal?.addEventListener('abort', () => {
+            boundedStepAborted = true;
+            reject(new Error('aborted after shutdown grace period'));
+          });
+        });
+      },
+    });
+    const boundedAbort = new AbortController();
+    const boundedCtx: ActivityContextLike = {
+      info: {
+        activityId: 'act-bounded',
+        namespace: 'default',
+        workflowNamespace: 'default',
+        workflowType: 'demoService',
+        workflowExecution: { workflowId: 'wf-1', runId: 'run-1' },
+      },
+      cancellationSignal: boundedAbort.signal,
+      cancellationDetails: { workerShutdown: true, cancelRequested: false },
+      heartbeat: jest.fn(),
+    };
+    const boundedActivity = createExecuteScaffolderBlockActivity({
+      catalog: catalogServiceMock({ entities: [template] }),
+      auth: mockServices.auth(),
+      logger: mockServices.logger.mock(),
+      actionsById: new Map<string, TemplateAction<any, any, any>>([
+        [hungAction.id, hungAction],
+        [afterAction2.id, afterAction2],
+      ]),
+      allowedActions: new Set(['test:long', 'test:after']),
+      defaultNamespace: 'default',
+      heartbeatIntervalMs: 60_000,
+      shutdownGraceTimeMs: 30,
+      getActivityContext: () => boundedCtx,
+    });
+    const boundedPromise = boundedActivity(
+      blockInputFor(template, 'longBlock'),
+    );
+    await new Promise(r => setTimeout(r, 10));
+    boundedAbort.abort(new CancelledFailure('WORKER_SHUTDOWN'));
+    await expect(boundedPromise).rejects.toThrow(/shutdown grace period/);
+    expect(boundedStepAborted).toBe(true);
   });
 
   it('invokes allowlisted ActionsService actions and catalog:register with service credentials', async () => {

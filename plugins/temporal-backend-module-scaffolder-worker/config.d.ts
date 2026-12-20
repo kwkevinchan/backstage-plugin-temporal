@@ -56,8 +56,10 @@ export interface Config {
        */
       heartbeatIntervalMs?: number;
       /**
-       * Maximum time in milliseconds to wait for in-flight activities to
-       * finish during Backstage shutdown. Defaults to `30000`.
+       * Graceful shutdown period in milliseconds to wait for in-flight
+       * activities to finish when Backstage stops. After this period, in-flight
+       * steps are aborted and the Temporal worker forces shutdown after an
+       * additional 5-second buffer (`shutdownForceTime`). Defaults to `30000`.
        */
       shutdownGraceTimeMs?: number;
     };

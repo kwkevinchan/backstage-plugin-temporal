@@ -105,6 +105,7 @@ export interface ExecuteScaffolderBlockDeps {
   allowedActions: Set<string>;
   defaultNamespace: string;
   heartbeatIntervalMs: number;
+  shutdownGraceTimeMs?: number;
   workingDirectory?: string;
   getActivityContext?: () => ActivityContextLike;
 }
@@ -350,9 +351,25 @@ export function createExecuteScaffolderBlockActivity(
 
     const stepAbortController = new AbortController();
     let workerShuttingDown = false;
+    let shutdownForceTimer: ReturnType<typeof setTimeout> | undefined;
+    const shutdownGraceTimeMs = deps.shutdownGraceTimeMs ?? 30_000;
     const onActivityAbort = () => {
       if (isWorkerShutdownReason(activityCtx)) {
         workerShuttingDown = true;
+        // Let the in-flight step finish within the shutdown grace period;
+        // abort it if it exceeds the deadline so Backstage shutdown is bounded.
+        if (shutdownForceTimer === undefined) {
+          shutdownForceTimer = setTimeout(() => {
+            stepAbortController.abort(
+              new Error(
+                'Worker shutdown grace period expired while executing scaffolder step',
+              ),
+            );
+          }, shutdownGraceTimeMs);
+          if (typeof shutdownForceTimer.unref === 'function') {
+            shutdownForceTimer.unref();
+          }
+        }
       } else {
         stepAbortController.abort(activityCtx.cancellationSignal.reason);
       }
@@ -531,6 +548,9 @@ export function createExecuteScaffolderBlockActivity(
       return isPlainObject(resolvedOutput) ? resolvedOutput : {};
     } finally {
       clearInterval(heartbeatTimer);
+      if (shutdownForceTimer !== undefined) {
+        clearTimeout(shutdownForceTimer);
+      }
       activityCtx.cancellationSignal.removeEventListener(
         'abort',
         onActivityAbort,

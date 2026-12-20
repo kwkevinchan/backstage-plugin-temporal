@@ -43,6 +43,8 @@ export interface ScaffolderWorkerRunnerOptions {
 
 const DEFAULT_INITIAL_BACKOFF_MS = 1_000;
 const DEFAULT_MAX_BACKOFF_MS = 30_000;
+/** Extra buffer after `shutdownGraceTimeMs` before the Temporal SDK force-exits the worker. */
+export const SHUTDOWN_FORCE_BUFFER_MS = 5_000;
 
 /**
  * Manages the lifecycle of the single-queue, single-namespace Temporal
@@ -165,6 +167,8 @@ export class ScaffolderWorkerRunner {
           maxConcurrentActivityTaskExecutions:
             this.#config.maxConcurrentActivityTaskExecutions,
           shutdownGraceTime: this.#config.shutdownGraceTimeMs,
+          shutdownForceTime:
+            this.#config.shutdownGraceTimeMs + SHUTDOWN_FORCE_BUFFER_MS,
         });
         this.#activeWorker = worker;
 

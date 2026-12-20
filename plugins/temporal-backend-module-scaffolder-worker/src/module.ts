@@ -117,6 +117,7 @@ export const temporalScaffolderWorkerModule = createBackendModule({
           allowedActions: workerConfig.allowedActions,
           defaultNamespace: workerConfig.temporal.defaultNamespace,
           heartbeatIntervalMs: workerConfig.heartbeatIntervalMs,
+          shutdownGraceTimeMs: workerConfig.shutdownGraceTimeMs,
           workingDirectory: workerConfig.workingDirectory,
         });
 

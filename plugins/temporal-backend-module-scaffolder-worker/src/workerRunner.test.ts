@@ -15,8 +15,12 @@
  */
 
 import { mockServices } from '@backstage/backend-test-utils';
-import { ScaffolderWorkerRunner } from './workerRunner';
+import {
+  ScaffolderWorkerRunner,
+  SHUTDOWN_FORCE_BUFFER_MS,
+} from './workerRunner';
 import type { ScaffolderWorkerConfig } from './config';
+import type { WorkerCreateOptions } from './temporalWorkerBinding';
 
 function makeConfig(): ScaffolderWorkerConfig {
   return {
@@ -43,6 +47,7 @@ describe('ScaffolderWorkerRunner', () => {
   it('does not block start() when Temporal is unreachable, retries with backoff, and shuts down cleanly', async () => {
     let connectAttempts = 0;
     let workerResolve!: () => void;
+    let receivedWorkerOpts: WorkerCreateOptions | undefined;
     const workerShutdown = jest.fn(() => {
       workerResolve();
     });
@@ -65,7 +70,8 @@ describe('ScaffolderWorkerRunner', () => {
         }
         return { close: connectionClose };
       },
-      createWorker: async () => {
+      createWorker: async opts => {
+        receivedWorkerOpts = opts;
         workerCreatedResolve();
         return {
           run: () =>
@@ -81,6 +87,10 @@ describe('ScaffolderWorkerRunner', () => {
     runner.start();
     await workerCreated;
     expect(connectAttempts).toBe(3);
+    expect(receivedWorkerOpts?.shutdownGraceTime).toBe(30_000);
+    expect(receivedWorkerOpts?.shutdownForceTime).toBe(
+      30_000 + SHUTDOWN_FORCE_BUFFER_MS,
+    );
 
     await runner.stop();
     expect(workerShutdown).toHaveBeenCalledTimes(1);

@@ -31,6 +31,7 @@ export interface WorkerCreateOptions {
   activities: Record<string, (...args: any[]) => Promise<any>>;
   maxConcurrentActivityTaskExecutions?: number;
   shutdownGraceTime?: number;
+  shutdownForceTime?: number;
 }
 
 export interface WorkerLike {

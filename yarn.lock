@@ -5651,7 +5651,6 @@ __metadata:
     "@backstage/plugin-catalog-node": "backstage:^"
     "@backstage/plugin-scaffolder-backend": "backstage:^"
     "@backstage/plugin-scaffolder-backend-module-github": "backstage:^"
-    "@backstage/plugin-scaffolder-common": "backstage:^"
     "@backstage/plugin-scaffolder-node": "backstage:^"
     "@backstage/types": "backstage:^"
     "@kwkevinchan/backstage-plugin-temporal-backend": "workspace:^"
