@@ -23,6 +23,7 @@ import {
 } from '@backstage/plugin-catalog-node';
 import { catalogModuleTemporalWorkflowKind } from './index';
 import { TemporalWorkflowEntityProcessor } from './TemporalWorkflowEntityProcessor';
+import { getTemporalWorkflowContract } from '@kwkevinchan/backstage-plugin-temporal-common';
 
 const location = { type: 'url', target: 'http://example.com/catalog.yaml' };
 
@@ -94,6 +95,111 @@ describe('TemporalWorkflowEntityProcessor', () => {
     ]) {
       await expect(
         processor.validateEntityKind(definition(bad)),
+      ).rejects.toThrow();
+    }
+  });
+
+  it('validates optional versioned spec.contract and parses it with getTemporalWorkflowContract', async () => {
+    const withContract = workflow({
+      owner: 'team-a',
+      workflowType: 'codeAgentWorkflow',
+      taskQueue: 'code-agent',
+      contract: {
+        version: '1.0.0',
+        operations: [
+          {
+            name: 'execute',
+            description: 'Run a coding task in a sandbox workspace',
+            inputSchema: {
+              type: 'object',
+              required: ['prompt'],
+              properties: { prompt: { type: 'string' } },
+            },
+            outputSchema: {
+              type: 'object',
+              required: ['status'],
+              properties: { status: { type: 'string' } },
+            },
+          },
+        ],
+      },
+    });
+    await expect(processor.validateEntityKind(withContract)).resolves.toBe(
+      true,
+    );
+    expect(getTemporalWorkflowContract(withContract)).toEqual({
+      version: '1.0.0',
+      operations: [
+        {
+          name: 'execute',
+          description: 'Run a coding task in a sandbox workspace',
+          inputSchema: {
+            type: 'object',
+            required: ['prompt'],
+            properties: { prompt: { type: 'string' } },
+          },
+          outputSchema: {
+            type: 'object',
+            required: ['status'],
+            properties: { status: { type: 'string' } },
+          },
+        },
+      ],
+    });
+    expect(
+      getTemporalWorkflowContract(
+        workflow({ owner: 'team-a', workflowType: 'orderWorkflow' }),
+      ),
+    ).toBeUndefined();
+
+    for (const badContract of [
+      { operations: [] },
+      { version: '1.0.0', operations: [] },
+      {
+        version: '1.0.0',
+        operations: [{ name: 'execute', inputSchema: { type: 'object' } }],
+      },
+      {
+        version: '1.0.0',
+        operations: [
+          {
+            name: '1invalid',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+          },
+        ],
+      },
+      {
+        version: '1.0.0',
+        operations: [
+          {
+            name: 'execute',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+            extra: true,
+          },
+        ],
+      },
+      {
+        version: '1.0.0',
+        operations: [
+          {
+            name: 'execute',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+          },
+        ],
+        unknownField: true,
+      },
+    ]) {
+      await expect(
+        processor.validateEntityKind(
+          workflow({
+            owner: 'team-a',
+            workflowType: 'codeAgentWorkflow',
+            contract: badContract as JsonObject,
+          }),
+        ),
       ).rejects.toThrow();
     }
   });

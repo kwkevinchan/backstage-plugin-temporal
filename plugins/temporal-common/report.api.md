@@ -94,6 +94,11 @@ export function getTemporalWorkflowApproval(
 ): TemporalWorkflowApprovalSpec | undefined;
 
 // @public
+export function getTemporalWorkflowContract(
+  entity: Entity,
+): TemporalWorkflowContractSpec | undefined;
+
+// @public
 export function getTemporalWorkflowDefinitionSpec(
   entity: Entity,
 ): TemporalWorkflowDefinitionSpec | undefined;
@@ -366,6 +371,20 @@ export type TemporalWorkflowApprovalSpec = {
 export const temporalWorkflowCancelPermission: ResourcePermission<'catalog-entity'>;
 
 // @public
+export type TemporalWorkflowContractOperation = {
+  name: string;
+  description?: string;
+  inputSchema: JsonObject;
+  outputSchema: JsonObject;
+};
+
+// @public
+export type TemporalWorkflowContractSpec = {
+  version: string;
+  operations: TemporalWorkflowContractOperation[];
+};
+
+// @public
 export interface TemporalWorkflowDefinitionSpec {
   format: TemporalDefinitionFormat;
   target: string;
@@ -389,6 +408,7 @@ export interface TemporalWorkflowEntityV1alpha1 extends Entity {
     exampleInput?: JsonValue;
     messages?: TemporalWorkflowMessagesSpec;
     approval?: TemporalWorkflowApprovalSpec;
+    contract?: TemporalWorkflowContractSpec;
     definition?: {
       format: string;
       target: string;

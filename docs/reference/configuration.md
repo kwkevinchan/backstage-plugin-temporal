@@ -324,6 +324,12 @@ spec:
 | `system`    | `partOf` / `hasPart`         |
 | `dependsOn` | `dependsOn` / `dependencyOf` |
 
+`spec.contract` (`version`, `operations`) declares an optional versioned JSON
+Schema contract for the workflow. Each operation entry specifies a `name`,
+optional `description`, `inputSchema`, and `outputSchema` so external callers
+and orchestrators can validate inputs and outputs at runtime without sharing
+code packages.
+
 `spec.definition` (`format`, `target`) points to the file of the workflow
 for its **Definition** tab: a YAML workflow (`serverless-workflow`), drawn as
 a graph. See [Workflow definitions](screens-and-features.md#workflow-definitions).
