@@ -59,7 +59,7 @@ Each number is one kind of interface. The sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
 what crosses a process boundary (HTTP, Temporal).
 
-1. **npm entry points** of the thirteen packages ([npm entry points](#npm-entry-points)).
+1. **npm entry points** of the fourteen packages ([npm entry points](#npm-entry-points)).
 2. **Frontend extension**: blueprints, legacy props and `temporalApiRef`
    ([Frontend extension](#frontend-extension)).
 3. **HTTP API** under `/api/temporal` ([HTTP API](#http-api)).

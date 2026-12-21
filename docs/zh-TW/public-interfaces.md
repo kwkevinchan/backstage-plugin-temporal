@@ -43,7 +43,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 每個數字是一類介面，下面各節照這個順序。青綠色是前端用的，橘色是後端程式用的，紫色是跨過程序邊界的（HTTP、Temporal）。
 
-1. **npm 入口**：十三個套件的入口（[npm 入口](#npm-入口)）。
+1. **npm 入口**：十四個套件的入口（[npm 入口](#npm-入口)）。
 2. **前端擴充**：blueprint、舊系統的 props 和 `temporalApiRef`（[前端擴充](#前端擴充)）。
 3. **HTTP API**：`/api/temporal` 底下（[HTTP API](#http-api)）。
 4. **後端擴充**：service ref 和擴充點（[後端擴充](#後端擴充)）。
