@@ -59,7 +59,7 @@ Each number is one kind of interface. The sections below follow them.
 Teal is what the frontend uses, orange what backend code uses, purple
 what crosses a process boundary (HTTP, Temporal).
 
-1. **npm entry points** of the thirteen packages ([npm entry points](#npm-entry-points)).
+1. **npm entry points** of the fourteen packages ([npm entry points](#npm-entry-points)).
 2. **Frontend extension**: blueprints, legacy props and `temporalApiRef`
    ([Frontend extension](#frontend-extension)).
 3. **HTTP API** under `/api/temporal` ([HTTP API](#http-api)).
@@ -120,16 +120,24 @@ load the plugin itself.
 
 ### `temporal-backend`
 
-| Name                                                                             | Entry     | What it is                                                                                                                                       | Use it when                                                                 |
-| -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `default`                                                                        | `.`       | Feature loader: `temporalPlugin`, `temporalAccessServiceFactory`, `temporalHistoryStepsServiceFactory`, `catalogModuleTemporalWorkflowKind`      | You install the backend: `backend.add(import('…-temporal-backend'))`        |
-| `temporalPlugin`                                                                 | `.`       | The backend plugin (`pluginId: 'temporal'`)                                                                                                      | You add the features one by one, for example without the catalog module     |
-| `catalogModuleTemporalWorkflowKind`                                              | `.`       | Catalog module (`catalog` / `temporal-workflow-kind`) with the `TemporalWorkflow` and optional `TemporalTemplate` processors                     | The catalog runs in another backend than the plugin                         |
-| `temporalAccessServiceFactory`                                                   | `./alpha` | The default factory of `temporalAccessServiceRef`                                                                                                | You add `temporalPlugin` alone                                              |
-| `temporalHistoryStepsServiceFactory`                                             | `./alpha` | The default factory of `temporalHistoryStepsServiceRef`                                                                                          | You add `temporalPlugin` alone                                              |
-| `temporalWorkflowPermissionRules`                                                | `./alpha` | The four rules of `temporal-workflow`                                                                                                            | You build conditions with other helpers                                     |
-| `temporalWorkflowConditions`, `createTemporalWorkflowConditionalDecision`        | `./alpha` | Conditions and conditional decisions for the list permission                                                                                     | Your permission policy                                                      |
-| `restrictInternalTemporalTemplates`, `excludeInternalTemporalTemplatesCondition` | `./alpha` | Permission policy helper and catalog condition that restrict hidden `internal-only` `TemporalTemplate` execution templates to service principals | You enable `temporal.templates.enabled: true` and write a Permission Policy |
+| Name                                                                             | Entry     | What it is                                                                                                                                                      | Use it when                                                                                       |
+| -------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `default`                                                                        | `.`       | Feature loader: `temporalPlugin`, `temporalAccessServiceFactory`, `temporalHistoryStepsServiceFactory`, `catalogModuleTemporalWorkflowKind`                     | You install the backend: `backend.add(import('…-temporal-backend'))`                              |
+| `temporalPlugin`                                                                 | `.`       | The backend plugin (`pluginId: 'temporal'`)                                                                                                                     | You add the features one by one, for example without the catalog module                           |
+| `catalogModuleTemporalWorkflowKind`                                              | `.`       | Catalog module (`catalog` / `temporal-workflow-kind`) with the `TemporalWorkflow` and optional `TemporalTemplate` processors                                    | The catalog runs in another backend than the plugin                                               |
+| `temporalAccessServiceFactory`                                                   | `./alpha` | The default factory of `temporalAccessServiceRef`                                                                                                               | You add `temporalPlugin` alone                                                                    |
+| `temporalHistoryStepsServiceFactory`                                             | `./alpha` | The default factory of `temporalHistoryStepsServiceRef`                                                                                                         | You add `temporalPlugin` alone                                                                    |
+| `temporalWorkflowPermissionRules`                                                | `./alpha` | The four rules of `temporal-workflow`                                                                                                                           | You build conditions with other helpers                                                           |
+| `temporalWorkflowConditions`, `createTemporalWorkflowConditionalDecision`        | `./alpha` | Conditions and conditional decisions for the list permission                                                                                                    | Your permission policy                                                                            |
+| `restrictInternalTemporalTemplates`, `excludeInternalTemporalTemplatesCondition` | `./alpha` | _(Deprecated)_ Permission policy helper and catalog condition that restrict hidden `internal-only` `TemporalTemplate` execution templates to service principals | You enable `temporal.templates.enabled: true` for templates using deprecated `external-task` mode |
+
+### `temporal-backend-module-scaffolder-worker`
+
+| Name                                                                                             | Entry | What it is                                                                                                                            | Use it when                                                                            |
+| ------------------------------------------------------------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `default`, `temporalScaffolderWorkerModule`                                                      | `.`   | Backend module (`temporal` / `scaffolder-worker`) running an opt-in in-process Temporal activity worker for `TemporalTemplate` blocks | You want `spec.scaffolderExecution: in-process` without hidden execution templates     |
+| `temporalScaffolderWorkerActionsExtensionPoint`, `TemporalScaffolderWorkerActionsExtensionPoint` | `.`   | Extension point (`temporal.scaffolderWorker.actions`) for adding custom Scaffolder `TemplateAction` implementations to the worker     | Another backend module provides organization-specific actions for `scaffolder:` blocks |
+| `DEFAULT_SCAFFOLDER_WORKER_TASK_QUEUE`, `ExecuteScaffolderBlockInput`                            | `.`   | Default task queue constant (`'backstage-scaffolder-worker'`) and activity input contract                                             | You inspect or configure the worker queue programmatically                             |
 
 ### `temporal-node`
 
@@ -862,10 +870,14 @@ Other entities link to a workflow entity with the standard `spec.dependsOn`
 (`temporalworkflow:default/order-workflow`). When `temporal.templates.enabled`
 is `true`, the catalog module also processes optional `apiVersion: temporal.io/v1alpha1`,
 `kind: TemporalTemplate` entities (`TemporalTemplateEntityV1alpha1`), emitting a
-user-facing Scaffolder `Template`, a hidden `internal-only` execution `Template`,
-and a `TemporalWorkflow` entity. These mappings (annotations, `spec`,
-and `spec.dependsOn`) are declared by catalog entity authors. Restrict catalog
-write/registration access to control who defines them. The
+user-facing Scaffolder `Template`, a `TemporalWorkflow` entity, and (only in
+deprecated `external-task` mode) hidden `internal-only` execution `Template`s.
+Templates with `spec.scaffolderExecution: in-process` emit no hidden execution
+templates and execute their `scaffolder:` blocks directly via
+`@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`. These
+mappings (annotations, `spec`, and `spec.dependsOn`) are declared by catalog
+entity authors. Restrict catalog write/registration access to control who
+defines them. The
 [configuration reference](reference/configuration.md#workflow-entities) has the details and examples.
 [How workflows map to the catalog](catalog-model.md) explains the design (including `TemporalTemplate`).
 

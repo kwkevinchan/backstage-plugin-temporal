@@ -67,6 +67,18 @@ const REACT_LIB = '@kwkevinchan/backstage-plugin-temporal-react';
 const BACKEND_CORE = '@kwkevinchan/backstage-plugin-temporal-backend';
 const FRONTEND_CORE = '@kwkevinchan/backstage-plugin-temporal';
 
+/**
+ * Only the opt-in scaffolder worker backend module may depend on Temporal's
+ * native worker/activity packages so native bindings never enter core
+ * packages (`temporal-backend`, `temporal-common`, `temporal-node`).
+ */
+const SCAFFOLDER_WORKER_MODULE =
+  '@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker';
+const SCAFFOLDER_WORKER_TEMPORALIO_DEPS = new Set([
+  '@temporalio/activity',
+  '@temporalio/worker',
+]);
+
 module.exports = defineConfig({
   async constraints({ Yarn }) {
     const byIdent = new Map(Yarn.workspaces().map(w => [w.ident, w]));
@@ -239,12 +251,17 @@ module.exports = defineConfig({
       }
 
       // Published packages talk to Temporal through the client only; the
-      // worker and workflow packages (native code, sandbox) stay out.
+      // worker and workflow packages (native code, sandbox) stay out, except
+      // for the opt-in scaffolder worker module which hosts activity workers.
       if (
         isPublished &&
         dep.type !== 'devDependencies' &&
         /^@temporalio\//.test(dep.ident) &&
-        dep.ident !== '@temporalio/client'
+        dep.ident !== '@temporalio/client' &&
+        !(
+          workspace.ident === SCAFFOLDER_WORKER_MODULE &&
+          SCAFFOLDER_WORKER_TEMPORALIO_DEPS.has(dep.ident)
+        )
       ) {
         dep.error(
           `Published packages may only use @temporalio/client, not ${dep.ident}`,

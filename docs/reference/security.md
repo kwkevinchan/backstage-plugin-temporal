@@ -151,14 +151,38 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     must return `Access-Control-Allow-Credentials: true` and an explicit
     `Access-Control-Allow-Origin` (not `*`), and strict deployments must add
     the Codec Server origin to `backend.csp.connect-src`.
-  - **Hybrid `TemporalTemplate` execution templates.** `internal-only` is only
-    a catalog tag. `TemporalTemplateEntityProcessor` is disabled by default
-    (`temporal.templates.enabled: false`). Before enabling it, configure a
-    Permission Policy denying `catalogEntityReadPermission` on
-    `temporal.io/internal-execution-template: 'true'` for regular users.
-    Service principals bypass `PermissionPolicy` via
-    `ServerPermissionClient`. See
-    [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
+  - **Hybrid `TemporalTemplate` execution (`in-process` worker vs deprecated `external-task` templates).**
+    - **Recommended (`spec.scaffolderExecution: in-process`):**
+      `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`
+      runs each `scaffolder:` block directly inside Backstage without emitting
+      hidden templates. The worker verifies `templateRef`, `blockId`,
+      transpile-time SHA-256 `blockHash`, `workflowType`, `namespace`, and
+      `spec.parameters` JSON Schema, and enforces an explicit `allowedActions`
+      allowlist (empty by default). **Trust boundary:** the block hash stops
+      post-start template mutations from running silently, but anyone with
+      write access to the configured Temporal namespace can still start a
+      workflow that invokes a registered block directly with valid parameters
+      under the Temporal plugin's service identity. Treat Temporal namespace
+      write access accordingly, and never add privileged Actions Registry write
+      actions (such as `temporal:start-workflow`, `temporal:signal-workflow`,
+      or `temporal:update-workflow`) to `allowedActions` unless you accept
+      service-level execution from any workflow in that namespace. Steps never
+      receive `secrets.backstageToken` and fail when
+      `scaffolder.requireScmUserCredentials: true` requires a user token.
+      Namespaces using custom payload codecs or Temporal External Storage for
+      activity inputs are not supported. Because Temporal throttles outgoing
+      heartbeats, a hard crash (`SIGKILL`/OOM) immediately after a checkpoint
+      completes can lose that final heartbeat before it reaches Temporal,
+      causing a retry to re-run that checkpoint.
+    - **Deprecated (`external-task` default):** `internal-only` is only a
+      catalog tag. `TemporalTemplateEntityProcessor` is disabled by default
+      (`temporal.templates.enabled: false`). Before enabling it for
+      `external-task` templates, configure a Permission Policy denying
+      `catalogEntityReadPermission` on
+      `temporal.io/internal-execution-template: 'true'` for regular users.
+      Service principals bypass `PermissionPolicy` via
+      `ServerPermissionClient`. See
+      [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
   - **Approval `userField` attribution.** `userField` records the signed-in
     Backstage user ref in the Signal or Update object payload for audit
     attribution only (and only for object-argument handlers). Do not treat it

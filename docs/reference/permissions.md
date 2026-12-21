@@ -324,10 +324,19 @@ Whoever may read a workflow sees its inputs and results (see
 
 ## Locking internal execution templates
 
+> **Deprecated (`external-task` mode):** Prefer setting
+> `spec.scaffolderExecution: in-process` on `TemporalTemplate` entities with
+> `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`.
+> Templates using `in-process` mode emit **no** hidden execution templates and
+> require no static `externalAccess` service token or custom Permission Policy
+> to hide `Template 2+`. The guidance below applies only while migrating
+> templates that still use the default `external-task` mode.
+
 Hybrid `kind: TemporalTemplate` processing (`TemporalTemplateEntityProcessor`)
-is **disabled by default** (`temporal.templates.enabled: false`). When enabled,
-each embedded `scaffolder:` block emits a hidden execution `Template`
-(`Template 2+`) tagged `internal-only` and annotated with
+is **disabled by default** (`temporal.templates.enabled: false`). When enabled
+with the deprecated default `external-task` mode, each embedded `scaffolder:`
+block emits a hidden execution `Template` (`Template 2+`) tagged
+`internal-only` and annotated with
 `temporal.io/internal-execution-template: 'true'`.
 
 Because `internal-only` is only a tag, you **must** restrict

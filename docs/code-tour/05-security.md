@@ -52,11 +52,12 @@ missing run.
 ## Step-by-step
 
 1. **Authenticate caller and check route feature flags.**
-   - **What**: `httpAuth.credentials(req)` verifies Backstage credentials. Control routes do not mount when `temporal.control.enabled` is `false`, and Pause routes mount only when `pauseEnabled` is `true`. `TemporalTemplate` ingestion stays off unless `temporal.templates.enabled` is `true`. Before enabling it, deployers call `restrictInternalTemporalTemplates` or use `excludeInternalTemporalTemplatesCondition` in their Permission Policy to hide internal execution templates. The plugin does not apply that rule automatically. Actions and Scaffolder write actions reject non-user principals with `403` unless `allowServiceWrites` is `true`.
+   - **What**: `httpAuth.credentials(req)` verifies Backstage credentials. Control routes do not mount when `temporal.control.enabled` is `false`, and Pause routes mount only when `pauseEnabled` is `true`. `TemporalTemplate` ingestion stays off unless `temporal.templates.enabled` is `true`. Templates with `spec.scaffolderExecution: in-process` emit no hidden templates and run through `temporalScaffolderWorkerModule` (`allowedActions` defaults to empty, verified by `blockHash`, `workflowType`, `namespace`, and parameter schema). For deprecated `external-task` templates, deployers call `restrictInternalTemporalTemplates` or use `excludeInternalTemporalTemplatesCondition` in their Permission Policy to hide internal execution templates. Actions and Scaffolder write actions reject non-user principals with `403` unless `allowServiceWrites` is `true`.
    - **Why**: Keeps disabled capabilities completely unreachable and prevents service tokens from bypassing user permission policies by default.
    - **Where**:
      - `plugins/temporal-backend/src/plugin.ts#temporalPlugin`
      - `plugins/temporal-backend/src/access/internalTemplates.ts#restrictInternalTemporalTemplates`
+     - `plugins/temporal-backend-module-scaffolder-worker/src/executeScaffolderBlock.ts#createExecuteScaffolderBlockActivity`
      - `plugins/temporal-backend-module-actions/src/actions.ts#registerTemporalActions`
      - `plugins/scaffolder-backend-module-temporal/src/module.ts#scaffolderTemporalModule`
 2. **Reject malformed path segments and query parameters.**

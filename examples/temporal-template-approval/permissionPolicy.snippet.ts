@@ -1,4 +1,9 @@
 /*
+ * @deprecated Needed only for `TemporalTemplate` entities using the deprecated
+ * default `external-task` mode. Templates with
+ * `spec.scaffolderExecution: in-process` emit no hidden execution templates and
+ * do not require this policy helper.
+ *
  * Reference Backstage Permission Policy snippet locking hidden execution
  * templates (`temporal.io/internal-execution-template: 'true'` / tag
  * `internal-only`) so only the Temporal Worker service principal can execute

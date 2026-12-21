@@ -147,16 +147,17 @@ resolved from the release in `backstage.json` by the Backstage Yarn plugin.
 ## Releasing
 
 Releases are cut by the maintainer from `main`, with
-[changesets](https://github.com/changesets/changesets). The thirteen published
+[changesets](https://github.com/changesets/changesets). The fourteen published
 packages have one version: `.changeset/config.json` puts
 `@kwkevinchan/backstage-plugin-temporal-common`, `-temporal-node`,
 `-temporal-react`, `-temporal-backend`, `-temporal`,
 `-temporal-module-approvals`, `-temporal-backend-module-llm`,
 `-temporal-module-llm`, `-temporal-backend-module-zigflow`,
 `-temporal-module-zigflow`, `-temporal-backend-module-actions`,
+`-temporal-backend-module-scaffolder-worker`,
 `-scaffolder-backend-module-temporal` and `-scaffolder-module-temporal` (all
 under `@kwkevinchan/backstage-plugin-`) in one `fixed` group, so a changeset
-for one of them raises all thirteen to the same version.
+for one of them raises all fourteen to the same version.
 
 Before the first run of the **Release** workflow (or whenever a brand-new
 package such as `@kwkevinchan/backstage-plugin-temporal-module-approvals` is
@@ -180,7 +181,7 @@ added for the first time), set up:
    commit both in a pull request.
 2. On the merged `main`, run the **Release** GitHub Actions workflow
    (`.github/workflows/release.yml`) with `dry_run: true` first to verify the
-   full build, tests, API reports, and `pack --dry-run` output for all thirteen
+   full build, tests, API reports, and `pack --dry-run` output for all fourteen
    packages on a clean `ubuntu-latest` runner.
 3. Run the **Release** workflow from `main` with `dry_run: false`. After a
    maintainer approves deployment to the `npm-release` GitHub environment, the
@@ -215,21 +216,22 @@ packages are the plugin; backend modules build on `temporal-common` and
 `temporal-node`, and frontend modules on `temporal-common` and `temporal-react`
 (with `temporal/ui` for companion UI building blocks):
 
-| Package                              | Depends on (of this repository)                 |
-| ------------------------------------ | ----------------------------------------------- |
-| `temporal-common`                    | nothing                                         |
-| `temporal-node`                      | `temporal-common`                               |
-| `temporal-react`                     | `temporal-common`                               |
-| `temporal-backend`                   | `temporal-common`, `temporal-node`              |
-| `temporal`                           | `temporal-common`, `temporal-react`             |
-| `temporal-module-approvals`          | `temporal-common`, `temporal-react`, `temporal` |
-| `temporal-backend-module-llm`        | `temporal-common`, `temporal-node`              |
-| `temporal-backend-module-zigflow`    | `temporal-common`, `temporal-node`              |
-| `temporal-backend-module-actions`    | `temporal-common`, `temporal-node`              |
-| `scaffolder-backend-module-temporal` | `temporal-common`, `temporal-node`              |
-| `temporal-module-llm`                | `temporal-common`, `temporal-react`, `temporal` |
-| `temporal-module-zigflow`            | `temporal-common`, `temporal-react`, `temporal` |
-| `scaffolder-module-temporal`         | `temporal-common`, `temporal-react`             |
+| Package                                     | Depends on (of this repository)                 |
+| ------------------------------------------- | ----------------------------------------------- |
+| `temporal-common`                           | nothing                                         |
+| `temporal-node`                             | `temporal-common`                               |
+| `temporal-react`                            | `temporal-common`                               |
+| `temporal-backend`                          | `temporal-common`, `temporal-node`              |
+| `temporal`                                  | `temporal-common`, `temporal-react`             |
+| `temporal-module-approvals`                 | `temporal-common`, `temporal-react`, `temporal` |
+| `temporal-backend-module-llm`               | `temporal-common`, `temporal-node`              |
+| `temporal-backend-module-zigflow`           | `temporal-common`, `temporal-node`              |
+| `temporal-backend-module-actions`           | `temporal-common`, `temporal-node`              |
+| `temporal-backend-module-scaffolder-worker` | `temporal-common`, `temporal-node`              |
+| `scaffolder-backend-module-temporal`        | `temporal-common`, `temporal-node`              |
+| `temporal-module-llm`                       | `temporal-common`, `temporal-react`, `temporal` |
+| `temporal-module-zigflow`                   | `temporal-common`, `temporal-react`, `temporal` |
+| `scaffolder-module-temporal`                | `temporal-common`, `temporal-react`             |
 
 `yarn constraints` (`yarn.config.cjs`) checks these directions: `common-library`
 never depends on Node-only, browser-only or other workspace packages;

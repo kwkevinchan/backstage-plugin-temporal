@@ -14,14 +14,18 @@
  * limitations under the License.
  */
 
+import { createHash } from 'node:crypto';
 import {
+  computeScaffolderBlockHash,
   DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
+  findTemporalTemplateScaffolderBlock,
   getTemporalWorkflowApproval,
   isTemporalTemplateEntity,
   TEMPORAL_INTERNAL_EXECUTION_ANNOTATION,
   TEMPORAL_INTERNAL_EXECUTION_TAG,
   TEMPORAL_PARENT_TEMPLATE_ANNOTATION,
   TEMPORAL_SCAFFOLDER_ACTIVITY_NAME,
+  TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME,
   TEMPORAL_TEMPLATE_API_VERSION,
   TEMPORAL_TEMPLATE_KIND,
   TEMPORAL_WORKFLOW_API_VERSION,
@@ -31,6 +35,7 @@ import {
   translateTemplateExpressionsToJq,
   transpileTemporalTemplate,
 } from './index';
+import { sha256Hex } from './sha256';
 import { walkDefinitionTasks } from './zigflowDefinition';
 
 describe('getTemporalWorkflowApproval', () => {
@@ -660,5 +665,250 @@ describe('transpileTemporalTemplate', () => {
     expect((requestTemplate.spec as any).steps[0].input.notifyApprovers).toBe(
       false,
     );
+  });
+
+  describe('in-process scaffolderExecution mode', () => {
+    const inProcessTemplate: TemporalTemplateEntityV1alpha1 = {
+      ...sampleTemplate,
+      spec: {
+        ...sampleTemplate.spec,
+        scaffolderExecution: 'in-process',
+        activityTaskQueue: 'backstage-scaffolder-worker',
+      },
+    };
+
+    it('matches node:crypto sha256 for ASCII, empty, and multibyte strings', () => {
+      for (const value of [
+        '',
+        'abc',
+        'hello world',
+        '測試中文與 emoji 🚀 in-process hash',
+        'a'.repeat(200),
+      ]) {
+        expect(sha256Hex(value)).toBe(
+          createHash('sha256').update(value, 'utf8').digest('hex'),
+        );
+      }
+    });
+
+    it('emits zero hidden execution templates and calls executeScaffolderBlock with blockHash and taskQueue', () => {
+      const result = transpileTemporalTemplate(inProcessTemplate);
+      expect(result.executionTemplates).toEqual([]);
+      expect(result.requestTemplate.kind).toBe('Template');
+      expect(result.workflowEntity.kind).toBe('TemporalWorkflow');
+
+      const tasks = result.zigflowDocument.do as any[];
+      const createRepoTask = tasks.find(t => 'createRepo' in t).createRepo;
+      expect(createRepoTask.call).toBe('activity');
+      expect(createRepoTask.with.name).toBe(
+        TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME,
+      );
+      expect(createRepoTask.with.taskQueue).toBe('backstage-scaffolder-worker');
+      expect(createRepoTask.metadata.activityOptions).toEqual({
+        startToCloseTimeout: '15m',
+        heartbeatTimeout: '60s',
+        retryPolicy: { maximumAttempts: 3 },
+      });
+
+      const block = findTemporalTemplateScaffolderBlock(
+        inProcessTemplate,
+        'createRepo',
+      );
+      expect(block).toBeDefined();
+      const expectedHash = computeScaffolderBlockHash(block!);
+      expect(createRepoTask.with.arguments).toEqual([
+        {
+          templateRef: 'temporaltemplate:default/prod-service-request',
+          blockId: 'createRepo',
+          blockHash: expectedHash,
+          values: '${ $input }',
+          stepOutputs: {
+            waitForApproval: {
+              approvedBy: '${ $data.waitForApproval.approvedBy }',
+            },
+          },
+        },
+      ]);
+
+      const registerTask = tasks.find(
+        t => 'registerCatalog' in t,
+      ).registerCatalog;
+      expect(registerTask.with.taskQueue).toBe('backstage-scaffolder-worker');
+      expect(registerTask.with.arguments[0].stepOutputs).toEqual({
+        createRepo: {
+          repoUrl: '${ $data.createRepo.repoUrl }',
+        },
+      });
+    });
+
+    it('produces identical block hashes regardless of object key order', () => {
+      const a = computeScaffolderBlockHash({
+        steps: [
+          {
+            id: 'fetch',
+            action: 'fetch:template',
+            input: { b: 2, a: 1 },
+          },
+        ],
+        output: { z: '1', a: '2' },
+      });
+      const b = computeScaffolderBlockHash({
+        output: { a: '2', z: '1' },
+        steps: [
+          {
+            action: 'fetch:template',
+            input: { a: 1, b: 2 },
+            id: 'fetch',
+          },
+        ],
+      });
+      expect(a).toBe(b);
+    });
+
+    it('keeps external-task transpilation unchanged when scaffolderExecution is omitted', () => {
+      const legacy = transpileTemporalTemplate(sampleTemplate);
+      expect(legacy.executionTemplates).toHaveLength(2);
+      const createRepo = (legacy.zigflowDocument.do as any[]).find(
+        t => 'createRepo' in t,
+      ).createRepo;
+      expect(createRepo.with.name).toBe(TEMPORAL_SCAFFOLDER_ACTIVITY_NAME);
+    });
+
+    it('requires activityTaskQueue (or defaultActivityTaskQueue option) in in-process mode', () => {
+      const withoutQueue: TemporalTemplateEntityV1alpha1 = {
+        ...inProcessTemplate,
+        spec: {
+          ...inProcessTemplate.spec,
+          activityTaskQueue: undefined,
+        },
+      };
+      expect(() => transpileTemporalTemplate(withoutQueue)).toThrow(
+        /activityTaskQueue/,
+      );
+
+      const withFallback = transpileTemporalTemplate(withoutQueue, {
+        defaultActivityTaskQueue: 'fallback-queue',
+      });
+      const createRepo = (withFallback.zigflowDocument.do as any[]).find(
+        t => 'createRepo' in t,
+      ).createRepo;
+      expect(createRepo.with.taskQueue).toBe('fallback-queue');
+    });
+
+    it('rejects unsupported Nunjucks filters, if, each, secrets, bracket syntax, and forward refs in in-process mode', () => {
+      const makeWithBlock = (
+        steps: any[],
+        output?: any,
+      ): TemporalTemplateEntityV1alpha1 => ({
+        ...inProcessTemplate,
+        spec: {
+          ...inProcessTemplate.spec,
+          do: [
+            {
+              run: {
+                scaffolder: {
+                  steps,
+                  ...(output ? { output } : {}),
+                },
+              },
+            },
+          ],
+        },
+      });
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 's1',
+              action: 'publish:github',
+              input: {
+                repo: '${{ parameters.repoUrl | parseRepoUrl }}',
+              },
+            },
+          ]),
+        ),
+      ).toThrow(/filter/i);
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 's1',
+              action: 'fetch:template',
+              if: '${{ parameters.name }}',
+              input: {},
+            },
+          ]),
+        ),
+      ).toThrow(/"if"/);
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 's1',
+              action: 'fetch:template',
+              each: ['a', 'b'],
+              input: {},
+            },
+          ]),
+        ),
+      ).toThrow(/"each"/);
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 's1',
+              action: 'publish:github',
+              secrets: { token: 'x' },
+              input: {},
+            },
+          ]),
+        ),
+      ).toThrow(/"secrets"/);
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 's1',
+              action: 'publish:github',
+              input: { token: '${{ secrets.backstageToken }}' },
+            },
+          ]),
+        ),
+      ).toThrow(/secrets/i);
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 's1',
+              action: 'fetch:template',
+              input: { x: "${{ parameters['name'] }}" },
+            },
+          ]),
+        ),
+      ).toThrow(/Unsupported expression/);
+
+      expect(() =>
+        transpileTemporalTemplate(
+          makeWithBlock([
+            {
+              id: 'first',
+              action: 'fetch:template',
+              input: { x: '${{ steps.second.output.url }}' },
+            },
+            {
+              id: 'second',
+              action: 'publish:github',
+              input: {},
+            },
+          ]),
+        ),
+      ).toThrow(/forward or self reference/i);
+    });
   });
 });

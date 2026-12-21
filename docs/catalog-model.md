@@ -228,9 +228,14 @@ During catalog processing, `transpileTemporalTemplate` emits:
    (forwarding `spec.approval.approvers`, including `${{ parameters.* }}`
    expressions, when declared) and outputs `workflowUrl` (used by
    `scaffolder-module-temporal` for zero-config auto-redirect).
-2. One hidden execution `Template` (`Template 2+`) per `scaffolder:` block,
-   tagged `internal-only` and annotated with
-   `temporal.io/internal-execution-template: 'true'`.
+2. In deprecated `external-task` mode (default when `spec.scaffolderExecution`
+   is omitted): one hidden execution `Template` (`Template 2+`) per
+   `scaffolder:` block, tagged `internal-only` and annotated with
+   `temporal.io/internal-execution-template: 'true'`. In recommended
+   `in-process` mode (`spec.scaffolderExecution: in-process`): **no hidden
+   execution templates are emitted**; each `scaffolder:` block transpiles to an
+   `executeScaffolderBlock` activity run directly by
+   `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`.
 3. A `TemporalWorkflow` entity carrying `spec.messages`, `spec.approval`, and
    optional `spec.definition`. `spec.approval` is auto-derived when `do:`
    contains a `listen.to.any` or `listen.to.all` step matching
@@ -250,15 +255,26 @@ Key constraints:
 - **`catalog.rules`**: Add `TemporalTemplate`, `Template`, and `TemporalWorkflow`
   to `catalog.rules` in `app-config.yaml` so the catalog accepts the source and
   emitted entities.
-- **Expression rules**: Inside `scaffolder:` blocks, only dot-notation
-  `parameters.<name>` is supported for template inputs (bracket indexing on
-  outer `steps[...]` or `parameters[...]` throws, while same-block
-  `steps['id']` references are preserved). Optional `spec.activityTaskQueue`
-  routes generated `runScaffolderTemplate` activities to a dedicated queue.
-- **Mandatory Permission Policy**: `internal-only` is only a tag. Before
-  setting `temporal.templates.enabled: true`, you **must** configure a Backstage
-  Permission Policy denying `catalogEntityReadPermission` on entities annotated
-  with `temporal.io/internal-execution-template: 'true'` for regular users.
-  Service principals bypass `PermissionPolicy` via `ServerPermissionClient`. See
+- **Recommended `in-process` execution (`spec.scaffolderExecution: in-process`)**:
+  Set `spec.activityTaskQueue` (matching `temporal.scaffolderWorker.taskQueue`)
+  and install `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`
+  with an explicit `allowedActions` allowlist. The worker reads the block from
+  the catalog entity, verifies the transpile-time SHA-256 `blockHash`,
+  `workflowType`, `namespace`, and `spec.parameters` JSON Schema, and runs all
+  steps in a shared temporary workspace deleted on exit. Unsupported syntax
+  (Nunjucks filters, `if`, `each`, `secrets`, bracket indexing) fails during
+  catalog validation.
+- **Expression rules (deprecated `external-task` mode)**: Inside `scaffolder:`
+  blocks, only dot-notation `parameters.<name>` is supported for template
+  inputs (bracket indexing on outer `steps[...]` or `parameters[...]` throws,
+  while same-block `steps['id']` references are preserved). Optional
+  `spec.activityTaskQueue` routes generated `runScaffolderTemplate` activities
+  to a dedicated queue.
+- **Permission Policy (deprecated `external-task` mode only)**: `internal-only`
+  is only a tag. Before enabling `temporal.templates.enabled: true` for
+  `external-task` templates, configure a Backstage Permission Policy denying
+  `catalogEntityReadPermission` on entities annotated with
+  `temporal.io/internal-execution-template: 'true'` for regular users. Service
+  principals bypass `PermissionPolicy` via `ServerPermissionClient`. See
   [Permissions](reference/permissions.md#locking-internal-execution-templates)
   and [`examples/temporal-template-approval/permissionPolicy.snippet.ts`](../examples/temporal-template-approval/permissionPolicy.snippet.ts).

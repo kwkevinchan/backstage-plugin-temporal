@@ -69,6 +69,9 @@ export const temporalTemplateEntityV1alpha1Schema = {
               type: 'string',
               pattern: NAME_PATTERN_SOURCES.taskQueue,
             },
+            scaffolderExecution: {
+              enum: ['external-task', 'in-process'],
+            },
             activityTaskQueue: {
               type: 'string',
               pattern: NAME_PATTERN_SOURCES.taskQueue,

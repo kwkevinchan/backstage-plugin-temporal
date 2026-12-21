@@ -290,4 +290,60 @@ describe('TemporalTemplateEntityProcessor', () => {
     );
     expect(parse(committed)).toEqual(parse(stringify(zigflowDocument)));
   });
+
+  it('emits no hidden execution templates when scaffolderExecution is in-process and rejects unsupported syntax during catalog processing', async () => {
+    const inProcessEntity: Entity = {
+      ...validTemplate(),
+      spec: {
+        ...(validTemplate().spec as Record<string, unknown>),
+        scaffolderExecution: 'in-process',
+        activityTaskQueue: 'backstage-scaffolder-worker',
+      },
+    };
+    await expect(processor.validateEntityKind(inProcessEntity)).resolves.toBe(
+      true,
+    );
+
+    const results: CatalogProcessorResult[] = [];
+    await processor.postProcessEntity(inProcessEntity, location, r =>
+      results.push(r),
+    );
+    const emittedEntities = results
+      .filter(r => r.type === 'entity')
+      .map(r => (r as { type: 'entity'; entity: Entity }).entity);
+    expect(emittedEntities.map(e => `${e.kind}:${e.metadata.name}`)).toEqual([
+      'Template:service-approval',
+      'TemporalWorkflow:service-approval',
+    ]);
+
+    const withFilter: Entity = {
+      ...inProcessEntity,
+      spec: {
+        ...(inProcessEntity.spec as Record<string, unknown>),
+        do: [
+          {
+            scaffold: {
+              scaffolder: {
+                steps: [
+                  {
+                    id: 'fetch',
+                    action: 'fetch:template',
+                    input: {
+                      name: '${{ parameters.name | upper }}',
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    };
+    await expect(processor.validateEntityKind(withFilter)).rejects.toThrow(
+      /filter/i,
+    );
+    await expect(
+      processor.postProcessEntity(withFilter, location, () => undefined),
+    ).rejects.toThrow(/filter/i);
+  });
 });

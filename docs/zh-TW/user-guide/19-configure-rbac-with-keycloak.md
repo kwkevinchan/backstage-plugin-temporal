@@ -104,9 +104,9 @@
 
 ## 結果
 
-- Keycloak `developers` 群組成員可檢視流程與在 `/create` 送出申請。他們看不到也無法直接執行隱藏的 `internal-only` 執行範本，也無法送出核准／駁回。
+- Keycloak `developers` 群組成員可檢視流程與在 `/create` 送出申請。使用已棄用 `external-task` 模式的範本時，他們看不到也無法直接執行隱藏的 `internal-only` 執行範本（選用 `spec.scaffolderExecution: in-process` 則完全不產生隱藏範本）；開發者也無法送出核准／駁回。
 - Keycloak `platform-approvers` 群組成員可讀取 `TemporalWorkflow` 實體、開啟 `/temporal-approvals` 審核並送出核准／駁回，且同樣無法透過 `Template 2+` 繞過審核。
-- Service principal（例如持 `backend.auth.externalAccess` token 的 Temporal Worker）不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行（仍受該 token 的 `accessRestrictions` 約束），因此可正常執行 `Template 2+`。
+- Service principal（例如在已棄用 `external-task` 模式下持 `backend.auth.externalAccess` token 的外部 Temporal Worker）不經過 `PermissionPolicy`，由 `ServerPermissionClient` 直接放行（仍受該 token 的 `accessRestrictions` 約束），因此可正常執行 `Template 2+`。改用 `spec.scaffolderExecution: in-process` 後不再需要靜態 `externalAccess` token。
 
 ## 出問題時
 

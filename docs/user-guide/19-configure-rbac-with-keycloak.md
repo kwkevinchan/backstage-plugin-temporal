@@ -105,9 +105,9 @@ Connect Keycloak Groups to Backstage RBAC Roles to control who can start, list, 
 
 ## Result
 
-- Members of Keycloak's `developers` group can view workflows and start requests in `/create`. They cannot see or run hidden `internal-only` execution templates, and cannot send Approve/Reject signals.
+- Members of Keycloak's `developers` group can view workflows and start requests in `/create`. For templates using the deprecated `external-task` mode, they cannot see or run hidden `internal-only` execution templates (templates opting into `spec.scaffolderExecution: in-process` emit no hidden templates at all). Developers cannot send Approve/Reject signals.
 - Members of Keycloak's `platform-approvers` group can read `TemporalWorkflow` catalog entities, open `/temporal-approvals`, and approve or reject pending workflows. They still cannot bypass workflows via `Template 2+`.
-- Service principals (such as the Temporal Worker using a `backend.auth.externalAccess` token) bypass `PermissionPolicy`. `ServerPermissionClient` authorizes them directly (subject to any token `accessRestrictions`), so they can still execute `Template 2+`.
+- Service principals (such as an external Temporal Worker using a `backend.auth.externalAccess` token in deprecated `external-task` mode) bypass `PermissionPolicy`. `ServerPermissionClient` authorizes them directly (subject to any token `accessRestrictions`), so they can still execute `Template 2+`. When migrating to `spec.scaffolderExecution: in-process`, no static `externalAccess` token is required.
 
 ## Troubleshooting
 

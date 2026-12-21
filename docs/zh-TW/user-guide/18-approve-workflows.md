@@ -14,7 +14,7 @@
 - 授予簽核者 `temporal.workflow.list`、`temporal.workflow.read` 以及 `temporal.workflow.signal` 或 `temporal.workflow.update` 權限（若有設定 `summaryQuery`，另須 `temporal.workflow.query`）。
 - 開發環境已備好一組：`examples/entities.yaml` 的 `example-approval-workflow` 實體（審核人 `group:default/guests`，核准用 `approve` Update，駁回用 `reject` Signal），以及 `yarn workspace example-worker start` 啟動的 `example-approval-…` 執行。
 - 若需切換多個 Namespace，請在 `app-config.yaml` 設定 `temporal.connection.namespaces`。若需使用 **Initiated by me** 篩選，請設定 `temporal.searchAttributes.initiator`。
-- 若使用混合版 `kind: TemporalTemplate`，必須在 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`，先在 Backstage Permission Policy 呼叫 `restrictInternalTemporalTemplates` 鎖定 `internal-only` 執行範本，再到 `app-config.yaml` 設定 `temporal.templates.enabled: true`。詳細範例見[權限參考（英文）](../../reference/permissions.md#locking-internal-execution-templates)、[permissionPolicy.snippet.ts](../../../examples/temporal-template-approval/permissionPolicy.snippet.ts) 與[任務 19](19-configure-rbac-with-keycloak.md)。
+- 若使用混合版 `kind: TemporalTemplate`，請在 `catalog.rules` 允許 `TemporalTemplate`、`Template` 與 `TemporalWorkflow`，並於 `app-config.yaml` 設定 `temporal.templates.enabled: true`。建議範本使用 `spec.scaffolderExecution: in-process` 搭配 `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker`（不產生隱藏執行範本）。若仍使用已棄用的 `external-task` 模式，開啟前須先在 Permission Policy 呼叫 `restrictInternalTemporalTemplates` 鎖定 `internal-only` 執行範本；見[權限參考（英文）](../../reference/permissions.md#locking-internal-execution-templates)、[permissionPolicy.snippet.ts](../../../examples/temporal-template-approval/permissionPolicy.snippet.ts) 與[任務 19](19-configure-rbac-with-keycloak.md)。
 
 ## 步驟
 
@@ -80,13 +80,13 @@
 
 ## 出問題時
 
-| 現象                                            | 原因與排法                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 抽屜只顯示提示訊息而沒有 Approve／Reject 按鈕   | 對應的 `TemporalWorkflow` 尚未宣告 `spec.approval`，或 `temporal.control.enabled` 為 `false`。                                                               |
-| 頁面出現黃色警告列出查詢失敗的 Search Attribute | 該 `spec.approval.searchAttribute` 尚未在 Temporal Namespace 登錄；其他已登錄的屬性結果仍會正常顯示。                                                        |
-| 待簽核清單顯示前 100 筆截斷提示                 | 每個 Search Attribute 查詢上限為 100 筆（`LIST_PAGE_SIZE.max`）；請切換 Namespace 或先處理較舊的待簽核流程。                                                 |
-| **Awaiting my approval** 篩選結果為空           | 請在 `spec.approval.approvers`（或啟動時透過 `temporal.searchAttributes.approvers`）明確指定 `group:...`／`user:...`；`spec.owner` 不會參與比對。            |
-| **Initiated by me** 篩選結果為空                | 確認已設定 `temporal.searchAttributes.initiator`，且流程啟動時有寫入該 Search Attribute。                                                                    |
-| 一般使用者在 `/create` 看得到或能跑 Template 2+ | `internal-only` 只是 tag，必須設定 Permission Policy 針對一般使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`。 |
+| 現象                                            | 原因與排法                                                                                                                                                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 抽屜只顯示提示訊息而沒有 Approve／Reject 按鈕   | 對應的 `TemporalWorkflow` 尚未宣告 `spec.approval`，或 `temporal.control.enabled` 為 `false`。                                                                                                                                             |
+| 頁面出現黃色警告列出查詢失敗的 Search Attribute | 該 `spec.approval.searchAttribute` 尚未在 Temporal Namespace 登錄；其他已登錄的屬性結果仍會正常顯示。                                                                                                                                      |
+| 待簽核清單顯示前 100 筆截斷提示                 | 每個 Search Attribute 查詢上限為 100 筆（`LIST_PAGE_SIZE.max`）；請切換 Namespace 或先處理較舊的待簽核流程。                                                                                                                               |
+| **Awaiting my approval** 篩選結果為空           | 請在 `spec.approval.approvers`（或啟動時透過 `temporal.searchAttributes.approvers`）明確指定 `group:...`／`user:...`；`spec.owner` 不會參與比對。                                                                                          |
+| **Initiated by me** 篩選結果為空                | 確認已設定 `temporal.searchAttributes.initiator`，且流程啟動時有寫入該 Search Attribute。                                                                                                                                                  |
+| 一般使用者在 `/create` 看得到或能跑 Template 2+ | 建議改用 `spec.scaffolderExecution: in-process`（不再產生 Template 2+）；若仍用已棄用 `external-task` 模式，須設定 Permission Policy 對人類使用者拒絕 `temporal.io/internal-execution-template: 'true'` 的 `catalogEntityReadPermission`。 |
 
 上一篇：[17. 設定瀏覽器端 Codec Server 解密加密 Payload](17-configure-codec-server.md) ｜ 下一篇：[19. 使用 Keycloak 與 Backstage RBAC 設定 Temporal 審核角色](19-configure-rbac-with-keycloak.md)

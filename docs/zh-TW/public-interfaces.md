@@ -43,7 +43,7 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 每個數字是一類介面，下面各節照這個順序。青綠色是前端用的，橘色是後端程式用的，紫色是跨過程序邊界的（HTTP、Temporal）。
 
-1. **npm 入口**：十三個套件的入口（[npm 入口](#npm-入口)）。
+1. **npm 入口**：十四個套件的入口（[npm 入口](#npm-入口)）。
 2. **前端擴充**：blueprint、舊系統的 props 和 `temporalApiRef`（[前端擴充](#前端擴充)）。
 3. **HTTP API**：`/api/temporal` 底下（[HTTP API](#http-api)）。
 4. **後端擴充**：service ref 和擴充點（[後端擴充](#後端擴充)）。
@@ -88,16 +88,24 @@ HTTP API、權限、設定鍵、標註、kind 和 search attribute 沒有自己�
 
 ### `temporal-backend`
 
-| 名稱                                                                             | 入口      | 是什麼                                                                                                                                      | 什麼時候用                                               |
-| -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `default`                                                                        | `.`       | Feature loader：`temporalPlugin`、`temporalAccessServiceFactory`、`temporalHistoryStepsServiceFactory`、`catalogModuleTemporalWorkflowKind` | 安裝後端：`backend.add(import('…-temporal-backend'))`    |
-| `temporalPlugin`                                                                 | `.`       | 後端外掛（`pluginId: 'temporal'`）                                                                                                          | 一個一個加功能，例如不要 catalog 模組                    |
-| `catalogModuleTemporalWorkflowKind`                                              | `.`       | Catalog 模組（`catalog` / `temporal-workflow-kind`），帶 `TemporalWorkflow` 與選用的 `TemporalTemplate` processor                           | catalog 在另一個後端執行                                 |
-| `temporalAccessServiceFactory`                                                   | `./alpha` | `temporalAccessServiceRef` 的預設 factory                                                                                                   | 只加 `temporalPlugin` 時                                 |
-| `temporalHistoryStepsServiceFactory`                                             | `./alpha` | `temporalHistoryStepsServiceRef` 的預設 factory                                                                                             | 只加 `temporalPlugin` 時                                 |
-| `temporalWorkflowPermissionRules`                                                | `./alpha` | `temporal-workflow` 的四條規則                                                                                                              | 用其他工具組條件                                         |
-| `temporalWorkflowConditions`、`createTemporalWorkflowConditionalDecision`        | `./alpha` | list 權限的條件和條件式決定                                                                                                                 | 你的權限政策                                             |
-| `restrictInternalTemporalTemplates`、`excludeInternalTemporalTemplatesCondition` | `./alpha` | 權限政策工具與 catalog 條件：把隱藏的 `internal-only` `TemporalTemplate` 執行範本限制為僅 service 主體可用                                  | 開啟 `temporal.templates.enabled: true` 並撰寫權限政策時 |
+| 名稱                                                                             | 入口      | 是什麼                                                                                                                                      | 什麼時候用                                                                |
+| -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `default`                                                                        | `.`       | Feature loader：`temporalPlugin`、`temporalAccessServiceFactory`、`temporalHistoryStepsServiceFactory`、`catalogModuleTemporalWorkflowKind` | 安裝後端：`backend.add(import('…-temporal-backend'))`                     |
+| `temporalPlugin`                                                                 | `.`       | 後端外掛（`pluginId: 'temporal'`）                                                                                                          | 一個一個加功能，例如不要 catalog 模組                                     |
+| `catalogModuleTemporalWorkflowKind`                                              | `.`       | Catalog 模組（`catalog` / `temporal-workflow-kind`），帶 `TemporalWorkflow` 與選用的 `TemporalTemplate` processor                           | catalog 在另一個後端執行                                                  |
+| `temporalAccessServiceFactory`                                                   | `./alpha` | `temporalAccessServiceRef` 的預設 factory                                                                                                   | 只加 `temporalPlugin` 時                                                  |
+| `temporalHistoryStepsServiceFactory`                                             | `./alpha` | `temporalHistoryStepsServiceRef` 的預設 factory                                                                                             | 只加 `temporalPlugin` 時                                                  |
+| `temporalWorkflowPermissionRules`                                                | `./alpha` | `temporal-workflow` 的四條規則                                                                                                              | 用其他工具組條件                                                          |
+| `temporalWorkflowConditions`、`createTemporalWorkflowConditionalDecision`        | `./alpha` | list 權限的條件和條件式決定                                                                                                                 | 你的權限政策                                                              |
+| `restrictInternalTemporalTemplates`、`excludeInternalTemporalTemplatesCondition` | `./alpha` | （已棄用）權限政策工具與 catalog 條件：把隱藏的 `internal-only` `TemporalTemplate` 執行範本限制為僅 service 主體可用                        | 開啟 `temporal.templates.enabled: true` 且仍有舊版 `external-task` 範本時 |
+
+### `temporal-backend-module-scaffolder-worker`
+
+| 名稱                                                                                             | 入口 | 是什麼                                                                                                          | 什麼時候用                                                     |
+| ------------------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `default`、`temporalScaffolderWorkerModule`                                                      | `.`  | 後端模組（`temporal` / `scaffolder-worker`），為選用 `spec.scaffolderExecution: in-process` 的範本跑內建 worker | 想在 Backstage 內直接跑 `scaffolder:` 區塊、不再產生隱藏範本時 |
+| `temporalScaffolderWorkerActionsExtensionPoint`、`TemporalScaffolderWorkerActionsExtensionPoint` | `.`  | 擴充點（`temporal.scaffolderWorker.actions`），供其他後端模組註冊自訂 Scaffolder `TemplateAction`               | 要替公司自訂的 `scaffolder:` 步驟註冊 action 時                |
+| `DEFAULT_SCAFFOLDER_WORKER_TASK_QUEUE`、`ExecuteScaffolderBlockInput`                            | `.`  | 預設 task queue 常數（`'backstage-scaffolder-worker'`）與 activity 輸入型別                                     | 程式化設定或檢視 worker queue 時                               |
 
 ### `temporal-node`
 
@@ -511,7 +519,7 @@ Kind：`apiVersion: temporal.io/v1alpha1`、`kind: TemporalWorkflow`（`Temporal
 | `approval`     |      | `searchAttribute`（預設 `ApprovalPending`）、`summaryQuery?`、`approvers?`、`approve`、`reject`（`{ kind, name, args? }`），供 `/temporal-approvals` 使用 |
 | `definition`   |      | `format`（`serverless-workflow`）、`target`（Definition 分頁）                                                                                            |
 
-其他實體用標準的 `spec.dependsOn` 連到流程實體（`temporalworkflow:default/order-workflow`）。`temporal.templates.enabled` 為 `true` 時，catalog 模組也會處理選用的 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` 實體（`TemporalTemplateEntityV1alpha1`）。它會產生面向使用者的 Scaffolder `Template`、隱藏的 `internal-only` 執行 `Template`，以及 `TemporalWorkflow` 實體。這些對應關係（標註、`spec` 與 `spec.dependsOn`）由 catalog 實體的作者宣告。管理員應透過限制 catalog 的新增與編輯權限來控管邊界。細節和範例見[設定參考](../reference/configuration.md#workflow-entities)。設計的理由見[流程和 catalog 的對應](catalog-model.md)（含 `TemporalTemplate`）。
+其他實體用標準的 `spec.dependsOn` 連到流程實體（`temporalworkflow:default/order-workflow`）。`temporal.templates.enabled` 為 `true` 時，catalog 模組也會處理選用的 `apiVersion: temporal.io/v1alpha1`、`kind: TemporalTemplate` 實體（`TemporalTemplateEntityV1alpha1`）。它會產生面向使用者的 Scaffolder `Template` 與 `TemporalWorkflow` 實體，僅在已棄用的預設 `external-task` 模式才產生隱藏的 `internal-only` 執行 `Template`。選用 `spec.scaffolderExecution: in-process` 的範本不產生隱藏執行範本，改由 `@kwkevinchan/backstage-plugin-temporal-backend-module-scaffolder-worker` 直接執行 `scaffolder:` 區塊。這些對應關係（標註、`spec` 與 `spec.dependsOn`）由 catalog 實體的作者宣告。管理員應透過限制 catalog 的新增與編輯權限來控管邊界。細節和範例見[設定參考](../reference/configuration.md#workflow-entities)。設計的理由見[流程和 catalog 的對應](catalog-model.md)（含 `TemporalTemplate`）。
 
 ## 外掛寫出的資料
 

@@ -42,13 +42,19 @@ export const catalogModuleTemporalWorkflowKind = createBackendModule({
         catalog.addProcessor(new TemporalWorkflowEntityProcessor());
         const templatesEnabled =
           config.getOptionalBoolean('temporal.templates.enabled') ?? false;
+        const defaultActivityTaskQueue = config.getOptionalString(
+          'temporal.scaffolderWorker.taskQueue',
+        );
         if (templatesEnabled) {
           logger.warn(
-            "TemporalTemplate processing is enabled (temporal.templates.enabled: true). Ensure your Backstage Permission Policy restricts 'temporal.io/internal-execution-template: true' entities to service principals (for example using restrictInternalTemporalTemplates from '@kwkevinchan/backstage-plugin-temporal-backend/alpha').",
+            "TemporalTemplate processing is enabled (temporal.templates.enabled: true). For templates using the deprecated external-task mode (default), ensure your Backstage Permission Policy restricts 'temporal.io/internal-execution-template: true' entities to service principals (for example using restrictInternalTemporalTemplates from '@kwkevinchan/backstage-plugin-temporal-backend/alpha'). Templates with spec.scaffolderExecution: in-process emit no hidden execution templates.",
           );
         }
         catalog.addProcessor(
-          new TemporalTemplateEntityProcessor({ enabled: templatesEnabled }),
+          new TemporalTemplateEntityProcessor({
+            enabled: templatesEnabled,
+            defaultActivityTaskQueue,
+          }),
         );
       },
     });
