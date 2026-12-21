@@ -23,6 +23,7 @@ import {
   parseTemporalAnnotations,
   TemporalAnnotations,
 } from './annotations';
+import { isJsonObject } from './json';
 import { exampleArgs, TemporalWorkflowMessagesSpec } from './messages';
 
 /**
@@ -113,6 +114,36 @@ export type TemporalWorkflowApprovalSpec = {
 };
 
 /**
+ * One operation declared in a `TemporalWorkflow` entity's versioned contract.
+ *
+ * @public
+ */
+export type TemporalWorkflowContractOperation = {
+  /** Stable operation name (for example `execute`, `run`, or `revise`). */
+  name: string;
+  /** Optional human-readable description of the operation. */
+  description?: string;
+  /** JSON Schema validating the operation input payload. */
+  inputSchema: JsonObject;
+  /** JSON Schema validating the operation output payload. */
+  outputSchema: JsonObject;
+};
+
+/**
+ * Versioned JSON Schema contract declared on a `TemporalWorkflow` entity,
+ * describing the operations, input schemas, and output schemas that external
+ * callers and orchestrators validate against at runtime.
+ *
+ * @public
+ */
+export type TemporalWorkflowContractSpec = {
+  /** Contract schema version (for example `1.0.0` or `v1`). */
+  version: string;
+  /** Operations supported by the workflow, each with input and output JSON Schemas. */
+  operations: TemporalWorkflowContractOperation[];
+};
+
+/**
  * A `TemporalWorkflow` entity: one workflow type, run by a task queue and
  * owned by a group or user.
  *
@@ -151,6 +182,11 @@ export interface TemporalWorkflowEntityV1alpha1 extends Entity {
      * approve/reject signal or update.
      */
     approval?: TemporalWorkflowApprovalSpec;
+    /**
+     * Optional versioned JSON Schema contract declaring the workflow's
+     * operations, input schemas, and output schemas.
+     */
+    contract?: TemporalWorkflowContractSpec;
     /**
      * The file of the workflow, for the Definition tab: a workflow DSL file
      * (`serverless-workflow`) drawn as a graph.
@@ -365,4 +401,53 @@ export function getTemporalWorkflowApproval(
     approve,
     ...(reject ? { reject } : {}),
   };
+}
+
+/**
+ * Reads the normalized `spec.contract` from a `TemporalWorkflow` entity.
+ * Returns `undefined` when the entity is not a `TemporalWorkflow` or has no
+ * valid `spec.contract`.
+ *
+ * @public
+ */
+export function getTemporalWorkflowContract(
+  entity: Entity,
+): TemporalWorkflowContractSpec | undefined {
+  if (!isTemporalWorkflowEntity(entity)) return undefined;
+  const raw = (entity.spec as { contract?: unknown } | undefined)?.contract;
+  if (!isJsonObject(raw)) return undefined;
+  const version = typeof raw.version === 'string' ? raw.version.trim() : '';
+  if (
+    !version ||
+    !Array.isArray(raw.operations) ||
+    raw.operations.length === 0
+  ) {
+    return undefined;
+  }
+  const operations: TemporalWorkflowContractOperation[] = [];
+  const seenNames = new Set<string>();
+  for (const item of raw.operations) {
+    if (!isJsonObject(item)) return undefined;
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    if (
+      !name ||
+      seenNames.has(name) ||
+      !isJsonObject(item.inputSchema) ||
+      !isJsonObject(item.outputSchema)
+    ) {
+      return undefined;
+    }
+    seenNames.add(name);
+    const description =
+      typeof item.description === 'string' && item.description.trim()
+        ? item.description.trim()
+        : undefined;
+    operations.push({
+      name,
+      ...(description ? { description } : {}),
+      inputSchema: item.inputSchema,
+      outputSchema: item.outputSchema,
+    });
+  }
+  return { version, operations };
 }

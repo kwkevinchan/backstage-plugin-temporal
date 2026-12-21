@@ -104,6 +104,58 @@ const temporalWorkflowMessageSchema = {
   },
 } as const;
 
+const temporalWorkflowContractOperationSchema = {
+  type: 'object',
+  required: ['name', 'inputSchema', 'outputSchema'],
+  additionalProperties: false,
+  properties: {
+    name: {
+      type: 'string',
+      minLength: 1,
+      maxLength: MAX_MESSAGE_NAME_LENGTH,
+      pattern: '^[A-Za-z][A-Za-z0-9._:-]*$',
+      description:
+        'Stable operation name (for example execute, run, or revise).',
+    },
+    description: {
+      type: 'string',
+      description: 'Optional human-readable description of the operation.',
+    },
+    inputSchema: {
+      type: 'object',
+      description: 'JSON Schema validating the operation input payload.',
+    },
+    outputSchema: {
+      type: 'object',
+      description: 'JSON Schema validating the operation output payload.',
+    },
+  },
+} as const;
+
+const temporalWorkflowContractSchema = {
+  type: 'object',
+  description:
+    'Optional versioned JSON Schema contract declaring the workflow operations, input schemas, and output schemas.',
+  required: ['version', 'operations'],
+  additionalProperties: false,
+  properties: {
+    version: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 64,
+      pattern: '\\S',
+      description: 'Contract schema version (for example 1.0.0 or v1).',
+    },
+    operations: {
+      type: 'array',
+      minItems: 1,
+      items: temporalWorkflowContractOperationSchema,
+      description:
+        'Operations supported by the workflow, each declaring inputSchema and outputSchema.',
+    },
+  },
+} as const;
+
 /**
  * JSON schema of the `TemporalWorkflow` kind, for
  * `entityKindSchemaValidator` from `@backstage/catalog-model`. Name patterns
@@ -203,6 +255,7 @@ export const temporalWorkflowEntityV1alpha1Schema = {
               },
             },
             approval: temporalWorkflowApprovalSchema,
+            contract: temporalWorkflowContractSchema,
             definition: {
               type: 'object',
               description: 'The file of the workflow: a workflow DSL file.',
