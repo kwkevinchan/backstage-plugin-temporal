@@ -1264,8 +1264,8 @@ export function transpileTemporalTemplate(
           const mergedMetadata: JsonObject = {
             ...existingMeta,
             activityOptions: existingActivityOpts ?? {
-              startToCloseTimeout: '15m',
-              heartbeatTimeout: '60s',
+              startToCloseTimeout: { minutes: 15 },
+              heartbeatTimeout: { seconds: 60 },
               retryPolicy: {
                 maximumAttempts: 3,
               },
