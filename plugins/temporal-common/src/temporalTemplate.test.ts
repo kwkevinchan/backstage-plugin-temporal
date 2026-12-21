@@ -704,9 +704,10 @@ describe('transpileTemporalTemplate', () => {
         TEMPORAL_SCAFFOLDER_BLOCK_ACTIVITY_NAME,
       );
       expect(createRepoTask.with.taskQueue).toBe('backstage-scaffolder-worker');
+      // Zigflow expects duration objects, not strings such as '15m'.
       expect(createRepoTask.metadata.activityOptions).toEqual({
-        startToCloseTimeout: '15m',
-        heartbeatTimeout: '60s',
+        startToCloseTimeout: { minutes: 15 },
+        heartbeatTimeout: { seconds: 60 },
         retryPolicy: { maximumAttempts: 3 },
       });
 
