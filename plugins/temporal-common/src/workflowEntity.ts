@@ -23,6 +23,7 @@ import {
   parseTemporalAnnotations,
   TemporalAnnotations,
 } from './annotations';
+import { isJsonObject } from './json';
 import { exampleArgs, TemporalWorkflowMessagesSpec } from './messages';
 
 /**
@@ -400,10 +401,6 @@ export function getTemporalWorkflowApproval(
     approve,
     ...(reject ? { reject } : {}),
   };
-}
-
-function isJsonObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
