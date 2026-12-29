@@ -87,9 +87,9 @@ export const temporalDefinitionContent: OverridableExtensionDefinition<{
       | (
           | 'development'
           | 'deployment'
-          | 'operation'
           | 'overview'
           | 'documentation'
+          | 'operation'
           | 'observability'
         )
       | (string & {});
@@ -115,9 +115,9 @@ export const temporalZigflowTranslationRef: TranslationRef<
     readonly 'legend.unmatched': '{{steps}} steps of the run match no task.';
     readonly 'definition.loading': 'Loading the definition';
     readonly 'definition.empty': 'No file to show.';
-    readonly 'definition.loadError': 'The definition could not be loaded';
     readonly 'definition.wrongEntityTitle': 'Not a TemporalWorkflow entity';
     readonly 'definition.wrongEntityDescription': 'The Definition tab only works on entities of kind TemporalWorkflow.';
+    readonly 'definition.loadError': 'The definition could not be loaded';
     readonly 'definition.noGraph': 'No graph: the file has no task list.';
     readonly 'definition.notMarked': 'Not marked: no event in the history names this task';
     readonly 'definition.runLoadError': 'The run could not be loaded';

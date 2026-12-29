@@ -35,9 +35,6 @@ export const temporalLlmTranslationRef: TranslationRef<
   'plugin.temporal-module-llm',
   {
     readonly 'error.moduleMissing': 'The Temporal backend serves no LLM call records: add @kwkevinchan/backstage-plugin-temporal-backend-module-llm to the backend';
-    readonly 'model.pending': 'Calling the model';
-    readonly 'model.unreadable': 'Record not readable here';
-    readonly 'model.missing': 'No LLM record';
     readonly 'llmPanel.loading': 'Loading the model call';
     readonly 'llmPanel.pending': 'The model call has not ended; its record is written when it does.';
     readonly 'llmPanel.loadError': 'Could not load the model call';
@@ -58,6 +55,9 @@ export const temporalLlmTranslationRef: TranslationRef<
     readonly 'llmPanel.toolCallsHidden_other': '{{hidden}} more tool calls are not shown. The copy button of the section copies all of them.';
     readonly 'llmPanel.toolCallsOnly': 'Tool calls only.';
     readonly 'llmPanel.toolInferred': 'Matched by the tool name, the arguments and the order of the steps: the step recorded no tool call ID';
+    readonly 'model.pending': 'Calling the model';
+    readonly 'model.unreadable': 'Record not readable here';
+    readonly 'model.missing': 'No LLM record';
     readonly 'toolStep.inferred': '{{label}}: linked to its model call by its name and order';
     readonly 'toolStep.inferredLink': '{{label}}: matched by the tool name, the arguments and the order of the steps';
   }
