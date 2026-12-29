@@ -15,6 +15,7 @@
  */
 
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type {
   WorkflowGraphResponse,
   WorkflowStatus,
@@ -36,6 +37,7 @@ import { TimelineLegend } from './TimelineLegend';
 import { Bar, EventGroupHeader, RowLabel } from './TimelineRows';
 import { TimelineTooltip } from './TimelineTooltip';
 import { useTimelineWindow } from './useTimelineWindow';
+import { temporalTranslationRef } from '../../translation';
 
 interface WorkflowTimelineProps {
   graph: WorkflowGraphResponse;
@@ -93,6 +95,7 @@ function WorkflowTimelineView(props: WorkflowTimelineProps) {
       buildTimeline(graph, workflow, now, { showMarkers: props.showMarkers }),
     [graph, workflow, now, props.showMarkers],
   );
+  const { t } = useTranslationRef(temporalTranslationRef);
   const hues = useMemo(() => groupHues(graph.eventGroups), [graph.eventGroups]);
   const range = model.range;
   const {
@@ -206,8 +209,7 @@ function WorkflowTimelineView(props: WorkflowTimelineProps) {
         className={tp('tp-graph-toolbar')}
       >
         <Text variant="body-small" color="secondary">
-          Drag across the chart to zoom in; Ctrl + scroll zooms, Shift + scroll
-          pans.
+          {t('workflowTimeline.help')}
         </Text>
         <Flex align="center" gap="2" className={tp('tp-graph-toolbar')}>
           {eventGroups.length > 1 && (

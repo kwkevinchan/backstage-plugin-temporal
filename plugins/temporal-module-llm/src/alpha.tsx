@@ -26,6 +26,8 @@ import { temporalLlmStepExtension } from './components/llmStepExtension';
  * @packageDocumentation
  */
 
+export { temporalLlmTranslationRef } from './translation';
+
 /**
  * Step extension for LLM model calls and tool calls
  * (`temporal-step-extension:temporal/llm`).

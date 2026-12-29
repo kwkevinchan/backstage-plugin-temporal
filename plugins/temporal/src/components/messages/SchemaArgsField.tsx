@@ -26,6 +26,7 @@ import Form from '@rjsf/core';
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import validator from '@rjsf/validator-ajv8';
 import type { JsonObject, JsonValue } from '@backstage/types';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Text } from '@backstage/ui';
 import {
   messageDefinitionExampleArgs,
@@ -34,6 +35,10 @@ import {
 } from './shared';
 import { isJsonObject } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { tp } from '../styles';
+import {
+  type TemporalTranslate,
+  temporalTranslationRef,
+} from '../../translation';
 
 /** Largest input schema shown as a form: its JSON, in characters. */
 export const MAX_SCHEMA_CHARS = 64 * 1024;
@@ -46,6 +51,8 @@ function deeperThan(value: unknown, limit: number): boolean {
   return Object.values(value).some(v => deeperThan(v, limit - 1));
 }
 
+type Unusable = 'tooDeep' | 'tooLarge' | 'notCompiled' | 'formFailed';
+
 /**
  * Why an input schema is not shown as a form, or undefined when it can be.
  * The schema comes from the catalog, so its size is limited, and it is
@@ -53,21 +60,33 @@ function deeperThan(value: unknown, limit: number): boolean {
  * Security Policy has no `'unsafe-eval'` (ajv compiles schemas with
  * `new Function`), gives the JSON field instead of an error.
  */
-function unusableSchema(schema: JsonObject): string | undefined {
+function unusableSchema(schema: JsonObject): Unusable | undefined {
   if (deeperThan(schema, MAX_SCHEMA_DEPTH)) {
-    return `The input schema is nested more than ${MAX_SCHEMA_DEPTH} levels deep.`;
+    return 'tooDeep';
   }
   if (JSON.stringify(schema).length > MAX_SCHEMA_CHARS) {
-    return `The input schema is larger than ${MAX_SCHEMA_CHARS} characters.`;
+    return 'tooLarge';
   }
   const { validationError } = validator.rawValidation(schema, undefined);
-  return validationError
-    ? 'The input schema could not be compiled.'
-    : undefined;
+  return validationError ? 'notCompiled' : undefined;
 }
 
-function FallbackField(props: MessageArgsFieldProps & { reason: string }) {
+function unusableText(t: TemporalTranslate, reason: Unusable): string {
+  switch (reason) {
+    case 'tooDeep':
+      return t('schemaField.tooDeep', { max: String(MAX_SCHEMA_DEPTH) });
+    case 'tooLarge':
+      return t('schemaField.tooLarge', { max: String(MAX_SCHEMA_CHARS) });
+    case 'notCompiled':
+      return t('schemaField.notCompiled');
+    default:
+      return t('schemaField.formFailed');
+  }
+}
+
+function FallbackField(props: MessageArgsFieldProps & { reason: Unusable }) {
   const { reason, ...field } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   return (
     <>
       <Text
@@ -76,7 +95,7 @@ function FallbackField(props: MessageArgsFieldProps & { reason: string }) {
         color="secondary"
         data-testid="message-form-fallback"
       >
-        {reason} Enter the arguments as JSON.
+        {unusableText(t, reason)}
       </Text>
       <JsonMessageArgsField {...field} />
     </>
@@ -117,14 +136,7 @@ export function SchemaArgsField(props: MessageArgsFieldProps) {
   if (!schema) return <JsonMessageArgsField {...props} />;
   if (reason) return <FallbackField {...props} reason={reason} />;
   return (
-    <FormBoundary
-      fallback={
-        <FallbackField
-          {...props}
-          reason="The form of the input schema could not be shown."
-        />
-      }
-    >
+    <FormBoundary fallback={<FallbackField {...props} reason="formFailed" />}>
       <SchemaForm {...props} schema={schema} />
     </FormBoundary>
   );

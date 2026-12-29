@@ -35,8 +35,10 @@ import {
   temporalWorkflowUpdatePermission,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useControlConfig, useControlEnabled } from './config';
 import { ConfirmDialog } from './ConfirmDialog';
+import { type TemporalTranslate, temporalTranslationRef } from '../translation';
 
 /** A new update ID; `crypto.randomUUID` needs a secure context. */
 function newUpdateId(): string {
@@ -58,35 +60,29 @@ type Open =
   | 'unpause'
   | undefined;
 
-const MESSAGE_TEXT: Record<MessageKind, MessageDialogText> = {
-  signal: {
-    label: 'Signal name',
-    done: 'Signal',
-    doneSuffix: ' sent',
-    title: 'Send a signal',
-    submit: 'Send signal',
-    help: 'The workflow gets the signal the next time it runs; there is no result.',
-  },
-  update: {
-    label: 'Update name',
-    done: 'Update',
-    doneSuffix: ' done',
-    title: 'Send an update',
-    submit: 'Send update',
-    help: 'Applies to the workflow’s current running execution (including if this run continues as new). The workflow handles the update and returns a result, or rejects it.',
-  },
-};
-
 function messageText(
+  t: TemporalTranslate,
   kind: MessageKind,
+  paused: boolean,
   continuedAsNew: boolean,
 ): MessageDialogText {
-  if (kind === 'signal') return MESSAGE_TEXT.signal;
+  if (kind === 'signal') {
+    return {
+      label: 'Signal name',
+      done: name => t('signalDialog.done', { name }),
+      title: 'Send a signal',
+      submit: 'Send signal',
+      help: paused ? t('signalDialog.helpPaused') : t('signalDialog.help'),
+    };
+  }
   return {
-    ...MESSAGE_TEXT.update,
+    label: 'Update name',
+    done: name => t('updateDialog.done', { name }),
+    title: 'Send an update',
+    submit: 'Send update',
     help: continuedAsNew
-      ? 'This run already continued as new. The update is sent to the run of this workflow that is currently running, and returns its result or rejects it.'
-      : MESSAGE_TEXT.update.help,
+      ? t('updateDialog.helpContinuedAsNew')
+      : t('updateDialog.help'),
   };
 }
 
@@ -98,31 +94,29 @@ function messageText(
  * button is disabled when the user does not have its permission on the
  * workflow's entity.
  */
-function cancelDescription(paused: boolean, continuedAsNew: boolean): string {
-  if (paused) {
-    return 'The workflow is paused. Cancellation is recorded and takes effect after it is unpaused. The workflow can clean up before it closes, or ignore the request.';
-  }
-  if (continuedAsNew) {
-    return 'This run already continued as new. If this workflow still has a running run, cancellation is requested for it; it can clean up before it closes, or ignore the request. Nothing happens when the whole workflow has already ended.';
-  }
-  return 'Asks the workflow’s current running execution to cancel (including if this run continues as new). It can clean up before it closes, or ignore the request.';
-}
-
-function terminateDescription(
+function cancelDescription(
+  t: TemporalTranslate,
   paused: boolean,
   continuedAsNew: boolean,
 ): string {
-  if (paused) {
-    return 'The workflow is paused. Terminating stops it at once, without running any more code. The reason is kept in its history.';
-  }
-  if (continuedAsNew) {
-    return 'This run already continued as new. Terminating stops the run of this workflow that is currently running at once, without running any more code. The reason is kept in its history.';
-  }
-  return 'Stops the workflow’s current running execution at once (including if this run continues as new), without running any more code. The reason is kept in its history.';
+  if (paused) return t('cancelDialog.descriptionPaused');
+  if (continuedAsNew) return t('cancelDialog.descriptionContinuedAsNew');
+  return t('cancelDialog.description');
+}
+
+function terminateDescription(
+  t: TemporalTranslate,
+  paused: boolean,
+  continuedAsNew: boolean,
+): string {
+  if (paused) return t('terminateDialog.descriptionPaused');
+  if (continuedAsNew) return t('terminateDialog.descriptionContinuedAsNew');
+  return t('terminateDialog.description');
 }
 
 function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
   const { workflow, entity, reload } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const api = useApi(temporalApiRef);
   const navigate = useNavigate();
   const config = useControlConfig();
@@ -209,7 +203,7 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
             resourceRef={resourceRef}
             additionalResourceRef={workflow.workflowEntityRef}
             disabledReason={
-              paused ? 'A paused workflow does not accept updates' : undefined
+              paused ? t('updateDialog.disabledPaused') : undefined
             }
             onPress={() => {
               if (paused) return;
@@ -248,14 +242,7 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
         <MessageDialog
           key={open}
           kind={open}
-          text={
-            open === 'signal' && paused
-              ? {
-                  ...MESSAGE_TEXT.signal,
-                  help: 'The workflow is paused. The signal is queued and handled after it is unpaused.',
-                }
-              : messageText(open, continuedAsNew)
-          }
+          text={messageText(t, open, paused, continuedAsNew)}
           messageDefinitions={messageOptions(open)[0]}
           allowsCustomValue={messageOptions(open)[1]}
           showResult={open === 'update'}
@@ -289,8 +276,8 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
       )}
       {open === 'cancel' && (
         <ConfirmDialog
-          title="Cancel this workflow?"
-          description={cancelDescription(paused, continuedAsNew)}
+          title={t('cancelDialog.title')}
+          description={cancelDescription(t, paused, continuedAsNew)}
           confirm="Cancel workflow"
           dismiss="Keep running"
           context={props}
@@ -303,8 +290,8 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
       )}
       {open === 'terminate' && (
         <ConfirmDialog
-          title="Terminate this workflow?"
-          description={terminateDescription(paused, continuedAsNew)}
+          title={t('terminateDialog.title')}
+          description={terminateDescription(t, paused, continuedAsNew)}
           confirm="Terminate"
           dismiss="Keep running"
           destructive
@@ -320,12 +307,12 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
       {(open === 'pause' || open === 'unpause') && (
         <ConfirmDialog
           title={
-            open === 'pause' ? 'Pause this workflow?' : 'Unpause this workflow?'
+            open === 'pause' ? t('pauseDialog.title') : t('unpauseDialog.title')
           }
           description={
             open === 'pause'
-              ? 'Pauses the workflow. Signals stay queued and a cancellation request waits until it is unpaused. Queries and updates are rejected while it is paused. The reason is kept in its history.'
-              : 'Continues the workflow from where it paused. Queued signals and a recorded cancellation are handled then. The reason is kept in its history.'
+              ? t('pauseDialog.description')
+              : t('unpauseDialog.description')
           }
           confirm={open === 'pause' ? 'Pause' : 'Unpause'}
           dismiss="Close"
@@ -345,8 +332,8 @@ function WorkflowControlsContent(props: TemporalWorkflowExtensionProps) {
       )}
       {open === 'rerun' && (
         <ConfirmDialog
-          title="Run this workflow again?"
-          description="A new workflow starts with the input, type, task queue and search attributes of this run, under a new workflow ID. This run stays as it is."
+          title={t('rerunDialog.title')}
+          description={t('rerunDialog.description')}
           confirm="Rerun"
           dismiss="Close"
           context={props}

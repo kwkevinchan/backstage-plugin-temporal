@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { configApiRef } from '@backstage/core-plugin-api';
 import {
@@ -49,6 +49,7 @@ import {
   workflowLink,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
 import { checkoutEntity, mockTemporalApi, workflowEntity } from './testData';
+import { render } from './__testUtils__/render';
 
 // Uses the package by name, as an extension author's tests do.
 

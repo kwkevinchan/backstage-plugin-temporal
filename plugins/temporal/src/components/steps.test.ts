@@ -17,6 +17,7 @@
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { deadlineText, formatTime } from './format';
 import { isMarkerStep, stepBoxText, stepSubtitle } from './steps';
+import { t } from '../__testUtils__/translation';
 
 const now = Date.parse('2026-01-01T00:20:00Z');
 const timer = (extra: Partial<WorkflowGraphNode> = {}): WorkflowGraphNode => ({
@@ -32,17 +33,19 @@ const timer = (extra: Partial<WorkflowGraphNode> = {}): WorkflowGraphNode => ({
 describe('deadlineText', () => {
   it('says how long until a timer fires or a wait times out', () => {
     const time = '2026-01-02T00:00:00Z';
-    expect(deadlineText({ time, kind: 'fires' }, now)).toBe('fires in 23h 40m');
-    expect(deadlineText({ time, kind: 'timeout' }, now)).toBe(
+    expect(deadlineText(t, { time, kind: 'fires' }, now)).toBe(
+      'fires in 23h 40m',
+    );
+    expect(deadlineText(t, { time, kind: 'timeout' }, now)).toBe(
       'times out in 23h 40m',
     );
     expect(
-      deadlineText({ time: '2026-01-01T00:20:45Z', kind: 'fires' }, now),
+      deadlineText(t, { time: '2026-01-01T00:20:45Z', kind: 'fires' }, now),
     ).toBe('fires in 45s');
     expect(
-      deadlineText({ time: '2026-01-01T00:00:00Z', kind: 'timeout' }, now),
+      deadlineText(t, { time: '2026-01-01T00:00:00Z', kind: 'timeout' }, now),
     ).toBe('times out now');
-    expect(deadlineText({ time: 'soon', kind: 'fires' }, now)).toBe('');
+    expect(deadlineText(t, { time: 'soon', kind: 'fires' }, now)).toBe('');
   });
 
   it('shows times in the local time zone, not as UTC timestamps', () => {
@@ -57,6 +60,7 @@ describe('stepSubtitle', () => {
   it('shows the waiting hint first and the timer as its time limit', () => {
     expect(
       stepSubtitle(
+        t,
         timer({
           waitingFor: 'Waiting for approval',
           deadline: { time: '2026-01-02T00:00:00Z', kind: 'timeout' },
@@ -69,6 +73,7 @@ describe('stepSubtitle', () => {
   it('titles the box of a wait with a time limit with what it waits for', () => {
     expect(
       stepBoxText(
+        t,
         timer({
           waitingFor: 'Waiting for approval',
           deadline: { time: '2026-01-02T00:00:00Z', kind: 'timeout' },
@@ -79,16 +84,16 @@ describe('stepSubtitle', () => {
       title: 'Waiting for approval',
       subtitle: 'Times out in 23h 40m · Timer 24h',
     });
-    expect(stepBoxText(timer(), now)).toEqual({
+    expect(stepBoxText(t, timer(), now)).toEqual({
       title: 'Timer 24h',
       subtitle: 'Fires in 23h 40m',
     });
   });
 
   it('shows when a plain timer fires', () => {
-    expect(stepSubtitle(timer(), now)).toBe('Fires in 23h 40m');
+    expect(stepSubtitle(t, timer(), now)).toBe('Fires in 23h 40m');
     expect(
-      stepSubtitle(timer({ status: 'Completed', deadline: undefined }), now),
+      stepSubtitle(t, timer({ status: 'Completed', deadline: undefined }), now),
     ).toBe('Timer');
   });
 });
@@ -103,10 +108,12 @@ describe('the end of a run that continued as new', () => {
     events: [],
   };
   it('names the run it continues in', () => {
-    expect(stepSubtitle(end, now, { nextRun: 3 })).toBe('Continues in run 3');
-    expect(stepSubtitle(end, now)).toBe('Continues in a new run');
+    expect(stepSubtitle(t, end, now, { nextRun: 3 })).toBe(
+      'Continues in run 3',
+    );
+    expect(stepSubtitle(t, end, now)).toBe('Continues in a new run');
     expect(
-      stepSubtitle({ ...end, status: 'Completed', name: 'End' }, now),
+      stepSubtitle(t, { ...end, status: 'Completed', name: 'End' }, now),
     ).toBe('');
   });
 });
@@ -145,10 +152,10 @@ describe('stepBoxText with a summary', () => {
       status: 'Completed',
       events: [],
     };
-    const text = stepBoxText(activity, now);
+    const text = stepBoxText(t, activity, now);
     expect(text.title).toBe('Charge order 1001');
     expect(text.subtitle.startsWith('chargeCard')).toBe(true);
-    expect(stepBoxText({ ...activity, summary: undefined }, now).title).toBe(
+    expect(stepBoxText(t, { ...activity, summary: undefined }, now).title).toBe(
       'chargeCard',
     );
   });

@@ -22,6 +22,7 @@ import {
   useApiHolder,
   useRouteRef,
 } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { Flex, Text } from '@backstage/ui';
 import {
@@ -44,6 +45,7 @@ import {
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
 } from './approvalModel';
+import { temporalApprovalsTranslationRef } from '../translation';
 
 function useApprovalsPageHref(fallback: string): string {
   try {
@@ -66,6 +68,7 @@ export function TemporalPendingApprovalsCard(props: {
   approvalsPath?: string;
 }) {
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalApprovalsTranslationRef);
   const configApi = useApi(configApiRef);
   const apiHolder = useApiHolder();
   const catalogApi = apiHolder.get(catalogApiRef);
@@ -151,12 +154,14 @@ export function TemporalPendingApprovalsCard(props: {
       {error && <ErrorAlert error={error} />}
       {!loading && !error && failedAttributes.length > 0 && (
         <Text as="p" variant="body-small" color="secondary">
-          Could not list: {failedAttributes.join(', ')}.
+          {t('pendingApprovalsCard.attributesError', {
+            attributes: failedAttributes.join(', '),
+          })}
         </Text>
       )}
       {!loading && !error && items.length === 0 && (
         <Text as="p" variant="body-small" color="secondary">
-          No pending approvals in {namespace}.
+          {t('pendingApprovalsCard.empty', { namespace })}
         </Text>
       )}
       {!loading && !error && items.length > 0 && (

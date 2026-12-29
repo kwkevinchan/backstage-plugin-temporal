@@ -111,8 +111,7 @@ function ControlActionButtonContent(
       {action.permission ? (
         <PermissionButton
           label={action.label}
-          action="run"
-          noun="this action"
+          target="action"
           permission={action.permission}
           resourceRef={entityRef ?? workflow.entityRef}
           additionalResourceRef={workflow.workflowEntityRef}

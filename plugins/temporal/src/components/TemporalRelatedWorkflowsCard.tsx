@@ -22,6 +22,7 @@ import {
   useEntity,
   useRelatedEntities,
 } from '@backstage/plugin-catalog-react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   isTemporalWorkflowEntity,
   TEMPORAL_WORKFLOW_KIND,
@@ -37,10 +38,12 @@ import {
 } from '@backstage/ui';
 import { ErrorAlert, Loading } from './feedback';
 import { PanelCard } from './PanelCard';
+import { temporalTranslationRef } from '../translation';
 
 /** The `TemporalWorkflow` entities that the current entity depends on. */
 export function TemporalRelatedWorkflowsCard() {
   const { entity } = useEntity();
+  const { t } = useTranslationRef(temporalTranslationRef);
   const { entities, loading, error } = useRelatedEntities(entity, {
     type: RELATION_DEPENDS_ON,
     kind: TEMPORAL_WORKFLOW_KIND,
@@ -54,7 +57,7 @@ export function TemporalRelatedWorkflowsCard() {
   } else if (!entities || entities.length === 0) {
     body = (
       <Text as="p" variant="body-medium">
-        This entity does not depend on any TemporalWorkflow entity.
+        {t('relatedWorkflowsCard.empty')}
       </Text>
     );
   } else {
@@ -102,7 +105,7 @@ export function TemporalRelatedWorkflowsCard() {
   return (
     <PanelCard
       title="Workflow types"
-      subtitle="Workflow types this entity depends on (TemporalWorkflow entities in spec.dependsOn); their executions are listed below."
+      subtitle={t('relatedWorkflowsCard.description')}
     >
       {body}
     </PanelCard>

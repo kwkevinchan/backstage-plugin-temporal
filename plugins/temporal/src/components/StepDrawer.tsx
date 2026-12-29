@@ -15,6 +15,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type {
   WorkflowGraphNode,
   WorkflowRef,
@@ -34,6 +35,7 @@ import {
 import { kindLabel } from './steps';
 import { WorkflowStatusLabel } from './WorkflowStatusLabel';
 import { tp } from './styles';
+import { temporalTranslationRef } from '../translation';
 
 function Section(props: {
   title: string;
@@ -72,6 +74,7 @@ export interface StepDrawerProps {
  */
 export function StepDrawer(props: StepDrawerProps) {
   const { step, workflowHref, onClose } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const stepExtensions = useStepExtensions(props.stepExtensions);
   const resolvedStatus = useResolvedStepStatus(step, props.stepExtensions);
   const matching = stepExtensions.filter(ext => ext.matches(step));
@@ -144,6 +147,7 @@ export function StepDrawer(props: StepDrawerProps) {
               step.deadline?.kind === 'timeout' ? 'Times out' : 'Fires',
               step.deadline && step.endTime === undefined
                 ? `${formatTime(step.deadline.time)} (${deadlineText(
+                    t,
                     step.deadline,
                   )})`
                 : undefined,
@@ -245,7 +249,7 @@ export function StepDrawer(props: StepDrawerProps) {
           ))}
           {step.attempt && step.attempt > step.attempts.length && (
             <Text as="p" variant="body-x-small" color="secondary">
-              Temporal keeps only the last attempt and the failure before it.
+              {t('stepDrawer.attemptsKept')}
             </Text>
           )}
         </Section>

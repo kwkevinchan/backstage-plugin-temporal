@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useRouteRef } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   entityRouteParams,
   entityRouteRef,
@@ -40,11 +41,12 @@ import { Pager } from './WorkflowRunsTable';
 import { useWorkflowTypeEntities } from './workflowTypes/useWorkflowTypeEntities';
 import { useWorkflowTypeNumbers } from './workflowTypes/useWorkflowTypeNumbers';
 import {
-  COUNTS_HELP,
+  countsHelp,
   Optional,
   workflowTypeColumns,
 } from './workflowTypes/workflowTypeColumns';
 import { WorkflowTypesFilterBar } from './workflowTypes/WorkflowTypesFilterBar';
+import { temporalTranslationRef } from '../translation';
 
 function agoText(seconds: number): string {
   if (seconds < 60) return `${seconds} second${seconds === 1 ? '' : 's'} ago`;
@@ -60,6 +62,7 @@ function agoText(seconds: number): string {
  */
 export function WorkflowTypesList() {
   const navigate = useNavigate();
+  const { t } = useTranslationRef(temporalTranslationRef);
   const entityRoute = useRouteRef(entityRouteRef);
   const defaultNamespace = useTemporalDefaultNamespace();
   const entities = useWorkflowTypeEntities();
@@ -68,12 +71,17 @@ export function WorkflowTypesList() {
   const [columns, setColumns] = useState<Set<Optional>>(new Set());
   const { numbers, retry, rows, requestError, rateLimited, oldest, now } =
     useWorkflowTypeNumbers(loaded);
-  const columnDefs = workflowTypeColumns({ columns, defaultNamespace, retry });
+  const columnDefs = workflowTypeColumns({
+    t,
+    columns,
+    defaultNamespace,
+    retry,
+  });
 
   return (
     <PanelCard
       title="Workflows"
-      subtitle="The TemporalWorkflow entities you can see, with the numbers of their runs."
+      subtitle={t('workflowTypesList.description')}
       actions={
         oldest !== undefined && (
           <Text
@@ -96,8 +104,8 @@ export function WorkflowTypesList() {
           <Alert
             status="warning"
             icon
-            title="Temporal is rate limiting the backend"
-            description="Some numbers could not be read. Retry them in a moment."
+            title={t('workflowTypesList.rateLimitedTitle')}
+            description={t('workflowTypesList.rateLimitedDescription')}
             data-testid="overview-rate-limited"
           />
         </div>
@@ -108,13 +116,13 @@ export function WorkflowTypesList() {
         color="secondary"
         style={{ margin: '0 0 8px' }}
       >
-        {COUNTS_HELP}
+        {countsHelp(t)}
       </Text>
       {requestError && !error && (
         <div style={{ marginBottom: 12 }}>
           <ErrorAlert
             error={requestError}
-            title="The numbers of the workflows could not be read"
+            title={t('workflowTypesList.numbersError')}
           />
         </div>
       )}
@@ -154,7 +162,7 @@ export function WorkflowTypesList() {
               renderEmptyState={() =>
                 pending ? null : (
                   <Text as="p" variant="body-medium" color="secondary">
-                    No TemporalWorkflow entities match these filters.
+                    {t('workflowTypesList.empty')}
                   </Text>
                 )
               }

@@ -17,6 +17,7 @@
 import type { Entity } from '@backstage/catalog-model';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   Cell,
   Column,
@@ -41,6 +42,7 @@ import { PanelCard } from './PanelCard';
 import { sharedExtensions, useSharedExtensions } from './useSharedExtensions';
 import { workflowLink } from './WorkflowRunsTable';
 import { useShownScheduleActions } from '../control';
+import { temporalTranslationRef } from '../translation';
 
 type ColumnDef = {
   id: string;
@@ -61,6 +63,7 @@ export function SchedulesCard(props: {
 }) {
   const { entity } = props;
   const api = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const entityRef = entity ? stringifyEntityRef(entity) : undefined;
   const { value, error, loading, retry } = useAsyncRetry(
     () =>
@@ -195,8 +198,8 @@ export function SchedulesCard(props: {
       title="Schedules"
       subtitle={
         entity
-          ? 'Temporal schedules that start these workflows'
-          : 'Temporal schedules of the default namespace'
+          ? t('schedulesCard.descriptionEntity')
+          : t('schedulesCard.description')
       }
       testId="temporal-schedules"
     >
@@ -215,7 +218,7 @@ export function SchedulesCard(props: {
             items={(value?.items ?? []).map(s => ({ ...s, id: s.scheduleId }))}
             renderEmptyState={() => (
               <Text as="p" variant="body-medium" color="secondary">
-                No schedules.
+                {t('schedulesCard.empty')}
               </Text>
             )}
           >
@@ -229,7 +232,7 @@ export function SchedulesCard(props: {
       )}
       {value?.truncated && (
         <Text as="p" variant="body-x-small" color="secondary">
-          {`Only the first ${MAX_SCHEDULES} schedules of the namespace are read.`}
+          {t('schedulesCard.truncated', { max: String(MAX_SCHEDULES) })}
         </Text>
       )}
     </PanelCard>

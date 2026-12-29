@@ -33,6 +33,7 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { useApi, useRouteRef } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Alert, ButtonLink, Flex, Link, Select, Text } from '@backstage/ui';
 import { RiExternalLinkLine } from '@remixicon/react';
@@ -59,7 +60,7 @@ import {
   WorkflowDefinitionError,
   WorkflowDefinitionResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import type { DefinitionSource } from '../../api';
+import { type DefinitionSource, ModuleMissingError } from '../../api';
 import { tp } from '../styles';
 
 import { DefinitionGraph } from './DefinitionGraph';
@@ -68,6 +69,10 @@ import { buildDefinitionGraph, DefinitionGraph as Graph } from './dslGraph';
 import { taskAtLine } from './lines';
 import { DefinitionOverlay, overlayRun } from './overlay';
 import { YamlView } from './YamlView';
+import {
+  type Translate,
+  temporalZigflowTranslationRef,
+} from '../../translation';
 
 const NO_RUN = 'none';
 
@@ -84,21 +89,22 @@ function locationUrl(value: string | undefined): string | undefined {
 
 /** Links to the source of a workflow written in code. */
 function SourceLinks(props: { entity: Entity }) {
+  const { t } = useTranslationRef(temporalZigflowTranslationRef);
   return (
     <div>
       <PanelCard
         title="Definition"
-        subtitle="This workflow is written in code. Its source:"
+        subtitle={t('sourceLinks.description')}
         testId="definition-source-links"
       >
         <SourceLinkButtons
           entity={props.entity}
           empty={
             <Text as="p" variant="body-medium" color="secondary">
-              The entity has no {ANNOTATION_SOURCE_LOCATION} or{' '}
-              {ANNOTATION_VIEW_URL} annotation. Add one to link the code here,
-              or add spec.definition with format serverless-workflow for a
-              workflow written in YAML.
+              {t('sourceLinks.empty', {
+                sourceLocation: ANNOTATION_SOURCE_LOCATION,
+                viewUrl: ANNOTATION_VIEW_URL,
+              })}
             </Text>
           }
         />
@@ -193,6 +199,7 @@ function RunSelect(props: {
 
 /** What the colors of a run mean. */
 function Legend(props: { overlay: DefinitionOverlay }) {
+  const { t } = useTranslationRef(temporalZigflowTranslationRef);
   const items: [string, string][] = [
     ['success', 'Done'],
     ['info', 'Running'],
@@ -218,27 +225,28 @@ function Legend(props: { overlay: DefinitionOverlay }) {
         </span>
       ))}
       <Text as="span" variant="body-small" color="secondary">
-        Tasks without an event in the history (set, switch, wait, raise) are not
-        marked.
+        {t('legend.notMarked')}
         {props.overlay.unmatched > 0 &&
-          ` ${props.overlay.unmatched} steps of the run match no task.`}
+          ` ${t('legend.unmatched', {
+            steps: String(props.overlay.unmatched),
+          })}`}
       </Text>
     </Flex>
   );
 }
 
-function errorTitle(error: WorkflowDefinitionError): string {
+function errorTitle(t: Translate, error: WorkflowDefinitionError): string {
   switch (error.kind) {
     case 'parse':
-      return `The definition is not valid YAML${
-        error.line ? ` (line ${error.line})` : ''
-      }`;
+      return error.line
+        ? t('definitionError.notYamlLine', { line: String(error.line) })
+        : t('definitionError.notYaml');
     case 'tooLarge':
-      return 'The definition file is too large';
+      return t('definitionError.tooLarge');
     case 'format':
-      return 'The definition may not be a Serverless Workflow';
+      return t('definitionError.format');
     default:
-      return 'The definition could not be read';
+      return t('definitionError.unreadable');
   }
 }
 
@@ -261,6 +269,7 @@ function DefinitionView(props: {
   definition: WorkflowDefinitionResponse;
 }) {
   const { entityRef, entityNamespace, definition } = props;
+  const { t } = useTranslationRef(temporalZigflowTranslationRef);
   const api = useApi(temporalApiRef);
   const temporalTabRoute = useOptionalTemporalTabRoute();
   const [search, setSearch] = useSearchParams();
@@ -389,7 +398,7 @@ function DefinitionView(props: {
         <Alert
           status={error.kind === 'format' ? 'warning' : 'danger'}
           icon
-          title={errorTitle(error)}
+          title={errorTitle(t, error)}
           description={error.message}
           data-testid="definition-error"
         />
@@ -416,7 +425,7 @@ function DefinitionView(props: {
         <Flex align="end" gap="2">
           {runs.error ? (
             <Text as="span" variant="body-small" color="secondary">
-              Runs could not be loaded
+              {t('definition.runsLoadError')}
             </Text>
           ) : (
             <RunSelect
@@ -447,7 +456,7 @@ function DefinitionView(props: {
         </Flex>
       </Flex>
       {run.error && (
-        <ErrorAlert title="The run could not be loaded" error={run.error} />
+        <ErrorAlert title={t('definition.runLoadError')} error={run.error} />
       )}
       {overlay?.noMatch ? (
         <Alert
@@ -455,13 +464,13 @@ function DefinitionView(props: {
           icon
           title={
             overlay.truncated
-              ? 'No tasks matched this run (history truncated)'
-              : 'No tasks matched this run'
+              ? t('overlay.noMatchTruncatedTitle')
+              : t('overlay.noMatchTitle')
           }
           description={
             overlay.truncated
-              ? "None of the first events read from this truncated history matched a task in the definition. The worker's activity names or workflow type may differ from the definition, or matching tasks may have run later in the unread part of the history."
-              : "None of the events in this run matched a task in the definition. The worker's activity names or workflow type may differ from the definition."
+              ? t('overlay.noMatchTruncatedDescription')
+              : t('overlay.noMatchDescription')
           }
           data-testid="definition-overlay-no-match"
         />
@@ -470,8 +479,8 @@ function DefinitionView(props: {
           <Alert
             status="warning"
             icon
-            title="History truncated — only the start was matched"
-            description="The history is too long to read in full, so only the first events were matched against the definition. Tasks marked Unknown may have run later."
+            title={t('overlay.truncatedTitle')}
+            description={t('overlay.truncatedDescription')}
             data-testid="definition-overlay-truncated"
           />
         )
@@ -494,7 +503,7 @@ function DefinitionView(props: {
             />
           ) : (
             <Text as="p" variant="body-medium" color="secondary">
-              No file to show.
+              {t('definition.empty')}
             </Text>
           )}
         </div>
@@ -508,7 +517,7 @@ function DefinitionView(props: {
             />
           ) : (
             <Text as="p" variant="body-medium" color="secondary">
-              No graph: the file has no task list.
+              {t('definition.noGraph')}
             </Text>
           )}
         </div>
@@ -528,9 +537,7 @@ function DefinitionView(props: {
                 ? [
                     [
                       'In this run',
-                      mark
-                        ? markLabel(mark)
-                        : 'Not marked: no event in the history names this task',
+                      mark ? markLabel(mark) : t('definition.notMarked'),
                     ] as [string, string],
                   ]
                 : []),
@@ -548,17 +555,24 @@ function LoadedDefinition(props: {
   definitions: DefinitionSource;
 }) {
   const { definitions } = props;
+  const { t } = useTranslationRef(temporalZigflowTranslationRef);
   const entityRef = stringifyEntityRef(props.entity);
   const state = useAsync(
     () => definitions.getEntityDefinition(entityRef),
     [definitions, entityRef],
   );
-  if (state.loading) return <Loading rows={6} label="Loading the definition" />;
+  if (state.loading) {
+    return <Loading rows={6} label={t('definition.loading')} />;
+  }
   if (state.error) {
     return (
       <ErrorAlert
-        title="The definition could not be loaded"
-        error={state.error}
+        title={t('definition.loadError')}
+        error={
+          state.error instanceof ModuleMissingError
+            ? new Error(t('error.moduleMissing'))
+            : state.error
+        }
       />
     );
   }
@@ -585,13 +599,14 @@ function LoadedDefinition(props: {
  */
 export function DefinitionContent(props: { definitions: DefinitionSource }) {
   const { entity } = useEntity();
+  const { t } = useTranslationRef(temporalZigflowTranslationRef);
   if (!isTemporalWorkflowEntity(entity)) {
     return (
       <Alert
         status="warning"
         icon
-        title="Not a TemporalWorkflow entity"
-        description="The Definition tab only works on entities of kind TemporalWorkflow."
+        title={t('definition.wrongEntityTitle')}
+        description={t('definition.wrongEntityDescription')}
       />
     );
   }
@@ -600,7 +615,7 @@ export function DefinitionContent(props: { definitions: DefinitionSource }) {
     spec = getTemporalWorkflowDefinitionSpec(entity);
   } catch (error) {
     return (
-      <ErrorAlert title="Invalid spec.definition" error={error as Error} />
+      <ErrorAlert title={t('definition.invalidSpec')} error={error as Error} />
     );
   }
   if (!spec) return <SourceLinks entity={entity} />;

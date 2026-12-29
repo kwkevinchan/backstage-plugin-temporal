@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type {
   WorkflowHistoryEvent,
   WorkflowRunRef,
@@ -35,6 +36,7 @@ import {
 import { formatTime } from './format';
 import { ErrorAlert } from './feedback';
 import { JsonView } from './PayloadView';
+import { temporalTranslationRef } from '../translation';
 
 const PAGE_SIZE = 50;
 
@@ -65,6 +67,7 @@ export function WorkflowHistory(props: {
   const { namespace, workflowId, runId } = props.workflowRef;
   const { entityRef } = props;
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const key = JSON.stringify([namespace, workflowId, runId, entityRef]);
   const [stored, setStored] = useState<HistoryState>(() => emptyState(key));
   // State of another workflow is not shown while the first page is loading.
@@ -164,7 +167,7 @@ export function WorkflowHistory(props: {
           isPending={loading}
           onPress={() => load(nextPageToken)}
         >
-          {done ? 'All events loaded' : 'Load more events'}
+          {done ? t('workflowHistory.allLoaded') : 'Load more events'}
         </Button>
       </Flex>
     </div>

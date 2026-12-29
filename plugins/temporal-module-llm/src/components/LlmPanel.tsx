@@ -20,6 +20,7 @@ import {
   fetchApiRef,
   useApi,
 } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { JsonValue } from '@backstage/types';
 import type {
   WorkflowGraphNode,
@@ -53,7 +54,11 @@ import {
   tp,
   WorkflowStatusLabel,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
-import { LlmCallClient, type LlmCallSource } from '../api';
+import {
+  LlmCallClient,
+  type LlmCallSource,
+  LlmModuleMissingError,
+} from '../api';
 import styles from './llm.module.css';
 import {
   formatCallDuration,
@@ -62,6 +67,7 @@ import {
   llmCallName,
   modelText,
 } from './llmText';
+import { temporalLlmTranslationRef } from '../translation';
 
 /** Text longer than this (characters or lines) starts collapsed. */
 const CLAMP_CHARS = 600;
@@ -87,7 +93,11 @@ function head(text: string, max: number): string {
 }
 
 /** Says how many items of a list are not on the page. */
-function NotShown(props: { hidden: number; one: string; many: string }) {
+function NotShown(props: {
+  hidden: number;
+  /** The sentence for this many items; `hidden` is `count` as text. */
+  text(options: { count: number; hidden: string }): string;
+}) {
   if (props.hidden <= 0) return null;
   return (
     <Text
@@ -96,8 +106,7 @@ function NotShown(props: { hidden: number; one: string; many: string }) {
       color="secondary"
       data-testid="llm-not-shown"
     >
-      {count(props.hidden)} more {props.hidden === 1 ? props.one : props.many}{' '}
-      not shown. The copy button of the section copies all of them.
+      {props.text({ count: props.hidden, hidden: count(props.hidden) })}
     </Text>
   );
 }
@@ -138,6 +147,7 @@ function Section(props: {
  */
 function LongText(props: { text: string }) {
   const { text } = props;
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   const shown = head(text, MAX_TEXT_CHARS);
   const truncated = shown.length < text.length;
   const long =
@@ -167,8 +177,10 @@ function LongText(props: { text: string }) {
       {truncated && open && (
         <Flex align="center" gap="1" data-testid="llm-text-truncated">
           <Text variant="body-small" color="secondary">
-            Showing the first {count(shown.length)} of {count(text.length)}{' '}
-            characters.
+            {t('llmPanel.textTruncated', {
+              shown: count(shown.length),
+              total: count(text.length),
+            })}
           </Text>
           <CopyButton text={text} label="Copy the full text" />
         </Flex>
@@ -263,6 +275,7 @@ function RoleIcon(props: { role: string }) {
 
 /** Messages as a chat: one card per message, its role on top. */
 function Messages(props: { messages: WorkflowLlmMessage[] }) {
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   return (
     <div className={styles['tp-llm-messages']}>
       {props.messages.slice(0, MAX_ITEMS).map((m, i) => (
@@ -283,8 +296,7 @@ function Messages(props: { messages: WorkflowLlmMessage[] }) {
             ))}
             <NotShown
               hidden={m.parts.length - MAX_ITEMS}
-              one="part of this message is"
-              many="parts of this message are"
+              text={options => t('llmPanel.partsHidden', options)}
             />
             {m.parts.length === 0 && (
               <Text variant="body-small" color="secondary">
@@ -296,8 +308,7 @@ function Messages(props: { messages: WorkflowLlmMessage[] }) {
       ))}
       <NotShown
         hidden={props.messages.length - MAX_ITEMS}
-        one="message is"
-        many="messages are"
+        text={options => t('llmPanel.messagesHidden', options)}
       />
     </div>
   );
@@ -365,10 +376,11 @@ function ToolResponse(props: { card: ToolCard }) {
 }
 
 function ToolCards(props: { cards: ToolCard[]; onSelect?(id: string): void }) {
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   if (props.cards.length === 0) {
     return (
       <Text as="p" variant="body-small" color="secondary">
-        The model asked for no tools.
+        {t('llmPanel.noTools')}
       </Text>
     );
   }
@@ -393,7 +405,7 @@ function ToolCards(props: { cards: ToolCard[]; onSelect?(id: string): void }) {
               {card.node && card.ref?.inferred && (
                 <span
                   className={styles['tp-llm-tag']}
-                  title="Matched by the tool name, the arguments and the order of the steps: the step recorded no tool call ID"
+                  title={t('llmPanel.toolInferred')}
                   data-testid="llm-tool-inferred"
                 >
                   {INFERRED_LINK_TEXT}
@@ -444,8 +456,7 @@ function ToolCards(props: { cards: ToolCard[]; onSelect?(id: string): void }) {
       })}
       <NotShown
         hidden={props.cards.length - MAX_ITEMS}
-        one="tool call is"
-        many="tool calls are"
+        text={options => t('llmPanel.toolCallsHidden', options)}
       />
     </div>
   );
@@ -455,6 +466,7 @@ function UsageTiles(props: {
   step: WorkflowGraphNode;
   record?: WorkflowLlmRecord;
 }) {
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   const summary = readNodeLlmExtension(props.step)!.call!;
   const usage = props.record?.usage ?? summary.usage ?? {};
   const duration = props.record?.durationMs ?? summary.durationMs;
@@ -479,7 +491,7 @@ function UsageTiles(props: {
       </div>
       {shown.length === 0 && (
         <Text as="p" variant="body-small" color="secondary">
-          No token counts were recorded.
+          {t('llmPanel.noUsage')}
         </Text>
       )}
     </>
@@ -596,6 +608,7 @@ export function LlmPanel(props: {
   source?: LlmCallSource;
 }) {
   const { step } = props;
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   const summary = readNodeLlmExtension(step)!.call!;
   const { data, error, loading } = useLlmCall(
     props.workflowRef,
@@ -625,7 +638,7 @@ export function LlmPanel(props: {
     ...(record?.inputMessages ?? []),
   ];
   const facts = [
-    modelText(summary),
+    modelText(t, summary),
     summary.provider,
     record?.finishReasons?.length
       ? `finish: ${record.finishReasons.join(', ')}`
@@ -651,9 +664,16 @@ export function LlmPanel(props: {
         )}
       </Flex>
 
-      {loading && !data && <Loading label="Loading the model call" />}
+      {loading && !data && <Loading label={t('llmPanel.loading')} />}
       {error && (
-        <ErrorAlert title="Could not load the model call" error={error} />
+        <ErrorAlert
+          title={t('llmPanel.loadError')}
+          error={
+            error instanceof LlmModuleMissingError
+              ? new Error(t('error.moduleMissing'))
+              : error
+          }
+        />
       )}
       {data?.unavailable && (
         <Text
@@ -668,7 +688,7 @@ export function LlmPanel(props: {
       {data?.external && <ExternalPayloadView external={data.external} />}
       {summary.record === 'pending' && (
         <Text as="p" variant="body-small" color="secondary">
-          The model call has not ended; its record is written when it does.
+          {t('llmPanel.pending')}
         </Text>
       )}
 
@@ -691,7 +711,7 @@ export function LlmPanel(props: {
                 <Messages messages={input} />
               ) : (
                 <Text variant="body-small" color="secondary">
-                  No input was recorded.
+                  {t('llmPanel.noInput')}
                 </Text>
               )}
             </Section>
@@ -724,17 +744,16 @@ export function LlmPanel(props: {
                   ))}
                   <NotShown
                     hidden={reasoning.length - MAX_ITEMS}
-                    one="reasoning part is"
-                    many="reasoning parts are"
+                    text={options => t('llmPanel.reasoningHidden', options)}
                   />
                 </details>
               ) : (
                 <Text variant="body-small" color="secondary">
                   {record.usage.reasoningTokens
-                    ? `${formatTokens(
-                        record.usage.reasoningTokens,
-                      )} reasoning tokens; the reasoning itself was not returned.`
-                    : 'No reasoning in the output.'}
+                    ? t('llmPanel.reasoningNotReturned', {
+                        tokens: formatTokens(record.usage.reasoningTokens),
+                      })
+                    : t('llmPanel.noReasoning')}
                 </Text>
               )}
             </Section>
@@ -755,7 +774,9 @@ export function LlmPanel(props: {
                 <Messages messages={output} />
               ) : (
                 <Text variant="body-small" color="secondary">
-                  {cards.length > 0 ? 'Tool calls only.' : 'No output.'}
+                  {cards.length > 0
+                    ? t('llmPanel.toolCallsOnly')
+                    : t('llmPanel.noOutput')}
                 </Text>
               )}
             </Section>

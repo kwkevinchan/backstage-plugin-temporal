@@ -15,6 +15,7 @@
  */
 
 import { useMemo } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   Cell,
@@ -30,21 +31,20 @@ import { RiLockLine } from '@remixicon/react';
 import { formatTime } from './format';
 import { groupHues, groupTree } from './graph/eventGroups';
 import type { GroupDisplay } from './graph/WorkflowGraph';
-import {
-  groupDuration,
-  groupKindLabel,
-  groupSteps,
-  UNREADABLE_LABEL_TEXT,
-} from './groupText';
+import { groupDuration, groupKindLabel, groupSteps } from './groupText';
 import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import { useStepExtensions } from './StepExtensionsContext';
 import { WorkflowStatusLabel } from './WorkflowStatusLabel';
 import { tp } from './styles';
+import { type TemporalTranslate, temporalTranslationRef } from '../translation';
 
 /** Where the graph shows a group that has no box. */
-function noteText(display: GroupDisplay[string] | undefined): string {
-  if (display === 'label') return 'Labels on its steps in the graph';
-  return 'Not in the graph';
+function noteText(
+  t: TemporalTranslate,
+  display: GroupDisplay[string] | undefined,
+): string {
+  if (display === 'label') return t('eventGroupsTab.labelsInGraph');
+  return t('eventGroupsTab.notInGraph');
 }
 
 /**
@@ -60,6 +60,7 @@ export function EventGroupsTab(props: {
   stepExtensions?: TemporalStepExtensionDef[];
 }) {
   const { graph, display, onShowGroup } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const stepExtensions = useStepExtensions(props.stepExtensions);
   const rows = useMemo(
     () => groupTree(graph.eventGroups ?? []),
@@ -79,8 +80,7 @@ export function EventGroupsTab(props: {
   return (
     <Flex direction="column" gap="3" data-testid="workflow-event-groups">
       <Text variant="body-small" color="secondary">
-        Groups the workflow put its steps in (Temporal Event Groups). Which
-        group is inside which is read from their steps.
+        {t('eventGroupsTab.description')}
       </Text>
       <TableRoot
         aria-label="Event groups"
@@ -120,8 +120,8 @@ export function EventGroupsTab(props: {
                     <span
                       className={tp('tp-group-unreadable')}
                       role="img"
-                      aria-label={UNREADABLE_LABEL_TEXT}
-                      title={UNREADABLE_LABEL_TEXT}
+                      aria-label={t('groupNode.unreadableLabel')}
+                      title={t('groupNode.unreadableLabel')}
                     >
                       <RiLockLine size={12} aria-hidden />
                     </span>
@@ -131,7 +131,7 @@ export function EventGroupsTab(props: {
                       className={tp('tp-group-row-note')}
                       data-testid={`group-row-note-${group.key}`}
                     >
-                      {noteText(display[group.key])}
+                      {noteText(t, display[group.key])}
                     </span>
                   )}
                 </span>

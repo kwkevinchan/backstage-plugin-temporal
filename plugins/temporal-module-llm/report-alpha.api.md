@@ -7,6 +7,7 @@ import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { FrontendModule } from '@backstage/frontend-plugin-api';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 
 // @alpha
 const _default: FrontendModule;
@@ -28,4 +29,37 @@ export const temporalLlmStepExtensionBlueprint: OverridableExtensionDefinition<{
     extension: TemporalStepExtensionDef;
   };
 }>;
+
+// @alpha
+export const temporalLlmTranslationRef: TranslationRef<
+  'plugin.temporal-module-llm',
+  {
+    readonly 'error.moduleMissing': 'The Temporal backend serves no LLM call records: add @kwkevinchan/backstage-plugin-temporal-backend-module-llm to the backend';
+    readonly 'model.pending': 'Calling the model';
+    readonly 'model.unreadable': 'Record not readable here';
+    readonly 'model.missing': 'No LLM record';
+    readonly 'llmPanel.loading': 'Loading the model call';
+    readonly 'llmPanel.pending': 'The model call has not ended; its record is written when it does.';
+    readonly 'llmPanel.loadError': 'Could not load the model call';
+    readonly 'llmPanel.messagesHidden_one': '{{hidden}} more message is not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.messagesHidden_other': '{{hidden}} more messages are not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.noInput': 'No input was recorded.';
+    readonly 'llmPanel.noOutput': 'No output.';
+    readonly 'llmPanel.noReasoning': 'No reasoning in the output.';
+    readonly 'llmPanel.noTools': 'The model asked for no tools.';
+    readonly 'llmPanel.noUsage': 'No token counts were recorded.';
+    readonly 'llmPanel.partsHidden_one': '{{hidden}} more part of this message is not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.partsHidden_other': '{{hidden}} more parts of this message are not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.reasoningHidden_one': '{{hidden}} more reasoning part is not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.reasoningHidden_other': '{{hidden}} more reasoning parts are not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.reasoningNotReturned': '{{tokens}} reasoning tokens; the reasoning itself was not returned.';
+    readonly 'llmPanel.textTruncated': 'Showing the first {{shown}} of {{total}} characters.';
+    readonly 'llmPanel.toolCallsHidden_one': '{{hidden}} more tool call is not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.toolCallsHidden_other': '{{hidden}} more tool calls are not shown. The copy button of the section copies all of them.';
+    readonly 'llmPanel.toolCallsOnly': 'Tool calls only.';
+    readonly 'llmPanel.toolInferred': 'Matched by the tool name, the arguments and the order of the steps: the step recorded no tool call ID';
+    readonly 'toolStep.inferred': '{{label}}: linked to its model call by its name and order';
+    readonly 'toolStep.inferredLink': '{{label}}: matched by the tool name, the arguments and the order of the steps';
+  }
+>;
 ```

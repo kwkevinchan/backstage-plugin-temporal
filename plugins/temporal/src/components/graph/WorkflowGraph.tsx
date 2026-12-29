@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Edge, ReactFlowProvider } from '@xyflow/react';
 import type {
   WorkflowGraphEdge,
@@ -75,6 +76,7 @@ import { frameInsets } from './frameEdge';
 import { StepFlowNode, StepNode } from './StepNode';
 import { endpointKindTint } from './edgeKind';
 import { tp } from '../styles';
+import { temporalTranslationRef } from '../../translation';
 
 const nodeTypes = {
   step: StepNode,
@@ -127,11 +129,10 @@ export interface WorkflowGraphProps {
 type Structure = ReturnType<typeof useStructure>;
 
 /**
- * Shown when layout throws `RangeError`: the chain is too long for dagre,
+ * Stands for a `RangeError` of the layout: the chain is too long for dagre,
  * or the arrows about to be laid out are over the safety cap.
  */
-const TOO_MANY_STEPS =
-  'The run has too many steps in a row to lay out as a graph. Use the Steps tab to inspect them.';
+const TOO_MANY_STEPS = 'tooManySteps';
 
 /** Used when layout throws, so the rest of the page can still render. */
 const EMPTY_LAYOUT: StepGraphLayout = {
@@ -200,7 +201,7 @@ function useStructure(
     });
     let groups: GroupedLayout | undefined;
     let layout: StepGraphLayout = EMPTY_LAYOUT;
-    let layoutError: Error | undefined;
+    let layoutError: Error | typeof TOO_MANY_STEPS | undefined;
     try {
       if (graph.eventGroups && graph.eventGroups.length > 0) {
         groups = layoutGroupedSteps(
@@ -224,7 +225,7 @@ function useStructure(
       // arrows are refused before dagre runs. Both throw `RangeError`.
       // Other layout failures must not take down the run page either.
       if (err instanceof RangeError) {
-        layoutError = new Error(TOO_MANY_STEPS);
+        layoutError = TOO_MANY_STEPS;
       } else {
         layoutError = err instanceof Error ? err : new Error(String(err));
       }
@@ -492,6 +493,7 @@ function GraphToolbar(props: {
  */
 export function WorkflowGraph(props: WorkflowGraphProps) {
   const showMarkers = props.showMarkers ?? false;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const stepExtensions = useStepExtensions(props.stepExtensions);
   const [areaRef, layoutWidth] = useSettledWidth(props.panelOpen);
   const [ownGroupViews, setOwnGroupViews] = useState<GroupViews>({});
@@ -579,8 +581,8 @@ export function WorkflowGraph(props: WorkflowGraphProps) {
     onGroupDisplay(display);
   }, [groupLayout, onGroupDisplay]);
   const notices = [
-    ...layoutNotices(groupLayout),
-    ...(refused ? [refusedNotice(refused)] : []),
+    ...layoutNotices(t, groupLayout),
+    ...(refused ? [refusedNotice(t, refused)] : []),
   ];
   const clearMarks =
     markGroup || refused
@@ -632,8 +634,12 @@ export function WorkflowGraph(props: WorkflowGraphProps) {
             {structure.layoutError ? (
               <div style={{ padding: 12 }}>
                 <ErrorAlert
-                  title="The graph could not be laid out"
-                  error={structure.layoutError}
+                  title={t('workflowGraph.layoutError')}
+                  error={
+                    structure.layoutError === TOO_MANY_STEPS
+                      ? new Error(t('workflowGraph.tooManySteps'))
+                      : structure.layoutError
+                  }
                 />
               </div>
             ) : (

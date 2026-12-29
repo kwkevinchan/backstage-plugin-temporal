@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -53,6 +53,7 @@ import {
   workflowRunKey,
 } from './myRequestsModel';
 import { TemporalMyRequestsPage } from './TemporalMyRequestsPage';
+import { render } from '../__testUtils__/render';
 
 function makeTask(
   overrides: Partial<ScaffolderTaskWithOutput> & { id: string },

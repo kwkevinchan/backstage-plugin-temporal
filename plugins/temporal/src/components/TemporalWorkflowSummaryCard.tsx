@@ -25,6 +25,7 @@ import {
   getEntityRelations,
   useEntity,
 } from '@backstage/plugin-catalog-react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { RiExternalLinkLine } from '@remixicon/react';
 import { PanelCard } from './PanelCard';
@@ -34,10 +35,12 @@ import {
   useTemporalWebUiBaseUrl,
   workflowTypeWebUiUrl,
 } from './webUi';
+import { temporalTranslationRef } from '../translation';
 
 /** Overview of a `TemporalWorkflow` entity: what runs it and who owns it. */
 export function TemporalWorkflowSummaryCard() {
   const { entity } = useEntity();
+  const { t } = useTranslationRef(temporalTranslationRef);
   const baseUrl = useTemporalWebUiBaseUrl();
   const defaultNamespace = useTemporalDefaultNamespace();
   if (!isTemporalWorkflowEntity(entity)) {
@@ -45,8 +48,8 @@ export function TemporalWorkflowSummaryCard() {
       <Alert
         status="warning"
         icon
-        title="Not a TemporalWorkflow entity"
-        description="This card only works on entities of kind TemporalWorkflow."
+        title={t('workflowSummaryCard.wrongEntityTitle')}
+        description={t('workflowSummaryCard.wrongEntityDescription')}
       />
     );
   }
@@ -70,7 +73,7 @@ export function TemporalWorkflowSummaryCard() {
   return (
     <PanelCard
       title="Workflow type"
-      subtitle="This entity is one Temporal Workflow Type and its Workflow Definition (the workflow code)."
+      subtitle={t('workflowSummaryCard.description')}
       actions={
         webUiUrl && (
           <ButtonLink

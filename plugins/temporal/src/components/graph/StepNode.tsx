@@ -15,6 +15,7 @@
  */
 
 import { memo, useEffect, useState } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Handle, NodeProps, Position, Node } from '@xyflow/react';
 import type {
   WorkflowGraphNode,
@@ -42,6 +43,7 @@ import {
 } from '../StepExtensionsContext';
 import { tp } from '../styles';
 import { kindTint } from './edgeKind';
+import { temporalTranslationRef } from '../../translation';
 
 export type StepNodeData = {
   step: WorkflowGraphNode;
@@ -97,6 +99,7 @@ export const StepNode = memo(function StepNodeView(
   props: NodeProps<StepFlowNode>,
 ) {
   const { step, selected, onSelect, workflowRunning } = props.data;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const stepExtensions = useStepExtensions();
   const resolvedStatus = useResolvedStepStatus(step);
   const active = workflowRunning && isActiveStatus(step.status);
@@ -140,7 +143,7 @@ export const StepNode = memo(function StepNodeView(
     );
   }
   const dashed = step.kind === 'waiting' || step.status === 'Waiting';
-  const text = stepBoxText(step, now, { nextRun: props.data.nextRun });
+  const text = stepBoxText(t, step, now, { nextRun: props.data.nextRun });
   // "Continued as new" is the title already.
   const status =
     resolvedStatus.label === text.title ? '' : resolvedStatus.label;

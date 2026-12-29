@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import type { NodeProps } from '@xyflow/react';
 import type {
   WorkflowGraphNode,
@@ -25,6 +25,7 @@ import { StepExtensionsProvider } from '../StepExtensionsContext';
 import { Bar } from '../timeline/TimelineRows';
 import { TimelineTooltip } from '../timeline/TimelineTooltip';
 import { StepNode, type StepFlowNode } from './StepNode';
+import { render } from '../../__testUtils__/render';
 
 jest.mock('@xyflow/react', () => ({
   Handle: () => null,

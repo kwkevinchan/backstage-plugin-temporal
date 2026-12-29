@@ -28,6 +28,7 @@ import {
   stepsDoneText,
   WorkflowProgress,
 } from './WorkflowProgress';
+import { t } from '../__testUtils__/translation';
 
 const NOW_MS = Date.UTC(2026, 0, 1, 10, 0, 0);
 
@@ -98,7 +99,7 @@ describe('WorkflowProgress', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     expect(
-      progressText({
+      progressText(t, {
         status: 'Running',
         completedSteps: 0,
         totalSteps: 1,
@@ -112,7 +113,7 @@ describe('WorkflowProgress', () => {
     ).toBe('0 steps done · Waiting for approval · times out in 23h 58m');
 
     expect(
-      progressText({
+      progressText(t, {
         status: 'Running',
         completedSteps: 0,
         totalSteps: 0,

@@ -13,6 +13,7 @@ import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 
 // @alpha
 const _default: FrontendModule;
@@ -86,9 +87,9 @@ export const temporalDefinitionContent: OverridableExtensionDefinition<{
       | (
           | 'development'
           | 'deployment'
+          | 'operation'
           | 'overview'
           | 'documentation'
-          | 'operation'
           | 'observability'
         )
       | (string & {});
@@ -98,4 +99,39 @@ export const temporalDefinitionContent: OverridableExtensionDefinition<{
     filter?: string | FilterPredicate | ((entity: Entity) => boolean);
   };
 }>;
+
+// @alpha
+export const temporalZigflowTranslationRef: TranslationRef<
+  'plugin.temporal-module-zigflow',
+  {
+    readonly 'error.moduleMissing': 'The Temporal backend serves no workflow definitions: add @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow to the backend';
+    readonly 'overlay.noMatchTitle': 'No tasks matched this run';
+    readonly 'overlay.noMatchDescription': "None of the events in this run matched a task in the definition. The worker's activity names or workflow type may differ from the definition.";
+    readonly 'overlay.noMatchTruncatedTitle': 'No tasks matched this run (history truncated)';
+    readonly 'overlay.noMatchTruncatedDescription': "None of the first events read from this truncated history matched a task in the definition. The worker's activity names or workflow type may differ from the definition, or matching tasks may have run later in the unread part of the history.";
+    readonly 'overlay.truncatedTitle': 'History truncated — only the start was matched';
+    readonly 'overlay.truncatedDescription': 'The history is too long to read in full, so only the first events were matched against the definition. Tasks marked Unknown may have run later.';
+    readonly 'legend.notMarked': 'Tasks without an event in the history (set, switch, wait, raise) are not marked.';
+    readonly 'legend.unmatched': '{{steps}} steps of the run match no task.';
+    readonly 'definition.loading': 'Loading the definition';
+    readonly 'definition.empty': 'No file to show.';
+    readonly 'definition.loadError': 'The definition could not be loaded';
+    readonly 'definition.wrongEntityTitle': 'Not a TemporalWorkflow entity';
+    readonly 'definition.wrongEntityDescription': 'The Definition tab only works on entities of kind TemporalWorkflow.';
+    readonly 'definition.noGraph': 'No graph: the file has no task list.';
+    readonly 'definition.notMarked': 'Not marked: no event in the history names this task';
+    readonly 'definition.runLoadError': 'The run could not be loaded';
+    readonly 'definition.runsLoadError': 'Runs could not be loaded';
+    readonly 'definition.invalidSpec': 'Invalid spec.definition';
+    readonly 'definitionError.format': 'The definition may not be a Serverless Workflow';
+    readonly 'definitionError.unreadable': 'The definition could not be read';
+    readonly 'definitionError.tooLarge': 'The definition file is too large';
+    readonly 'definitionError.notYaml': 'The definition is not valid YAML';
+    readonly 'definitionError.notYamlLine': 'The definition is not valid YAML (line {{line}})';
+    readonly 'definitionGraph.layoutError': 'The graph could not be laid out';
+    readonly 'definitionGraph.tooManyArrows': 'This definition has too many arrows to lay out as a graph.';
+    readonly 'sourceLinks.description': 'This workflow is written in code. Its source:';
+    readonly 'sourceLinks.empty': 'The entity has no {{sourceLocation}} or {{viewUrl}} annotation. Add one to link the code here, or add spec.definition with format serverless-workflow for a workflow written in YAML.';
+  }
+>;
 ```

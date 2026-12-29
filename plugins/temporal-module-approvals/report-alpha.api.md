@@ -13,6 +13,7 @@ import { JSX as JSX_2 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 
 // @alpha
 const _default: FrontendModule;
@@ -114,6 +115,34 @@ export const temporalApprovalStepExtensionBlueprint: OverridableExtensionDefinit
 }>;
 
 // @alpha
+export const temporalApprovalsTranslationRef: TranslationRef<
+  'plugin.temporal-module-approvals',
+  {
+    readonly 'approvalDrawer.sent': '{{label}} sent for {{workflowId}}.';
+    readonly 'approvalDrawer.controlsDisabled': 'Workflow controls are disabled (temporal.control.enabled is false).';
+    readonly 'approvalDrawer.notConfigured': 'This workflow type does not configure spec.approval. Open the workflow graph to send signals or updates.';
+    readonly 'approvalDrawer.sentApproval': 'Approval sent for {{workflowId}}.';
+    readonly 'approvalDrawer.sentRejection': 'Rejection sent for {{workflowId}}.';
+    readonly 'approvalDrawer.sentResponse': 'Response sent for {{workflowId}}.';
+    readonly 'approvalsPage.search': 'Search workflow ID, type, initiator, or approver';
+    readonly 'approvalsPage.empty': 'No workflows are waiting for approval.';
+    readonly 'approvalsPage.truncated': 'Showing only the first {{max}} pending workflows.';
+    readonly 'approvalsPage.attributesError': 'Some approval search attributes could not be listed.';
+    readonly 'myRequestsPage.search': 'Search request name, status, or stage';
+    readonly 'myRequestsPage.empty': 'No matching requests found.';
+    readonly 'myRequestsPage.attributesError': 'Some approval search attributes could not be listed: {{message}}';
+    readonly 'myRequestsPage.approvalsEmpty': 'No workflows are waiting for your approval.';
+    readonly 'myRequestsPage.entitiesError': 'Could not load TemporalWorkflow entities: {{message}}';
+    readonly 'myRequestsPage.searchApprovals': 'Search workflow ID, type, initiator, or approver';
+    readonly 'myRequestsPage.sourcesError': 'Some request sources could not be loaded.';
+    readonly 'myRequestsPage.tasksError': 'Could not load Scaffolder tasks: {{message}}';
+    readonly 'myRequestsPage.workflowsError': 'Could not load Temporal workflows: {{message}}';
+    readonly 'pendingApprovalsCard.empty': 'No pending approvals in {{namespace}}.';
+    readonly 'pendingApprovalsCard.attributesError': 'Could not list: {{attributes}}.';
+  }
+>;
+
+// @alpha
 export const temporalMyRequestsPage: OverridableExtensionDefinition<{
   kind: 'page';
   name: 'my-requests';
@@ -190,6 +219,4 @@ export const temporalMyRequestsPage: OverridableExtensionDefinition<{
     noHeader?: boolean;
   };
 }>;
-
-// (No @packageDocumentation comment for this package)
 ```

@@ -16,6 +16,7 @@
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { Button, Grid, Text } from '@backstage/ui';
@@ -25,6 +26,7 @@ import { ErrorAlert, Loading } from './feedback';
 import { formatMilliseconds } from './format';
 import { PanelCard } from './PanelCard';
 import { useRefreshLock } from './useRefreshLock';
+import { temporalTranslationRef } from '../translation';
 
 function Stat(props: { label: string; value: string | number }) {
   return (
@@ -48,6 +50,7 @@ function Stat(props: { label: string; value: string | number }) {
 export function TemporalWorkflowStatsCard() {
   const { entity } = useEntity();
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const entityRef = stringifyEntityRef(entity);
   const refreshNext = useRef(false);
   const { value, loading, error, retry } = useAsyncRetry(async () => {
@@ -68,7 +71,9 @@ export function TemporalWorkflowStatsCard() {
   if (loading && !value) {
     body = <Loading />;
   } else if (error || !value) {
-    body = <ErrorAlert error={error ?? new Error('No statistics')} />;
+    body = (
+      <ErrorAlert error={error ?? new Error(t('workflowStatsCard.empty'))} />
+    );
   } else if (value.error) {
     body = <ErrorAlert error={new Error(value.error.message)} />;
   } else {
@@ -94,11 +99,10 @@ export function TemporalWorkflowStatsCard() {
       title="Run statistics"
       subtitle={
         value && !value.error
-          ? `Completed and failed in the last ${
-              value.windowDays
-            } days; average of the last ${value.sampleSize} run${
-              value.sampleSize === 1 ? '' : 's'
-            }`
+          ? t('workflowStatsCard.description', {
+              days: String(value.windowDays),
+              count: value.sampleSize,
+            })
           : undefined
       }
       actions={

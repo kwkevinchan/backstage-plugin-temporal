@@ -15,12 +15,9 @@
  */
 
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { RiArrowDownSLine, RiArrowRightSLine } from '@remixicon/react';
-import {
-  groupCountBadge,
-  groupDuration,
-  UNREADABLE_LABEL_TEXT,
-} from '../groupText';
+import { groupCountBadge, groupDuration } from '../groupText';
 import type { GroupHue } from '../graph/eventGroups';
 import {
   useResolvedStepStatus,
@@ -37,6 +34,7 @@ import {
   TimelineRow,
 } from './timeline';
 import { retryText, rowLabel, rowName } from './timelineText';
+import { temporalTranslationRef } from '../../translation';
 
 /** Indent of each level of event groups in the label column. */
 const GROUP_INDENT = 16;
@@ -249,6 +247,7 @@ export function EventGroupHeader(props: {
   onToggle(): void;
 }) {
   const { group } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const extensions = useStepExtensions();
   const count = groupCountBadge(group.group);
   const label = [group.group.name, count].filter(Boolean).join(' ');
@@ -265,7 +264,7 @@ export function EventGroupHeader(props: {
       testId={`timeline-group-${group.group.key}`}
       label={label}
       hint={[
-        group.group.labelUnreadable ? UNREADABLE_LABEL_TEXT : '',
+        group.group.labelUnreadable ? t('groupNode.unreadableLabel') : '',
         facts.join(' · '),
       ]
         .filter(Boolean)

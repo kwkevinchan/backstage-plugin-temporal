@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useApiHolder } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { JsonValue } from '@backstage/types';
 import type {
   DecodedPayload,
@@ -27,6 +28,7 @@ import {
   temporalCodecApiRef,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
 import type { StepPayload } from './PayloadView';
+import { temporalTranslationRef } from '../translation';
 
 /**
  * Context for lazy browser-side payload decoding through a Temporal Codec
@@ -158,6 +160,7 @@ export function useDecodedPayload(
   decoding: boolean;
   error?: string;
 } {
+  const { t } = useTranslationRef(temporalTranslationRef);
   const apiHolder = useApiHolder();
   const codecApi = apiHolder.get(temporalCodecApiRef);
   const temporalApi = apiHolder.get(temporalApiRef);
@@ -167,7 +170,7 @@ export function useDecodedPayload(
   >(undefined);
   const [decoding, setDecoding] = useState(false);
   const [errorState, setErrorState] = useState<
-    { key: string; message: string } | undefined
+    { key: string; failed: 'fetch' | 'decode'; message: string } | undefined
   >(undefined);
 
   const undecodables = collectUndecodableEntries(payload);
@@ -258,7 +261,8 @@ export function useDecodedPayload(
             const msg = e instanceof Error ? e.message : String(e);
             setErrorState({
               key: decodeKey,
-              message: `Failed to fetch raw payload: ${msg}`,
+              failed: 'fetch',
+              message: msg,
             });
             setDecoding(false);
           }
@@ -313,7 +317,8 @@ export function useDecodedPayload(
           const msg = e instanceof Error ? e.message : String(e);
           setErrorState({
             key: decodeKey,
-            message: `Codec decode failed: ${msg}`,
+            failed: 'decode',
+            message: msg,
           });
           setDecoding(false);
         }
@@ -386,8 +391,14 @@ export function useDecodedPayload(
     decodeKey && decodedState?.key === decodeKey
       ? decodedState.value
       : undefined;
-  const activeError =
-    decodeKey && errorState?.key === decodeKey ? errorState.message : undefined;
+  let activeError: string | undefined;
+  if (decodeKey && errorState?.key === decodeKey) {
+    const { failed, message } = errorState;
+    activeError =
+      failed === 'fetch'
+        ? t('payloadView.fetchError', { message })
+        : t('payloadView.decodeError', { message });
+  }
 
   return {
     payload: activeDecoded ?? payload,

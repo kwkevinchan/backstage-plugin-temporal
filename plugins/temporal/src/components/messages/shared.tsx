@@ -18,6 +18,7 @@ import { ReactElement, ReactNode, useEffect, useState } from 'react';
 import { usePermission } from '@backstage/plugin-permission-react';
 import type { ResourcePermission } from '@backstage/plugin-permission-common';
 import type { JsonValue } from '@backstage/types';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Button, Flex, Link, Text } from '@backstage/ui';
 import {
   exampleArgs,
@@ -26,6 +27,10 @@ import {
 import type { TemporalWorkflowExtensionProps } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ErrorAlert } from '../feedback';
 import { tp } from '../styles';
+import {
+  type TemporalTranslate,
+  temporalTranslationRef,
+} from '../../translation';
 
 /**
  * Whether the user may use a control permission on the entity (and on
@@ -57,7 +62,8 @@ export function useControlPermission(
 
 /**
  * Parses the arguments field: a JSON array is the argument list, any other
- * JSON value the only argument, an empty field no arguments.
+ * JSON value the only argument, an empty field no arguments. The error says
+ * why the text is not JSON.
  */
 export function parseArgs(
   text: string,
@@ -67,7 +73,7 @@ export function parseArgs(
     const value = JSON.parse(text) as JsonValue;
     return { args: exampleArgs(value) };
   } catch (e) {
-    return { error: `Not valid JSON: ${(e as Error).message}` };
+    return { error: (e as Error).message };
   }
 }
 
@@ -81,8 +87,12 @@ export function JsonArgsField(props: {
   const [id] = useState(
     () => `tp-args-${Math.random().toString(36).slice(2, 8)}`,
   );
+  const { t } = useTranslationRef(temporalTranslationRef);
   const parsed = parseArgs(props.value);
-  const error = 'error' in parsed ? parsed.error : undefined;
+  const error =
+    'error' in parsed
+      ? t('argsField.invalidJson', { message: parsed.error })
+      : undefined;
   return (
     <div className={tp('tp-field')}>
       <label htmlFor={id} className={tp('tp-field-label')}>
@@ -104,9 +114,7 @@ export function JsonArgsField(props: {
         variant="body-x-small"
         color={error ? 'danger' : 'secondary'}
       >
-        {error ??
-          props.description ??
-          'A JSON array is the list of arguments; any other value is the only argument.'}
+        {error ?? props.description ?? t('argsField.help')}
       </Text>
     </div>
   );
@@ -125,11 +133,31 @@ export function WithReason(props: { reason?: string; children: ReactNode }) {
   );
 }
 
+type ControlTarget = 'workflow' | 'schedule' | 'action';
+
+/** Why a button is disabled for a user without its permission. */
+function deniedText(
+  t: TemporalTranslate,
+  target: ControlTarget | undefined,
+  denied: { action: string; permission: string },
+): string {
+  switch (target) {
+    case 'schedule':
+      return t('permissionButton.deniedSchedule', denied);
+    case 'action':
+      return t('permissionButton.deniedAction', {
+        permission: denied.permission,
+      });
+    default:
+      return t('permissionButton.deniedWorkflow', denied);
+  }
+}
+
 /**
  * A button for an operation that needs a permission. It is disabled, with
  * the reason as a tooltip, when the user does not have `permission` on the
  * entity `resourceRef` (or `additionalResourceRef`, when set). The reason
- * reads "You do not have permission to `action` `noun`".
+ * reads "You do not have permission to `action` this `target`".
  */
 export function PermissionButton(props: {
   label: string;
@@ -139,8 +167,8 @@ export function PermissionButton(props: {
   onPress(): void;
   /** What the button does, in the reason. Defaults to the label in lower case. */
   action?: string;
-  /** What the button acts on, in the reason. Defaults to "this workflow". */
-  noun?: string;
+  /** What the button acts on, in the reason. Defaults to the workflow. */
+  target?: ControlTarget;
   variant?: 'primary' | 'secondary';
   size?: 'small' | 'medium';
   iconStart?: ReactElement;
@@ -152,18 +180,20 @@ export function PermissionButton(props: {
    */
   disabledReason?: string;
 }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   const { allowed, loading } = useControlPermission(
     props.permission,
     props.resourceRef,
     props.additionalResourceRef,
   );
-  const action =
-    props.action ?? props.label.replace(/…$/, '').toLocaleLowerCase('en-US');
+  const denied = {
+    action:
+      props.action ?? props.label.replace(/…$/, '').toLocaleLowerCase('en-US'),
+    permission: props.permission.name,
+  };
   const reason =
     !allowed && !loading
-      ? `You do not have permission to ${action} ${
-          props.noun ?? 'this workflow'
-        } (${props.permission.name})`
+      ? deniedText(t, props.target, denied)
       : props.disabledReason;
   return (
     <WithReason reason={reason}>
@@ -236,6 +266,7 @@ export function ControlErrorAlert(props: {
   showContinuedAsNew?: boolean;
 }) {
   const { error, context } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const reload = context?.reload;
   useEffect(() => {
     if (error.statusCode === 404) reload?.();
@@ -246,7 +277,7 @@ export function ControlErrorAlert(props: {
       <ErrorAlert error={error} />
       {next && context && (
         <Text variant="body-small" data-testid="operation-continued-as-new">
-          This run continued as new.{' '}
+          {t('controlError.continuedAsNew')}{' '}
           <Link
             href={context.workflowHref({
               namespace: context.workflow.namespace,

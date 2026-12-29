@@ -23,6 +23,7 @@ import {
   useApiHolder,
   useRouteRef,
 } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
 import {
@@ -72,9 +73,33 @@ import {
   type ScaffolderTaskWithOutput,
   workflowRunKey,
 } from './myRequestsModel';
+import {
+  type Translate,
+  temporalApprovalsTranslationRef,
+} from '../translation';
 
 const MAX_PROGRESS_CONCURRENCY = 4;
 const SCAFFOLDER_TASK_LIMIT = 100;
+
+/** A source of the page that could not be loaded, and why. */
+interface SourceWarning {
+  source: 'entities' | 'workflows' | 'tasks' | 'attributes';
+  message: string;
+}
+
+function warningText(t: Translate, warning: SourceWarning): string {
+  const { source, message } = warning;
+  switch (source) {
+    case 'entities':
+      return t('myRequestsPage.entitiesError', { message });
+    case 'workflows':
+      return t('myRequestsPage.workflowsError', { message });
+    case 'tasks':
+      return t('myRequestsPage.tasksError', { message });
+    default:
+      return t('myRequestsPage.attributesError', { message });
+  }
+}
 
 const errorText = (reason: unknown) =>
   reason instanceof Error ? reason.message : String(reason);
@@ -98,6 +123,7 @@ export function TemporalMyRequestsContent(props: {
   const defaultSearchAttribute =
     props.searchAttribute || DEFAULT_APPROVAL_SEARCH_ATTRIBUTE;
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalApprovalsTranslationRef);
   const catalogApi = useApi(catalogApiRef);
   const identityApi = useApi(identityApiRef);
   const configApi = useApi(configApiRef);
@@ -121,7 +147,7 @@ export function TemporalMyRequestsContent(props: {
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | undefined>();
-  const [warnings, setWarnings] = useState<string[]>([]);
+  const [warnings, setWarnings] = useState<SourceWarning[]>([]);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
   const [tasks, setTasks] = useState<ScaffolderTaskWithOutput[]>([]);
   const [entityIndex, setEntityIndex] = useState<
@@ -174,7 +200,7 @@ export function TemporalMyRequestsContent(props: {
       setWarnings([]);
 
       try {
-        const nextWarnings: string[] = [];
+        const nextWarnings: SourceWarning[] = [];
         const [entitiesRes, workflowsRes, tasksRes] = await Promise.allSettled([
           catalogApi.getEntities({ filter: { kind: TEMPORAL_WORKFLOW_KIND } }),
           temporalApi.listWorkflows({
@@ -210,23 +236,22 @@ export function TemporalMyRequestsContent(props: {
               )
             : new Map<string, ApprovalEntityInfo>();
         if (entitiesRes.status === 'rejected') {
-          nextWarnings.push(
-            `Could not load TemporalWorkflow entities: ${errorText(
-              entitiesRes.reason,
-            )}`,
-          );
+          nextWarnings.push({
+            source: 'entities',
+            message: errorText(entitiesRes.reason),
+          });
         }
         if (workflowsRes.status === 'rejected') {
-          nextWarnings.push(
-            `Could not load Temporal workflows: ${errorText(
-              workflowsRes.reason,
-            )}`,
-          );
+          nextWarnings.push({
+            source: 'workflows',
+            message: errorText(workflowsRes.reason),
+          });
         }
         if (tasksRes.status === 'rejected') {
-          nextWarnings.push(
-            `Could not load Scaffolder tasks: ${errorText(tasksRes.reason)}`,
-          );
+          nextWarnings.push({
+            source: 'tasks',
+            message: errorText(tasksRes.reason),
+          });
         }
 
         let nextApprovals: PendingApprovalItem[] = [];
@@ -248,11 +273,10 @@ export function TemporalMyRequestsContent(props: {
           );
           if (requestId !== latestRequest.current) return;
           if (failures.length > 0) {
-            nextWarnings.push(
-              `Some approval search attributes could not be listed: ${describeAttributeFailures(
-                failures,
-              )}`,
-            );
+            nextWarnings.push({
+              source: 'attributes',
+              message: describeAttributeFailures(failures),
+            });
           }
           nextApprovals = matchApprovalItemsByAttribute(
             listings,
@@ -491,8 +515,8 @@ export function TemporalMyRequestsContent(props: {
             }
             placeholder={
               tab === 'requests'
-                ? 'Search request name, status, or stage'
-                : 'Search workflow ID, type, initiator, or approver'
+                ? t('myRequestsPage.search')
+                : t('myRequestsPage.searchApprovals')
             }
             value={search}
             onChange={setSearch}
@@ -503,8 +527,8 @@ export function TemporalMyRequestsContent(props: {
           <Alert
             status="warning"
             icon
-            title="Some request sources could not be loaded."
-            description={warnings.join(' · ')}
+            title={t('myRequestsPage.sourcesError')}
+            description={warnings.map(w => warningText(t, w)).join(' · ')}
           />
         )}
 
@@ -515,7 +539,7 @@ export function TemporalMyRequestsContent(props: {
           <PanelCard title="My Requests">
             {visibleRequests.length === 0 ? (
               <Text as="p" variant="body-small" color="secondary">
-                No matching requests found.
+                {t('myRequestsPage.empty')}
               </Text>
             ) : (
               <Flex direction="column" gap="2">
@@ -569,7 +593,7 @@ export function TemporalMyRequestsContent(props: {
         {ready && tab === 'awaiting' && (
           <ApprovalsListWithDrawer
             title="Awaiting my approval"
-            emptyText="No workflows are waiting for your approval."
+            emptyText={t('myRequestsPage.approvalsEmpty')}
             rowTestIdPrefix="my-approval-row"
             items={visibleApprovals}
             selectedItem={selectedApprovalItem}

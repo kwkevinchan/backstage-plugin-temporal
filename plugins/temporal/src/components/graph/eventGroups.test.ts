@@ -51,6 +51,7 @@ import { layoutBaseline } from './layoutBaseline';
 import { layoutNotices, refusedNotice } from './groupNotice';
 import { loopGraph } from '../../testGraphs/loopGraph';
 import { parallelGraph } from '../../testGraphs/parallelGraph';
+import { t } from '../../__testUtils__/translation';
 
 function laidOut(
   graph: Pick<WorkflowGraphResponse, 'nodes' | 'edges' | 'eventGroups'>,
@@ -544,7 +545,7 @@ describe('layoutGroupedSteps', () => {
     expect(result.graph.collapsed.map(b => b.group.id)).toEqual(
       result.refused.map(g => g.id),
     );
-    expect(refusedNotice(result.refused[0])).toBe(
+    expect(refusedNotice(t, result.refused[0])).toBe(
       '“g30” could not be expanded: the groups you expanded already hold 300 boxes. Collapse one of them, or see the steps in the Timeline or the Event Groups tab.',
     );
   });
@@ -561,7 +562,7 @@ describe('layoutGroupedSteps', () => {
     expect(result.plan.tags.get('a1')!.map(g => g.id)).toEqual(['batch']);
     // The graph says why it has no frame.
     expect(result.tooBig.map(g => g.id)).toEqual(['batch']);
-    expect(layoutNotices(result)).toEqual([
+    expect(layoutNotices(t, result)).toEqual([
       '“batch” holds more than 300 boxes, so it is shown as labels on the steps instead of a frame.',
     ]);
   });
@@ -575,7 +576,7 @@ describe('layoutGroupedSteps', () => {
     });
     expect(result.notice).toBe('tooLarge');
     expect(result.graph.frames).toEqual([]);
-    expect(layoutNotices(result)).toEqual([
+    expect(layoutNotices(t, result)).toEqual([
       'The graph is too long to lay out with frames, so expanded groups are shown as labels on their steps. The Timeline and the Event Groups tab show every group.',
     ]);
     expect(result.plan.tags.get('a3')!.map(g => g.id)).toEqual(['small']);
@@ -598,7 +599,7 @@ describe('layoutGroupedSteps', () => {
         },
       );
       expect(result.notice).toBe('failed');
-      expect(layoutNotices(result)).toEqual([
+      expect(layoutNotices(t, result)).toEqual([
         'The frames of the event groups could not be laid out, so every group is shown as labels on its steps. The Timeline and the Event Groups tab show every group.',
       ]);
       expect(result.graph.frames).toEqual([]);

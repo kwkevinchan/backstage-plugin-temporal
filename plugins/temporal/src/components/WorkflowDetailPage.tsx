@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useParams, useResolvedPath } from 'react-router-dom';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useEntity } from '@backstage/plugin-catalog-react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { WorkflowRef } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   TemporalWorkflowActionDef,
@@ -55,6 +56,7 @@ import { sharedExtensions, useSharedExtensions } from './useSharedExtensions';
 import { useWorkflowData } from './useWorkflowData';
 import { WorkflowEvents } from './WorkflowEvents';
 import { workflowLink } from './WorkflowRunsTable';
+import { temporalTranslationRef } from '../translation';
 import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 
 /** Props of {@link WorkflowDetailPage}. */
@@ -102,6 +104,7 @@ export function WorkflowDetailPage(
   props: WorkflowDetailPageProps & { entity?: Entity },
 ) {
   const { entity } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const {
     actions: workflowActions,
     sections: workflowSections,
@@ -181,7 +184,7 @@ export function WorkflowDetailPage(
     return (
       <Flex direction="column" gap="4">
         {back}
-        <Loading rows={5} label="Loading workflow" />
+        <Loading rows={5} label={t('workflowDetailPage.loading')} />
       </Flex>
     );
   }
@@ -199,7 +202,9 @@ export function WorkflowDetailPage(
             Refresh
           </Button>
         </Flex>
-        <ErrorAlert error={data.error ?? new Error('Workflow not found')} />
+        <ErrorAlert
+          error={data.error ?? new Error(t('workflowDetailPage.notFound'))}
+        />
       </Flex>
     );
   }

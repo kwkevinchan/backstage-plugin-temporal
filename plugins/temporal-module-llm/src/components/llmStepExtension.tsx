@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   LLM_EXTENSION_KEY,
@@ -33,6 +34,8 @@ import {
   statusLabel,
   statusTone,
   stepSubtitle,
+  type TemporalTranslate,
+  temporalTranslationRef,
   tp,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
 import { Button } from '@backstage/ui';
@@ -53,6 +56,7 @@ import {
   tokensText,
   toolName,
 } from './llmText';
+import { temporalLlmTranslationRef } from '../translation';
 import styles from './llm.module.css';
 
 const LLM_NODE_WIDTH = 240;
@@ -60,9 +64,13 @@ const LLM_NODE_HEIGHT = 86;
 const TOOL_NODE_WIDTH = 180;
 const TOOL_NODE_HEIGHT = 52;
 
-function toolSubtitle(step: WorkflowGraphNode, now: number): string {
+function toolSubtitle(
+  t: TemporalTranslate,
+  step: WorkflowGraphNode,
+  now: number,
+): string {
   if (isOpenStep(step)) {
-    return stepSubtitle(step, now) || statusLabel(step.status);
+    return stepSubtitle(t, step, now) || statusLabel(step.status);
   }
   const ms =
     step.startTime && step.endTime
@@ -79,10 +87,11 @@ function toolSubtitle(step: WorkflowGraphNode, now: number): string {
 
 function LlmLines(props: { step: WorkflowGraphNode; badge?: string }) {
   const { step, badge } = props;
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   const llm = readNodeLlmExtension(step)?.call!;
   const status = step.status === 'Completed' ? '' : statusLabel(step.status);
   const title = llmBoxTitle(step);
-  const model = modelText(llm);
+  const model = modelText(t, llm);
   return (
     <>
       <span className={tp('tp-node-title')}>
@@ -110,11 +119,13 @@ function LlmLines(props: { step: WorkflowGraphNode; badge?: string }) {
 
 function LlmStepNode(props: TemporalStepNodeProps) {
   const { step, selected, active, badge, now, onSelect } = props;
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
+  const { t: temporalT } = useTranslationRef(temporalTranslationRef);
   const ext = readNodeLlmExtension(step);
   const call = ext?.call;
   const tool = ext?.tool;
   const text = call
-    ? `Model call ${llmBoxTitle(step)}, ${modelText(call)}, ${llmStatsText(
+    ? `Model call ${llmBoxTitle(step)}, ${modelText(t, call)}, ${llmStatsText(
         call,
       )}`
     : `Tool call ${toolName(step)}${
@@ -159,11 +170,11 @@ function LlmStepNode(props: TemporalStepNodeProps) {
             )}
           </span>
           <span className={`${tp('tp-node-sub')} ${styles['tp-tool-sub']}`}>
-            <span>{toolSubtitle(step, now)}</span>
+            <span>{toolSubtitle(temporalT, step, now)}</span>
             {tool?.inferred && (
               <span
                 className={styles['tp-inferred']}
-                title={`${INFERRED_LINK_TEXT}: linked to its model call by its name and order`}
+                title={t('toolStep.inferred', { label: INFERRED_LINK_TEXT })}
               >
                 <RiLinkM size={12} aria-hidden />
                 <span className={styles['tp-visually-hidden']}>
@@ -180,6 +191,7 @@ function LlmStepNode(props: TemporalStepNodeProps) {
 
 function LlmDrawerSection(props: TemporalStepDrawerProps) {
   const { step, nodes, workflowRef, entityRef, onSelectStep } = props;
+  const { t } = useTranslationRef(temporalLlmTranslationRef);
   const ext = readNodeLlmExtension(step);
   if (ext?.call) {
     return (
@@ -206,7 +218,7 @@ function LlmDrawerSection(props: TemporalStepDrawerProps) {
             [
               'Link',
               ext.tool.inferred
-                ? `${INFERRED_LINK_TEXT}: matched by the tool name, the arguments and the order of the steps`
+                ? t('toolStep.inferredLink', { label: INFERRED_LINK_TEXT })
                 : undefined,
             ],
             [

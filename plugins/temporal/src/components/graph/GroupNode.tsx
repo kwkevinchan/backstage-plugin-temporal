@@ -15,6 +15,7 @@
  */
 
 import { memo } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Handle, NodeProps, Position, Node } from '@xyflow/react';
 import {
   RiArrowDownSLine,
@@ -29,15 +30,11 @@ import {
 import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
 import type { GroupBox, GroupHue } from './eventGroups';
-import {
-  groupCountBadge,
-  groupDuration,
-  stepsText,
-  UNREADABLE_LABEL_TEXT,
-} from '../groupText';
+import { groupCountBadge, groupDuration, stepsText } from '../groupText';
 import { useStepExtensions } from '../StepExtensionsContext';
 import { statusLabel, statusTone } from '../status';
 import { tp } from '../styles';
+import { temporalTranslationRef } from '../../translation';
 
 /** The icon of a group: signal and update groups have their own. */
 function GroupIcon(props: { group: WorkflowEventGroup }) {
@@ -54,14 +51,15 @@ function GroupIcon(props: { group: WorkflowEventGroup }) {
 /** The name of a group, with a note when its label cannot be read. */
 function GroupName(props: { group: WorkflowEventGroup }) {
   const { group } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   return (
     <>
       <span className={tp('tp-group-name')}>{group.name}</span>
       {group.labelUnreadable && (
         <span
           className={tp('tp-group-unreadable')}
-          title={UNREADABLE_LABEL_TEXT}
-          aria-label={UNREADABLE_LABEL_TEXT}
+          title={t('groupNode.unreadableLabel')}
+          aria-label={t('groupNode.unreadableLabel')}
           role="img"
           data-testid="group-label-unreadable"
         >
@@ -145,6 +143,7 @@ export const GroupFrameNode = memo(function GroupFrameView(
 ) {
   const { box, focused, active, onToggle, onSelectSource, selected } =
     props.data;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const { sourceKind } = props.data;
   const { group } = box;
   const extensions = useStepExtensions();
@@ -155,7 +154,7 @@ export const GroupFrameNode = memo(function GroupFrameView(
   // The start of the run can start an event group too.
   const source =
     sourceKind === 'signal' || sourceKind === 'update' ? sourceKind : 'event';
-  const sourceText = `Show the ${source} that started this group`;
+  const sourceText = t('groupNode.showSource', { source });
   // The frame stands for the signal or update: its name still collapses it.
   const standsFor = selected !== undefined;
   return (
@@ -178,13 +177,9 @@ export const GroupFrameNode = memo(function GroupFrameView(
           className={tp('tp-group-toggle')}
           aria-expanded
           aria-label={`Collapse ${groupAria(box, extensions)}${
-            standsFor ? `. The next button shows the ${source}` : ''
+            standsFor ? `. ${t('groupNode.nextButton', { source })}` : ''
           }`}
-          title={
-            standsFor
-              ? `Collapse. The button at the end of the title bar shows the ${source}.`
-              : 'Collapse'
-          }
+          title={standsFor ? t('groupNode.collapse', { source }) : 'Collapse'}
           onClick={() => onToggle(group.key)}
         >
           <RiArrowDownSLine size={16} aria-hidden />

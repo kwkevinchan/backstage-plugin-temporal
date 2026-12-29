@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { FieldExtensionComponentProps } from '@backstage/plugin-scaffolder-react';
 import { Select, Text } from '@backstage/ui';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
@@ -23,6 +24,7 @@ import type {
   WorkflowStatusFilter,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { scaffolderTemporalTranslationRef } from '../translation';
 
 /**
  * Options of the `TemporalWorkflowPicker` field (`ui:options`). Without
@@ -82,16 +84,6 @@ function listedStatus(
   return status;
 }
 
-/** Placeholder while the list is loading, ready, or failed. */
-function pickerPlaceholder(
-  error: Error | undefined,
-  workflows: WorkflowSummary[] | undefined,
-): string {
-  if (error) return 'Could not load workflows';
-  if (workflows) return 'Choose a workflow';
-  return 'Loading workflows…';
-}
-
 /**
  * Scaffolder form field: picks a workflow, listed with the permissions of
  * the user filling in the form. Its value is the workflow ID, for
@@ -106,6 +98,7 @@ export function TemporalWorkflowPicker(
   const { entityRef, workflowType, namespace, searchAttribute } = options;
   const status = listedStatus(options.status);
   const api = useApi(temporalApiRef);
+  const { t } = useTranslationRef(scaffolderTemporalTranslationRef);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>();
   const [error, setError] = useState<Error>();
   useEffect(() => {
@@ -149,15 +142,18 @@ export function TemporalWorkflowPicker(
 
   const label = schema.title ?? 'Workflow';
   let help = schema.description;
-  if (error) help = `The workflows could not be listed: ${error.message}`;
-  else if (workflows?.length === 0) help = 'No workflow matches.';
+  if (error) help = t('workflowPicker.listError', { message: error.message });
+  else if (workflows?.length === 0) help = t('workflowPicker.empty');
+  let placeholder: string = t('workflowPicker.loading');
+  if (error) placeholder = t('workflowPicker.loadError');
+  else if (workflows) placeholder = t('workflowPicker.choose');
   return (
     <div data-testid="temporal-workflow-picker">
       <Select
         label={label}
         isRequired={required}
         isDisabled={!workflows || workflows.length === 0}
-        placeholder={pickerPlaceholder(error, workflows)}
+        placeholder={placeholder}
         options={(workflows ?? []).map(w => ({
           id: w.workflowId,
           label: optionLabel(w),

@@ -24,8 +24,10 @@ import {
   TemporalScheduleOperation,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useControlEnabled } from './config';
 import { ConfirmDialog } from './ConfirmDialog';
+import { type TemporalTranslate, temporalTranslationRef } from '../translation';
 
 const TEXT: Record<
   TemporalScheduleOperation,
@@ -33,35 +35,49 @@ const TEXT: Record<
     label: string;
     /** What the button does, as in "You do not have permission to ...". */
     action: string;
-    title: string;
-    description: string;
     confirm: string;
   }
 > = {
   pause: {
     label: 'Pause',
     action: 'pause',
-    title: 'Pause this schedule?',
-    description:
-      'It starts no workflows until it is resumed. Workflows it already started keep running.',
     confirm: 'Pause',
   },
   unpause: {
     label: 'Resume',
     action: 'resume',
-    title: 'Resume this schedule?',
-    description: 'It starts workflows again at its next times.',
     confirm: 'Resume',
   },
   trigger: {
     label: 'Run now',
     action: 'run',
-    title: 'Start a workflow of this schedule now?',
-    description:
-      'The schedule starts one workflow now, as at one of its times, with its overlap policy.',
     confirm: 'Run now',
   },
 };
+
+/** What the confirmation of an operation asks and says. */
+function confirmText(
+  t: TemporalTranslate,
+  operation: TemporalScheduleOperation,
+): { title: string; description: string } {
+  switch (operation) {
+    case 'pause':
+      return {
+        title: t('schedulePauseDialog.title'),
+        description: t('schedulePauseDialog.description'),
+      };
+    case 'unpause':
+      return {
+        title: t('scheduleResumeDialog.title'),
+        description: t('scheduleResumeDialog.description'),
+      };
+    default:
+      return {
+        title: t('scheduleRunDialog.title'),
+        description: t('scheduleRunDialog.description'),
+      };
+  }
+}
 
 /**
  * "Pause" or "Resume", and "Run now", on a schedule. They need
@@ -69,6 +85,7 @@ const TEXT: Record<
  */
 function ScheduleControlsContent(props: TemporalScheduleActionProps) {
   const { schedule, entity, reload } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const api = useApi(temporalApiRef);
   const [open, setOpen] = useState<TemporalScheduleOperation>();
   const mountedRef = useRef(true);
@@ -96,7 +113,7 @@ function ScheduleControlsContent(props: TemporalScheduleActionProps) {
           key={operation}
           label={TEXT[operation].label}
           action={TEXT[operation].action}
-          noun="this schedule"
+          target="schedule"
           permission={temporalWorkflowStartPermission}
           resourceRef={entityRef}
           onPress={() => setOpen(operation)}
@@ -104,8 +121,7 @@ function ScheduleControlsContent(props: TemporalScheduleActionProps) {
       ))}
       {open && (
         <ConfirmDialog
-          title={TEXT[open].title}
-          description={TEXT[open].description}
+          {...confirmText(t, open)}
           confirm={TEXT[open].confirm}
           dismiss="Close"
           reason={open === 'trigger' ? undefined : 'optional'}

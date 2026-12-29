@@ -15,6 +15,7 @@
  */
 
 import type { JsonObject, JsonValue } from '@backstage/types';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type {
   DecodedPayload,
   ExternalPayload,
@@ -29,6 +30,7 @@ import {
   type CodecDecodeContext,
   useDecodedPayload,
 } from './useDecodedPayloads';
+import { temporalTranslationRef } from '../translation';
 
 function isDecoded(value: unknown): value is DecodedPayload {
   return (
@@ -132,8 +134,9 @@ export type StepPayload = NonNullable<
 
 function One(props: { payload: JsonValue | StepPayload; open?: boolean }) {
   const { payload } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   if (isDecoded(payload) && 'undecodable' in payload) {
-    const info = undecodableInfo(payload.encoding, payload.metadata);
+    const info = undecodableInfo(t, payload.encoding, payload.metadata);
     const metadata = Object.entries(payload.metadata ?? {});
     return (
       <div style={{ display: 'grid', gap: 2 }}>
@@ -180,6 +183,7 @@ export function PayloadView(props: {
   open?: boolean;
   codecContext?: CodecDecodeContext;
 }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   const { payload, decoding, error } = useDecodedPayload(
     props.payload,
     props.codecContext,
@@ -208,7 +212,7 @@ export function PayloadView(props: {
     <div style={{ display: 'grid', gap: 4 }}>
       {decoding && (
         <Text as="p" variant="body-x-small" color="secondary">
-          Decoding payload with codec server...
+          {t('payloadView.decoding')}
         </Text>
       )}
       {error && (

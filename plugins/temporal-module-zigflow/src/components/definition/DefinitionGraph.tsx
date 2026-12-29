@@ -15,6 +15,7 @@
  */
 
 import { useMemo } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Edge, MarkerType, ReactFlowProvider } from '@xyflow/react';
 import { Flex } from '@backstage/ui';
 import {
@@ -32,6 +33,7 @@ import { tp } from '../styles';
 import { DefinitionFlowNode, DefinitionNode } from './DefinitionNode';
 import type { DefinitionGraph as Graph } from './dslGraph';
 import type { DefinitionOverlay } from './overlay';
+import { temporalZigflowTranslationRef } from '../../translation';
 
 const nodeTypes = { task: DefinitionNode };
 
@@ -49,6 +51,7 @@ export interface DefinitionGraphProps {
  */
 export function DefinitionGraph(props: DefinitionGraphProps) {
   const { graph, overlay, selectedId, onSelect } = props;
+  const { t } = useTranslationRef(temporalZigflowTranslationRef);
   const [areaRef, layoutWidth] = useSettledWidth();
   const laidOut = useMemo(() => {
     try {
@@ -62,12 +65,7 @@ export function DefinitionGraph(props: DefinitionGraphProps) {
       // The same cap as the step graph. A definition this dense must not
       // take down the page; the YAML beside the graph stays up.
       if (!(err instanceof RangeError)) throw err;
-      return {
-        ok: false as const,
-        error: new Error(
-          'This definition has too many arrows to lay out as a graph.',
-        ),
-      };
+      return { ok: false as const };
     }
   }, [graph, layoutWidth]);
   const layout = laidOut.ok ? laidOut.layout : undefined;
@@ -160,8 +158,8 @@ export function DefinitionGraph(props: DefinitionGraphProps) {
           ) : (
             <div style={{ padding: 12 }}>
               <ErrorAlert
-                title="The graph could not be laid out"
-                error={laidOut.error}
+                title={t('definitionGraph.layoutError')}
+                error={new Error(t('definitionGraph.tooManyArrows'))}
               />
             </div>
           )}

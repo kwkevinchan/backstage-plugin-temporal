@@ -34,6 +34,8 @@ import { TemporalTasksSubPageWrapper } from './components/TemporalTaskRedirectOb
  * @packageDocumentation
  */
 
+export { scaffolderTemporalTranslationRef } from './translation';
+
 /**
  * The `TemporalWorkflowPicker` form field.
  *
