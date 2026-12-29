@@ -273,24 +273,24 @@ function WorkflowTimelineView(props: WorkflowTimelineProps) {
             className={tp('tp-tl-track', 'tp-tl-axis')}
             data-testid="timeline-axis"
           >
-            {ticks.map(t => (
+            {ticks.map(tick => (
               <span
-                key={t.at}
+                key={tick.at}
                 className={tp('tp-tl-tick')}
-                style={{ left: `${placeTime(t.at, win) ?? 0}%` }}
+                style={{ left: `${placeTime(tick.at, win) ?? 0}%` }}
               >
-                {t.label}
+                {tick.label}
               </span>
             ))}
           </div>
         </div>
         <div className={tp('tp-tl-body')}>
           <div className={tp('tp-tl-overlay')} aria-hidden>
-            {ticks.map(t => (
+            {ticks.map(tick => (
               <span
-                key={t.at}
+                key={tick.at}
                 className={tp('tp-tl-grid')}
-                style={{ left: `${placeTime(t.at, win) ?? 0}%` }}
+                style={{ left: `${placeTime(tick.at, win) ?? 0}%` }}
               />
             ))}
             {nowAt !== undefined && (

@@ -482,18 +482,18 @@ describe('layoutGroupedSteps', () => {
     const link = (source: string, target: string) =>
       edges.push({ id: `${source}->${target}`, source, target });
     for (let i = 0; i < 50; i++) {
-      const [start, r1, r2, r3, s, t] = ['st', 'r1', 'r2', 'r3', 's', 't'].map(
+      const [start, r1, r2, r3, s, u] = ['st', 'r1', 'r2', 'r3', 's', 't'].map(
         id => `${id}${i}`,
       );
-      nodes.push(...[start, r1, r2, r3, s, t].map(id => ({ id })));
+      nodes.push(...[start, r1, r2, r3, s, u].map(id => ({ id })));
       link(start, r1);
       link(r1, r2);
       link(r2, r3);
       link(r2, s);
-      link(s, t);
+      link(s, u);
       if (i < 49) {
         link(r3, `st${i + 1}`);
-        link(t, `st${i + 1}`);
+        link(u, `st${i + 1}`);
       }
       groups.push(group(`g${i}`, [r1, r2, r3]));
     }

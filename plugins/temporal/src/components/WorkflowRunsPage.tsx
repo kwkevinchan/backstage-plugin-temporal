@@ -185,9 +185,10 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
           hasPrevious={tokens.length > 0}
           hasNext={Boolean(value?.nextPageToken)}
           disabled={loading}
-          onPrevious={() => setTokens(t => t.slice(0, -1))}
+          onPrevious={() => setTokens(used => used.slice(0, -1))}
           onNext={() =>
-            value?.nextPageToken && setTokens(t => [...t, value.nextPageToken])
+            value?.nextPageToken &&
+            setTokens(used => [...used, value.nextPageToken])
           }
         />
       </PanelCard>

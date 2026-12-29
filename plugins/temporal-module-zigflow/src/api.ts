@@ -22,17 +22,7 @@ import {
   hasErrorBody,
   WorkflowDefinitionResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-
-/** The error when the backend has no definition route. */
-export const MODULE_MISSING_MESSAGE =
-  'The Temporal backend serves no workflow definitions: add @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow to the backend';
-
-/** Has a class of its own, so that the tab can translate it. */
-export class ModuleMissingError extends Error {
-  constructor() {
-    super(MODULE_MISSING_MESSAGE);
-  }
-}
+import { ModuleMissingError } from './moduleMissing';
 
 /**
  * Where the Definition tab reads the definition file of a `TemporalWorkflow`

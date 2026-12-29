@@ -15,7 +15,8 @@
  */
 
 import { hasErrorBody } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { DefinitionClient, MODULE_MISSING_MESSAGE } from './api';
+import { DefinitionClient } from './api';
+import { MODULE_MISSING_MESSAGE } from './moduleMissing';
 
 describe('DefinitionClient', () => {
   const discoveryApi = { getBaseUrl: async () => '/api/temporal' };

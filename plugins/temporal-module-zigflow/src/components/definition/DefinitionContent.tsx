@@ -60,7 +60,8 @@ import {
   WorkflowDefinitionError,
   WorkflowDefinitionResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { type DefinitionSource, ModuleMissingError } from '../../api';
+import type { DefinitionSource } from '../../api';
+import { ModuleMissingError } from '../../moduleMissing';
 import { tp } from '../styles';
 
 import { DefinitionGraph } from './DefinitionGraph';
@@ -292,7 +293,7 @@ function DefinitionView(props: {
     [graph],
   );
   const selectedPointer = pointerOf(selectedNode);
-  const selectedTask = tasks.find(t => t.pointer === selectedPointer);
+  const selectedTask = tasks.find(item => item.pointer === selectedPointer);
 
   // The run to show: `?workflowId=...&runId=...`. A link carries both.
   const workflowId = search.get('workflowId') ?? undefined;
@@ -361,7 +362,7 @@ function DefinitionView(props: {
     (id: string | undefined) => {
       setSelectedNode(id);
       const pointer = pointerOf(id);
-      const task = tasks.find(t => t.pointer === pointer);
+      const task = tasks.find(item => item.pointer === pointer);
       setCursorLine(task?.startLine);
       setScrollKey(key => (key ?? 0) + 1);
     },
