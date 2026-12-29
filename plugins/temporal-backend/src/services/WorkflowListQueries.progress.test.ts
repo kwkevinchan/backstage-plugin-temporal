@@ -124,6 +124,8 @@ describe('the progress of a run in a list', () => {
       },
     };
     const cut = events.slice(0, events.indexOf(activity) + 1);
+    const activityName =
+      activity.activityTaskScheduledEventAttributes.activityType.name;
     const progress = await listsWith(
       jest.fn(async () => ({ events: cut, truncated: true, closeEvent })),
     ).progress(workflow);
@@ -133,7 +135,10 @@ describe('the progress of a run in a list', () => {
       completedSteps: 0,
       totalSteps: 1,
       truncated: true,
-      current: `Failed at ${activity.activityTaskScheduledEventAttributes.activityType.name}`,
+      current: `Failed at ${activityName}`,
+      currentMessages: [
+        { message: { code: 'failed_at', params: { step: activityName } } },
+      ],
     });
   });
 
@@ -157,6 +162,14 @@ describe('the progress of a run in a list', () => {
       totalSteps: 1,
       truncated: false,
       current: 'Waiting for approval',
+      currentMessages: [
+        {
+          message: {
+            code: 'waiting_for_attribute',
+            params: { name: 'approval' },
+          },
+        },
+      ],
       currentDeadline: { time: '2027-01-15T08:01:00.000Z', kind: 'timeout' },
     });
   });

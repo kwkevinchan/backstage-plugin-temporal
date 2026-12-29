@@ -26,6 +26,7 @@ import express, { Request } from 'express';
 import Router from 'express-promise-router';
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { TemporalAccessService } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
+import { withCode } from '../lib/errorMessages';
 import { CatalogWorkflowQueries } from '../services/CatalogWorkflowQueries';
 import { EntityWorkflowSources } from '../services/EntityWorkflowSources';
 import { WorkflowListQueries } from '../services/WorkflowListQueries';
@@ -271,8 +272,12 @@ export function createRouter(options: RouterOptions): express.Router {
         const { name, args } = parseMessageBody(req);
         setMeta(workflowMeta(loaded.workflow, entityRef, { name }));
         if (loaded.workflow.status === 'Paused') {
-          throw new ConflictError(
-            `Workflow ${loaded.workflow.workflowId} is paused and does not accept queries`,
+          throw withCode(
+            new ConflictError(
+              `Workflow ${loaded.workflow.workflowId} is paused and does not accept queries`,
+            ),
+            'workflow_paused_no_queries',
+            { workflowId: loaded.workflow.workflowId },
           );
         }
         return queries.query(loaded.workflow, name, args);

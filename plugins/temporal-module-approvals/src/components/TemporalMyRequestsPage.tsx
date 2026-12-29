@@ -46,9 +46,11 @@ import {
 import { LIST_PAGE_SIZE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import {
+  currentText,
   ErrorAlert,
   Loading,
   PanelCard,
+  temporalTranslationRef,
 } from '@kwkevinchan/backstage-plugin-temporal/ui';
 import { ApprovalsListWithDrawer } from './ApprovalsListWithDrawer';
 import {
@@ -124,6 +126,7 @@ export function TemporalMyRequestsContent(props: {
     props.searchAttribute || DEFAULT_APPROVAL_SEARCH_ATTRIBUTE;
   const temporalApi = useApi(temporalApiRef);
   const { t } = useTranslationRef(temporalApprovalsTranslationRef);
+  const { t: temporalT } = useTranslationRef(temporalTranslationRef);
   const catalogApi = useApi(catalogApiRef);
   const identityApi = useApi(identityApiRef);
   const configApi = useApi(configApiRef);
@@ -159,6 +162,12 @@ export function TemporalMyRequestsContent(props: {
   const [progressByRowId, setProgressByRowId] = useState<
     Record<string, WorkflowProgressResponse>
   >({});
+  const translatedProgress = (rowId: string) => {
+    const progress = progressByRowId[rowId];
+    return (
+      progress && { ...progress, current: currentText(temporalT, progress) }
+    );
+  };
   const [selectedApprovalRunId, setSelectedApprovalRunId] = useState<
     string | undefined
   >();
@@ -573,7 +582,7 @@ export function TemporalMyRequestsContent(props: {
                           row.status
                         } · Stage: ${resolveRowStage(
                           row,
-                          progressByRowId[row.id],
+                          translatedProgress(row.id),
                         )} · Elapsed: ${formatElapsedDuration(
                           row.startedAt,
                           row.endedAt,

@@ -15,7 +15,11 @@
  */
 
 import { ServiceUnavailableError } from '@backstage/errors';
-import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
+import {
+  TEMPORAL_ERROR_CODES,
+  TEMPORAL_ERROR_MESSAGES,
+  withCode,
+} from '../lib/errorMessages';
 
 export type LimiterRejectReason = 'queue_deadline' | 'rate_limit';
 
@@ -43,6 +47,7 @@ export class QueueDeadlineError extends ServiceUnavailableError {
   constructor(reason: LimiterRejectReason = 'queue_deadline') {
     super(TEMPORAL_ERROR_MESSAGES.deadline);
     this.reason = reason;
+    withCode(this, TEMPORAL_ERROR_CODES.deadline);
   }
 }
 

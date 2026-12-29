@@ -57,6 +57,8 @@ function progressOfGraph(
     truncated: graph.truncated,
   };
   if (graph.current) progress.current = graph.current;
+  if (graph.currentMessages) progress.currentMessages = graph.currentMessages;
+  if (graph.currentMore) progress.currentMore = graph.currentMore;
   if (graph.currentDeadline) progress.currentDeadline = graph.currentDeadline;
   return progress;
 }
@@ -358,6 +360,14 @@ describe('buildWorkflowProgress', () => {
       totalSteps: 1,
       truncated: false,
       current: 'Waiting for approval',
+      currentMessages: [
+        {
+          message: {
+            code: 'waiting_for_attribute',
+            params: { name: 'approval' },
+          },
+        },
+      ],
       currentDeadline: { time: '2027-01-15T09:00:12.000Z', kind: 'timeout' },
     });
   });

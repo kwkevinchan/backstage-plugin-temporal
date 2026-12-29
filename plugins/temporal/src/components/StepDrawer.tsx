@@ -24,6 +24,7 @@ import type {
 import { ButtonIcon, Flex, Link, Text } from '@backstage/ui';
 import { RiCloseLine } from '@remixicon/react';
 import type { TemporalStepExtensionDef } from '@kwkevinchan/backstage-plugin-temporal-react/alpha';
+import { waitingText } from './backendText';
 import { DefinitionList } from './DefinitionList';
 import { FailureView } from './FailureView';
 import { deadlineText, formatDuration, formatTime } from './format';
@@ -142,7 +143,7 @@ export function StepDrawer(props: StepDrawerProps) {
         <DefinitionList
           items={[
             ['Summary', step.summary],
-            ['Waiting for', step.waitingFor],
+            ['Waiting for', waitingText(t, step)],
             [
               step.deadline?.kind === 'timeout' ? 'Times out' : 'Fires',
               step.deadline && step.endTime === undefined

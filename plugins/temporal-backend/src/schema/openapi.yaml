@@ -306,6 +306,12 @@ components:
               description: Only when the backend is configured to show stack traces.
             code:
               type: string
+              description: Which error it is, for a frontend that translates it. Not every error has one.
+            params:
+              type: object
+              additionalProperties:
+                type: string
+              description: What `message` says besides the fixed text, for example the workflow ID.
             continuedAsNewRunId:
               type: string
               description: On a 409 of `POST .../signal` on a run that continued as new, the run it continued as.
@@ -928,6 +934,30 @@ components:
           type: integer
           description: Runs of the workflow ID.
       additionalProperties: false
+    WorkflowTextMessage:
+      type: object
+      description: A text of the backend as a code and parameters, so that a frontend can translate it. The English text is always next to it.
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
+          description: What the text says besides the code, as the workflow or the user wrote it.
+      additionalProperties: false
+    WorkflowCurrentMessage:
+      type: object
+      description: 'One part of the `current` text: an open step and what it waits for, or a message about the run as a whole.'
+      properties:
+        step:
+          type: string
+          description: Name of the step, when the text starts with it.
+        message:
+          $ref: '#/components/schemas/WorkflowTextMessage'
+      additionalProperties: false
     WorkflowGraphNode:
       type: object
       required:
@@ -952,6 +982,8 @@ components:
           type: boolean
         waitingFor:
           type: string
+        waitingForMessage:
+          $ref: '#/components/schemas/WorkflowTextMessage'
         deadline:
           $ref: '#/components/schemas/WorkflowDeadline'
         startTime:
@@ -1069,6 +1101,14 @@ components:
             $ref: '#/components/schemas/WorkflowGraphEdge'
         current:
           type: string
+        currentMessages:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowCurrentMessage'
+          description: The parts of `current`, to translate it by. Left out when there is no code for a part.
+        currentMore:
+          type: integer
+          description: How many more open steps there are than `currentMessages` lists.
         currentDeadline:
           $ref: '#/components/schemas/WorkflowDeadline'
         completedSteps:
@@ -1110,6 +1150,14 @@ components:
           description: Steps seen so far in the history read; not a total for a running workflow, because later steps are unknown until they run. When truncated is true, covers only the first events read.
         current:
           type: string
+        currentMessages:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowCurrentMessage'
+          description: The parts of `current`, to translate it by. Left out when there is no code for a part.
+        currentMore:
+          type: integer
+          description: How many more open steps there are than `currentMessages` lists.
         currentDeadline:
           $ref: '#/components/schemas/WorkflowDeadline'
         truncated:

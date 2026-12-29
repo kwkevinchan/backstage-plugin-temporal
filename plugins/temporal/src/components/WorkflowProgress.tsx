@@ -24,6 +24,7 @@ import type {
 import { temporalApiRef } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { ButtonIcon, Skeleton } from '@backstage/ui';
 import { RiRefreshLine } from '@remixicon/react';
+import { currentText } from './backendText';
 import { deadlineText } from './format';
 import { statusTone } from './status';
 import { tp } from './styles';
@@ -121,7 +122,9 @@ export function progressText(
   const deadline = progress.currentDeadline
     ? deadlineText(t, progress.currentDeadline)
     : '';
-  return [steps, progress.current, deadline].filter(Boolean).join(' · ');
+  return [steps, currentText(t, progress), deadline]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

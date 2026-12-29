@@ -27,7 +27,7 @@ import {
   WorkflowUpdateRPCTimeoutOrCancelledError,
 } from '@temporalio/client';
 import { BACKSTAGE_ERRORS } from '../lib/backstageErrors';
-import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
+import { temporalError, withCode } from '../lib/errorMessages';
 
 /** gRPC status codes used to map Temporal errors to HTTP errors. */
 const GRPC_INVALID_ARGUMENT = 3;
@@ -166,24 +166,24 @@ export function mapTemporalError(error: unknown): never {
     isScheduleNotFound(error) ||
     isNamespaceNotFound(error)
   ) {
-    throw new NotFoundError(TEMPORAL_ERROR_MESSAGES.notFound);
+    throw temporalError(NotFoundError, 'notFound');
   }
   if (code === GRPC_INVALID_ARGUMENT) {
-    throw new InputError(TEMPORAL_ERROR_MESSAGES.invalid);
+    throw temporalError(InputError, 'invalid');
   }
   if (code === GRPC_UNAVAILABLE) {
-    throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.notReachable);
+    throw temporalError(ServiceUnavailableError, 'notReachable');
   }
   if (code === GRPC_DEADLINE_EXCEEDED) {
-    throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.deadline);
+    throw temporalError(ServiceUnavailableError, 'deadline');
   }
   if (code === GRPC_RESOURCE_EXHAUSTED) {
     // The backend's own connection is rate limited, not the user.
-    throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.rateLimited);
+    throw temporalError(ServiceUnavailableError, 'rateLimited');
   }
   if (code === GRPC_PERMISSION_DENIED || code === GRPC_UNAUTHENTICATED) {
     // The backend's own credentials, not the user's: a server-side problem.
-    throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.credentials);
+    throw temporalError(ServiceUnavailableError, 'credentials');
   }
   throw error;
 }
@@ -193,7 +193,7 @@ export function mapTemporalError(error: unknown): never {
  * or a call after a failed attempt) as a 503, like an unavailable server.
  */
 export function mapConnectionError(_error: unknown): never {
-  throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.notReachable);
+  throw temporalError(ServiceUnavailableError, 'notReachable');
 }
 
 /**
@@ -231,16 +231,16 @@ export function mapQueryError(error: unknown): never {
   const { code } = grpcErrorOf(error);
   if (code === GRPC_INVALID_ARGUMENT) {
     // The query handler failed, or no handler has this name.
-    throw new InputError(TEMPORAL_ERROR_MESSAGES.queryFailed);
+    throw temporalError(InputError, 'queryFailed');
   }
   if (code === GRPC_FAILED_PRECONDITION) {
     if (NO_WORKER_QUERY.test(queryErrorText(error))) {
-      throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.noWorker);
+      throw temporalError(ServiceUnavailableError, 'noWorker');
     }
-    throw new ConflictError(TEMPORAL_ERROR_MESSAGES.queryRejected);
+    throw temporalError(ConflictError, 'queryRejected');
   }
   if (code === GRPC_DEADLINE_EXCEEDED) {
-    throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.noWorker);
+    throw temporalError(ServiceUnavailableError, 'noWorker');
   }
   return mapTemporalError(error);
 }
@@ -260,10 +260,10 @@ export function mapPauseError(error: unknown): never {
     (code === GRPC_FAILED_PRECONDITION &&
       PAUSE_NOT_ENABLED.test(queryErrorText(error)))
   ) {
-    throw new NotImplementedError(TEMPORAL_ERROR_MESSAGES.pauseNotSupported);
+    throw temporalError(NotImplementedError, 'pauseNotSupported');
   }
   if (code === GRPC_FAILED_PRECONDITION) {
-    throw new ConflictError(TEMPORAL_ERROR_MESSAGES.wrongState);
+    throw temporalError(ConflictError, 'wrongState');
   }
   return mapCommandError(error);
 }
@@ -277,10 +277,10 @@ export function mapPauseError(error: unknown): never {
 export function mapCommandError(error: unknown): never {
   const { code } = grpcErrorOf(error);
   if (code === GRPC_ALREADY_EXISTS) {
-    throw new ConflictError(TEMPORAL_ERROR_MESSAGES.alreadyExists);
+    throw temporalError(ConflictError, 'alreadyExists');
   }
   if (code === GRPC_FAILED_PRECONDITION) {
-    throw new ConflictError(TEMPORAL_ERROR_MESSAGES.wrongState);
+    throw temporalError(ConflictError, 'wrongState');
   }
   return mapTemporalError(error);
 }
@@ -306,10 +306,18 @@ export function mapChainCommandError(
       /already completed/i.test(message) ||
       /already completed/i.test(details)
     ) {
-      throw new ConflictError(`Workflow ${workflowId} has already ended`);
+      throw withCode(
+        new ConflictError(`Workflow ${workflowId} has already ended`),
+        'workflow_already_ended',
+        { workflowId },
+      );
     }
-    throw new ConflictError(
-      `Workflow ${workflowId} now belongs to a different execution chain`,
+    throw withCode(
+      new ConflictError(
+        `Workflow ${workflowId} now belongs to a different execution chain`,
+      ),
+      'workflow_other_chain',
+      { workflowId },
     );
   }
   return mapCommandError(error);
@@ -324,14 +332,14 @@ export function mapChainCommandError(
 export function mapActionError(error: unknown): never {
   if (error instanceof Error && BACKSTAGE_ERRORS.has(error.name)) throw error;
   if (error instanceof WorkflowNotFoundError) {
-    throw new NotFoundError(TEMPORAL_ERROR_MESSAGES.notFound);
+    throw temporalError(NotFoundError, 'notFound');
   }
   if (error instanceof WorkflowUpdateFailedError) {
     const cause = (error.cause as Error | undefined)?.message;
     throw new InputError(cause ? `${error.message}: ${cause}` : error.message);
   }
   if (error instanceof WorkflowUpdateRPCTimeoutOrCancelledError) {
-    throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.updateTimeout);
+    throw temporalError(ServiceUnavailableError, 'updateTimeout');
   }
   if (grpcErrorOf(error).code !== undefined) return mapCommandError(error);
   throw error;

@@ -30,12 +30,45 @@ const messages = {
   'cancelDialog.descriptionPaused':
     '這個 workflow 已暫停。取消要求會先記錄下來，恢復執行後才生效。Workflow 可以先清理再結束，也可以忽略這個要求。',
   'controlError.continuedAsNew': '這個 run 已經 continue as new。',
+  'current.failedAt': '在 {{step}} 失敗',
+  'current.historyLong': '事件紀錄很長，只顯示開頭',
+  'current.more': '{{list}}（還有 {{number}} 個）',
+  'current.separator': '；',
+  'current.step': '{{step}}：{{text}}',
+  'current.workflowTaskFailing': 'Workflow task 失敗：{{message}}',
   'deadline.firesIn': '{{time}} 後觸發',
   'deadline.firesNow': '現在觸發',
   'deadline.timesOutIn': '{{time}} 後逾時',
   'deadline.timesOutNow': '現在逾時',
   'error.backendMissing':
     'Backstage 後端沒有提供 Temporal 外掛：請在後端安裝 @kwkevinchan/backstage-plugin-temporal-backend（或檢查這個 App 連到的是不是有安裝它的後端）',
+  'error.notFound': '在 Temporal 找不到',
+  'error.requestInvalid': 'Temporal 認為這個請求無效，已拒絕',
+  'error.alreadyExists': '這個資源在 Temporal 已經存在',
+  'error.wrongState': '這個資源目前的狀態不允許這個操作',
+  'error.notReachable': '連不上 Temporal',
+  'error.deadlineExceeded': 'Temporal 沒有及時回應',
+  'error.rateLimited': 'Temporal 正在限制後端的請求速率',
+  'error.credentialsRefused': 'Temporal 拒絕了後端的憑證',
+  'error.noWorker': '沒有 worker 及時回應',
+  'error.queryFailed': 'Workflow 執行這個 query 失敗',
+  'error.queryRejected': 'Workflow 拒絕了這個 query',
+  'error.updateTimeout': '這個 update 沒有及時完成',
+  'error.pauseNotSupported':
+    'Temporal Server 不支援暫停 workflow，或 frontend.WorkflowPauseEnabled 已關閉。暫停 workflow 需要 Temporal Server 1.30 以上，並啟用這個動態設定。',
+  'error.workflowNotRunning':
+    'Workflow {{workflowId}} 不在執行中（{{status}}）',
+  'error.workflowStillRunning':
+    'Workflow {{workflowId}} 還在執行；只有已結束的 run 才能重新執行',
+  'error.workflowPausedNotEnded':
+    'Workflow {{workflowId}} 已暫停，還沒結束；只有已結束的 run 才能重新執行',
+  'error.workflowPausedNoUpdates':
+    'Workflow {{workflowId}} 已暫停，不接受 update',
+  'error.workflowPausedNoQueries':
+    'Workflow {{workflowId}} 已暫停，不接受 query',
+  'error.workflowNotPaused': 'Workflow {{workflowId}} 沒有暫停（{{status}}）',
+  'error.workflowAlreadyEnded': 'Workflow {{workflowId}} 已經結束',
+  'error.workflowOtherChain': 'Workflow {{workflowId}} 現在屬於另一條執行鏈',
   'error.operationNotServed':
     'Temporal 後端沒有提供這個操作：後端的 temporal.control.enabled 設成 false，或是後端沒有安裝 @kwkevinchan/backstage-plugin-temporal-backend',
   'eventGroupsTab.description':
@@ -62,7 +95,7 @@ const messages = {
     '「{{first}}」、「{{second}}」和另外 {{more}} 個 group',
   'groupNotice.tooBig_one': null,
   'groupNotice.tooBig_other':
-    '{{names}}的方塊超過 {{limit}} 個，所以以標籤顯示在步驟上，不畫外框。',
+    '{{names}} 的方塊超過 {{limit}} 個，所以以標籤顯示在步驟上，不畫外框。',
   'groupNotice.tooLong':
     '流程圖太長，無法畫出外框，所以展開的 group 以標籤顯示在步驟上。Timeline 和 Event Groups 分頁會顯示所有 group。',
   'groupNotice.twoNames': '「{{first}}」和「{{second}}」',
@@ -151,6 +184,19 @@ const messages = {
     '會套用到這個 workflow 目前執行中的 run（這個 run 之後 continue as new 也算在內）。Workflow 會處理 update 並回傳結果，或拒絕它。',
   'updateDialog.helpContinuedAsNew':
     '這個 run 已經 continue as new。Update 會送到這個 workflow 目前執行中的 run，由它回傳結果或拒絕。',
+  'waiting.activityPaused': 'Activity 已暫停',
+  'waiting.forAttribute': '等待 {{name}}',
+  'waiting.forAttributeValue': '等待 {{name}}：{{value}}',
+  'waiting.forChild': '等待子 workflow {{workflowId}}',
+  'waiting.forEvent': '等待外部事件（signal 或 update）',
+  'waiting.forWorker': '等待 worker',
+  'waiting.retrying': '第 {{attempt}} 次嘗試失敗，重試中：{{message}}',
+  'waiting.running': '執行中',
+  'waiting.runningAttempt': '正在執行第 {{attempt}} 次嘗試',
+  'waiting.signaling': '正在送 signal 給 {{workflowId}}',
+  'waiting.startingChild': '正在啟動子 workflow {{workflowId}}',
+  'waiting.updateNotAccepted': 'Update 等待被接受',
+  'waiting.updateRunning': 'Update handler 執行中',
   'workflowDetailPage.loading': '正在載入 workflow',
   'workflowDetailPage.notFound': '找不到 workflow',
   'workflowGraph.layoutError': '無法排出流程圖',

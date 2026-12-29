@@ -23,6 +23,7 @@ import {
   OPEN_STATUSES,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import type { TemporalTranslate } from '../translation';
+import { waitingText } from './backendText';
 import { deadlineText, formatDuration } from './format';
 
 const KIND_LABELS: Record<WorkflowNodeKind, string> = {
@@ -91,7 +92,7 @@ export function stepSubtitle(
 ): string {
   if (isOpenStep(node) && (node.waitingFor || node.deadline)) {
     const deadline = node.deadline ? deadlineText(t, node.deadline, now) : '';
-    const text = [node.waitingFor, deadline].filter(Boolean).join(' · ');
+    const text = [waitingText(t, node), deadline].filter(Boolean).join(' · ');
     return text.charAt(0).toLocaleUpperCase('en-US') + text.slice(1);
   }
   if (node.failure) return node.failure.message;
@@ -119,14 +120,11 @@ export function stepBoxText(
   now: number = Date.now(),
   options: StepTextOptions = {},
 ): { title: string; subtitle: string } {
-  if (
-    isOpenStep(node) &&
-    node.deadline?.kind === 'timeout' &&
-    node.waitingFor
-  ) {
+  const waitingFor = waitingText(t, node);
+  if (isOpenStep(node) && node.deadline?.kind === 'timeout' && waitingFor) {
     const left = deadlineText(t, node.deadline, now);
     return {
-      title: node.waitingFor,
+      title: waitingFor,
       subtitle: [
         left.charAt(0).toLocaleUpperCase('en-US') + left.slice(1),
         node.name,

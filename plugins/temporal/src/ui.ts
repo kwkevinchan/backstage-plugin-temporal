@@ -48,6 +48,7 @@ export type { CodecDecodeContext } from './components/useDecodedPayloads';
 export { useDecodedPayload } from './components/useDecodedPayloads';
 export { WorkflowStatusLabel } from './components/WorkflowStatusLabel';
 export { type TemporalTranslate, temporalTranslationRef } from './translation';
+export { currentText } from './components/backendText';
 export { deadlineText } from './components/format';
 export {
   isOpenStep,

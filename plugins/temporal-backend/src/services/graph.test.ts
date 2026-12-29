@@ -1019,11 +1019,13 @@ describe('the current step', () => {
 
 describe('waitingHint', () => {
   it('reads attributes that end with Pending', () => {
-    expect(waitingHint({ ApprovalPending: true })).toBe('Waiting for approval');
-    expect(waitingHint({ ManagerReviewPending: [true] })).toBe(
+    expect(waitingHint({ ApprovalPending: true })?.waitingFor).toBe(
+      'Waiting for approval',
+    );
+    expect(waitingHint({ ManagerReviewPending: [true] })?.waitingFor).toBe(
       'Waiting for manager review',
     );
-    expect(waitingHint({ payment_pending: 'bank' })).toBe(
+    expect(waitingHint({ payment_pending: 'bank' })?.waitingFor).toBe(
       'Waiting for payment: bank',
     );
     expect(waitingHint({ ApprovalPending: false })).toBeUndefined();
