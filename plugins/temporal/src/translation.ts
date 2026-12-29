@@ -50,6 +50,15 @@ export const temporalTranslationRef = createTranslationRef({
     controlError: {
       continuedAsNew: 'This run continued as new.',
     },
+    // Where a run is now, by the code of the backend, see backendText.ts.
+    current: {
+      failedAt: 'Failed at {{step}}',
+      historyLong: 'History is long; showing the start',
+      more: '{{list}} (+{{number}} more)',
+      separator: '; ',
+      step: '{{step}}: {{text}}',
+      workflowTaskFailing: 'Workflow task failing: {{message}}',
+    },
     deadline: {
       firesIn: 'fires in {{time}}',
       firesNow: 'fires now',
@@ -62,6 +71,33 @@ export const temporalTranslationRef = createTranslationRef({
         'The Backstage backend does not serve the Temporal plugin: install @kwkevinchan/backstage-plugin-temporal-backend in the backend (or check that this app reaches the backend that runs it)',
       operationNotServed:
         'The Temporal backend does not serve this operation: either temporal.control.enabled is false in the backend, or @kwkevinchan/backstage-plugin-temporal-backend is not installed in it',
+      notFound: 'Not found in Temporal',
+      requestInvalid: 'Temporal rejected the request as invalid',
+      alreadyExists: 'The resource already exists in Temporal',
+      wrongState: 'The resource is not in a state that allows this',
+      notReachable: 'Temporal is not reachable',
+      deadlineExceeded: 'Temporal did not answer in time',
+      rateLimited: 'Temporal is rate limiting the backend',
+      credentialsRefused: 'Temporal refused the credentials of the backend',
+      noWorker: 'No worker answered in time',
+      queryFailed: 'The workflow failed the query',
+      queryRejected: 'The workflow rejected the query',
+      updateTimeout: 'The update did not finish in time',
+      pauseNotSupported:
+        'Temporal Server does not support workflow pause, or frontend.WorkflowPauseEnabled is off. Workflow pause needs Temporal Server 1.30 or newer with that dynamic config enabled.',
+      workflowNotRunning: 'Workflow {{workflowId}} is not running ({{status}})',
+      workflowStillRunning:
+        'Workflow {{workflowId}} is still running; only a closed run can be rerun',
+      workflowPausedNotEnded:
+        'Workflow {{workflowId}} is paused and has not ended; only a closed run can be rerun',
+      workflowPausedNoUpdates:
+        'Workflow {{workflowId}} is paused and does not accept updates',
+      workflowPausedNoQueries:
+        'Workflow {{workflowId}} is paused and does not accept queries',
+      workflowNotPaused: 'Workflow {{workflowId}} is not paused ({{status}})',
+      workflowAlreadyEnded: 'Workflow {{workflowId}} has already ended',
+      workflowOtherChain:
+        'Workflow {{workflowId}} now belongs to a different execution chain',
     },
     eventGroupsTab: {
       description:
@@ -229,6 +265,22 @@ export const temporalTranslationRef = createTranslationRef({
       help: 'Applies to the workflow’s current running execution (including if this run continues as new). The workflow handles the update and returns a result, or rejects it.',
       helpContinuedAsNew:
         'This run already continued as new. The update is sent to the run of this workflow that is currently running, and returns its result or rejects it.',
+    },
+    // What a step waits for, by the code of the backend, see backendText.ts.
+    waiting: {
+      activityPaused: 'Activity is paused',
+      forAttribute: 'Waiting for {{name}}',
+      forAttributeValue: 'Waiting for {{name}}: {{value}}',
+      forChild: 'Waiting for child workflow {{workflowId}}',
+      forEvent: 'Waiting for an external event (signal or update)',
+      forWorker: 'Waiting for a worker',
+      retrying: 'Retrying after attempt {{attempt}} failed: {{message}}',
+      running: 'Running',
+      runningAttempt: 'Running attempt {{attempt}}',
+      signaling: 'Signaling {{workflowId}}',
+      startingChild: 'Starting child workflow {{workflowId}}',
+      updateNotAccepted: 'Update waits to be accepted',
+      updateRunning: 'Update handler running',
     },
     workflowDetailPage: {
       loading: 'Loading workflow',

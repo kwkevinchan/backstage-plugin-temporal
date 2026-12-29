@@ -104,6 +104,8 @@ export function buildWorkflowGraph(
     nodes: nodes.map(({ first: _f, last: _l, ...node }) => dropUndefined(node)),
     edges,
     current: state.current,
+    currentMessages: state.currentMessages,
+    currentMore: state.currentMore,
     currentDeadline: state.currentDeadline,
     completedSteps: state.completedSteps,
     totalSteps: state.totalSteps,

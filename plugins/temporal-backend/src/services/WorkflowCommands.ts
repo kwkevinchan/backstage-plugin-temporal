@@ -31,7 +31,7 @@ import type {
   WorkflowRef,
   WorkflowStartResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
-import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
+import { temporalError } from '../lib/errorMessages';
 import { decodeJsonPayloads } from '../lib/payloads';
 import type {
   ScheduleTarget,
@@ -196,7 +196,7 @@ export class WorkflowCommands {
           updateId,
         })
         .warn('The update did not finish within the polls');
-      throw new ServiceUnavailableError(TEMPORAL_ERROR_MESSAGES.updateTimeout);
+      throw temporalError(ServiceUnavailableError, 'updateTimeout');
     }
     if (outcome.failure) {
       throw new InputError(failureMessage(outcome.failure));

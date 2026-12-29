@@ -120,6 +120,32 @@ export interface WorkflowRunChain {
 }
 
 /**
+ * A text of the backend as a code and parameters, so that a frontend can
+ * translate it. The English text is always next to it, for a frontend that
+ * does not know the code.
+ *
+ * @public
+ */
+export interface WorkflowTextMessage {
+  code: string;
+  /** What the text says besides the code, as the workflow or the user wrote it. */
+  params?: Record<string, string>;
+}
+
+/**
+ * One part of the `current` text: an open step and what it waits for, or a
+ * message about the run as a whole.
+ *
+ * @public
+ */
+export interface WorkflowCurrentMessage {
+  /** Name of the step, when the text starts with it. */
+  step?: string;
+  /** Left out for a step that is told by its name alone, like a timer. */
+  message?: WorkflowTextMessage;
+}
+
+/**
  * One step of a workflow run: the events of one activity, timer, signal,
  * update or child workflow grouped together.
  *
@@ -145,6 +171,8 @@ export interface WorkflowGraphNode {
   internal?: boolean;
   /** What a running or waiting step waits for, in words. */
   waitingFor?: string;
+  /** `waitingFor` as a code and parameters, to translate it by. */
+  waitingForMessage?: WorkflowTextMessage;
   /**
    * When an open timer fires. With `kind` `timeout`, the timer is the time
    * limit of a wait (for example `condition(fn, '24h')`) and `waitingFor`
@@ -225,6 +253,10 @@ export interface WorkflowGraphResponse {
   edges: WorkflowGraphEdge[];
   /** Short text of where the run is now: what it waits for or where it failed. */
   current?: string;
+  /** The parts of `current`, to translate it by; see {@link WorkflowCurrentMessage}. */
+  currentMessages?: WorkflowCurrentMessage[];
+  /** How many more open steps there are than `currentMessages` lists. */
+  currentMore?: number;
   /** Deadline of the step in `current`, shown in the user's time zone. */
   currentDeadline?: WorkflowDeadline;
   /**
@@ -280,6 +312,10 @@ export interface WorkflowProgressResponse {
   totalSteps: number;
   /** Short text of where the run is now: what it waits for or where it failed. */
   current?: string;
+  /** The parts of `current`, to translate it by; see {@link WorkflowCurrentMessage}. */
+  currentMessages?: WorkflowCurrentMessage[];
+  /** How many more open steps there are than `currentMessages` lists. */
+  currentMore?: number;
   /** Deadline of the step in `current`, shown in the user's time zone. */
   currentDeadline?: WorkflowDeadline;
   /** True when the history was longer than the backend reads for progress. */

@@ -44,6 +44,49 @@ export const TEMPORAL_ERROR_MESSAGES = {
     'Temporal Server does not support workflow pause, or frontend.WorkflowPauseEnabled is off. Workflow pause needs Temporal Server 1.30 or newer with that dynamic config enabled.',
 } as const;
 
+/** The code of each message, which a frontend finds its translation by. */
+export const TEMPORAL_ERROR_CODES: Record<
+  keyof typeof TEMPORAL_ERROR_MESSAGES,
+  string
+> = {
+  notFound: 'not_found',
+  invalid: 'request_invalid',
+  alreadyExists: 'already_exists',
+  wrongState: 'wrong_state',
+  notReachable: 'not_reachable',
+  deadline: 'deadline_exceeded',
+  rateLimited: 'rate_limited',
+  credentials: 'credentials_refused',
+  noWorker: 'no_worker',
+  queryFailed: 'query_failed',
+  queryRejected: 'query_rejected',
+  updateTimeout: 'update_timeout',
+  pauseNotSupported: 'pause_not_supported',
+};
+
+/**
+ * Adds a code and parameters to an error. The Backstage backend sends them in
+ * the body next to the message.
+ */
+export function withCode<E extends Error>(
+  error: E,
+  code: string,
+  params?: Record<string, string>,
+): E {
+  return Object.assign(error, params ? { code, params } : { code });
+}
+
+/** An error with one of {@link TEMPORAL_ERROR_MESSAGES} and its code. */
+export function temporalError<E extends Error>(
+  ErrorClass: new (message: string) => E,
+  key: keyof typeof TEMPORAL_ERROR_MESSAGES,
+): E {
+  return withCode(
+    new ErrorClass(TEMPORAL_ERROR_MESSAGES[key]),
+    TEMPORAL_ERROR_CODES[key],
+  );
+}
+
 /**
  * True for the error that `mapTemporalError` makes of a call that
  * Temporal refused for its rate limit (`RESOURCE_EXHAUSTED`).

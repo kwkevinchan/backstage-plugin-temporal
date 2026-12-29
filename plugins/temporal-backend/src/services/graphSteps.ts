@@ -35,6 +35,7 @@ import {
 } from './convert';
 import type { TemporalGraphEnricherStep } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { EventGroupCollector } from './eventGroups';
+import { waiting, type Waiting } from './waitingText';
 import { isLocalActivityMarker } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /*
@@ -111,24 +112,28 @@ function failureFromCause(cause: unknown, fallback: string): WorkflowFailure {
 /** Status and text of a pending activity from describe. */
 export function pendingActivityState(pending: PendingActivity): {
   status: WorkflowNodeStatus;
-  waitingFor: string;
+  waiting: Waiting;
 } {
   const attempt = pending.attempt ?? 1;
   if (pending.state === 'Started') {
-    return { status: 'Running', waitingFor: `Running attempt ${attempt}` };
+    return {
+      status: 'Running',
+      waiting: waiting('running_attempt', { attempt: String(attempt) }),
+    };
   }
   if (pending.state === 'Paused' || pending.state === 'PauseRequested') {
-    return { status: 'Waiting', waitingFor: 'Activity is paused' };
+    return { status: 'Waiting', waiting: waiting('activity_paused') };
   }
   if (pending.lastFailure) {
     return {
       status: 'Retrying',
-      waitingFor: `Retrying after attempt ${Math.max(1, attempt - 1)} failed: ${
-        pending.lastFailure.message
-      }`,
+      waiting: waiting('retrying', {
+        attempt: String(Math.max(1, attempt - 1)),
+        message: pending.lastFailure.message,
+      }),
     };
   }
-  return { status: 'Scheduled', waitingFor: 'Waiting for a worker' };
+  return { status: 'Scheduled', waiting: waiting('waiting_for_worker') };
 }
 
 const lastAttempt = (node: Step) => node.attempts?.[node.attempts.length - 1];
@@ -219,6 +224,7 @@ class StepReader {
     const time = toIsoTime(event.eventTime);
     if (time) node.endTime = time;
     delete node.waitingFor;
+    delete node.waitingForMessage;
     delete node.deadline;
   }
 
@@ -480,7 +486,7 @@ class StepReader {
         name: a.signalName ?? 'Signal',
         status: 'Running',
         startTime: time,
-        waitingFor: `Signaling ${target}`,
+        ...waiting('signaling', { workflowId: target }),
         input: this.payloads(a.input),
         workflow: dropUndefined({
           namespace: a.namespace || this.options.namespace,
@@ -540,11 +546,11 @@ class StepReader {
       }
       this.attach(node, event);
       if (updateAdmitted) {
-        node.waitingFor = 'Update waits to be accepted';
+        Object.assign(node, waiting('update_not_accepted'));
       }
       if (updateAccepted) {
         node.status = 'Running';
-        node.waitingFor = 'Update handler running';
+        Object.assign(node, waiting('update_running'));
       }
       if (updateRejected) {
         this.close(node, event, 'Rejected');
@@ -584,7 +590,7 @@ class StepReader {
         stepId: a.workflowId || undefined,
         status: 'Scheduled',
         startTime: time,
-        waitingFor: `Starting child workflow ${a.workflowId ?? ''}`.trim(),
+        ...waiting('starting_child', { workflowId: a.workflowId ?? '' }),
         input: this.payloads(a.input),
         workflow: {
           namespace: a.namespace || this.options.namespace,
@@ -618,9 +624,12 @@ class StepReader {
       node.status = 'Running';
       const runId = a.workflowExecution?.runId;
       if (node.workflow && runId) node.workflow.runId = runId;
-      node.waitingFor = `Waiting for child workflow ${
-        node.workflow?.workflowId ?? ''
-      }`.trim();
+      Object.assign(
+        node,
+        waiting('waiting_for_child', {
+          workflowId: node.workflow?.workflowId ?? '',
+        }),
+      );
       return true;
     }
     const childClose: [string, WorkflowNodeStatus][] = [
@@ -813,7 +822,7 @@ export function readSteps(
     }
     const state = pendingActivityState(pending);
     node.status = state.status;
-    node.waitingFor = state.waitingFor;
+    Object.assign(node, state.waiting);
     if (pending.state === 'Started') {
       node.attempts.push(
         dropUndefined({
@@ -830,8 +839,10 @@ export function readSteps(
       node.last === undefined &&
       !node.waitingFor
     ) {
-      node.waitingFor =
-        node.status === 'Running' ? 'Running' : 'Waiting for a worker';
+      Object.assign(
+        node,
+        waiting(node.status === 'Running' ? 'running' : 'waiting_for_worker'),
+      );
     }
   }
   return {

@@ -228,13 +228,25 @@ export type ControlError = Error & {
 export function controlError(error: unknown): ControlError {
   const body = (
     error as {
-      body?: { error?: { message?: unknown; continuedAsNewRunId?: unknown } };
+      body?: {
+        error?: {
+          message?: unknown;
+          code?: unknown;
+          params?: unknown;
+          continuedAsNewRunId?: unknown;
+        };
+      };
     }
   )?.body?.error;
   const message = body?.message;
   let result: ControlError;
-  if (typeof message === 'string' && message) result = new Error(message);
-  else result = error instanceof Error ? error : new Error(String(error));
+  if (typeof message === 'string' && message) {
+    // The code and parameters are what the message is translated by.
+    result = Object.assign(new Error(message), {
+      code: body?.code,
+      params: body?.params,
+    });
+  } else result = error instanceof Error ? error : new Error(String(error));
   const statusCode = (error as { statusCode?: unknown })?.statusCode;
   if (typeof statusCode === 'number') result.statusCode = statusCode;
   if (

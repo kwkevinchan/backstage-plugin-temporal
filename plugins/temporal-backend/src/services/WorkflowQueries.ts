@@ -35,7 +35,7 @@ import type {
   TemporalGraphEnricher,
 } from '@kwkevinchan/backstage-plugin-temporal-node/alpha';
 import { CLOSED_WITH_FAILURE } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-import { TEMPORAL_ERROR_MESSAGES } from '../lib/errorMessages';
+import { temporalError } from '../lib/errorMessages';
 import { decodeJsonPayloads, encodeJsonPayloads } from '../lib/payloads';
 import {
   convertOptionsOf,
@@ -360,7 +360,7 @@ export class WorkflowQueries {
       args: encodeJsonPayloads(args),
     });
     if (response.rejected) {
-      throw new ConflictError(TEMPORAL_ERROR_MESSAGES.queryRejected);
+      throw temporalError(ConflictError, 'queryRejected');
     }
     return decodeJsonPayloads(response.result);
   }

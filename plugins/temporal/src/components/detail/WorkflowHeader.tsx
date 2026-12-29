@@ -41,6 +41,7 @@ import {
   TemporalWorkflowActionDef,
   TemporalWorkflowExtensionProps,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
+import { currentText } from '../backendText';
 import { ErrorAlert } from '../feedback';
 import { deadlineText, formatDuration, formatTime } from '../format';
 import { QueryButton } from '../messages/QueryButton';
@@ -236,6 +237,7 @@ export function WorkflowHeader(props: {
   const { t } = useTranslationRef(temporalTranslationRef);
   const webUiUrl = httpUrl(workflow.webUiUrl);
   const running = workflow.status === 'Running' || workflow.status === 'Paused';
+  const current = graph && currentText(t, graph);
   return (
     <Card>
       <CardBody className={tp('tp-header')}>
@@ -304,15 +306,15 @@ export function WorkflowHeader(props: {
           >
             <WorkflowStatusLabel status={workflow.status} />
           </SummaryItem>
-          {graph?.current && (
+          {graph && current && (
             <SummaryItem
               label={currentLabel(workflow)}
               // Long text (what a run waits for, with its time limit)
               // gets two columns.
-              wide={Boolean(graph.currentDeadline) || graph.current.length > 32}
+              wide={Boolean(graph.currentDeadline) || current.length > 32}
             >
               <span data-testid="workflow-current">
-                {graph.current}
+                {current}
                 {graph.currentDeadline && (
                   <span
                     title={formatTime(graph.currentDeadline.time)}

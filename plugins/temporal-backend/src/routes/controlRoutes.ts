@@ -42,6 +42,7 @@ import {
   WorkflowIdReusePolicy,
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { withCode } from '../lib/errorMessages';
 import { WORKFLOW_ID_REUSE_POLICY } from '../lib/workflowIdReusePolicy';
 import { TemporalService } from '@kwkevinchan/backstage-plugin-temporal-node';
 import {
@@ -203,8 +204,12 @@ function chainRef(workflow: WorkflowDetail): WorkflowChainRef {
  */
 function assertCanReceiveSignal(workflow: WorkflowDetail) {
   if (workflow.status === 'Running' || workflow.status === 'Paused') return;
-  const error = new ConflictError(
-    `Workflow ${workflow.workflowId} is not running (${workflow.status})`,
+  const error = withCode(
+    new ConflictError(
+      `Workflow ${workflow.workflowId} is not running (${workflow.status})`,
+    ),
+    'workflow_not_running',
+    { workflowId: workflow.workflowId, status: workflow.status },
   );
   throw workflow.continuedAsNewRunId
     ? Object.assign(error, {
@@ -219,13 +224,21 @@ function assertCanReceiveSignal(workflow: WorkflowDetail) {
  */
 function assertClosed(workflow: WorkflowDetail) {
   if (workflow.status === 'Running') {
-    throw new ConflictError(
-      `Workflow ${workflow.workflowId} is still running; only a closed run can be rerun`,
+    throw withCode(
+      new ConflictError(
+        `Workflow ${workflow.workflowId} is still running; only a closed run can be rerun`,
+      ),
+      'workflow_still_running',
+      { workflowId: workflow.workflowId },
     );
   }
   if (workflow.status === 'Paused') {
-    throw new ConflictError(
-      `Workflow ${workflow.workflowId} is paused and has not ended; only a closed run can be rerun`,
+    throw withCode(
+      new ConflictError(
+        `Workflow ${workflow.workflowId} is paused and has not ended; only a closed run can be rerun`,
+      ),
+      'workflow_paused_not_ended',
+      { workflowId: workflow.workflowId },
     );
   }
 }
@@ -233,8 +246,12 @@ function assertClosed(workflow: WorkflowDetail) {
 /** A paused run rejects updates until it is unpaused. */
 function assertAcceptsUpdate(workflow: WorkflowDetail) {
   if (workflow.status === 'Paused') {
-    throw new ConflictError(
-      `Workflow ${workflow.workflowId} is paused and does not accept updates`,
+    throw withCode(
+      new ConflictError(
+        `Workflow ${workflow.workflowId} is paused and does not accept updates`,
+      ),
+      'workflow_paused_no_updates',
+      { workflowId: workflow.workflowId },
     );
   }
 }
@@ -481,8 +498,15 @@ export function createControlRouter(
             workflowMeta(loaded.workflow, entityRef, reason ? { reason } : {}),
           );
           if (loaded.workflow.status !== 'Running') {
-            throw new ConflictError(
-              `Workflow ${loaded.workflow.workflowId} is not running (${loaded.workflow.status})`,
+            throw withCode(
+              new ConflictError(
+                `Workflow ${loaded.workflow.workflowId} is not running (${loaded.workflow.status})`,
+              ),
+              'workflow_not_running',
+              {
+                workflowId: loaded.workflow.workflowId,
+                status: loaded.workflow.status,
+              },
             );
           }
           await commands.pause(
@@ -521,8 +545,15 @@ export function createControlRouter(
             workflowMeta(loaded.workflow, entityRef, reason ? { reason } : {}),
           );
           if (loaded.workflow.status !== 'Paused') {
-            throw new ConflictError(
-              `Workflow ${loaded.workflow.workflowId} is not paused (${loaded.workflow.status})`,
+            throw withCode(
+              new ConflictError(
+                `Workflow ${loaded.workflow.workflowId} is not paused (${loaded.workflow.status})`,
+              ),
+              'workflow_not_paused',
+              {
+                workflowId: loaded.workflow.workflowId,
+                status: loaded.workflow.status,
+              },
             );
           }
           await commands.unpause(

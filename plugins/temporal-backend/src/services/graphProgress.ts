@@ -16,11 +16,13 @@
 
 import type { JsonObject } from '@backstage/types';
 import type {
+  WorkflowCurrentMessage,
   WorkflowFailure,
   WorkflowGraphNode,
   WorkflowNodeKind,
   WorkflowProgressResponse,
   WorkflowStatus,
+  WorkflowTextMessage,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { failureFromCloseEvent, MAX_CAUSE_DEPTH } from './convert';
 import {
@@ -30,6 +32,7 @@ import {
   Steps,
   StepsOptions,
 } from './graphSteps';
+import { waiting, type Waiting } from './waitingText';
 import {
   CLOSED_WITH_FAILURE,
   FAILED_STATUSES,
@@ -70,14 +73,14 @@ export interface ProgressOptions extends StepsOptions {
 }
 
 /**
- * A text for the waiting step, from search attributes like
+ * What the waiting step waits for, from search attributes like
  * `ApprovalPending: true` ("Waiting for approval"). Any attribute whose
  * name ends with `Pending` and whose value is true or a non-empty string
  * counts.
  */
 export function waitingHint(
   searchAttributes: JsonObject | undefined,
-): string | undefined {
+): Waiting | undefined {
   for (const [name, raw] of Object.entries(searchAttributes ?? {})) {
     const match = /^(.+?)_?Pending$/i.exec(name);
     if (!match) continue;
@@ -91,9 +94,10 @@ export function waitingHint(
       .trim()
       .toLocaleLowerCase('en-US');
     if (!words) continue;
-    return typeof value === 'string'
-      ? `Waiting for ${words}: ${value}`
-      : `Waiting for ${words}`;
+    return waiting(
+      'waiting_for_attribute',
+      typeof value === 'string' ? { name: words, value } : { name: words },
+    );
   }
   return undefined;
 }
@@ -153,6 +157,8 @@ export interface RunState {
   completedSteps: number;
   totalSteps: number;
   current?: string;
+  currentMessages?: WorkflowCurrentMessage[];
+  currentMore?: number;
   currentDeadline?: WorkflowGraphNode['deadline'];
 }
 
@@ -176,7 +182,7 @@ export function readRunState(steps: Steps, options: ProgressOptions): RunState {
   // one is the wait is unknown, so each stays a plain timer.
   if (hint && open.length === 1 && open[0].kind === 'timer') {
     const timer = open[0];
-    timer.waitingFor = hint;
+    Object.assign(timer, hint);
     if (timer.deadline) timer.deadline.kind = 'timeout';
   }
   const latest = visible.reduce<Step | undefined>(
@@ -186,14 +192,12 @@ export function readRunState(steps: Steps, options: ProgressOptions): RunState {
   const blockedByTask =
     latest?.kind === 'workflowTask' && latest.status === 'Failed';
   if (running && !options.truncated && open.length === 0 && !blockedByTask) {
-    const waitingFor =
-      hint ?? 'Waiting for an external event (signal or update)';
     const node: Step = {
       id: 'waiting',
       kind: 'waiting',
       name: 'Waiting',
       status: 'Waiting',
-      waitingFor,
+      ...(hint ?? waiting('waiting_for_event')),
       events: [],
       first: steps.lastEventId + 0.5,
     };
@@ -208,6 +212,8 @@ export function readRunState(steps: Steps, options: ProgressOptions): RunState {
     completedSteps: counted.filter(n => n.status === 'Completed').length,
     totalSteps: counted.length,
     current: current.text,
+    currentMessages: current.messages,
+    currentMore: current.more,
     currentDeadline: current.deadline,
   };
 }
@@ -232,25 +238,47 @@ export function buildWorkflowProgress(
     truncated: options.truncated,
   };
   if (state.current) progress.current = state.current;
+  if (state.currentMessages) progress.currentMessages = state.currentMessages;
+  if (state.currentMore) progress.currentMore = state.currentMore;
   if (state.currentDeadline) progress.currentDeadline = state.currentDeadline;
   return progress;
 }
 
-/** Text of the open step in `current`: what it waits for, in words. */
-function openStepText(node: Step): string {
-  if (node.kind === 'waiting') return node.waitingFor ?? 'Waiting';
-  if (node.deadline?.kind === 'timeout' && node.waitingFor) {
-    return node.waitingFor;
+/** The `current` text of a run, and the parts to translate it by. */
+interface CurrentText {
+  text?: string;
+  messages?: WorkflowCurrentMessage[];
+  more?: number;
+}
+
+/** One open step in `current`: its text, and the part for a translation. */
+interface OpenStepText {
+  text: string;
+  message?: WorkflowCurrentMessage;
+}
+
+/** What the open step in `current` waits for, in words. */
+function openStepText(node: Step): OpenStepText {
+  const message = node.waitingForMessage;
+  if (node.waitingFor) {
+    if (node.kind === 'waiting' || node.deadline?.kind === 'timeout') {
+      return { text: node.waitingFor, message: message && { message } };
+    }
   }
-  if (node.kind === 'timer') return node.name;
-  return `${node.name}: ${node.waitingFor ?? node.status}`;
+  if (node.kind === 'timer') {
+    return { text: node.name, message: { step: node.name } };
+  }
+  return {
+    text: `${node.name}: ${node.waitingFor ?? node.status}`,
+    message: message && { step: node.name, message },
+  };
 }
 
 function currentStep(
   nodes: Step[],
   options: ProgressOptions,
   closeEvent: Json,
-): { text?: string; deadline?: WorkflowGraphNode['deadline'] } {
+): CurrentText & { deadline?: WorkflowGraphNode['deadline'] } {
   // A cut history ends early: its open steps may have closed since.
   const open = nodes.filter(
     n =>
@@ -260,32 +288,64 @@ function currentStep(
         n.kind === 'waiting'),
   );
   return {
-    text: currentText(nodes, options, closeEvent),
+    ...currentText(nodes, options, closeEvent),
     deadline: open.length === 1 ? open[0].deadline : undefined,
   };
 }
 
 /** Texts of the first two open steps, and how many more there are. */
-function listText(texts: string[]): string {
-  const more = texts.length > 2 ? ` (+${texts.length - 2} more)` : '';
-  return `${texts.slice(0, 2).join('; ')}${more}`;
+function listText(steps: OpenStepText[]): CurrentText {
+  const listed = steps.slice(0, 2);
+  const more = steps.length - listed.length;
+  const messages = listed.flatMap(step => step.message ?? []);
+  return {
+    text: `${listed.map(step => step.text).join('; ')}${
+      more ? ` (+${more} more)` : ''
+    }`,
+    // A list with a part missing would not say what the text says.
+    ...(messages.length === listed.length
+      ? { messages, more: more || undefined }
+      : {}),
+  };
 }
+
+/** A text about the run as a whole, with its code. */
+function runText(
+  text: string,
+  code: string,
+  params?: WorkflowTextMessage['params'],
+): CurrentText {
+  return {
+    text,
+    messages: [{ message: params ? { code, params } : { code } }],
+  };
+}
+
+const failedAt = (step: string) =>
+  runText(`Failed at ${step}`, 'failed_at', { step });
 
 function currentText(
   nodes: Step[],
   options: ProgressOptions,
   closeEvent: Json,
-): string | undefined {
-  if (options.status === 'Paused') return 'Paused';
+): CurrentText {
+  if (options.status === 'Paused') return { text: 'Paused' };
   if (options.status === 'Running') {
     if (options.truncated) {
       // The history read stops at the start; describe has what runs now.
       const pending = options.pendingActivities ?? [];
-      if (pending.length === 0) return 'History is long; showing the start';
+      if (pending.length === 0) {
+        return runText('History is long; showing the start', 'history_long');
+      }
       return listText(
-        pending.map(
-          p => `${p.activityType}: ${pendingActivityState(p).waitingFor}`,
-        ),
+        pending.map(p => {
+          const { waitingFor, waitingForMessage } =
+            pendingActivityState(p).waiting;
+          return {
+            text: `${p.activityType}: ${waitingFor}`,
+            message: { step: p.activityType, message: waitingForMessage },
+          };
+        }),
       );
     }
     const open = nodes.filter(
@@ -297,14 +357,17 @@ function currentText(
       .reverse()
       .find(n => n.kind === 'workflowTask' && n.status === 'Failed');
     if (failedTask && open.length === 0) {
-      return `Workflow task failing: ${
-        failedTask.failure?.message ?? ''
-      }`.trim();
+      const message = failedTask.failure?.message ?? '';
+      return runText(
+        `Workflow task failing: ${message}`.trim(),
+        'workflow_task_failing',
+        { message },
+      );
     }
-    if (open.length === 0) return undefined;
+    if (open.length === 0) return {};
     return listText(open.map(openStepText));
   }
-  if (options.status === 'ContinuedAsNew') return 'Continued as new';
+  if (options.status === 'ContinuedAsNew') return { text: 'Continued as new' };
   if (CLOSED_WITH_FAILURE.includes(options.status)) {
     // The close event's cause chain tells which step the run failed at; a
     // failure caught earlier in the run is not the reason.
@@ -316,18 +379,20 @@ function currentText(
           step.eventId
         }`;
         const name = nodes.find(n => n.id === id)?.name || step.name;
-        if (name) return `Failed at ${name}`;
+        if (name) return failedAt(name);
       }
-      if (closeFailure.message) return closeFailure.message;
+      if (closeFailure.message) return { text: closeFailure.message };
     }
     // A cut history has only the start: describe has the failure.
-    if (options.truncated && options.failure) return options.failure.message;
+    if (options.truncated && options.failure) {
+      return { text: options.failure.message };
+    }
     const failed = [...nodes]
       .reverse()
       .find(n => n.kind !== 'workflowClosed' && FAILED_STATUSES.has(n.status));
-    if (failed) return `Failed at ${failed.name}`;
+    if (failed) return failedAt(failed.name);
     const end = nodes.find(n => n.kind === 'workflowClosed');
-    return end?.failure?.message ?? options.failure?.message;
+    return { text: end?.failure?.message ?? options.failure?.message };
   }
-  return undefined;
+  return {};
 }

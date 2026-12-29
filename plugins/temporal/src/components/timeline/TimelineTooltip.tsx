@@ -15,6 +15,8 @@
  */
 
 import type { ReactNode } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { waitingText } from '../backendText';
 import { formatTime } from '../format';
 import {
   useResolvedStepStatus,
@@ -22,6 +24,7 @@ import {
 } from '../StepExtensionsContext';
 import { kindLabel } from '../steps';
 import { tp } from '../styles';
+import { temporalTranslationRef } from '../../translation';
 import type { TimelineRow } from './timeline';
 import { duration, retryText, rowName } from './timelineText';
 
@@ -34,11 +37,12 @@ export function TimelineTooltip(props: {
 }) {
   const { row } = props;
   const { node } = row;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const extensions = useStepExtensions();
   const resolvedStatus = useResolvedStepStatus(node);
   const items: [string, ReactNode][] = [
     ['Status', resolvedStatus.label],
-    ['Waiting for', node.waitingFor],
+    ['Waiting for', waitingText(t, node)],
     [
       'Scheduled',
       row.queued
