@@ -11,6 +11,8 @@ import { Node as Node_2 } from '@xyflow/react';
 import { NodeTypes } from '@xyflow/react';
 import { ReactNode } from 'react';
 import { RouteRef } from '@backstage/core-plugin-api';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 import type { WorkflowFailure } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { WorkflowMessageDefinition } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -45,6 +47,7 @@ export function CopyButton(props: {
 
 // @alpha
 export function deadlineText(
+  t: TemporalTranslate,
   deadline: {
     time: string;
     kind: 'fires' | 'timeout';
@@ -237,6 +240,7 @@ export type StepPayload = NonNullable<
 
 // @alpha
 export function stepSubtitle(
+  t: TemporalTranslate,
   node: WorkflowGraphNode,
   now?: number,
   options?: StepTextOptions,
@@ -246,6 +250,148 @@ export function stepSubtitle(
 export interface StepTextOptions {
   nextRun?: number;
 }
+
+// @alpha
+export type TemporalTranslate = TranslationFunction<
+  typeof temporalTranslationRef.T
+>;
+
+// @alpha
+export const temporalTranslationRef: TranslationRef<
+  'plugin.temporal',
+  {
+    readonly 'error.backendMissing': 'The Backstage backend does not serve the Temporal plugin: install @kwkevinchan/backstage-plugin-temporal-backend in the backend (or check that this app reaches the backend that runs it)';
+    readonly 'error.operationNotServed': 'The Temporal backend does not serve this operation: either temporal.control.enabled is false in the backend, or @kwkevinchan/backstage-plugin-temporal-backend is not installed in it';
+    readonly 'loading.label': 'Loading';
+    readonly 'step.continuesInNewRun': 'Continues in a new run';
+    readonly 'step.continuesInRun': 'Continues in run {{run}}';
+    readonly 'allWorkflowsList.empty': 'No Temporal workflows match these filters.';
+    readonly 'allWorkflowsList.invalidWorkflowId': 'Workflow ID: letters, digits and _ . : / - only.';
+    readonly 'allWorkflowsList.invalidWorkflowType': 'Not a valid workflow type.';
+    readonly 'argsField.help': 'A JSON array is the list of arguments; any other value is the only argument.';
+    readonly 'argsField.invalidJson': 'Not valid JSON: {{message}}';
+    readonly 'cancelDialog.title': 'Cancel this workflow?';
+    readonly 'cancelDialog.description': 'Asks the workflow’s current running execution to cancel (including if this run continues as new). It can clean up before it closes, or ignore the request.';
+    readonly 'cancelDialog.descriptionContinuedAsNew': 'This run already continued as new. If this workflow still has a running run, cancellation is requested for it; it can clean up before it closes, or ignore the request. Nothing happens when the whole workflow has already ended.';
+    readonly 'cancelDialog.descriptionPaused': 'The workflow is paused. Cancellation is recorded and takes effect after it is unpaused. The workflow can clean up before it closes, or ignore the request.';
+    readonly 'controlError.continuedAsNew': 'This run continued as new.';
+    readonly 'deadline.firesIn': 'fires in {{time}}';
+    readonly 'deadline.firesNow': 'fires now';
+    readonly 'deadline.timesOutIn': 'times out in {{time}}';
+    readonly 'deadline.timesOutNow': 'times out now';
+    readonly 'eventGroupsTab.description': 'Groups the workflow put its steps in (Temporal Event Groups). Which group is inside which is read from their steps.';
+    readonly 'eventGroupsTab.labelsInGraph': 'Labels on its steps in the graph';
+    readonly 'eventGroupsTab.notInGraph': 'Not in the graph';
+    readonly 'externalPayload.stored': 'Stored in External Storage';
+    readonly 'graphCard.loading': 'Loading graph';
+    readonly 'graphCard.groupsTruncated': 'The run has more event groups than the backend reads; some groups are left out.';
+    readonly 'graphCard.refreshError': 'Could not refresh graph';
+    readonly 'graphCard.truncated': 'The history is long; the graph shows its first events.';
+    readonly 'groupNode.collapse': 'Collapse. The button at the end of the title bar shows the {{source}}.';
+    readonly 'groupNode.nextButton': 'The next button shows the {{source}}';
+    readonly 'groupNode.showSource': 'Show the {{source}} that started this group';
+    readonly 'groupNode.unreadableLabel': 'The label cannot be read (it may be encoded by a payload codec); the group ID is shown.';
+    readonly 'groupNotice.framesFailed': 'The frames of the event groups could not be laid out, so every group is shown as labels on its steps. The Timeline and the Event Groups tab show every group.';
+    readonly 'groupNotice.oneName': '“{{name}}”';
+    readonly 'groupNotice.refused': '“{{name}}” could not be expanded: the groups you expanded already hold {{limit}} boxes. Collapse one of them, or see the steps in the Timeline or the Event Groups tab.';
+    readonly 'groupNotice.severalNames': '“{{first}}”, “{{second}}” and {{more}} more';
+    readonly 'groupNotice.tooBig_one': '{{names}} holds more than {{limit}} boxes, so it is shown as labels on the steps instead of a frame.';
+    readonly 'groupNotice.tooBig_other': '{{names}} hold more than {{limit}} boxes, so they are shown as labels on the steps instead of a frame.';
+    readonly 'groupNotice.tooLong': 'The graph is too long to lay out with frames, so expanded groups are shown as labels on their steps. The Timeline and the Event Groups tab show every group.';
+    readonly 'groupNotice.twoNames': '“{{first}}” and “{{second}}”';
+    readonly 'messageDialog.noResult': 'No result';
+    readonly 'pauseDialog.title': 'Pause this workflow?';
+    readonly 'pauseDialog.description': 'Pauses the workflow. Signals stay queued and a cancellation request waits until it is unpaused. Queries and updates are rejected while it is paused. The reason is kept in its history.';
+    readonly 'payloadView.custom': 'Encoded by a payload codec or a custom data converter.';
+    readonly 'payloadView.encrypted': 'Encrypted by a payload codec. The plugin does not decrypt payloads.';
+    readonly 'payloadView.decoding': 'Decoding payload with codec server...';
+    readonly 'payloadView.invalidJson': 'The content is not valid JSON.';
+    readonly 'payloadView.decodeError': 'Codec decode failed: {{message}}';
+    readonly 'payloadView.encryptedWithKey': 'Encrypted by a payload codec (key ID {{keyId}}). The plugin does not decrypt payloads.';
+    readonly 'payloadView.fetchError': 'Failed to fetch raw payload: {{message}}';
+    readonly 'payloadView.notText': 'Not text, so only its size is shown.';
+    readonly 'payloadView.protobuf': 'Reading it needs the protobuf schema.';
+    readonly 'payloadView.protobufWithType': 'Message type {{type}}. Reading it needs the protobuf schema.';
+    readonly 'permissionButton.deniedAction': 'You do not have permission to run this action ({{permission}})';
+    readonly 'permissionButton.deniedSchedule': 'You do not have permission to {{action}} this schedule ({{permission}})';
+    readonly 'permissionButton.deniedWorkflow': 'You do not have permission to {{action}} this workflow ({{permission}})';
+    readonly 'queryDialog.done': 'Query {{name}} answered';
+    readonly 'queryDialog.help': 'A query reads the state of the workflow without changing it.';
+    readonly 'relatedWorkflowsCard.description': 'Workflow types this entity depends on (TemporalWorkflow entities in spec.dependsOn); their executions are listed below.';
+    readonly 'relatedWorkflowsCard.empty': 'This entity does not depend on any TemporalWorkflow entity.';
+    readonly 'rerunDialog.title': 'Run this workflow again?';
+    readonly 'rerunDialog.description': 'A new workflow starts with the input, type, task queue and search attributes of this run, under a new workflow ID. This run stays as it is.';
+    readonly 'runHelp.text': 'This workflow continued as new: long workflows restart as a new run (same Workflow ID, new Run ID) to keep their history small.';
+    readonly 'schedulePauseDialog.title': 'Pause this schedule?';
+    readonly 'schedulePauseDialog.description': 'It starts no workflows until it is resumed. Workflows it already started keep running.';
+    readonly 'scheduleResumeDialog.title': 'Resume this schedule?';
+    readonly 'scheduleResumeDialog.description': 'It starts workflows again at its next times.';
+    readonly 'scheduleRunDialog.title': 'Start a workflow of this schedule now?';
+    readonly 'scheduleRunDialog.description': 'The schedule starts one workflow now, as at one of its times, with its overlap policy.';
+    readonly 'schedulesCard.description': 'Temporal schedules of the default namespace';
+    readonly 'schedulesCard.empty': 'No schedules.';
+    readonly 'schedulesCard.truncated': 'Only the first {{max}} schedules of the namespace are read.';
+    readonly 'schedulesCard.descriptionEntity': 'Temporal schedules that start these workflows';
+    readonly 'schemaField.tooLarge': 'The input schema is larger than {{max}} characters. Enter the arguments as JSON.';
+    readonly 'schemaField.formFailed': 'The form of the input schema could not be shown. Enter the arguments as JSON.';
+    readonly 'schemaField.notCompiled': 'The input schema could not be compiled. Enter the arguments as JSON.';
+    readonly 'schemaField.tooDeep': 'The input schema is nested more than {{max}} levels deep. Enter the arguments as JSON.';
+    readonly 'signalDialog.done': 'Signal {{name}} sent';
+    readonly 'signalDialog.help': 'The workflow gets the signal the next time it runs; there is no result.';
+    readonly 'signalDialog.helpPaused': 'The workflow is paused. The signal is queued and handled after it is unpaused.';
+    readonly 'startDialog.noTaskQueue': 'The workflow does not name a task queue.';
+    readonly 'startDialog.starts': 'Starts {{workflowType}}.';
+    readonly 'startDialog.startsOnTaskQueue': 'Starts {{workflowType}} on task queue {{taskQueue}}.';
+    readonly 'startDialog.workflowIdHelp': 'Leave empty to make one from the workflow type.';
+    readonly 'stepDrawer.attemptsKept': 'Temporal keeps only the last attempt and the failure before it.';
+    readonly 'stepsTable.empty': 'No steps';
+    readonly 'terminateDialog.title': 'Terminate this workflow?';
+    readonly 'terminateDialog.description': 'Stops the workflow’s current running execution at once (including if this run continues as new), without running any more code. The reason is kept in its history.';
+    readonly 'terminateDialog.descriptionContinuedAsNew': 'This run already continued as new. Terminating stops the run of this workflow that is currently running at once, without running any more code. The reason is kept in its history.';
+    readonly 'terminateDialog.descriptionPaused': 'The workflow is paused. Terminating stops it at once, without running any more code. The reason is kept in its history.';
+    readonly 'timelineTab.truncated': 'The history is long; the timeline shows its first events.';
+    readonly 'unpauseDialog.title': 'Unpause this workflow?';
+    readonly 'unpauseDialog.description': 'Continues the workflow from where it paused. Queued signals and a recorded cancellation are handled then. The reason is kept in its history.';
+    readonly 'updateDialog.done': 'Update {{name}} done';
+    readonly 'updateDialog.help': 'Applies to the workflow’s current running execution (including if this run continues as new). The workflow handles the update and returns a result, or rejects it.';
+    readonly 'updateDialog.disabledPaused': 'A paused workflow does not accept updates';
+    readonly 'updateDialog.helpContinuedAsNew': 'This run already continued as new. The update is sent to the run of this workflow that is currently running, and returns its result or rejects it.';
+    readonly 'workflowDetailPage.loading': 'Loading workflow';
+    readonly 'workflowDetailPage.notFound': 'Workflow not found';
+    readonly 'workflowGraph.layoutError': 'The graph could not be laid out';
+    readonly 'workflowGraph.tooManySteps': 'The run has too many steps in a row to lay out as a graph. Use the Steps tab to inspect them.';
+    readonly 'workflowHeader.continuedAsNew': 'This run continued as new.';
+    readonly 'workflowHeader.refreshError': 'Could not refresh';
+    readonly 'workflowHeader.notLatest': 'This is not the latest run of this workflow ID.';
+    readonly 'workflowHistory.allLoaded': 'All events loaded';
+    readonly 'workflowList.empty': 'No Temporal workflows were found for this entity.';
+    readonly 'workflowList.emptyStatus': 'No workflows with status {{status}}.';
+    readonly 'workflowList.lostPage': 'Page {{page}} could not be opened again, so the first page is shown.';
+    readonly 'workflowList.relatedTruncated': 'Showing executions of the first {{queried}} of {{total}} workflow types. Open a workflow type above to see its executions.';
+    readonly 'workflowProgress.truncated': 'Partial count · first events only';
+    readonly 'workflowProgress.noSteps': 'No steps';
+    readonly 'workflowProgress.truncatedHelp': 'The history is long; only its first events were read, so the step count is incomplete.';
+    readonly 'workflowRunsPage.loading': 'Loading runs…';
+    readonly 'workflowRunsPage.description': 'One workflow ID can have several runs: a run that continues as new, a reset or a later start with the same ID. The latest run is listed first.';
+    readonly 'workflowRunsPage.empty': 'No runs of this workflow ID can be shown. The workflow may not exist, its runs may be past the retention period, or you may not have access to them.';
+    readonly 'workflowRunsPage.subtitle': 'Runs of this workflow ID · Namespace: {{namespace}}';
+    readonly 'workflowStatsCard.empty': 'No statistics';
+    readonly 'workflowStatsCard.description_one': 'Completed and failed in the last {{days}} days; average of the last {{count}} run';
+    readonly 'workflowStatsCard.description_other': 'Completed and failed in the last {{days}} days; average of the last {{count}} runs';
+    readonly 'workflowSummaryCard.description': 'This entity is one Temporal Workflow Type and its Workflow Definition (the workflow code).';
+    readonly 'workflowSummaryCard.wrongEntityTitle': 'Not a TemporalWorkflow entity';
+    readonly 'workflowSummaryCard.wrongEntityDescription': 'This card only works on entities of kind TemporalWorkflow.';
+    readonly 'workflowTimeline.help': 'Drag across the chart to zoom in; Ctrl + scroll zooms, Shift + scroll pans.';
+    readonly 'workflowTypesList.description': 'The TemporalWorkflow entities you can see, with the numbers of their runs.';
+    readonly 'workflowTypesList.empty': 'No TemporalWorkflow entities match these filters.';
+    readonly 'workflowTypesList.averageHelp': 'Mean duration of the closed runs among the 50 most recent runs.';
+    readonly 'workflowTypesList.countsHelp': "Running now / completed in the last {{days}} days / failed, timed out or terminated in the last {{days}} days. Approximate: Temporal's visibility store is eventually consistent, and the numbers are up to a minute old.";
+    readonly 'workflowTypesList.noRuns': 'No runs';
+    readonly 'workflowTypesList.numbersError': 'The numbers of the workflows could not be read';
+    readonly 'workflowTypesList.rateLimitedTitle': 'Temporal is rate limiting the backend';
+    readonly 'workflowTypesList.rateLimitedDescription': 'Some numbers could not be read. Retry them in a moment.';
+  }
+>;
 
 // @alpha
 export type TemporalUiClassName =

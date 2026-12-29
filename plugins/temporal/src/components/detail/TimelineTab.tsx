@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Alert } from '@backstage/ui';
 import type {
   WorkflowDetail,
@@ -25,6 +26,7 @@ import type {
 import { StepDrawer } from '../StepDrawer';
 import { tp } from '../styles';
 import { WorkflowTimeline } from '../timeline/WorkflowTimeline';
+import { temporalTranslationRef } from '../../translation';
 
 /**
  * The Timeline tab: the steps on a time axis, with the step panel of the
@@ -44,16 +46,13 @@ export function TimelineTab(props: {
   entityRef?: string;
 }) {
   const { graph, selected, onSelect } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const showDrawer = Boolean(selected) && props.showDrawer;
   return (
     <div className={tp('tp-graph-layout')}>
       <div className={tp('tp-graph-column')}>
         {graph.truncated && (
-          <Alert
-            status="info"
-            icon
-            title="The history is long; the timeline shows its first events."
-          />
+          <Alert status="info" icon title={t('timelineTab.truncated')} />
         )}
         <WorkflowTimeline
           graph={graph}

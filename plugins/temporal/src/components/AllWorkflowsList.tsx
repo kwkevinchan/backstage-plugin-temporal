@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   isValidWorkflowIdPrefix,
   isValidWorkflowTypeName,
@@ -39,6 +40,7 @@ import { useListScroll, useWorkflowListState } from './listState';
 import { AllRunsSwitch, LostPageNotice } from './WorkflowList';
 import { WorkflowListActions } from './WorkflowListActions';
 import { useRefreshLock } from './useRefreshLock';
+import { temporalTranslationRef } from '../translation';
 
 interface Filters {
   status: WorkflowStatusFilter | '';
@@ -51,6 +53,7 @@ export function AllWorkflowsList(props: {
   listActions?: TemporalWorkflowListActionDef[];
 }) {
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   // Filters, page and page size live in the URL, so they are kept when a
   // workflow is opened and the user comes back.
   const list = useWorkflowListState();
@@ -164,8 +167,12 @@ export function AllWorkflowsList(props: {
       </div>
       {(idError || typeError) && (
         <Text as="p" variant="body-small" color="danger" role="alert">
-          {idError ? 'Workflow ID: letters, digits and _ . : / - only. ' : ''}
-          {typeError ? 'Not a valid workflow type.' : ''}
+          {[
+            idError && t('allWorkflowsList.invalidWorkflowId'),
+            typeError && t('allWorkflowsList.invalidWorkflowType'),
+          ]
+            .filter(Boolean)
+            .join(' ')}
         </Text>
       )}
     </Flex>
@@ -189,7 +196,7 @@ export function AllWorkflowsList(props: {
             showTaskQueue
             showEntity
             pending={loading}
-            emptyText="No Temporal workflows match these filters."
+            emptyText={t('allWorkflowsList.empty')}
           />
         )}
         <Pager

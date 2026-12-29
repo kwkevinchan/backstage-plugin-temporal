@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Alert, Card, CardBody, CardHeader, Flex, Text } from '@backstage/ui';
 import type {
   WorkflowGraphNode,
@@ -31,6 +32,7 @@ import { GroupDisplay, WorkflowGraph } from '../graph/WorkflowGraph';
 import { StepDrawer } from '../StepDrawer';
 import { tp } from '../styles';
 import { stepsDoneText } from '../WorkflowProgress';
+import { temporalTranslationRef } from '../../translation';
 
 /**
  * The Steps card of the details page: the graph of the run, with the step
@@ -56,6 +58,7 @@ export function GraphCard(props: {
   onGroupDisplay(display: GroupDisplay): void;
 }) {
   const { graph, graphError, selected, onSelect } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const showDrawer = Boolean(selected) && props.showDrawer;
   const fullscreen = useGraphFullscreenState();
   return (
@@ -78,17 +81,17 @@ export function GraphCard(props: {
         {graphError && (
           <div style={graph ? { marginBottom: 12 } : undefined}>
             <ErrorAlert
-              title={graph ? 'Could not refresh graph' : undefined}
+              title={graph ? t('graphCard.refreshError') : undefined}
               error={graphError}
             />
           </div>
         )}
-        {!graph && !graphError && <Loading label="Loading graph" />}
+        {!graph && !graphError && <Loading label={t('graphCard.loading')} />}
         {graph?.truncated && (
           <Alert
             status="info"
             icon
-            title="The history is long; the graph shows its first events."
+            title={t('graphCard.truncated')}
             style={{ marginBottom: 12 }}
           />
         )}
@@ -96,7 +99,7 @@ export function GraphCard(props: {
           <Alert
             status="info"
             icon
-            title="The run has more event groups than the backend reads; some groups are left out."
+            title={t('graphCard.groupsTruncated')}
             style={{ marginBottom: 12 }}
           />
         )}

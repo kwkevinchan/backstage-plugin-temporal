@@ -20,6 +20,7 @@ import {
   type WorkflowLlmSummary,
   type WorkflowLlmUsage,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { Translate } from '../translation';
 
 function formatMilliseconds(ms: number): string {
   if (ms < 0) return '';
@@ -78,15 +79,15 @@ export function llmStatsText(summary: WorkflowLlmSummary): string {
 }
 
 /** The model, or why it is not known. */
-export function modelText(summary: WorkflowLlmSummary): string {
+export function modelText(t: Translate, summary: WorkflowLlmSummary): string {
   if (summary.model) return summary.model;
   switch (summary.record) {
     case 'pending':
-      return 'Calling the model';
+      return t('model.pending');
     case 'unreadable':
-      return 'Record not readable here';
+      return t('model.unreadable');
     case 'missing':
-      return 'No LLM record';
+      return t('model.missing');
     default:
       return 'Model call';
   }

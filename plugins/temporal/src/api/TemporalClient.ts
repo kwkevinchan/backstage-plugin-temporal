@@ -91,6 +91,8 @@ async function responseError(
         ),
         {
           statusCode: 404,
+          // The page finds the translation by it.
+          code: operation ? 'operation_not_served' : 'backend_missing',
         },
       );
     }

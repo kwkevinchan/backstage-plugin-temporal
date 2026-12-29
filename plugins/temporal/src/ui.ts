@@ -47,6 +47,7 @@ export { JsonView, PayloadView } from './components/PayloadView';
 export type { CodecDecodeContext } from './components/useDecodedPayloads';
 export { useDecodedPayload } from './components/useDecodedPayloads';
 export { WorkflowStatusLabel } from './components/WorkflowStatusLabel';
+export { type TemporalTranslate, temporalTranslationRef } from './translation';
 export { deadlineText } from './components/format';
 export {
   isOpenStep,

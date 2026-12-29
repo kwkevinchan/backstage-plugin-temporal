@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   RiCheckboxCircleFill,
   RiCloseCircleFill,
@@ -26,9 +27,9 @@ import {
   RiPauseCircleFill,
   RiQuestionLine,
 } from '@remixicon/react';
-import { RUN_HELP } from './RunHelp';
 import { AnyStatus, statusLabel, statusTone, type Tone } from './status';
 import { tp } from './styles';
+import { temporalTranslationRef } from '../translation';
 
 function StatusIcon(props: { status: AnyStatus; tone?: Tone; size?: number }) {
   const size = props.size ?? 16;
@@ -88,6 +89,7 @@ export function WorkflowStatusLabel(props: {
   tone?: Tone;
   label?: string;
 }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   const label = props.label ?? statusLabel(props.status);
   const tone = props.tone ?? statusTone(props.status);
   if (props.status === 'Running' && !props.tone) {
@@ -109,7 +111,7 @@ export function WorkflowStatusLabel(props: {
       data-status={props.status}
       // Continued as new is the Temporal name of the status; the title says
       // what it means.
-      title={props.status === 'ContinuedAsNew' ? RUN_HELP : undefined}
+      title={props.status === 'ContinuedAsNew' ? t('runHelp.text') : undefined}
     >
       <StatusIcon status={props.status} tone={props.tone} />
       <span className={tp('tp-status-text')}>{label}</span>

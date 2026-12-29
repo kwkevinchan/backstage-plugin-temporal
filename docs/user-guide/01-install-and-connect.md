@@ -145,6 +145,50 @@ Install the core Temporal backend and frontend plugins in Backstage and connect 
 
 ![Workflows tab of the sidebar Temporal page, listing TemporalWorkflow entities and their run counts. Number 8 marks the Temporal link in the sidebar.](../images/user-guide/ug-01-temporal-page.excalidraw.svg)
 
+## Language
+
+The frontend plugins include English and Traditional Chinese (`zh-TW`) texts. You do not register the texts.
+The plugins translate descriptions, empty states, errors and confirmation questions. These texts stay in English:
+
+- Buttons, table headers and status values
+- Temporal terms
+- Approval notifications
+
+Backstage shows only English until the app offers another language. Use the language code `zh-TW` exactly.
+
+### Language in the new frontend system
+
+Set the languages in `app-config.yaml`:
+
+```yaml
+app:
+  extensions:
+    - api:app/app-language:
+        config:
+          availableLanguages: [en, zh-TW]
+          defaultLanguage: zh-TW
+```
+
+### Language in the legacy frontend system
+
+Set the languages in `packages/app/src/App.tsx`:
+
+```ts
+const app = createApp({
+  __experimentalTranslations: {
+    availableLanguages: ['en', 'zh-TW'],
+    defaultLanguage: 'zh-TW',
+  },
+  // ...
+});
+```
+
+### Your own texts
+
+Each frontend package exports its translation ref from `./alpha`, for example `temporalTranslationRef`.
+If you register your own `zh-TW` messages for a ref, they replace the complete built-in set of that package.
+Backstage does not merge the two sets. A text that you leave out is in English.
+
 ## Result
 
 - The backend serves read, Query, and operation routes under `/api/temporal` and registers the `TemporalWorkflow` catalog kind.

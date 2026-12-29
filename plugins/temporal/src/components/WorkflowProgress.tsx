@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type {
   WorkflowProgressResponse,
   WorkflowSummary,
@@ -26,6 +27,7 @@ import { RiRefreshLine } from '@remixicon/react';
 import { deadlineText } from './format';
 import { statusTone } from './status';
 import { tp } from './styles';
+import { type TemporalTranslate, temporalTranslationRef } from '../translation';
 
 /** Most progress requests in flight at once, for all lists on the page. */
 const MAX_PROGRESS_REQUESTS = 4;
@@ -97,17 +99,16 @@ function useSeen(ref: React.RefObject<Element>): boolean {
   return seen;
 }
 
-const TRUNCATED_LABEL = 'Partial count · first events only';
-const TRUNCATED_TOOLTIP =
-  'The history is long; only its first events were read, so the step count is incomplete.';
-
 /** Count of finished steps without implying a known total. */
 export function stepsDoneText(completedSteps: number): string {
   return completedSteps === 1 ? '1 step done' : `${completedSteps} steps done`;
 }
 
 /** Text of a progress: done steps and the current step or failure. */
-export function progressText(progress: WorkflowProgressResponse): string {
+export function progressText(
+  t: TemporalTranslate,
+  progress: WorkflowProgressResponse,
+): string {
   let steps: string;
   if (progress.status === 'Running' || progress.status === 'Paused') {
     steps = stepsDoneText(progress.completedSteps);
@@ -115,10 +116,10 @@ export function progressText(progress: WorkflowProgressResponse): string {
     steps =
       progress.totalSteps > 0
         ? `${progress.completedSteps}/${progress.totalSteps} steps`
-        : 'No steps';
+        : t('workflowProgress.noSteps');
   }
   const deadline = progress.currentDeadline
-    ? deadlineText(progress.currentDeadline)
+    ? deadlineText(t, progress.currentDeadline)
     : '';
   return [steps, progress.current, deadline].filter(Boolean).join(' · ');
 }
@@ -137,6 +138,7 @@ export function WorkflowProgress(props: {
 }) {
   const { workflow, entityRef, refreshToken } = props;
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref);
   const key = JSON.stringify([
@@ -214,7 +216,7 @@ export function WorkflowProgress(props: {
     if (progress.totalSteps > 0) {
       share = progress.completedSteps / progress.totalSteps;
     }
-    const text = progressText(progress);
+    const text = progressText(t, progress);
     content = (
       <>
         {!running && (
@@ -238,10 +240,10 @@ export function WorkflowProgress(props: {
         {progress.truncated && (
           <span
             className={tp('tp-progress-truncated')}
-            title={TRUNCATED_TOOLTIP}
+            title={t('workflowProgress.truncatedHelp')}
             data-testid="workflow-progress-truncated"
           >
-            {TRUNCATED_LABEL}
+            {t('workflowProgress.truncated')}
           </span>
         )}
       </>

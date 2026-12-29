@@ -20,6 +20,7 @@ import {
   identityApiRef,
   useApi,
 } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import {
   Alert,
@@ -52,6 +53,7 @@ import {
   matchApprovalItemsByAttribute,
   type PendingApprovalItem,
 } from './approvalModel';
+import { temporalApprovalsTranslationRef } from '../translation';
 
 /**
  * Approvals page content without its own `<HeaderPage>`, for the New Frontend
@@ -61,6 +63,7 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
   const defaultSearchAttribute =
     props.searchAttribute || DEFAULT_APPROVAL_SEARCH_ATTRIBUTE;
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalApprovalsTranslationRef);
   const catalogApi = useApi(catalogApiRef);
   const identityApi = useApi(identityApiRef);
   const configApi = useApi(configApiRef);
@@ -290,7 +293,7 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
           </Flex>
           <SearchField
             aria-label="Search approvals"
-            placeholder="Search workflow ID, type, initiator, or approver"
+            placeholder={t('approvalsPage.search')}
             value={search}
             onChange={setSearch}
           />
@@ -300,7 +303,7 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
           <Alert
             status="warning"
             icon
-            title="Some approval search attributes could not be listed."
+            title={t('approvalsPage.attributesError')}
             description={describeAttributeFailures(failedAttributes)}
           />
         )}
@@ -309,7 +312,9 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
           <Alert
             status="info"
             icon
-            title={`Showing only the first ${LIST_PAGE_SIZE.max} pending workflows.`}
+            title={t('approvalsPage.truncated', {
+              max: String(LIST_PAGE_SIZE.max),
+            })}
           />
         )}
 
@@ -319,7 +324,7 @@ export function TemporalApprovalsContent(props: { searchAttribute?: string }) {
         {!initialLoading && !error && (
           <ApprovalsListWithDrawer
             title="Pending approvals"
-            emptyText="No workflows are waiting for approval."
+            emptyText={t('approvalsPage.empty')}
             rowTestIdPrefix="approval-row"
             items={visibleItems}
             selectedItem={selectedItem}

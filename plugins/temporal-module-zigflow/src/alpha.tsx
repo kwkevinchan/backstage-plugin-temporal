@@ -26,6 +26,8 @@ import { isTemporalWorkflowEntity } from '@kwkevinchan/backstage-plugin-temporal
  * @packageDocumentation
  */
 
+export { temporalZigflowTranslationRef } from './translation';
+
 /**
  * Definition tab of `TemporalWorkflow` entities
  * (`entity-content:temporal/definition`): the YAML of a workflow written in

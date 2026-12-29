@@ -16,6 +16,7 @@
 
 import type { ReactNode } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   Alert,
   Button,
@@ -47,6 +48,7 @@ import { RunHelp } from '../RunHelp';
 import { tp } from '../styles';
 import { httpUrl } from '../webUi';
 import { WorkflowStatusLabel } from '../WorkflowStatusLabel';
+import { temporalTranslationRef } from '../../translation';
 
 /**
  * One field of the header: the label above, the value below. A wide field
@@ -128,6 +130,7 @@ function RunNotices(props: {
 }) {
   const { workflow, nextRunId, entityRef, workflowHref } = props;
   const api = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const { namespace, workflowId, runId } = workflow;
   const closed = workflow.status !== 'Running' && workflow.status !== 'Paused';
   const { value: latestRunId } = useAsync(async () => {
@@ -148,7 +151,7 @@ function RunNotices(props: {
       <Alert
         status="info"
         icon
-        title="This run continued as new."
+        title={t('workflowHeader.continuedAsNew')}
         data-testid="run-continued-as-new"
         description={
           <Link
@@ -166,7 +169,7 @@ function RunNotices(props: {
       <Alert
         status="info"
         icon
-        title="This is not the latest run of this workflow ID."
+        title={t('workflowHeader.notLatest')}
         data-testid="run-not-latest"
         description={
           <Link
@@ -230,6 +233,7 @@ export function WorkflowHeader(props: {
     refresh,
     autoRefresh,
   } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const webUiUrl = httpUrl(workflow.webUiUrl);
   const running = workflow.status === 'Running' || workflow.status === 'Paused';
   return (
@@ -315,7 +319,7 @@ export function WorkflowHeader(props: {
                     data-testid="workflow-deadline"
                   >
                     {' · '}
-                    {deadlineText(graph.currentDeadline)}
+                    {deadlineText(t, graph.currentDeadline)}
                   </span>
                 )}
               </span>
@@ -356,7 +360,10 @@ export function WorkflowHeader(props: {
           workflowHref={workflowHref}
         />
         {props.error && (
-          <ErrorAlert title="Could not refresh" error={props.error} />
+          <ErrorAlert
+            title={t('workflowHeader.refreshError')}
+            error={props.error}
+          />
         )}
       </CardBody>
     </Card>

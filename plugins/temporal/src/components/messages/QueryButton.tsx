@@ -16,6 +16,7 @@
 
 import { useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   temporalWorkflowQueryPermission,
   WorkflowDetail,
@@ -27,6 +28,7 @@ import {
   useWorkflowMessageDefinitions,
 } from './MessageDialog';
 import { PermissionButton } from './shared';
+import { temporalTranslationRef } from '../../translation';
 
 /**
  * "Query…" in the action bar of the details page: runs a query on the
@@ -41,6 +43,7 @@ export function QueryButton(props: {
 }) {
   const { workflow, entityRef } = props;
   const api = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const [open, setOpen] = useState(false);
   const ref = refOf(workflow);
   const messageDefinitions = useWorkflowMessageDefinitions(
@@ -62,11 +65,10 @@ export function QueryButton(props: {
           kind="query"
           text={{
             label: 'Query name',
-            done: 'Query',
-            doneSuffix: ' answered',
+            done: name => t('queryDialog.done', { name }),
             title: 'Query the workflow',
             submit: 'Run query',
-            help: 'A query reads the state of the workflow without changing it.',
+            help: t('queryDialog.help'),
           }}
           messageDefinitions={messageDefinitions?.queries ?? []}
           allowsCustomValue

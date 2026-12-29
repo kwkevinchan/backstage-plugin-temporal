@@ -22,10 +22,7 @@ import {
   hasErrorBody,
   WorkflowDefinitionResponse,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
-
-/** The error when the backend has no definition route. */
-export const MODULE_MISSING_MESSAGE =
-  'The Temporal backend serves no workflow definitions: add @kwkevinchan/backstage-plugin-temporal-backend-module-zigflow to the backend';
+import { ModuleMissingError } from './moduleMissing';
 
 /**
  * Where the Definition tab reads the definition file of a `TemporalWorkflow`
@@ -54,7 +51,7 @@ export class DefinitionClient implements DefinitionSource {
     );
     if (response.status === 404 && !(await hasErrorBody(response.clone()))) {
       // No such route: the backend module is not installed.
-      throw new Error(MODULE_MISSING_MESSAGE);
+      throw new ModuleMissingError();
     }
     if (!response.ok) throw await ResponseError.fromResponse(response);
     return (await response.json()) as WorkflowDefinitionResponse;

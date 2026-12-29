@@ -72,7 +72,3 @@ export function groupSteps(
 export function stepsText(count: number): string {
   return count === 1 ? '1 step' : `${count} steps`;
 }
-
-/** Why the name of a group is its ID. */
-export const UNREADABLE_LABEL_TEXT =
-  'The label cannot be read (it may be encoded by a payload codec); the group ID is shown.';

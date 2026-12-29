@@ -74,6 +74,7 @@ import {
  */
 
 export { TemporalControlActionBlueprint } from './control/alpha';
+export { temporalTranslationRef } from './translation';
 
 const temporalApi = ApiBlueprint.make({
   params: defineParams =>

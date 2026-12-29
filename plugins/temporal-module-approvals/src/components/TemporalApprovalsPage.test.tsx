@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -49,6 +49,7 @@ import {
 } from './approvalModel';
 import { TemporalApprovalsPage } from './TemporalApprovalsPage';
 import { TemporalPendingApprovalsCard } from './TemporalPendingApprovalsCard';
+import { render } from '../__testUtils__/render';
 
 function b64(text: string): string {
   return Buffer.from(text, 'utf8').toString('base64');

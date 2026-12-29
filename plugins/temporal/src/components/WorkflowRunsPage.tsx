@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useResolvedPath } from 'react-router-dom';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Button, Flex, Link, Text } from '@backstage/ui';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
@@ -29,6 +30,7 @@ import { savedListSearch } from './listState';
 import { PanelCard } from './PanelCard';
 import { useRefreshLock } from './useRefreshLock';
 import { Pager, workflowLink, WorkflowRunsTable } from './WorkflowRunsTable';
+import { temporalTranslationRef } from '../translation';
 
 /** Runs on one page of the run list. */
 const RUNS_PAGE_SIZE = LIST_PAGE_SIZE.default;
@@ -51,6 +53,7 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
   const workflowId = params.workflowId ?? '';
   const entityRef = props.entity ? stringifyEntityRef(props.entity) : undefined;
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const navigate = useNavigate();
   // The tokens of the pages before this one; the first page has none.
   // Kept with the workflow they belong to, and cleared in this render when
@@ -134,7 +137,7 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
       {back}
       <PanelCard
         title={workflowId}
-        subtitle={`Runs of this workflow ID · Namespace: ${namespace}`}
+        subtitle={t('workflowRunsPage.subtitle', { namespace })}
         testId="workflow-runs"
         actions={
           <Button
@@ -153,9 +156,7 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
           color="secondary"
           style={{ marginTop: 0 }}
         >
-          One workflow ID can have several runs: a run that continues as new, a
-          reset or a later start with the same ID. The latest run is listed
-          first.
+          {t('workflowRunsPage.description')}
         </Text>
         {error ? (
           <ErrorAlert error={error} />
@@ -174,8 +175,8 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
             workflowHref={runHref}
             emptyText={
               loading || only
-                ? 'Loading runs…'
-                : 'No runs of this workflow ID can be shown. The workflow may not exist, its runs may be past the retention period, or you may not have access to them.'
+                ? t('workflowRunsPage.loading')
+                : t('workflowRunsPage.empty')
             }
           />
         )}
@@ -184,9 +185,10 @@ export function WorkflowRunsPage(props: { entity?: Entity }) {
           hasPrevious={tokens.length > 0}
           hasNext={Boolean(value?.nextPageToken)}
           disabled={loading}
-          onPrevious={() => setTokens(t => t.slice(0, -1))}
+          onPrevious={() => setTokens(used => used.slice(0, -1))}
           onNext={() =>
-            value?.nextPageToken && setTokens(t => [...t, value.nextPageToken])
+            value?.nextPageToken &&
+            setTokens(used => [...used, value.nextPageToken])
           }
         />
       </PanelCard>

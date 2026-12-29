@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import { identityApiRef, useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { JsonValue } from '@backstage/types';
 import {
   WorkflowDetail,
@@ -42,6 +43,7 @@ import { PayloadView } from '../PayloadView';
 import { tp } from '../styles';
 import { SchemaArgsField } from './SchemaArgsField';
 import { ControlError, controlError, ControlErrorAlert } from './shared';
+import { temporalTranslationRef } from '../../translation';
 
 const NO_MESSAGE_DEFINITIONS: WorkflowMessageDefinitionsResponse = {
   signals: [],
@@ -84,10 +86,8 @@ export interface MessageDialogText {
   title: string;
   /** Label of the name field. */
   label: string;
-  /** Title of the success message; the name is added after it. */
-  done: string;
-  /** Added after the name in the success message. */
-  doneSuffix: string;
+  /** The success message for the message with this name. */
+  done(name: string): string;
   submit: string;
   help: string;
 }
@@ -132,6 +132,7 @@ export function MessageDialog(props: {
   context?: TemporalWorkflowExtensionProps;
 }) {
   const { kind, text } = props;
+  const { t } = useTranslationRef(temporalTranslationRef);
   const userEntityRef = useUserEntityRef();
   const [name, setName] = useState(props.messageDefinitions[0]?.name ?? '');
   // The message definition names may come after the dialog opens.
@@ -208,11 +209,7 @@ export function MessageDialog(props: {
           )}
           {done && (
             <div data-testid={`workflow-${kind}-result`}>
-              <Alert
-                status="success"
-                icon
-                title={`${text.done} ${done.name}${text.doneSuffix}`}
-              />
+              <Alert status="success" icon title={text.done(done.name)} />
               {props.showResult !== false && (
                 <div className={tp('tp-dialog-result')}>
                   <Text as="h4" variant="title-x-small">
@@ -220,7 +217,7 @@ export function MessageDialog(props: {
                   </Text>
                   {done.result === undefined ? (
                     <Text variant="body-small" color="secondary">
-                      No result
+                      {t('messageDialog.noResult')}
                     </Text>
                   ) : (
                     <PayloadView

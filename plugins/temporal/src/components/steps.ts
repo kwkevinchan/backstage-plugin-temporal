@@ -22,6 +22,7 @@ import {
   isLocalActivityMarker,
   OPEN_STATUSES,
 } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { TemporalTranslate } from '../translation';
 import { deadlineText, formatDuration } from './format';
 
 const KIND_LABELS: Record<WorkflowNodeKind, string> = {
@@ -83,12 +84,13 @@ export interface StepTextOptions {
  * @alpha
  */
 export function stepSubtitle(
+  t: TemporalTranslate,
   node: WorkflowGraphNode,
   now: number = Date.now(),
   options: StepTextOptions = {},
 ): string {
   if (isOpenStep(node) && (node.waitingFor || node.deadline)) {
-    const deadline = node.deadline ? deadlineText(node.deadline, now) : '';
+    const deadline = node.deadline ? deadlineText(t, node.deadline, now) : '';
     const text = [node.waitingFor, deadline].filter(Boolean).join(' · ');
     return text.charAt(0).toLocaleUpperCase('en-US') + text.slice(1);
   }
@@ -96,8 +98,8 @@ export function stepSubtitle(
   if (node.kind === 'workflowStarted' || node.kind === 'workflowClosed') {
     if (node.status !== 'ContinuedAsNew' || !node.workflow?.runId) return '';
     return options.nextRun
-      ? `Continues in run ${options.nextRun}`
-      : 'Continues in a new run';
+      ? t('step.continuesInRun', { run: String(options.nextRun) })
+      : t('step.continuesInNewRun');
   }
   const duration =
     node.startTime && node.endTime && node.startTime !== node.endTime
@@ -112,6 +114,7 @@ export function stepSubtitle(
  * the wait times out.
  */
 export function stepBoxText(
+  t: TemporalTranslate,
   node: WorkflowGraphNode,
   now: number = Date.now(),
   options: StepTextOptions = {},
@@ -121,7 +124,7 @@ export function stepBoxText(
     node.deadline?.kind === 'timeout' &&
     node.waitingFor
   ) {
-    const left = deadlineText(node.deadline, now);
+    const left = deadlineText(t, node.deadline, now);
     return {
       title: node.waitingFor,
       subtitle: [
@@ -132,7 +135,7 @@ export function stepBoxText(
         .join(' · '),
     };
   }
-  const subtitle = stepSubtitle(node, now, options);
+  const subtitle = stepSubtitle(t, node, now, options);
   // A summary from the workflow reads better than the activity type; the
   // type stays in the subtitle.
   if (node.summary) {

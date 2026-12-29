@@ -46,7 +46,9 @@ import {
   WorkflowRunRef,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useControlEnabled } from './config';
+import { temporalTranslationRef } from '../translation';
 
 function specOf(entity: Entity | undefined) {
   if (!entity) return undefined;
@@ -64,6 +66,7 @@ function StartWorkflowDialog(props: {
 }) {
   const { entity } = props;
   const api = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const spec = specOf(entity);
   const example = entity ? getTemporalWorkflowExampleArgs(entity) : undefined;
   const [workflowId, setWorkflowId] = useState('');
@@ -117,8 +120,14 @@ function StartWorkflowDialog(props: {
         <Flex direction="column" gap="3">
           {spec && (
             <Text variant="body-small" color="secondary">
-              Starts {spec.workflowTypes[0]}
-              {spec.taskQueue ? ` on task queue ${spec.taskQueue}` : ''}.
+              {spec.taskQueue
+                ? t('startDialog.startsOnTaskQueue', {
+                    workflowType: spec.workflowTypes[0],
+                    taskQueue: spec.taskQueue,
+                  })
+                : t('startDialog.starts', {
+                    workflowType: spec.workflowTypes[0],
+                  })}
             </Text>
           )}
           {askType && (
@@ -133,9 +142,7 @@ function StartWorkflowDialog(props: {
           {askQueue && (
             <TextField
               label="Task queue"
-              description={
-                spec ? 'The workflow does not name a task queue.' : undefined
-              }
+              description={spec ? t('startDialog.noTaskQueue') : undefined}
               value={taskQueue}
               onChange={setTaskQueue}
               isRequired
@@ -144,7 +151,7 @@ function StartWorkflowDialog(props: {
           )}
           <TextField
             label="Workflow ID"
-            description="Leave empty to make one from the workflow type."
+            description={t('startDialog.workflowIdHelp')}
             value={workflowId}
             onChange={setWorkflowId}
           />

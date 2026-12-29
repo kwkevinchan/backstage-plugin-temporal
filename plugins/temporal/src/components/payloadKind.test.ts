@@ -15,29 +15,30 @@
  */
 
 import { undecodableInfo } from './payloadKind';
+import { t } from '../__testUtils__/translation';
 
 describe('undecodableInfo', () => {
   it('tells the five kinds apart', () => {
-    expect(undecodableInfo('binary/encrypted').label).toBe('Encrypted');
-    expect(undecodableInfo('binary/plain').label).toBe('Binary data');
-    expect(undecodableInfo('binary/protobuf').label).toBe('Protobuf binary');
-    expect(undecodableInfo('json/plain').label).toBe('Invalid JSON');
-    expect(undecodableInfo('json/protobuf').label).toBe('Invalid JSON');
-    expect(undecodableInfo('binary/custom').label).toBe('Custom encoding');
-    expect(undecodableInfo('').label).toBe('Custom encoding');
+    expect(undecodableInfo(t, 'binary/encrypted').label).toBe('Encrypted');
+    expect(undecodableInfo(t, 'binary/plain').label).toBe('Binary data');
+    expect(undecodableInfo(t, 'binary/protobuf').label).toBe('Protobuf binary');
+    expect(undecodableInfo(t, 'json/plain').label).toBe('Invalid JSON');
+    expect(undecodableInfo(t, 'json/protobuf').label).toBe('Invalid JSON');
+    expect(undecodableInfo(t, 'binary/custom').label).toBe('Custom encoding');
+    expect(undecodableInfo(t, '').label).toBe('Custom encoding');
   });
 
   it('names the key ID and the message type when metadata has them', () => {
     expect(
-      undecodableInfo('binary/encrypted', { 'encryption-key-id': 'key-1' })
+      undecodableInfo(t, 'binary/encrypted', { 'encryption-key-id': 'key-1' })
         .description,
     ).toContain('key ID key-1');
     expect(
-      undecodableInfo('binary/protobuf', { messageType: 'acme.Order' })
+      undecodableInfo(t, 'binary/protobuf', { messageType: 'acme.Order' })
         .description,
     ).toContain('acme.Order');
-    expect(undecodableInfo('binary/encrypted', {}).description).not.toContain(
-      'key ID',
-    );
+    expect(
+      undecodableInfo(t, 'binary/encrypted', {}).description,
+    ).not.toContain('key ID');
   });
 });

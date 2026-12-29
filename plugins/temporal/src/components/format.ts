@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import type { TemporalTranslate } from '../translation';
+
 export function formatTime(iso?: string): string {
   if (!iso) return '';
   const date = new Date(iso);
@@ -49,14 +51,20 @@ export function formatMilliseconds(ms: number): string {
  * @alpha
  */
 export function deadlineText(
+  t: TemporalTranslate,
   deadline: { time: string; kind: 'fires' | 'timeout' },
   now: number = Date.now(),
 ): string {
   const at = new Date(deadline.time).getTime();
   if (Number.isNaN(at)) return '';
-  const verb = deadline.kind === 'timeout' ? 'times out' : 'fires';
   const left = Math.ceil((at - now) / 1000);
-  return left > 0 ? `${verb} in ${formatSeconds(left)}` : `${verb} now`;
+  const time = formatSeconds(left);
+  if (deadline.kind === 'timeout') {
+    return left > 0
+      ? t('deadline.timesOutIn', { time })
+      : t('deadline.timesOutNow');
+  }
+  return left > 0 ? t('deadline.firesIn', { time }) : t('deadline.firesNow');
 }
 
 function formatSeconds(totalSeconds: number): string {

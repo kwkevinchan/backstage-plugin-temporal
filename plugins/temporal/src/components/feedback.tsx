@@ -14,30 +14,19 @@
  * limitations under the License.
  */
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Alert, Skeleton, Flex } from '@backstage/ui';
-
-function errorMessage(error: Error): string {
-  const cause = (error as { cause?: unknown }).cause;
-  const causeMessage =
-    cause &&
-    typeof cause === 'object' &&
-    'message' in cause &&
-    typeof cause.message === 'string'
-      ? cause.message
-      : undefined;
-  if (causeMessage && !causeMessage.startsWith('Request failed with status ')) {
-    return causeMessage;
-  }
-  return error.message;
-}
+import { temporalTranslationRef } from '../translation';
+import { describeError } from './describeError';
 
 /**
- * An error from the backend, with its message.
+ * An error from the backend, with what it says in the language of the user.
  *
  * @alpha
  */
 export function ErrorAlert(props: { error: Error; title?: string }) {
-  const message = errorMessage(props.error);
+  const { t } = useTranslationRef(temporalTranslationRef);
+  const message = describeError(t, props.error);
   return (
     <Alert
       status="danger"
@@ -55,12 +44,13 @@ export function ErrorAlert(props: { error: Error; title?: string }) {
  * @alpha
  */
 export function Loading(props: { rows?: number; label?: string }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   return (
     <Flex
       direction="column"
       gap="2"
       role="progressbar"
-      aria-label={props.label ?? 'Loading'}
+      aria-label={props.label ?? t('loading.label')}
     >
       {Array.from({ length: props.rows ?? 3 }, (_, i) => (
         <Skeleton key={i} width="100%" height={20} />

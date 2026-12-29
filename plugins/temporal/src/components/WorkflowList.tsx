@@ -16,6 +16,7 @@
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import {
   isTemporalWorkflowEntityRef,
@@ -39,6 +40,7 @@ import {
 import { WorkflowListActions } from './WorkflowListActions';
 import { statusLabel } from './status';
 import { useRefreshLock } from './useRefreshLock';
+import { temporalTranslationRef } from '../translation';
 
 /**
  * Switch of the workflow lists: off lists only the latest run of a workflow
@@ -59,12 +61,13 @@ export function AllRunsSwitch(props: {
 
 /** Notice when a page of the list could not be opened again. */
 export function LostPageNotice(props: { page?: number }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   if (!props.page) return null;
   return (
     <Alert
       status="info"
       icon
-      title={`Page ${props.page} could not be opened again, so the first page is shown.`}
+      title={t('workflowList.lostPage', { page: String(props.page) })}
       style={{ marginBottom: 12 }}
       data-testid="list-lost-page"
     />
@@ -75,13 +78,17 @@ export function LostPageNotice(props: { page?: number }) {
 function RelatedWorkflowsTruncationNotice(props: {
   relatedWorkflows?: RelatedWorkflows;
 }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   const related = props.relatedWorkflows;
   if (!related || related.total <= related.queried) return null;
   return (
     <Alert
       status="info"
       icon
-      title={`Showing executions of the first ${related.queried} of ${related.total} workflow types. Open a workflow type above to see its executions.`}
+      title={t('workflowList.relatedTruncated', {
+        queried: String(related.queried),
+        total: String(related.total),
+      })}
       style={{ marginBottom: 12 }}
       data-testid="related-workflows-truncated"
     />
@@ -94,6 +101,7 @@ export function WorkflowList(props: {
 }) {
   const { entity } = useEntity();
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const entityRef = stringifyEntityRef(entity);
   // Filters, page and page size live in the URL, so they are kept when a
   // workflow is opened and the user comes back.
@@ -167,8 +175,8 @@ export function WorkflowList(props: {
             pending={loading}
             emptyText={
               status
-                ? `No workflows with status ${statusLabel(status)}.`
-                : 'No Temporal workflows were found for this entity.'
+                ? t('workflowList.emptyStatus', { status: statusLabel(status) })
+                : t('workflowList.empty')
             }
           />
         )}

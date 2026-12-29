@@ -39,10 +39,14 @@ import { tp } from '../styles';
 import { workflowLink } from '../WorkflowRunsTable';
 import { WorkflowStatusLabel } from '../WorkflowStatusLabel';
 import { isFailure, isOverview, RowNumbers } from './rowNumbers';
+import type { TemporalTranslate } from '../../translation';
 
-export const COUNTS_HELP =
-  `Running now / completed in the last ${OVERVIEW_WINDOW_DAYS} days / failed, timed out or terminated in the last ${OVERVIEW_WINDOW_DAYS} days. ` +
-  "Approximate: Temporal's visibility store is eventually consistent, and the numbers are up to a minute old.";
+/** What the three numbers of the counts column are. */
+export function countsHelp(t: TemporalTranslate): string {
+  return t('workflowTypesList.countsHelp', {
+    days: String(OVERVIEW_WINDOW_DAYS),
+  });
+}
 
 /** A column that the Columns menu adds. */
 export type Optional = 'lifecycle' | 'source' | 'usedBy' | 'tags';
@@ -101,14 +105,14 @@ function RunLink(props: { run: WorkflowTypeOverviewRun; time?: string }) {
   );
 }
 
-function Counts(props: { overview: WorkflowTypeOverview }) {
+function Counts(props: { overview: WorkflowTypeOverview; help: string }) {
   const { running, completed, failed } = props.overview;
   const tone = (value: number, active: string) =>
     tp('tp-overview-count', value > 0 ? active : 'tp-tone-neutral');
   return (
     <span
       className={tp('tp-overview-counts')}
-      title={COUNTS_HELP}
+      title={props.help}
       data-testid="overview-counts"
     >
       <span className={tone(running, 'tp-tone-info')}>{running}</span>
@@ -148,13 +152,14 @@ function numbersCell(
  * ones picked in the Columns menu.
  */
 export function workflowTypeColumns(options: {
+  t: TemporalTranslate;
   columns: Set<Optional>;
   /** The namespace of an entity that names none. */
   defaultNamespace: string;
   /** Reads the numbers of a row again. */
   retry(ref: string): void;
 }): ColumnDef[] {
-  const { columns, defaultNamespace, retry } = options;
+  const { t, columns, defaultNamespace, retry } = options;
   const columnDefs: ColumnDef[] = [
     {
       id: 'name',
@@ -204,7 +209,7 @@ export function workflowTypeColumns(options: {
     {
       id: 'counts',
       title: 'Running / Completed / Failed',
-      help: COUNTS_HELP,
+      help: countsHelp(t),
       cell: (entity, n) => {
         const ref = stringifyEntityRef(entity);
         const rowError = isFailure(n)
@@ -228,7 +233,9 @@ export function workflowTypeColumns(options: {
             </Flex>
           );
         }
-        return numbersCell(n, o => <Counts overview={o} />);
+        return numbersCell(n, o => (
+          <Counts overview={o} help={countsHelp(t)} />
+        ));
       },
     },
     {
@@ -243,7 +250,7 @@ export function workflowTypeColumns(options: {
             </Flex>
           ) : (
             <Text variant="body-small" color="secondary">
-              No runs
+              {t('workflowTypesList.noRuns')}
             </Text>
           ),
         ),
@@ -251,7 +258,7 @@ export function workflowTypeColumns(options: {
     {
       id: 'duration',
       title: 'Average (last 50)',
-      help: 'Mean duration of the closed runs among the 50 most recent runs.',
+      help: t('workflowTypesList.averageHelp'),
       cell: (_entity, n) =>
         numbersCell(n, o => (
           <Text variant="body-small">

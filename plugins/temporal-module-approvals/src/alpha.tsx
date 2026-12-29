@@ -39,6 +39,8 @@ import {
  * @packageDocumentation
  */
 
+export { temporalApprovalsTranslationRef } from './translation';
+
 const approvalsRouteRef = convertLegacyRouteRef(temporalApprovalsRouteRef);
 const myRequestsRouteRef = convertLegacyRouteRef(temporalMyRequestsRouteRef);
 

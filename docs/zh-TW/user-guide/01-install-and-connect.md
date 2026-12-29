@@ -145,6 +145,50 @@
 
 ![側邊欄 Temporal 頁的 Workflows 分頁，列出 TemporalWorkflow 實體與執行次數。編號 8 標示側邊欄的 Temporal 連結。](../../images/user-guide/ug-01-temporal-page.excalidraw.svg)
 
+## 語言
+
+前端外掛內建英文與繁體中文（`zh-TW`）文字，你不用註冊。
+外掛會翻譯說明、空狀態、錯誤與確認問句。下列文字維持英文：
+
+- 按鈕、表頭與狀態值
+- Temporal 名詞
+- 審核通知
+
+app 提供其他語言之前，Backstage 只顯示英文。語言代碼必須是 `zh-TW`。
+
+### 新前端系統的語言設定
+
+在 `app-config.yaml` 設定語言：
+
+```yaml
+app:
+  extensions:
+    - api:app/app-language:
+        config:
+          availableLanguages: [en, zh-TW]
+          defaultLanguage: zh-TW
+```
+
+### 舊前端系統的語言設定
+
+在 `packages/app/src/App.tsx` 設定語言：
+
+```ts
+const app = createApp({
+  __experimentalTranslations: {
+    availableLanguages: ['en', 'zh-TW'],
+    defaultLanguage: 'zh-TW',
+  },
+  // ...
+});
+```
+
+### 使用自己的文字
+
+每個前端套件都從 `./alpha` 匯出自己的翻譯 ref，例如 `temporalTranslationRef`。
+若你為某個 ref 註冊自己的 `zh-TW` 文字，它會整組取代該套件內建的文字。
+Backstage 不會合併兩組文字。你沒寫的文字會顯示英文。
+
 ## 結果
 
 - 後端在 `/api/temporal` 提供讀取、Query 與操作路由，並註冊 `TemporalWorkflow` catalog kind。

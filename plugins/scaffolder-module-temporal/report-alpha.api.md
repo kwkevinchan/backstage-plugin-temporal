@@ -14,10 +14,23 @@ import { JSX as JSX_2 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { ScaffolderTemplateOutputsComponent } from '@backstage/plugin-scaffolder-react/alpha';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 
 // @alpha
 const _default: FrontendModule;
 export default _default;
+
+// @alpha
+export const scaffolderTemporalTranslationRef: TranslationRef<
+  'plugin.scaffolder-module-temporal',
+  {
+    readonly 'workflowPicker.loading': 'Loading workflows…';
+    readonly 'workflowPicker.empty': 'No workflow matches.';
+    readonly 'workflowPicker.choose': 'Choose a workflow';
+    readonly 'workflowPicker.loadError': 'Could not load workflows';
+    readonly 'workflowPicker.listError': 'The workflows could not be listed: {{message}}';
+  }
+>;
 
 // @alpha
 export const temporalTasksAutoRedirectExtension: OverridableExtensionDefinition<{

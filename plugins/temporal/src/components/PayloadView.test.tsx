@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { PayloadView } from './PayloadView';
 import { undecodablePayloads } from '../testData';
+import { render } from '../__testUtils__/render';
 
 function shown(payload: unknown): string {
   const { container, unmount } = render(

@@ -16,11 +16,12 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { themes, UnifiedThemeProvider } from '@backstage/theme';
 import { graphResponse } from '../testData';
 import { WorkflowGraph } from './graph/WorkflowGraph';
 import { StepDrawer } from './StepDrawer';
+import { render } from '../__testUtils__/render';
 
 describe('light and dark themes', () => {
   it('takes every color of the plugin styles from theme tokens', () => {

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { WorkflowGraphNode } from '@kwkevinchan/backstage-plugin-temporal-common';
 import {
   Cell,
@@ -33,6 +34,7 @@ import {
   stepSubtitle,
 } from './steps';
 import { WorkflowStatusLabel } from './WorkflowStatusLabel';
+import { temporalTranslationRef } from '../translation';
 
 /**
  * The steps of a run as a table, in event order. Selecting a row opens the
@@ -42,6 +44,7 @@ export function StepsTable(props: {
   steps: WorkflowGraphNode[];
   onSelect(id: string): void;
 }) {
+  const { t } = useTranslationRef(temporalTranslationRef);
   const steps = props.steps.filter(s => !s.internal && !isMarkerStep(s));
   return (
     <TableRoot
@@ -58,7 +61,9 @@ export function StepsTable(props: {
         <Column>Notes</Column>
       </TableHeader>
       <TableBody
-        renderEmptyState={() => <Text color="secondary">No steps</Text>}
+        renderEmptyState={() => (
+          <Text color="secondary">{t('stepsTable.empty')}</Text>
+        )}
       >
         {steps.map(step => (
           <Row key={step.id} id={step.id}>
@@ -89,7 +94,7 @@ export function StepsTable(props: {
             <Cell>
               <Text variant="body-small" color="secondary">
                 {step.failure?.message ??
-                  (isOpenStep(step) ? stepSubtitle(step) : '')}
+                  (isOpenStep(step) ? stepSubtitle(t, step) : '')}
               </Text>
             </Cell>
           </Row>

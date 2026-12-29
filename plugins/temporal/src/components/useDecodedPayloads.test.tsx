@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { TestApiProvider } from '@backstage/test-utils';
 import {
   temporalApiRef,
@@ -23,6 +23,7 @@ import {
   type TemporalCodecApi,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
 import { PayloadView } from './PayloadView';
+import { render } from '../__testUtils__/render';
 
 function b64(text: string): string {
   return Buffer.from(text, 'utf8').toString('base64');

@@ -15,14 +15,11 @@
  */
 
 import { useId } from 'react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { ButtonIcon, Tooltip, TooltipTrigger } from '@backstage/ui';
 import { RiInformationLine } from '@remixicon/react';
 import { tp } from './styles';
-
-/** What a run of a workflow that continues as new is, in one sentence. */
-export const RUN_HELP =
-  'This workflow continued as new: long workflows restart as a new run ' +
-  '(same Workflow ID, new Run ID) to keep their history small.';
+import { temporalTranslationRef } from '../translation';
 
 /**
  * An info button that explains runs of a workflow that continues as new.
@@ -31,6 +28,7 @@ export const RUN_HELP =
  */
 export function RunHelp() {
   const id = useId();
+  const { t } = useTranslationRef(temporalTranslationRef);
   return (
     <span className={tp('tp-help')}>
       <TooltipTrigger delay={200}>
@@ -42,10 +40,10 @@ export function RunHelp() {
           aria-describedby={id}
           data-testid="run-help"
         />
-        <Tooltip>{RUN_HELP}</Tooltip>
+        <Tooltip>{t('runHelp.text')}</Tooltip>
       </TooltipTrigger>
       <span id={id} hidden>
-        {RUN_HELP}
+        {t('runHelp.text')}
       </span>
     </span>
   );

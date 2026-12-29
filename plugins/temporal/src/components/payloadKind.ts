@@ -15,6 +15,7 @@
  */
 
 import type { JsonObject } from '@backstage/types';
+import type { TemporalTranslate } from '../translation';
 
 /** What to tell the user about a payload the plugin cannot decode. */
 interface UndecodableInfo {
@@ -35,6 +36,7 @@ function text(value: unknown): string | undefined {
  * converter.
  */
 export function undecodableInfo(
+  t: TemporalTranslate,
   encoding: string,
   metadata?: JsonObject,
 ): UndecodableInfo {
@@ -43,35 +45,35 @@ export function undecodableInfo(
       const keyId = text(metadata?.['encryption-key-id']);
       return {
         label: 'Encrypted',
-        description: `Encrypted by a payload codec${
-          keyId ? ` (key ID ${keyId})` : ''
-        }. The plugin does not decrypt payloads.`,
+        description: keyId
+          ? t('payloadView.encryptedWithKey', { keyId })
+          : t('payloadView.encrypted'),
       };
     }
     case 'binary/plain':
       return {
         label: 'Binary data',
-        description: 'Not text, so only its size is shown.',
+        description: t('payloadView.notText'),
       };
     case 'binary/protobuf': {
       const type = text(metadata?.messageType);
       return {
         label: 'Protobuf binary',
-        description: `${
-          type ? `Message type ${type}. ` : ''
-        }Reading it needs the protobuf schema.`,
+        description: type
+          ? t('payloadView.protobufWithType', { type })
+          : t('payloadView.protobuf'),
       };
     }
     case 'json/plain':
     case 'json/protobuf':
       return {
         label: 'Invalid JSON',
-        description: 'The content is not valid JSON.',
+        description: t('payloadView.invalidJson'),
       };
     default:
       return {
         label: 'Custom encoding',
-        description: 'Encoded by a payload codec or a custom data converter.',
+        description: t('payloadView.custom'),
       };
   }
 }

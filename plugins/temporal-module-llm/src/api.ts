@@ -30,6 +30,13 @@ import {
 export const LLM_MODULE_MISSING_MESSAGE =
   'The Temporal backend serves no LLM call records: add @kwkevinchan/backstage-plugin-temporal-backend-module-llm to the backend';
 
+/** Has a class of its own, so that the panel can translate it. */
+export class LlmModuleMissingError extends Error {
+  constructor() {
+    super(LLM_MODULE_MISSING_MESSAGE);
+  }
+}
+
 /**
  * Fetches full model-call records from
  * `@kwkevinchan/backstage-plugin-temporal-backend-module-llm`.
@@ -65,7 +72,7 @@ export class LlmCallClient implements LlmCallSource {
     )}${qs ? `?${qs}` : ''}`;
     const response = await this.apis.fetchApi.fetch(url);
     if (response.status === 404 && !(await hasErrorBody(response.clone()))) {
-      throw new Error(LLM_MODULE_MISSING_MESSAGE);
+      throw new LlmModuleMissingError();
     }
     if (!response.ok) throw await ResponseError.fromResponse(response);
     return (await response.json()) as WorkflowLlmCallResponse;

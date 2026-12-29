@@ -23,6 +23,7 @@ import {
   useApiHolder,
   useRouteRef,
 } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import type { JsonValue } from '@backstage/types';
 import { Alert, Button, Flex, Text } from '@backstage/ui';
 import { temporalPlugin } from '@kwkevinchan/backstage-plugin-temporal';
@@ -46,6 +47,7 @@ import {
   resolveItemApprovers,
   toApprovalMessageDefinition,
 } from './approvalModel';
+import { temporalApprovalsTranslationRef } from '../translation';
 
 function useTemporalRootPath(): string {
   try {
@@ -72,6 +74,7 @@ export function ApprovalDrawer(props: {
   const { item, userEntityRef, onClose, onDecided } = props;
   const { workflow, entityInfo, approval } = item;
   const temporalApi = useApi(temporalApiRef);
+  const { t } = useTranslationRef(temporalApprovalsTranslationRef);
   const configApi = useApi(configApiRef);
   const apiHolder = useApiHolder();
   const alertApi = apiHolder.get(alertApiRef);
@@ -176,6 +179,17 @@ export function ApprovalDrawer(props: {
     approval?.summaryQuery,
   ]);
 
+  const sentText = (workflowId: string): string => {
+    const label = isSingleAction
+      ? approval?.approve.label
+      : approval?.[decisionMode]?.label;
+    if (label) return t('approvalDrawer.sent', { label, workflowId });
+    if (isSingleAction) return t('approvalDrawer.sentResponse', { workflowId });
+    return decisionMode === 'approve'
+      ? t('approvalDrawer.sentApproval', { workflowId })
+      : t('approvalDrawer.sentRejection', { workflowId });
+  };
+
   const submitDecision = async () => {
     if (!activeAction || 'error' in parsedArgs) return;
     const args = buildDecisionArgs({
@@ -207,15 +221,8 @@ export function ApprovalDrawer(props: {
           { entityRef },
         );
       }
-      const dualSentLabel =
-        decisionMode === 'approve'
-          ? approval?.approve.label || 'Approval'
-          : approval?.reject?.label || 'Rejection';
-      const sentLabel = isSingleAction
-        ? approval?.approve.label || 'Response'
-        : dualSentLabel;
       alertApi?.post({
-        message: `${sentLabel} sent for ${workflow.workflowId}.`,
+        message: sentText(workflow.workflowId),
         severity: 'success',
         display: 'transient',
       });
@@ -281,18 +288,14 @@ export function ApprovalDrawer(props: {
         </div>
 
         {!approval && (
-          <Alert
-            status="info"
-            icon
-            title="This workflow type does not configure spec.approval. Open the workflow graph to send signals or updates."
-          />
+          <Alert status="info" icon title={t('approvalDrawer.notConfigured')} />
         )}
 
         {approval && !controlsEnabled && (
           <Alert
             status="info"
             icon
-            title="Workflow controls are disabled (temporal.control.enabled is false)."
+            title={t('approvalDrawer.controlsDisabled')}
           />
         )}
 

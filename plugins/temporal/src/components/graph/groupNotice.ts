@@ -15,6 +15,7 @@
  */
 
 import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
+import type { TemporalTranslate } from '../../translation';
 import { FRAME_LIMIT, GroupedLayout } from './eventGroups';
 
 /*
@@ -22,42 +23,50 @@ import { FRAME_LIMIT, GroupedLayout } from './eventGroups';
  * or the defaults wanted, with the reason.
  */
 
-const ELSEWHERE = 'The Timeline and the Event Groups tab show every group.';
-
-function names(groups: WorkflowEventGroup[]): string {
-  const quoted = groups.map(g => `“${g.name}”`);
-  return quoted.length > 2
-    ? `${quoted.slice(0, 2).join(', ')} and ${quoted.length - 2} more`
-    : quoted.join(' and ');
+function names(t: TemporalTranslate, groups: WorkflowEventGroup[]): string {
+  const [first, second] = groups.map(g => g.name);
+  if (groups.length === 1) return t('groupNotice.oneName', { name: first });
+  return groups.length > 2
+    ? t('groupNotice.severalNames', {
+        first,
+        second,
+        more: String(groups.length - 2),
+      })
+    : t('groupNotice.twoNames', { first, second });
 }
 
 /** Why groups of a laid out graph are labels instead of frames. */
-export function layoutNotices(groups: GroupedLayout | undefined): string[] {
+export function layoutNotices(
+  t: TemporalTranslate,
+  groups: GroupedLayout | undefined,
+): string[] {
   if (!groups) return [];
   if (groups.notice === 'failed') {
-    return [
-      `The frames of the event groups could not be laid out, so every group is shown as labels on its steps. ${ELSEWHERE}`,
-    ];
+    return [t('groupNotice.framesFailed')];
   }
   const lines: string[] = [];
   if (groups.notice === 'tooLarge') {
-    lines.push(
-      `The graph is too long to lay out with frames, so expanded groups are shown as labels on their steps. ${ELSEWHERE}`,
-    );
+    lines.push(t('groupNotice.tooLong'));
   }
   if (groups.tooBig.length > 0) {
     lines.push(
-      `${names(groups.tooBig)} ${
-        groups.tooBig.length === 1 ? 'holds' : 'hold'
-      } more than ${FRAME_LIMIT} boxes, so ${
-        groups.tooBig.length === 1 ? 'it is' : 'they are'
-      } shown as labels on the steps instead of a frame.`,
+      t('groupNotice.tooBig', {
+        count: groups.tooBig.length,
+        names: names(t, groups.tooBig),
+        limit: String(FRAME_LIMIT),
+      }),
     );
   }
   return lines;
 }
 
 /** Why a group the user expanded stays collapsed. */
-export function refusedNotice(group: WorkflowEventGroup): string {
-  return `“${group.name}” could not be expanded: the groups you expanded already hold ${FRAME_LIMIT} boxes. Collapse one of them, or see the steps in the Timeline or the Event Groups tab.`;
+export function refusedNotice(
+  t: TemporalTranslate,
+  group: WorkflowEventGroup,
+): string {
+  return t('groupNotice.refused', {
+    name: group.name,
+    limit: String(FRAME_LIMIT),
+  });
 }

@@ -15,11 +15,12 @@
  */
 
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import type { WorkflowGraphResponse } from '@kwkevinchan/backstage-plugin-temporal-common';
 import type { WorkflowEventGroup } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { timelineNodes, TIMELINE_T0 as T0 } from '../../testData';
 import { WorkflowTimeline } from './WorkflowTimeline';
+import { render } from '../../__testUtils__/render';
 
 const graph: WorkflowGraphResponse = {
   status: 'Running',

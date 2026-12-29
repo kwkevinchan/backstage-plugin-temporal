@@ -15,12 +15,14 @@
  */
 
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { ButtonLink, Flex, Text } from '@backstage/ui';
 import { RiCloudLine, RiExternalLinkLine } from '@remixicon/react';
 import type { ExternalPayload } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { CopyButton } from './CopyButton';
 import { externalObjectUrl } from './externalStorage';
 import { tp } from './styles';
+import { temporalTranslationRef } from '../translation';
 
 /** `1536` becomes `1.5 KB`. */
 export function formatBytes(bytes: number): string {
@@ -47,6 +49,7 @@ export function ExternalPayloadView(props: { external: ExternalPayload }) {
   const { external } = props;
   const location = `${external.store}://${external.bucket}/${external.key}`;
   const config = useApi(configApiRef);
+  const { t } = useTranslationRef(temporalTranslationRef);
   const url = externalObjectUrl(
     config.getOptionalString('temporal.externalStorage.objectUrl'),
     external,
@@ -55,7 +58,7 @@ export function ExternalPayloadView(props: { external: ExternalPayload }) {
     <div className={tp('tp-external')} data-testid="external-payload">
       <Flex align="center" gap="2" style={{ flexWrap: 'wrap' }}>
         <RiCloudLine size={16} aria-hidden />
-        <Text variant="body-small">Stored in External Storage</Text>
+        <Text variant="body-small">{t('externalPayload.stored')}</Text>
         {external.size > 0 && (
           <Text variant="body-small" color="secondary">
             {formatBytes(external.size)}
