@@ -95,7 +95,7 @@ const messages = {
     '「{{first}}」、「{{second}}」和另外 {{more}} 個 group',
   'groupNotice.tooBig_one': null,
   'groupNotice.tooBig_other':
-    '{{names}}的方塊超過 {{limit}} 個，所以以標籤顯示在步驟上，不畫外框。',
+    '{{names}} 的方塊超過 {{limit}} 個，所以以標籤顯示在步驟上，不畫外框。',
   'groupNotice.tooLong':
     '流程圖太長，無法畫出外框，所以展開的 group 以標籤顯示在步驟上。Timeline 和 Event Groups 分頁會顯示所有 group。',
   'groupNotice.twoNames': '「{{first}}」和「{{second}}」',
