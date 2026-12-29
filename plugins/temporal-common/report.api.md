@@ -523,6 +523,12 @@ export type WorkflowControlOperation =
   | 'unpause';
 
 // @public
+export interface WorkflowCurrentMessage {
+  message?: WorkflowTextMessage;
+  step?: string;
+}
+
+// @public
 export interface WorkflowDeadline {
   kind: 'fires' | 'timeout';
   time: string;
@@ -620,6 +626,7 @@ export interface WorkflowGraphNode {
   stepId?: string;
   summary?: string;
   waitingFor?: string;
+  waitingForMessage?: WorkflowTextMessage;
   workflow?: {
     namespace: string;
     workflowId: string;
@@ -632,6 +639,8 @@ export interface WorkflowGraphResponse {
   completedSteps: number;
   current?: string;
   currentDeadline?: WorkflowDeadline;
+  currentMessages?: WorkflowCurrentMessage[];
+  currentMore?: number;
   // (undocumented)
   edges: WorkflowGraphEdge[];
   // Warning: (ae-forgotten-export) The symbol "WorkflowEventGroup" needs to be exported by the entry point index.d.ts
@@ -776,6 +785,8 @@ export interface WorkflowProgressResponse {
   completedSteps: number;
   current?: string;
   currentDeadline?: WorkflowDeadline;
+  currentMessages?: WorkflowCurrentMessage[];
+  currentMore?: number;
   status: WorkflowStatus;
   totalSteps: number;
   truncated: boolean;
@@ -872,6 +883,13 @@ export interface WorkflowSummary {
   // (undocumented)
   workflowType: string;
   workflowTypeEntityRef?: string;
+}
+
+// @public
+export interface WorkflowTextMessage {
+  // (undocumented)
+  code: string;
+  params?: Record<string, string>;
 }
 
 // @public
