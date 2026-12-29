@@ -118,9 +118,9 @@ export const temporalApprovalStepExtensionBlueprint: OverridableExtensionDefinit
 export const temporalApprovalsTranslationRef: TranslationRef<
   'plugin.temporal-module-approvals',
   {
-    readonly 'approvalDrawer.sent': '{{label}} sent for {{workflowId}}.';
     readonly 'approvalDrawer.controlsDisabled': 'Workflow controls are disabled (temporal.control.enabled is false).';
     readonly 'approvalDrawer.notConfigured': 'This workflow type does not configure spec.approval. Open the workflow graph to send signals or updates.';
+    readonly 'approvalDrawer.sent': '{{label}} sent for {{workflowId}}.';
     readonly 'approvalDrawer.sentApproval': 'Approval sent for {{workflowId}}.';
     readonly 'approvalDrawer.sentRejection': 'Rejection sent for {{workflowId}}.';
     readonly 'approvalDrawer.sentResponse': 'Response sent for {{workflowId}}.';

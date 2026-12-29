@@ -27,8 +27,8 @@ export const scaffolderTemporalTranslationRef: TranslationRef<
     readonly 'workflowPicker.loading': 'Loading workflows…';
     readonly 'workflowPicker.empty': 'No workflow matches.';
     readonly 'workflowPicker.choose': 'Choose a workflow';
-    readonly 'workflowPicker.listError': 'The workflows could not be listed: {{message}}';
     readonly 'workflowPicker.loadError': 'Could not load workflows';
+    readonly 'workflowPicker.listError': 'The workflows could not be listed: {{message}}';
   }
 >;
 
