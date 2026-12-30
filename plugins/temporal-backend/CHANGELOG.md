@@ -1,5 +1,36 @@
 # @kwkevinchan/backstage-plugin-temporal-backend
 
+## 0.6.1
+
+### Patch Changes
+
+- 1d4ff80: `spec.approval.allowSelfApproval: false` on a `TemporalWorkflow` entity makes
+  the backend refuse the approve Signal or Update from the user who started the
+  run. The default is `true`. It needs
+  `temporal.searchAttributes.initiator`.
+- 1d4ff80: **Behavior change:** the approvals pages use the `TemporalWorkflow` entity a run
+  records, else the one of its namespace, workflow type and task queue. When more
+  than one matches, no decision is offered. The drawer shows the entity, the
+  message and its fixed arguments before sending.
+- 1d4ff80: Tighten the permission checks of operations. **Behavior change:**
+
+  - An operation on a workflow (signal, update, cancel, terminate, rerun, pause,
+    unpause, query and custom actions) now also needs the permission on the entity
+    the workflow records in `temporal.searchAttributes.entityRef`, when that is not
+    the entity it is opened with.
+  - Starting a workflow from an entity now needs the entity to declare both a
+    workflow type and a task queue.
+
+- 1d4ff80: **Behavior change:** the definition endpoint returns only the error for a file
+  that is not a valid definition, without its text, parsed data or tasks. A file
+  of an unsupported DSL version no longer shows a graph.
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.6.1
+  - @kwkevinchan/backstage-plugin-temporal-node@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

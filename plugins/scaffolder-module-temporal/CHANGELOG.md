@@ -1,5 +1,19 @@
 # @kwkevinchan/backstage-plugin-scaffolder-module-temporal
 
+## 0.6.1
+
+### Patch Changes
+
+- 1d4ff80: **Behavior change:** the automatic redirect after a Scaffolder task, and the
+  links of finished tasks on My Requests, only go to same-origin pages under the
+  Temporal page (`/temporal`, or `temporal.pagePath`).
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.6.1
+  - @kwkevinchan/backstage-plugin-temporal-react@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes
