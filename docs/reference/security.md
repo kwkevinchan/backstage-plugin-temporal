@@ -87,7 +87,8 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     integration-backed entry omits `paths`. `serverless-workflow` definitions read only `.yaml` and `.yml` files
     within the allowed scope (the entity's repository/folder for relative
     targets, or the allowed `host` and `paths` for absolute URLs) up to
-    `maxBytes`, and return their text only when they are valid definitions. Successful
+    `maxBytes`, and return their text, parsed data and tasks only when they are
+    valid definitions. Successful
     URL reads are cached in memory for `definitions.cacheTtlSeconds` (default 30 s, per
     process), and concurrent and per-minute reads are capped, so page views do not use
     up the API quota of the source host. `file:` targets

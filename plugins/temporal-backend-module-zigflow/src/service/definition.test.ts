@@ -1670,6 +1670,27 @@ describe('DefinitionReader', () => {
     }
   });
 
+  it('returns nothing from a file that is not a valid definition', async () => {
+    const reader = readerOf(
+      jest.fn(async () => ({
+        buffer: async () =>
+          Buffer.from(
+            'apiVersion: v1\nkind: Secret\nstringData:\n  password: not-a-real-password\n',
+          ),
+      })),
+      { allow: [{ host: 'raw.example.com' }] },
+    );
+    const result = await reader.read(
+      entity(),
+      spec('https://raw.example.com/values.yaml'),
+    );
+    expect(result.error?.kind).toBe('format');
+    expect(result.content).toBeUndefined();
+    expect(result.document).toBeUndefined();
+    expect(result.tasks).toEqual([]);
+    expect(JSON.stringify(result)).not.toContain('not-a-real-password');
+  });
+
   describe('a file that is replaced after it is checked', () => {
     const FOLDER_ERROR = {
       kind: 'read',
