@@ -288,7 +288,15 @@ export function ApprovalDrawer(props: {
         </div>
 
         {!approval && (
-          <Alert status="info" icon title={t('approvalDrawer.notConfigured')} />
+          <Alert
+            status={item.ambiguous ? 'warning' : 'info'}
+            icon
+            title={
+              item.ambiguous
+                ? t('approvalDrawer.ambiguous')
+                : t('approvalDrawer.notConfigured')
+            }
+          />
         )}
 
         {approval && !controlsEnabled && (
@@ -319,6 +327,17 @@ export function ApprovalDrawer(props: {
                 </Button>
               </Flex>
             )}
+
+            <Text as="p" variant="body-x-small" color="secondary">
+              {t('approvalDrawer.sends', {
+                kind: activeAction.kind,
+                name: activeAction.name,
+                entityRef: entityInfo?.entityRef ?? '—',
+                args: activeAction.args
+                  ? JSON.stringify(activeAction.args)
+                  : '—',
+              })}
+            </Text>
 
             <SchemaArgsField
               key={`${workflow.runId}:${

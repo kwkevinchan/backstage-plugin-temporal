@@ -64,7 +64,13 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     declared entities (and matched `TemporalWorkflow` entities for
     `dependsOn`), so restrict who can register or edit catalog entities:
     someone who can register an entity that points at a task queue can read
-    every workflow on it, inputs and results included.
+    every workflow on it, inputs and results included, and with a policy that
+    goes by the entity (such as `isEntityOwner`) can also operate them.
+    A workflow that records an entity in `searchAttributes.entityRef` is only
+    operated when the policy allows the operation on that entity too, so
+    configure that attribute. A workflow without it is protected only by who
+    can register entities. Starting from an entity needs the entity to declare
+    a workflow type and a task queue.
   - **Search attributes trust anyone who can write to Temporal.**
     `temporal.searchAttributes.entityRef` and `temporal.searchAttributes.initiator`
     are trusted by entity ownership matching and the `IS_INITIATOR` permission
@@ -81,7 +87,8 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     integration-backed entry omits `paths`. `serverless-workflow` definitions read only `.yaml` and `.yml` files
     within the allowed scope (the entity's repository/folder for relative
     targets, or the allowed `host` and `paths` for absolute URLs) up to
-    `maxBytes`, and return their text only when they are valid definitions. Successful
+    `maxBytes`, and return their text, parsed data and tasks only when they are
+    valid definitions. Successful
     URL reads are cached in memory for `definitions.cacheTtlSeconds` (default 30 s, per
     process), and concurrent and per-minute reads are capped, so page views do not use
     up the API quota of the source host. `file:` targets
@@ -183,16 +190,31 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
       Service principals bypass `PermissionPolicy` via
       `ServerPermissionClient`. See
       [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
-  - **Approval `userField` attribution.** `userField` records the signed-in
-    Backstage user ref in the Signal or Update object payload for audit
-    attribution only (and only for object-argument handlers). Do not treat it
-    as an authorization boundary. Enforce approver eligibility in your
-    Backstage Permission Policy.
-  - **Scaffolder auto-redirect (`scaffolder-module-temporal`).** Automatic
-    redirect only navigates to same-origin `/temporal/...` paths validated with
-    `new URL(trimmed, window.location.origin)` (rejecting protocol-relative,
-    backslash, control-character, and cross-origin URLs). When `app.baseUrl`
-    differs in origin from the user's browser URL (for example behind a reverse
-    proxy), the task page safely stays on the default Scaffolder outputs.
+  - **Approval `userField` attribution.** `userField` is filled in by the
+    frontend with the signed-in Backstage user ref, in the Signal or Update
+    object payload (only for object-argument handlers). The backend passes the
+    arguments on as they are, so a caller who may send the message can put
+    any value there. For audit, go by the `identity` in the Temporal history.
+    Do not treat `userField` as an authorization boundary. Enforce approver
+    eligibility in your Backstage Permission Policy.
+  - **No separation of duties by default.** A user who may start a workflow
+    and send its approval can approve their own run, and
+    `spec.approval.approvers` only filters the inbox. With
+    `spec.approval.allowSelfApproval: false`, the backend refuses the
+    `approve` Signal or Update (by name, so also a rejection that uses the
+    same name) from the user who started the run. It needs
+    `temporal.searchAttributes.initiator`: a run without an initiator is not
+    checked, and whoever can write to Temporal can set that attribute. The
+    check covers the signal and update routes, not custom actions or other
+    message names.
+  - **Links from Scaffolder task outputs (`scaffolder-module-temporal` and the
+    My Requests page).** The automatic redirect, and the link of a finished
+    task on My Requests, only go to same-origin paths under the Temporal page
+    (`/temporal/...`, or `temporal.pagePath`), validated with
+    `new URL(url, window.location.origin)`. Protocol-relative, backslash and
+    cross-origin links are left out. When `app.baseUrl` differs in origin from
+    the user's browser URL (for example behind a reverse proxy), the task page
+    stays on the default Scaffolder outputs, and My Requests links to the
+    task.
 
 Please report vulnerabilities privately, see [SECURITY.md](../../SECURITY.md).

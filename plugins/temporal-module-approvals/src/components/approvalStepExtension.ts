@@ -21,8 +21,6 @@ import {
   type CatalogApi,
 } from '@backstage/plugin-catalog-react';
 import {
-  getTemporalWorkflowApproval,
-  isTemporalWorkflowEntity,
   TEMPORAL_WORKFLOW_KIND,
   type TemporalWorkflowApprovalSpec,
   type WorkflowGraphNode,
@@ -32,7 +30,7 @@ import type {
   TemporalStepExtensionDef,
   TemporalStepStatusOverride,
 } from '@kwkevinchan/backstage-plugin-temporal-react';
-import { buildApprovalEntityIndex } from './approvalModel';
+import { buildApprovalEntityIndex, findApprovalEntity } from './approvalModel';
 
 // Per-CatalogApi cache so repeated runs of the same workflow type avoid
 // redundant catalog queries while isolated test instances never share state.
@@ -54,28 +52,15 @@ function getCache(
 
 async function fetchApprovalSpec(
   catalogApi: CatalogApi,
-  namespace: string,
-  workflowType: string,
+  run: Parameters<typeof findApprovalEntity>[1],
   defaultNamespace: string,
-  directEntityRefs: string[],
 ): Promise<TemporalWorkflowApprovalSpec | undefined> {
-  for (const ref of directEntityRefs) {
-    try {
-      const entity = await catalogApi.getEntityByRef(ref);
-      if (entity && isTemporalWorkflowEntity(entity)) {
-        const approval = getTemporalWorkflowApproval(entity);
-        if (approval) return approval;
-      }
-    } catch {
-      // Fall through to catalog index lookup.
-    }
-  }
   try {
     const res = await catalogApi.getEntities({
       filter: { kind: TEMPORAL_WORKFLOW_KIND },
     });
     const index = buildApprovalEntityIndex(res.items, defaultNamespace);
-    return index.get(`${namespace}:${workflowType}`)?.approval;
+    return findApprovalEntity(index, run).entityInfo?.approval;
   } catch {
     return undefined;
   }
@@ -125,8 +110,8 @@ function useApprovalSpec(
   const wf = context.workflow;
   const namespace = wf?.namespace;
   const workflowType = wf?.workflowType;
-  const workflowEntityRef = wf?.workflowEntityRef;
-  const workflowTypeEntityRef = wf?.workflowTypeEntityRef;
+  const taskQueue = wf?.taskQueue;
+  const entityRef = wf?.entityRef;
 
   const [approval, setApproval] = useState<
     TemporalWorkflowApprovalSpec | undefined
@@ -138,19 +123,19 @@ function useApprovalSpec(
       return undefined;
     }
 
-    const directRefs = [workflowEntityRef, workflowTypeEntityRef].filter(
-      (r): r is string => Boolean(r),
-    );
-    const cacheKey = `${namespace}:${workflowType}:${directRefs.join(',')}`;
+    const cacheKey = JSON.stringify([
+      namespace,
+      workflowType,
+      taskQueue,
+      entityRef,
+    ]);
     const cache = getCache(catalogApi);
     let pending = cache.get(cacheKey);
     if (!pending) {
       pending = fetchApprovalSpec(
         catalogApi,
-        namespace,
-        workflowType,
+        { namespace, workflowType, taskQueue: taskQueue ?? '', entityRef },
         defaultNamespace,
-        directRefs,
       );
       cache.set(cacheKey, pending);
     }
@@ -171,8 +156,8 @@ function useApprovalSpec(
     catalogApi,
     namespace,
     workflowType,
-    workflowEntityRef,
-    workflowTypeEntityRef,
+    taskQueue,
+    entityRef,
     defaultNamespace,
   ]);
 

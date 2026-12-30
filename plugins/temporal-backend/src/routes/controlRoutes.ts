@@ -61,6 +61,7 @@ import {
   readEntityWorkflowFilter,
 } from '../services/EntityWorkflowSources';
 import { ScheduleOwnership } from '../services/ScheduleOwnership';
+import { SelfApprovalGuard } from '../services/SelfApprovalGuard';
 import { matchesSource } from '../services/visibilityQuery';
 import {
   entityRefFromParams,
@@ -95,6 +96,7 @@ interface ControlRouterOptions {
   sources: EntityWorkflowSources;
   commands: WorkflowCommands;
   schedules: ScheduleOwnership;
+  selfApproval: SelfApprovalGuard;
   actions: TemporalControlAction[];
   /**
    * Register `POST .../pause` and `POST .../unpause`. Read-only recognition
@@ -267,7 +269,15 @@ function assertAcceptsUpdate(workflow: WorkflowDetail) {
 export function createControlRouter(
   options: ControlRouterOptions,
 ): express.Router {
-  const { httpAuth, access, auditor, sources, commands, schedules } = options;
+  const {
+    httpAuth,
+    access,
+    auditor,
+    sources,
+    commands,
+    schedules,
+    selfApproval,
+  } = options;
   const router = Router();
   router.use(express.json());
 
@@ -321,6 +331,11 @@ export function createControlRouter(
         const { name, args } = parseMessageBody(req);
         setMeta(workflowMeta(loaded.workflow, entityRef, { name }));
         commands.checkSignal(name);
+        await selfApproval.check(
+          loaded.workflow,
+          { kind: 'signal', name },
+          loaded.credentials,
+        );
         assertCanReceiveSignal(loaded.workflow);
         await commands.signal(
           runRef(loaded.workflow),
@@ -356,6 +371,11 @@ export function createControlRouter(
           }),
         );
         commands.checkUpdate(name);
+        await selfApproval.check(
+          loaded.workflow,
+          { kind: 'update', name },
+          loaded.credentials,
+        );
         assertAcceptsUpdate(loaded.workflow);
         return commands.update(
           chain,
@@ -706,6 +726,16 @@ export function createControlRouter(
           );
           const start = parseStart(req);
           const annotations = readEntityWorkflowFilter(context.entity);
+          // The entity must declare both: what it leaves out, the caller
+          // could choose freely.
+          if (
+            annotations.workflowTypes.length === 0 ||
+            !annotations.taskQueue
+          ) {
+            throw new InputError(
+              `${context.entityRef} must declare a workflow type and a task queue to start workflows`,
+            );
+          }
           const workflowType =
             start.workflowType ??
             (annotations.workflowTypes.length === 1
@@ -713,7 +743,6 @@ export function createControlRouter(
               : undefined);
           const taskQueue = start.taskQueue ?? annotations.taskQueue;
           if (!workflowType) throw new InputError('workflowType is required');
-          if (!taskQueue) throw new InputError('taskQueue is required');
           // Only the entity's own workflows: its workflow types and task queue.
           if (!matchesSource({ workflowType, taskQueue }, annotations)) {
             throw new InputError(

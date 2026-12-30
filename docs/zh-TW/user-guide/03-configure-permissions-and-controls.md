@@ -96,6 +96,7 @@
          ) ||
          isPermission(request.permission, temporalWorkflowCancelPermission)
        ) {
+         // 擁有者由 catalog 實體自己宣告：請限制誰能註冊或修改 catalog 實體。
          return createCatalogConditionalDecision(
            request.permission,
            catalogConditions.isEntityOwner({

@@ -99,9 +99,15 @@ export interface WorkflowDefinitionResponse {
   content?: string;
   /** Size of the file in bytes. */
   size?: number;
-  /** The parsed file. Absent when it is not valid YAML. */
+  /**
+   * The parsed file; absent when it could not be read or is not a valid
+   * definition.
+   */
   document?: JsonObject;
-  /** The tasks of the definition with their lines, in file order. */
+  /**
+   * The tasks of the definition with their lines, in file order; empty when
+   * there is an error.
+   */
   tasks: WorkflowDefinitionTask[];
   error?: WorkflowDefinitionError;
 }

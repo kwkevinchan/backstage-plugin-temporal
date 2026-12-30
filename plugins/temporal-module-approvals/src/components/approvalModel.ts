@@ -24,6 +24,7 @@ import {
   DEFAULT_APPROVAL_SEARCH_ATTRIBUTE,
   getTemporalWorkflowApproval,
   isTemporalWorkflowEntity,
+  parseTemporalWorkflowSpec,
   type TemporalWorkflowApprovalAction,
   type TemporalWorkflowApprovalSpec,
   type TemporalWorkflowEntityV1alpha1,
@@ -31,6 +32,7 @@ import {
   type WorkflowMessageDefinition,
   type WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { matchingTypeSources } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 export type ApprovalFilterTab = 'all' | 'awaiting' | 'initiated';
 
@@ -39,6 +41,8 @@ export interface ApprovalEntityInfo {
   entityRef: string;
   namespace: string;
   title: string;
+  workflowTypes: string[];
+  taskQueue?: string;
   approval?: TemporalWorkflowApprovalSpec;
 }
 
@@ -49,12 +53,13 @@ export interface PendingApprovalItem {
   approval?: TemporalWorkflowApprovalSpec;
   /** The search attribute query that surfaced this workflow. */
   matchedSearchAttribute: string;
+  /** More than one entity describes the workflow, so none is used. */
+  ambiguous?: boolean;
 }
 
 /**
- * Indexes `TemporalWorkflow` catalog entities strictly by
- * `${spec.namespace ?? defaultNamespace}:${spec.workflowType}` so runs in
- * different namespaces never collide on the same workflow type.
+ * Indexes `TemporalWorkflow` catalog entities by entity reference, each with
+ * the namespace its runs are in. Entities with an invalid spec are left out.
  */
 export function buildApprovalEntityIndex(
   entities: Entity[],
@@ -63,22 +68,60 @@ export function buildApprovalEntityIndex(
   const index = new Map<string, ApprovalEntityInfo>();
   for (const entity of entities) {
     if (!isTemporalWorkflowEntity(entity)) continue;
-    const workflowType = entity.spec.workflowType;
-    if (!workflowType) continue;
-    const ns = entity.spec.namespace?.trim() || defaultNamespace;
-    const info: ApprovalEntityInfo = {
-      entity,
-      entityRef: stringifyEntityRef(entity),
-      namespace: ns,
-      title: entity.metadata.title || entity.metadata.name,
-      approval: getTemporalWorkflowApproval(entity),
-    };
-    const key = `${ns}:${workflowType}`;
-    if (!index.has(key)) {
-      index.set(key, info);
+    let spec;
+    try {
+      spec = parseTemporalWorkflowSpec(entity);
+    } catch {
+      continue;
     }
+    const entityRef = stringifyEntityRef(entity);
+    index.set(entityRef, {
+      entity,
+      entityRef,
+      namespace: spec.namespace ?? defaultNamespace,
+      title: entity.metadata.title || entity.metadata.name,
+      workflowTypes: spec.workflowTypes,
+      taskQueue: spec.taskQueue,
+      approval: getTemporalWorkflowApproval(entity),
+    });
   }
   return index;
+}
+
+/**
+ * The entity that describes a run: the `TemporalWorkflow` entity the run
+ * records (`entityRef`) when it is one of the run's workflow type, else the
+ * only one of the run's namespace, workflow type and task queue. With more
+ * than one, the run is `ambiguous` and has none.
+ */
+export function findApprovalEntity(
+  index: Map<string, ApprovalEntityInfo>,
+  run: Pick<
+    WorkflowSummary,
+    'namespace' | 'workflowType' | 'taskQueue' | 'entityRef'
+  >,
+): { entityInfo?: ApprovalEntityInfo; ambiguous?: boolean } {
+  let recordedRef: string | undefined;
+  try {
+    recordedRef = run.entityRef
+      ? stringifyEntityRef(parseEntityRef(run.entityRef))
+      : undefined;
+  } catch {
+    recordedRef = undefined;
+  }
+  const recorded = recordedRef ? index.get(recordedRef) : undefined;
+  if (
+    recorded &&
+    recorded.namespace === run.namespace &&
+    recorded.workflowTypes.includes(run.workflowType)
+  ) {
+    return { entityInfo: recorded };
+  }
+  const matches = matchingTypeSources(
+    [...index.values()].filter(info => info.namespace === run.namespace),
+    run,
+  );
+  return matches.length > 1 ? { ambiguous: true } : { entityInfo: matches[0] };
 }
 
 /**
@@ -181,8 +224,9 @@ export function matchApprovalItemsByAttribute(
   const out: PendingApprovalItem[] = [];
   for (const { searchAttribute, workflows } of resultsByAttr) {
     for (const workflow of workflows) {
-      const entityInfo = entityIndex.get(
-        `${workflow.namespace}:${workflow.workflowType}`,
+      const { entityInfo, ambiguous } = findApprovalEntity(
+        entityIndex,
+        workflow,
       );
       if (
         entityInfo?.approval?.searchAttribute &&
@@ -198,6 +242,7 @@ export function matchApprovalItemsByAttribute(
         entityInfo,
         approval: entityInfo?.approval,
         matchedSearchAttribute: searchAttribute,
+        ...(ambiguous ? { ambiguous } : {}),
       });
     }
   }

@@ -17,6 +17,12 @@
 export interface Config {
   /** Configuration of the unofficial Temporal plugin. */
   temporal?: {
+    /**
+     * Path of the Temporal page in the app, `/temporal` by default. A finished
+     * Scaffolder task only redirects to links under it.
+     * @visibility frontend
+     */
+    pagePath?: string;
     connection?: {
       /**
        * Namespace used when an entity has none. Defaults to `default`.

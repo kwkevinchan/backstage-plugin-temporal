@@ -1458,10 +1458,11 @@ components:
           description: Size of the file in bytes.
         document:
           type: object
-          description: The parsed file. Absent when it is not valid YAML.
+          description: The parsed file; absent when it could not be read or is not a valid definition.
           additionalProperties: {}
         tasks:
           type: array
+          description: The tasks of the definition with their lines; empty when there is an error.
           items:
             type: object
             required:

@@ -214,6 +214,7 @@ export interface TemporalStepContext {
     WorkflowDetail,
     | 'namespace'
     | 'workflowType'
+    | 'taskQueue'
     | 'workflowId'
     | 'runId'
     | 'entityRef'

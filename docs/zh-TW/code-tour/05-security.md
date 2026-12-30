@@ -61,13 +61,13 @@
    - **為什麼**：把後端對 Temporal 的存取限制在核准的 Namespace 內。
    - **在哪裡**：`plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources`
 5. **驗證實體歸屬與雙重實體操作權限。**
-   - **做什麼**：`WorkflowQueries.assertBelongs` 確認流程歸屬已授權實體（最多追 3 層父流程），不符時一律回傳統一 404。操作路由透過 `authorizeOnWorkflow` 同時檢查 `entityRef` 與 `matchedEntityRef`，無 `?entityRef=` 時先重驗 Search Attribute 實體連結。
+   - **做什麼**：`WorkflowQueries.assertBelongs` 確認流程歸屬已授權實體（最多追 3 層父流程），不符時一律回傳統一 404。操作路由透過 `authorizeOnWorkflow` 同時檢查 `entityRef`、`matchedEntityRef` 與流程記錄的實體，無 `?entityRef=` 時先重驗 Search Attribute 實體連結。
    - **為什麼**：避免跨隊列舉流程，也防止透過 `dependsOn` 或偽造 Search Attribute 越權操作。
    - **在哪裡**：
      - `plugins/temporal-backend/src/services/WorkflowQueries.ts#assertBelongs`
      - `plugins/temporal-backend/src/routes/shared.ts#authorizeOnWorkflow`
 6. **隔離 Zigflow 定義檔讀取（網址、檔案系統、YAML）。**
-   - **做什麼**：`DefinitionReader` 強制檢查 `temporal.definitions.allow`（`compileAllowRule`）、限流與大小上限。本機讀檔（`readFileLimited`）檢查 `realpath` 範圍、以 `O_NOFOLLOW` 開檔並比對開啟後的裝置與 inode。`parseDefinition` 限制 YAML alias（20）、深度（64）與膨脹倍率（4），無效定義時省略原始 `content`。
+   - **做什麼**：`DefinitionReader` 強制檢查 `temporal.definitions.allow`（`compileAllowRule`）、限流與大小上限。本機讀檔（`readFileLimited`）檢查 `realpath` 範圍、以 `O_NOFOLLOW` 開檔並比對開啟後的裝置與 inode。`parseDefinition` 限制 YAML alias（20）、深度（64）與膨脹倍率（4），無效定義時只回傳錯誤。
    - **為什麼**：防禦 SSRF、符號連結競態、YAML 炸彈與任意檔案外洩。
    - **在哪裡**：
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`

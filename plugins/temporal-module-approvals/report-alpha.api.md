@@ -118,6 +118,8 @@ export const temporalApprovalStepExtensionBlueprint: OverridableExtensionDefinit
 export const temporalApprovalsTranslationRef: TranslationRef<
   'plugin.temporal-module-approvals',
   {
+    readonly 'approvalDrawer.ambiguous': 'More than one TemporalWorkflow entity describes this workflow, so it cannot be approved here. Open the workflow graph.';
+    readonly 'approvalDrawer.sends': 'Sends {{kind}} {{name}}. Entity: {{entityRef}}. Fixed arguments: {{args}}';
     readonly 'approvalDrawer.controlsDisabled': 'Workflow controls are disabled (temporal.control.enabled is false).';
     readonly 'approvalDrawer.notConfigured': 'This workflow type does not configure spec.approval. Open the workflow graph to send signals or updates.';
     readonly 'approvalDrawer.sent': '{{label}} sent for {{workflowId}}.';

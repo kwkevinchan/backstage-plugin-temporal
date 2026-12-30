@@ -183,7 +183,13 @@ the README lists all trust boundaries of the plugin.
 
 A `TemporalWorkflow` entity may declare `spec.approval` so the optional
 [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../plugins/temporal-module-approvals)
-inbox (`/temporal-approvals`) knows how to list and act on pending runs:
+inbox (`/temporal-approvals`) knows how to list and act on pending runs.
+
+The entity used for a run is the `TemporalWorkflow` entity the run records in
+`temporal.searchAttributes.entityRef`, when it is one of its workflow type,
+else the one of its namespace, workflow type and task queue (an entity with the
+run's task queue wins over one without a task queue). When more than one entity
+is left, the drawer offers no decision.
 
 - `searchAttribute`: Boolean (`Bool`) Search Attribute name (default
   `ApprovalPending`, max 64 characters, matching `SEARCH_ATTRIBUTE_NAME`). Only
@@ -206,6 +212,10 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
   drawer), and optional fixed `args`. Omit `reject` for single-action reply
   flows (such as human-input questions); the drawer then shows a single submit
   button instead of an Approve/Reject toggle.
+- `allowSelfApproval` _(optional, default `true`)_: when `false`, the backend
+  refuses the `approve` Signal or Update from the user who started the run.
+  It needs `temporal.searchAttributes.initiator` (see
+  [Security](reference/security.md)).
 
 ## `TemporalTemplate` (hybrid approval templates)
 

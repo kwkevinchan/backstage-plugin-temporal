@@ -97,6 +97,20 @@ export const LIST_PAGE_SIZE: {
 export const LLM_EXTENSION_KEY = 'llm';
 
 // @alpha
+export function matchingTypeSources<
+  T extends {
+    workflowTypes: string[];
+    taskQueue?: string;
+  },
+>(
+  sources: T[],
+  run: {
+    workflowType: string;
+    taskQueue?: string;
+  },
+): T[];
+
+// @alpha
 export const MAX_MESSAGE_NAME_LENGTH = 200;
 
 // @alpha
@@ -130,6 +144,16 @@ export function readNodeLlmExtension(node: {
 
 // @alpha
 export const SEARCH_ATTRIBUTE_NAME: RegExp;
+
+// @alpha
+export function toTemporalPagePath(
+  url: string,
+  options: {
+    origin: string;
+    basename?: string;
+    pagePath?: string;
+  },
+): string | undefined;
 
 // @alpha
 export const USER_FIELD_PATTERN_SOURCE = '^[A-Za-z_$][A-Za-z0-9_$]{0,99}$';

@@ -48,6 +48,8 @@ if (
   request.permission.name.startsWith('temporal.') &&
   isResourcePermission(request.permission, 'catalog-entity')
 ) {
+  // Owners are whoever the catalog entity says: restrict who can register
+  // or edit catalog entities.
   return createCatalogConditionalDecision(
     request.permission,
     catalogConditions.isEntityOwner({
@@ -222,8 +224,9 @@ spec:
     title: Printer is out of paper
 ```
 
-The backend only starts the entity's own workflow types on its task queue,
-and sets the `searchAttributes.entityRef` and `searchAttributes.initiator`
+The backend only starts the entity's own workflow types on its task queue.
+An entity must declare both; one that leaves either out cannot start workflows.
+It sets the `searchAttributes.entityRef` and `searchAttributes.initiator`
 attributes (when configured) to the entity and the user. From the Temporal
 page, the workflow type and task queue are typed in. Leave the workflow ID
 empty to have one made from the workflow type.
@@ -237,7 +240,8 @@ off), every signed-in user can use them. The permissions are resource
 permissions on the workflow's entity: the entity the page is shown for, else
 the entity in the `searchAttributes.entityRef` attribute. When the workflow
 belongs to the page's entity through a `TemporalWorkflow` entity it depends on,
-that entity must allow the permission too. A workflow without
+that entity must allow the permission too. So must the entity the workflow
+records in `searchAttributes.entityRef`, when it is another one. A workflow without
 an entity (opened from the Temporal page) is only controlled when the policy
 allows the permission without conditions. Starting from the Temporal page
 also needs `temporal.workflow.list`. Operations on one workflow and
@@ -303,6 +307,8 @@ if (
   isPermission(request.permission, temporalWorkflowTerminatePermission) ||
   isPermission(request.permission, temporalWorkflowCancelPermission)
 ) {
+  // Owners are whoever the catalog entity says: restrict who can register
+  // or edit catalog entities.
   return createCatalogConditionalDecision(
     request.permission,
     catalogConditions.isEntityOwner({
@@ -406,3 +412,6 @@ a custom TypeScript policy.
   to object-argument handlers. Never rely on `userField` for authorization. Your
   Backstage Permission Policy decides who is allowed to send the approval
   Signal or Update.
+- To keep the user who started a run from approving it, set
+  `spec.approval.allowSelfApproval: false` on the `TemporalWorkflow` entity
+  (default `true`; see [Security](security.md)).

@@ -107,6 +107,27 @@ describe('myRequestsModel', () => {
     expect(parseTemporalWorkflowUrl(undefined)).toBeUndefined();
   });
 
+  it('only links a task output that is on the Temporal page', () => {
+    const run = '/namespaces/default/workflows/w1/runs/r1';
+    const urlOf = (temporalWorkflowUrl: string) =>
+      extractTaskWorkflowRef(
+        makeTask({ id: 'task-1', output: { temporalWorkflowUrl } }),
+        { basename: '/backstage' },
+      )?.workflowUrl;
+
+    expect(urlOf(`http://localhost/backstage/temporal${run}`)).toBe(
+      `/temporal${run}`,
+    );
+    for (const bad of [
+      `//evil.example.com${run}`,
+      `/\\evil.example.com${run}`,
+      `https://evil.example.com/temporal${run}`,
+      `/settings${run}`,
+    ]) {
+      expect([bad, urlOf(bad)]).toEqual([bad, undefined]);
+    }
+  });
+
   it('extracts workflow reference from output.temporalWorkflowUrl or temporal:workflow:start step', () => {
     const taskWithOutput = makeTask({
       id: 'task-1',

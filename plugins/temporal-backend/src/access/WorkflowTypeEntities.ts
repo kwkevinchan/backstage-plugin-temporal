@@ -25,6 +25,7 @@ import {
   TEMPORAL_WORKFLOW_KIND,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { matchingTypeSources } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import {
   EntityWorkflowSources,
   logSkippedWorkflowEntity,
@@ -69,7 +70,7 @@ export class WorkflowTypeEntities {
         if ((spec.namespace ?? this.sources.defaultNamespace()) !== namespace) {
           return [];
         }
-        return [{ ref: stringifyEntityRef(entity), spec }];
+        return [{ ...spec, ref: stringifyEntityRef(entity) }];
       } catch (error) {
         logSkippedWorkflowEntity(
           this.logger,
@@ -80,13 +81,7 @@ export class WorkflowTypeEntities {
       }
     });
     return items.map(item => {
-      const matches = sources.filter(
-        ({ spec }) =>
-          spec.workflowTypes.includes(item.workflowType) &&
-          (!spec.taskQueue || spec.taskQueue === item.taskQueue),
-      );
-      const exact = matches.filter(({ spec }) => spec.taskQueue);
-      const level = exact.length > 0 ? exact : matches;
+      const level = matchingTypeSources(sources, item);
       return level.length === 1
         ? { ...item, workflowTypeEntityRef: level[0].ref }
         : item;

@@ -26,7 +26,7 @@ The Zigflow modules add a **Definition** tab for Serverless Workflow YAML defini
 
 - **Sandboxed backend route**: `temporalModuleZigflow` mounts `GET /entities/:kind/:namespace/:name/definition` on `pluginId: 'temporal'` and authorizes via `temporalAccessServiceRef`.
 - **Target & filesystem defense**: `resolveDefinitionTarget` and `compileAllowRule` match `temporal.definitions.allow` on `http(s)` URLs only and disable `file:` locations by default (`readFileLocations: false`). `readFileLimited` blocks symlink races (`O_NOFOLLOW`) and path traversal.
-- **Bounded YAML parsing**: `parseDefinition` enforces alias (`20`), depth (`64`), and expansion (`4x`) limits, and `DefinitionReader.read` omits raw `content` when parsing fails.
+- **Bounded YAML parsing**: `parseDefinition` enforces alias (`20`), depth (`64`), and expansion (`4x`) limits, and `DefinitionReader.read` returns only the error when the file is not a valid definition.
 - **Graph & live overlay**: `DefinitionContent` turns tasks into a top-to-bottom graph with `temporal/ui` and colors steps from the selected Temporal run.
 
 ## Narrative
@@ -59,7 +59,7 @@ An engineer opens the **Definition** tab on a `TemporalWorkflow` entity that poi
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
 4. **Parse YAML within strict resource bounds.**
-   - **What**: `parseDefinition` caps YAML aliases at `MAX_ALIAS_COUNT` (20), nesting depth at 64, and expansion ratio at 4x. On invalid definitions, `DefinitionReader.read` omits raw `content` from the response.
+   - **What**: `parseDefinition` caps YAML aliases at `MAX_ALIAS_COUNT` (20), nesting depth at 64, and expansion ratio at 4x. On invalid definitions, `DefinitionReader.read` returns only the error.
    - **Why**: Stops YAML bombs and avoids returning unvalidated raw text.
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`

@@ -104,6 +104,12 @@ export type TemporalWorkflowApprovalSpec = {
    * even when `temporal.approval.notifications.enabled` is `true`.
    */
   notifyApprovers?: boolean;
+  /**
+   * When `false`, the backend refuses the `approve` Signal or Update from the
+   * user who started the run. Defaults to `true`. It needs
+   * `temporal.searchAttributes.initiator`, which records who started the run.
+   */
+  allowSelfApproval?: boolean;
   /** Decision action sent when the approver clicks Approve (or the sole action in single-action mode). */
   approve: TemporalWorkflowApprovalAction;
   /**
@@ -393,11 +399,16 @@ export function getTemporalWorkflowApproval(
     : undefined;
   const notifyApprovers =
     typeof obj.notifyApprovers === 'boolean' ? obj.notifyApprovers : undefined;
+  const allowSelfApproval =
+    typeof obj.allowSelfApproval === 'boolean'
+      ? obj.allowSelfApproval
+      : undefined;
   return {
     searchAttribute,
     ...(summaryQuery ? { summaryQuery } : {}),
     ...(approvers && approvers.length > 0 ? { approvers } : {}),
     ...(notifyApprovers !== undefined ? { notifyApprovers } : {}),
+    ...(allowSelfApproval !== undefined ? { allowSelfApproval } : {}),
     approve,
     ...(reject ? { reject } : {}),
   };

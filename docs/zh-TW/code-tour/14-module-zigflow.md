@@ -26,7 +26,7 @@ Zigflow 模組在不耦合 `temporal-backend` 內部實作的前提下，為 Ser
 
 - **沙盒後端路由**：`temporalModuleZigflow` 在 `pluginId: 'temporal'` 掛載 `GET /entities/:kind/:namespace/:name/definition`，經 `temporalAccessServiceRef` 授權。
 - **目標與檔案防線**：`resolveDefinitionTarget` 與 `compileAllowRule` 僅對 `http(s)` 網址套用白名單，且預設關閉 `file:` 位置（`readFileLocations: false`）。`readFileLimited` 阻擋符號連結競態（`O_NOFOLLOW`）與路徑穿越。
-- **上限保護 YAML 解析**：`parseDefinition` 限制 alias（20）、深度（64）與膨脹率（4 倍），解析失敗時由 `DefinitionReader.read` 省略原始 `content`。
+- **上限保護 YAML 解析**：`parseDefinition` 限制 alias（20）、深度（64）與膨脹率（4 倍），檔案不是有效定義時，`DefinitionReader.read` 只回傳錯誤。
 - **定義圖與即時疊圖**：`DefinitionContent` 透過 `temporal/ui` 由上而下排版任務，再以選定 Run 的狀態上色。
 
 ## 敘述
@@ -59,7 +59,7 @@ Zigflow 模組在不耦合 `temporal-backend` 內部實作的前提下，為 Ser
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
 4. **在資源上限內解析 YAML。**
-   - **做什麼**：`parseDefinition` 將 alias 上限設為 `MAX_ALIAS_COUNT`（20）、巢狀深度上限設為 64、膨脹倍率設為 4 倍。無效定義時，由 `DefinitionReader.read` 從回應省略原始 `content`。
+   - **做什麼**：`parseDefinition` 將 alias 上限設為 `MAX_ALIAS_COUNT`（20）、巢狀深度上限設為 64、膨脹倍率設為 4 倍。無效定義時，`DefinitionReader.read` 的回應只帶錯誤，不含內容。
    - **為什麼**：防禦 YAML 炸彈，且不把未通過驗證的原始內容回傳前端。
    - **在哪裡**：
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`

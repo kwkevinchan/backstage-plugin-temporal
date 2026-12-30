@@ -412,14 +412,15 @@ export class DefinitionReader {
     const content = buffer.toString('utf8');
     const parsed = parseDefinition(content);
     // A file that is not a valid definition may be another file of the
-    // repository: its text is not returned.
+    // repository: neither its text nor its data is returned, only the error.
     this.record('ok');
     return {
       ...base,
       url,
-      ...(parsed.error ? {} : { content }),
       size: buffer.length,
-      ...parsed,
+      ...(parsed.error
+        ? { tasks: [], error: parsed.error }
+        : { content, ...parsed }),
     };
   }
 }

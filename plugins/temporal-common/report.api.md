@@ -395,6 +395,7 @@ export type TemporalWorkflowApprovalSpec = {
   summaryQuery?: string;
   approvers?: string[];
   notifyApprovers?: boolean;
+  allowSelfApproval?: boolean;
   approve: TemporalWorkflowApprovalAction;
   reject?: TemporalWorkflowApprovalAction;
 };

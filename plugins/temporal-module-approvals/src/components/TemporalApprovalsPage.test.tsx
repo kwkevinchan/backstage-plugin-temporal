@@ -56,6 +56,59 @@ function b64(text: string): string {
 }
 
 describe('approvalModel unit rules', () => {
+  it('takes the entity the run records, else the only one of its type and task queue', () => {
+    const entityOf = (
+      name: string,
+      approve: string,
+      taskQueue: string | undefined = 'releases',
+    ) => ({
+      apiVersion: TEMPORAL_WORKFLOW_API_VERSION,
+      kind: TEMPORAL_WORKFLOW_KIND,
+      metadata: { name, namespace: 'default' },
+      spec: {
+        owner: 'group:default/team-a',
+        workflowType: 'release',
+        ...(taskQueue ? { taskQueue } : {}),
+        approval: { approve: { kind: 'signal', name: approve } },
+      },
+    });
+    const run = {
+      namespace: 'default',
+      workflowId: 'r-1',
+      runId: 'run-1',
+      workflowType: 'release',
+      taskQueue: 'releases',
+      status: 'Running' as const,
+    };
+    const match = (entities: any[], entityRef?: string) =>
+      matchApprovalItemsByAttribute(
+        [
+          {
+            searchAttribute: 'ApprovalPending',
+            workflows: [{ ...run, entityRef }],
+          },
+        ],
+        buildApprovalEntityIndex(entities),
+      )[0];
+
+    const two = [entityOf('a-release', 'other'), entityOf('release', 'decide')];
+    expect(
+      match(two, 'temporalworkflow:default/release').approval?.approve.name,
+    ).toBe('decide');
+    // Two at the same level and none recorded: no decision is offered.
+    expect(match(two)).toMatchObject({ ambiguous: true });
+    expect(match(two).approval).toBeUndefined();
+    expect(match(two, 'component:default/releases').ambiguous).toBe(true);
+    // The task queue of the run wins over an entity without one.
+    expect(
+      match([entityOf('a-release', 'other', ''), entityOf('release', 'decide')])
+        .approval?.approve.name,
+    ).toBe('decide');
+    expect(
+      match([entityOf('release', 'decide', 'elsewhere')]).approval,
+    ).toBeUndefined();
+  });
+
   it('isolates same workflowType across namespaces and matches explicit approvers without falling back to spec.owner', () => {
     const entities = [
       {
@@ -273,6 +326,7 @@ describe('TemporalApprovalsPage', () => {
       workflowId: 'req-001',
       runId: 'run-001',
       workflowType: 'prodServiceApproval',
+      taskQueue: 'platform-approvals',
       status: 'Running' as const,
       initiator: 'user:default/alice',
       startTime: new Date(Date.now() - 3600_000).toISOString(),

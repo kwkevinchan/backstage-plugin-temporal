@@ -72,6 +72,11 @@ export const temporalWorkflowApprovalSchema = {
       description:
         'Expected approver entity references (group:... or user:...), used to filter and display runs in the approvals inbox (not an authorization boundary).',
     },
+    allowSelfApproval: {
+      type: 'boolean',
+      description:
+        'When false, the user who started a run cannot send its approve message (defaults to true).',
+    },
     approve: temporalWorkflowApprovalActionSchema,
     reject: temporalWorkflowApprovalActionSchema,
   },

@@ -43,6 +43,7 @@ import { unexpectedErrorHandler } from './routes/unexpectedErrors';
 import { CatalogWorkflowQueries } from './services/CatalogWorkflowQueries';
 import { EntityWorkflowSources } from './services/EntityWorkflowSources';
 import { ScheduleOwnership } from './services/ScheduleOwnership';
+import { SelfApprovalGuard } from './services/SelfApprovalGuard';
 import { WorkflowHistoryReader } from './services/WorkflowHistoryReader';
 import { WorkflowListQueries } from './services/WorkflowListQueries';
 import { WorkflowQueries } from './services/WorkflowQueries';
@@ -96,6 +97,7 @@ export const temporalPlugin = createBackendPlugin({
         logger: coreServices.logger,
         config: coreServices.rootConfig,
         auditor: coreServices.auditor,
+        auth: coreServices.auth,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         permissionsRegistry: coreServices.permissionsRegistry,
@@ -112,6 +114,7 @@ export const temporalPlugin = createBackendPlugin({
         httpRouter,
         permissionsRegistry,
         catalog,
+        auth,
         temporal,
         access,
         metrics: metricsService,
@@ -154,6 +157,12 @@ export const temporalPlugin = createBackendPlugin({
               sources,
               commands,
               schedules: new ScheduleOwnership(access, sources, commands),
+              selfApproval: new SelfApprovalGuard(
+                catalog,
+                auth,
+                sources,
+                logger,
+              ),
               actions,
               pauseEnabled:
                 config.getOptionalBoolean('temporal.control.pauseEnabled') ===

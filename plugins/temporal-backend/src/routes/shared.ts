@@ -81,8 +81,9 @@ export async function loadRequestWorkflow(
 
 /**
  * Checks a permission on the workflow's entity: the entity it was loaded
- * with (and the related `TemporalWorkflow` entity it matched through, when
- * different). A workflow loaded without one is checked on the entity of its
+ * with, the related `TemporalWorkflow` entity it matched through, and the
+ * entity its entity reference search attribute records, each when it is a
+ * different one. All of them must allow it. A workflow loaded without one is checked on the entity of its
  * search attribute only when the workflow opens with that entity as
  * `?entityRef=` would (see {@link verifiedLinkedEntity}). A workflow without
  * such an entity is only allowed when the policy allows the permission for
@@ -105,6 +106,15 @@ export async function authorizeOnWorkflow(
   await access.authorizeOn(permission, entityRef, loaded.credentials);
   if (matchedEntityRef && matchedEntityRef !== entityRef) {
     await access.authorizeOn(permission, matchedEntityRef, loaded.credentials);
+  }
+  // The caller chooses the entity a workflow is opened with. The one the
+  // workflow records must allow the operation too. A value that is not an
+  // entity reference counts as none.
+  const recorded = loaded.workflow.entityRef
+    ? canonicalEntityRef(loaded.workflow.entityRef)
+    : undefined;
+  if (recorded && recorded !== entityRef && recorded !== matchedEntityRef) {
+    await access.authorizeOn(permission, recorded, loaded.credentials);
   }
   return { entityRef, entity: context?.entity };
 }

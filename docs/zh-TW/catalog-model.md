@@ -105,12 +105,15 @@ Backstage 其他外掛也這樣處理執行時的資料。Kubernetes 外掛用 c
 
 ## `TemporalWorkflow` 的 `spec.approval`
 
-`TemporalWorkflow` 實體可宣告 `spec.approval`，讓選用的 [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../../plugins/temporal-module-approvals) 核准清單（`/temporal-approvals`）知道如何查詢並簽核待決定的流程：
+`TemporalWorkflow` 實體可宣告 `spec.approval`，讓選用的 [`@kwkevinchan/backstage-plugin-temporal-module-approvals`](../../plugins/temporal-module-approvals) 核准清單（`/temporal-approvals`）知道如何查詢並簽核待決定的流程。
+
+每個執行使用的實體：先看該執行在 `temporal.searchAttributes.entityRef` 記的 `TemporalWorkflow` 實體（而且 workflow type 相符），否則用 namespace、workflow type、task queue 相符的實體（有寫 task queue 的優先於沒寫的）。同一層有兩個以上符合時，抽屜不提供簽核按鈕。
 
 - `searchAttribute`：布林型（`Bool`）Search Attribute 名稱（預設 `ApprovalPending`，最長 64 字元，須符合 `SEARCH_ATTRIBUTE_NAME`）。僅支援 `Bool` 屬性。自寫 worker 流程須自行在等待簽核時 upsert 為 `true`，決定後設為 `false`。由 `TemporalTemplate` 轉譯出的流程會自動注入。
 - `approvers` _（選填）_：預期審核對象的 Backstage 實體參照清單（`group:...` 或 `user:...`）。這個欄位用來篩選並顯示 `/temporal-approvals` 的 **Awaiting my approval** 頁籤，在單筆執行未帶入 `temporal.searchAttributes.approvers` 時使用。`spec.owner` 僅代表流程維護團隊，絕不當作審核人。`approvers` 只用於收件匣篩選與顯示，誰能核准一律由 Backstage Permission Policy 決定。有權啟動流程的人也可自行填入單筆 `approvers` 值。
 - `summaryQuery` _（選填）_：唯讀 Temporal Query 名稱，供核准抽屜顯示結構化摘要（省略時退回顯示流程起始輸入）。
 - `approve`（必填）與 `reject` _（選填）_：各自指定 `kind`（`signal` 或 `update`）、`name`、選填的 `label`（抽屜按鈕文字）與選填的固定 `args`。省略 `reject` 時進入單一按鈕模式（例如人類自由文字回覆），抽屜僅顯示單一送出鈕而非核准／駁回切換鈕。
+- `allowSelfApproval` _（選填，預設 `true`）_：設為 `false` 時，後端拒絕啟動該流程的使用者送出 `approve` 的 Signal 或 Update（依名稱比對）。需要設定 `temporal.searchAttributes.initiator`（見[安全性（英文）](../reference/security.md)）。
 
 ## `TemporalTemplate`（混合式簽核範本）
 

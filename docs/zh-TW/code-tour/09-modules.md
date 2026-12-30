@@ -41,7 +41,7 @@ Approvals、Zigflow、Scaffolder、Actions、LLM 模組怎麼接到核心？
 ## 逐步解釋
 
 1. **挑選流程、執行 Scaffolder 啟動動作並在完成後自動跳轉。**
-   - **做什麼**：`TemporalWorkflowPicker` 以目前登入者身分透過 `temporalApiRef` 列出流程。執行 `createTemporalWorkflowStartAction`（`temporal:workflow:start`）時，除非 `temporal.scaffolder.allowServiceWrites` 為 `true`，否則拒絕非使用者主體，通過後在 `ctx.checkpoint` 內以確定性 Workflow ID、`REJECT_DUPLICATE` 與選用 `approvers` 啟動流程。當任務輸出 `temporalWorkflowUrl` 時，`TemporalTemplateOutputs`（舊系統）或 `temporalTasksAutoRedirectExtension`（`./alpha`）以 `extractSafeTemporalRedirectTarget` 確認是同源的 `http(s)` 網址、去掉 app basename 後跳轉。
+   - **做什麼**：`TemporalWorkflowPicker` 以目前登入者身分透過 `temporalApiRef` 列出流程。執行 `createTemporalWorkflowStartAction`（`temporal:workflow:start`）時，除非 `temporal.scaffolder.allowServiceWrites` 為 `true`，否則拒絕非使用者主體，通過後在 `ctx.checkpoint` 內以確定性 Workflow ID、`REJECT_DUPLICATE` 與選用 `approvers` 啟動流程。當任務輸出 `temporalWorkflowUrl` 時，`TemporalTemplateOutputs`（舊系統）或 `temporalTasksAutoRedirectExtension`（`./alpha`）以 `extractSafeTemporalRedirectTarget` 確認是指向 Temporal 頁面的同源 `http(s)` 網址、去掉 app basename 後跳轉。
    - **為什麼**：防止 service token 繞過使用者政策、避免重試時重複啟動，並在阻絕開放式轉址的前提下直接帶使用者看流程。
    - **在哪裡**：
      - `plugins/scaffolder-module-temporal/src/components/TemporalWorkflowPicker.tsx#TemporalWorkflowPicker`

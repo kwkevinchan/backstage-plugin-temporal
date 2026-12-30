@@ -16,6 +16,10 @@
 
 /** Traditional Chinese, as written in Taiwan. Terms stay in English. */
 const messages = {
+  'approvalDrawer.ambiguous':
+    '有多個 TemporalWorkflow 實體描述這個 workflow，無法在這裡核准。請開啟 workflow 圖。',
+  'approvalDrawer.sends':
+    '將送出 {{kind}} {{name}}。實體：{{entityRef}}。固定參數：{{args}}',
   'approvalDrawer.controlsDisabled':
     'Workflow 的操作已停用（temporal.control.enabled 是 false）。',
   'approvalDrawer.notConfigured':
