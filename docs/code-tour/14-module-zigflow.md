@@ -59,7 +59,7 @@ An engineer opens the **Definition** tab on a `TemporalWorkflow` entity that poi
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
      - `plugins/temporal-backend-module-zigflow/src/service/definitionFile.ts#readFileLimited`
 4. **Parse YAML within strict resource bounds.**
-   - **What**: `parseDefinition` caps YAML aliases at `MAX_ALIAS_COUNT` (20), nesting depth at 64, and expansion ratio at 4x. On invalid definitions, `DefinitionReader.read` omits raw `content` from the response.
+   - **What**: `parseDefinition` caps YAML aliases at `MAX_ALIAS_COUNT` (20), nesting depth at 64, and expansion ratio at 4x. On invalid definitions, `DefinitionReader.read` returns only the error.
    - **Why**: Stops YAML bombs and avoids returning unvalidated raw text.
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/service/definitionYaml.ts#parseDefinition`
