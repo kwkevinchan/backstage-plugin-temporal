@@ -26,7 +26,7 @@ import type {
 } from '@kwkevinchan/backstage-plugin-temporal-common';
 import { toTemporalPagePath } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { workflowLink } from '@kwkevinchan/backstage-plugin-temporal/ui';
-import type { ApprovalEntityInfo } from './approvalModel';
+import { type ApprovalEntityInfo, findApprovalEntity } from './approvalModel';
 
 export type MyRequestsTab = 'requests' | 'awaiting';
 export type MyRequestsStatusFilter = 'all' | 'running';
@@ -311,9 +311,7 @@ export function mergeMyRequests(options: {
   const rows: MyRequestRow[] = sortedWorkflows.map(wf => {
     const key = workflowRunKey(wf);
     const mergedTask = mergedTasks.get(key);
-    const entityInfo = options.entityIndex.get(
-      `${wf.namespace}:${wf.workflowType}`,
-    );
+    const { entityInfo } = findApprovalEntity(options.entityIndex, wf);
     const isAwaitingApproval = options.pendingApprovalRunKeys.has(key);
     return {
       id: `temporal:${key}`,

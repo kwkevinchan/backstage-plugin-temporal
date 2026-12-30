@@ -97,6 +97,20 @@ export const LIST_PAGE_SIZE: {
 export const LLM_EXTENSION_KEY = 'llm';
 
 // @alpha
+export function matchingTypeSources<
+  T extends {
+    workflowTypes: string[];
+    taskQueue?: string;
+  },
+>(
+  sources: T[],
+  run: {
+    workflowType: string;
+    taskQueue?: string;
+  },
+): T[];
+
+// @alpha
 export const MAX_MESSAGE_NAME_LENGTH = 200;
 
 // @alpha

@@ -34,4 +34,5 @@ export * from './listLimits';
 export * from './namePatterns';
 export * from './stepRules';
 export * from './temporalPagePath';
+export * from './typeSources';
 export * from './zigflowDefinition';

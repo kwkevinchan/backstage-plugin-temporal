@@ -29,6 +29,10 @@ export const temporalApprovalsTranslationRef = createTranslationRef({
   id: 'plugin.temporal-module-approvals',
   messages: {
     approvalDrawer: {
+      ambiguous:
+        'More than one TemporalWorkflow entity describes this workflow, so it cannot be approved here. Open the workflow graph.',
+      sends:
+        'Sends {{kind}} {{name}}. Entity: {{entityRef}}. Fixed arguments: {{args}}',
       controlsDisabled:
         'Workflow controls are disabled (temporal.control.enabled is false).',
       notConfigured:

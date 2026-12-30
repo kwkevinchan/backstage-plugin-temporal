@@ -45,7 +45,7 @@
      - `plugins/temporal-module-approvals/src/components/TemporalPendingApprovalsCard.tsx#TemporalPendingApprovalsCard`
      - `plugins/temporal-module-approvals/src/routes.ts#temporalApprovalsRouteRef`
 2. **索引 `TemporalWorkflow` catalog 實體。**
-   - **做什麼**：`buildApprovalEntityIndex` 讀取全部 `TemporalWorkflow` 實體，嚴格以 `${ns}:${workflowType}` 為鍵建立索引（不含 `taskQueue`）。`collectNamespaceSearchAttributes` 收集目前選取的 Namespace 所需查詢的相異 Search Attribute，一律包含 `ApprovalPending`。
+   - **做什麼**：`buildApprovalEntityIndex` 讀取全部 `TemporalWorkflow` 實體，以實體參照為鍵建立索引；`findApprovalEntity` 決定每個執行用哪個實體：先看執行記的實體，否則取 namespace、workflow type、task queue 相符的唯一一個。`collectNamespaceSearchAttributes` 收集目前選取的 Namespace 所需查詢的相異 Search Attribute，一律包含 `ApprovalPending`。
    - **為什麼**：避免不同 Namespace 的同名流程碰撞，並確保未設定 `spec.approval` 的執行只要 `ApprovalPending` 為 `true` 仍能被查出。
    - **在哪裡**：
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#buildApprovalEntityIndex`

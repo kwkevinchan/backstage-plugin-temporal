@@ -45,13 +45,13 @@ An approver opens `/temporal-approvals` from the sidebar. The page loads all `Te
      - `plugins/temporal-module-approvals/src/components/TemporalPendingApprovalsCard.tsx#TemporalPendingApprovalsCard`
      - `plugins/temporal-module-approvals/src/routes.ts#temporalApprovalsRouteRef`
 2. **Index `TemporalWorkflow` catalog entities.**
-   - **What**: `buildApprovalEntityIndex` reads all `TemporalWorkflow` entities and keys each entry strictly by `${ns}:${workflowType}` (without `taskQueue`). `collectNamespaceSearchAttributes` collects the distinct search attributes to query for the currently selected namespace, always including `ApprovalPending`.
+   - **What**: `buildApprovalEntityIndex` reads all `TemporalWorkflow` entities and keys each one by entity reference; `findApprovalEntity` picks the entity of a run: the one it records, else the only one of its namespace, workflow type and task queue. `collectNamespaceSearchAttributes` collects the distinct search attributes to query for the currently selected namespace, always including `ApprovalPending`.
    - **Why**: Runs in different namespaces never collide on the same workflow type, and runs without `spec.approval` are still discovered whenever `ApprovalPending` is `true`.
    - **Where**:
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#buildApprovalEntityIndex`
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#collectNamespaceSearchAttributes`
 3. **Fetch running candidates in the selected namespace and match them to entities.**
-   - **What**: `listApprovalCandidates` queries `temporalApiRef.listWorkflows` in the currently selected namespace for each distinct search attribute and records partial failures via `describeAttributeFailures`. `matchApprovalItemsByAttribute` pairs each run with its matching `TemporalWorkflow` entity while keeping runs that have no `spec.approval`.
+   - **What**: `listApprovalCandidates` queries `temporalApiRef.listWorkflows` in the currently selected namespace for each distinct search attribute and records partial failures via `describeAttributeFailures`. `matchApprovalItemsByAttribute` pairs each run with its matching `TemporalWorkflow` entity (`findApprovalEntity`) while keeping runs that have no `spec.approval` or more than one entity.
    - **Why**: Queries stay scoped to one selected namespace at a time, and partial attribute failures still show healthy queues alongside a warning banner.
    - **Where**:
      - `plugins/temporal-module-approvals/src/components/approvalModel.ts#listApprovalCandidates`

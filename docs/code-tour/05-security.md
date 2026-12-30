@@ -79,13 +79,13 @@ missing run.
    - **Why**: Confines backend Temporal calls to explicitly approved namespaces.
    - **Where**: `plugins/temporal-backend/src/services/EntityWorkflowSources.ts#EntityWorkflowSources`
 5. **Verify entity ownership and dual-entity operation permissions.**
-   - **What**: `WorkflowQueries.assertBelongs` confirms the run matches the authorized entity (walking up to 3 parent workflows) and turns mismatches into a uniform `404`. Operations call `authorizeOnWorkflow` to check both `entityRef` and `matchedEntityRef`, and re-verify search-attribute entity links when opened without `?entityRef=`.
+   - **What**: `WorkflowQueries.assertBelongs` confirms the run matches the authorized entity (walking up to 3 parent workflows) and turns mismatches into a uniform `404`. Operations call `authorizeOnWorkflow` to check `entityRef`, `matchedEntityRef` and the entity the workflow records, and re-verify search-attribute entity links when opened without `?entityRef=`.
    - **Why**: Prevents cross-team workflow enumeration and privilege escalation through `dependsOn` links or spoofed search attributes.
    - **Where**:
      - `plugins/temporal-backend/src/services/WorkflowQueries.ts#assertBelongs`
      - `plugins/temporal-backend/src/routes/shared.ts#authorizeOnWorkflow`
 6. **Sandbox Zigflow definition reads (URL, filesystem, YAML).**
-   - **What**: `DefinitionReader` enforces `temporal.definitions.allow` (`compileAllowRule`), rate/concurrency limits, and byte caps. Local reads (`readFileLimited`) verify `realpath` containment, open with `O_NOFOLLOW`, and compare post-open `lstat`/`realpath` device and inode. `parseDefinition` bounds YAML aliases (20), depth (64), and expansion ratio (4), omitting raw `content` on invalid definitions.
+   - **What**: `DefinitionReader` enforces `temporal.definitions.allow` (`compileAllowRule`), rate/concurrency limits, and byte caps. Local reads (`readFileLimited`) verify `realpath` containment, open with `O_NOFOLLOW`, and compare post-open `lstat`/`realpath` device and inode. `parseDefinition` bounds YAML aliases (20), depth (64), and expansion ratio (4), returning only the error for invalid definitions.
    - **Why**: Prevents SSRF, symlink races, YAML bombs, and arbitrary file disclosure.
    - **Where**:
      - `plugins/temporal-backend-module-zigflow/src/service/definition.ts#DefinitionReader`
