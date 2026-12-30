@@ -64,7 +64,13 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     declared entities (and matched `TemporalWorkflow` entities for
     `dependsOn`), so restrict who can register or edit catalog entities:
     someone who can register an entity that points at a task queue can read
-    every workflow on it, inputs and results included.
+    every workflow on it, inputs and results included, and with a policy that
+    goes by the entity (such as `isEntityOwner`) can also operate them.
+    A workflow that records an entity in `searchAttributes.entityRef` is only
+    operated when the policy allows the operation on that entity too, so
+    configure that attribute. A workflow without it is protected only by who
+    can register entities. Starting from an entity needs the entity to declare
+    a workflow type and a task queue.
   - **Search attributes trust anyone who can write to Temporal.**
     `temporal.searchAttributes.entityRef` and `temporal.searchAttributes.initiator`
     are trusted by entity ownership matching and the `IS_INITIATOR` permission

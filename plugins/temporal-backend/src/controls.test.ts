@@ -1085,6 +1085,53 @@ describe('workflow controls', () => {
     expect(workflowService.startWorkflowExecution).not.toHaveBeenCalled();
   });
 
+  it('checks the entity a workflow records on operations opened through another entity', async () => {
+    const operations: [string, string, object][] = [
+      ['temporal.workflow.signal', 'signal', { name: 'addNote' }],
+      ['temporal.workflow.update', 'update', { name: 'setPriority' }],
+      ['temporal.workflow.cancel', 'cancel', {}],
+      ['temporal.workflow.terminate', 'terminate', {}],
+      ['temporal.workflow.rerun', 'rerun', {}],
+      ['temporal.workflow.query', 'query', { name: 'getNotes' }],
+    ];
+    const { server, workflowService } = await start({
+      deny: operations.map(([permission]) => ({
+        permission,
+        resourceRef: 'component:default/orders',
+      })),
+    });
+    for (const [, operation, body] of operations) {
+      const res = await request(server)
+        .post(
+          `${wf}/${operation}?entityRef=temporalworkflow:default/order-workflow`,
+        )
+        .send(body);
+      expect([operation, res.status]).toEqual([operation, 403]);
+    }
+    expect(workflowService.signalWorkflowExecution).not.toHaveBeenCalled();
+    expect(workflowService.updateWorkflowExecution).not.toHaveBeenCalled();
+    expect(
+      workflowService.requestCancelWorkflowExecution,
+    ).not.toHaveBeenCalled();
+    expect(workflowService.terminateWorkflowExecution).not.toHaveBeenCalled();
+    expect(workflowService.startWorkflowExecution).not.toHaveBeenCalled();
+    expect(workflowService.queryWorkflow).not.toHaveBeenCalled();
+  });
+
+  it('does not start from an entity that does not declare a workflow type and a task queue', async () => {
+    const { server, workflowService } = await start();
+    // billing declares only a task queue, checkout only a workflow type.
+    await request(server)
+      .post('/api/temporal/entities/component/default/billing/workflows')
+      .send({ workflowType: 'paymentWorkflow' })
+      .expect(400);
+    await request(server)
+      .post('/api/temporal/entities/component/default/checkout/workflows')
+      .send({ taskQueue: 'orders' })
+      .expect(400);
+    expect(workflowService.startWorkflowExecution).not.toHaveBeenCalled();
+  });
+
   it('refuses namespaces that are not in temporal.connection.namespaces', async () => {
     const { server, workflowService } = await start();
     const other =

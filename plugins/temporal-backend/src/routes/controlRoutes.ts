@@ -706,6 +706,16 @@ export function createControlRouter(
           );
           const start = parseStart(req);
           const annotations = readEntityWorkflowFilter(context.entity);
+          // The entity must declare both: what it leaves out, the caller
+          // could choose freely.
+          if (
+            annotations.workflowTypes.length === 0 ||
+            !annotations.taskQueue
+          ) {
+            throw new InputError(
+              `${context.entityRef} must declare a workflow type and a task queue to start workflows`,
+            );
+          }
           const workflowType =
             start.workflowType ??
             (annotations.workflowTypes.length === 1
@@ -713,7 +723,6 @@ export function createControlRouter(
               : undefined);
           const taskQueue = start.taskQueue ?? annotations.taskQueue;
           if (!workflowType) throw new InputError('workflowType is required');
-          if (!taskQueue) throw new InputError('taskQueue is required');
           // Only the entity's own workflows: its workflow types and task queue.
           if (!matchesSource({ workflowType, taskQueue }, annotations)) {
             throw new InputError(

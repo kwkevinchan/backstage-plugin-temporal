@@ -96,6 +96,8 @@ Configure Backstage permission policies and `temporal.control` options to contro
          ) ||
          isPermission(request.permission, temporalWorkflowCancelPermission)
        ) {
+         // Owners are whoever the catalog entity says: restrict who can
+         // register or edit catalog entities.
          return createCatalogConditionalDecision(
            request.permission,
            catalogConditions.isEntityOwner({
