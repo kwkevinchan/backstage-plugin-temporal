@@ -1,5 +1,17 @@
 # @kwkevinchan/backstage-plugin-temporal-module-llm
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.6.1
+  - @kwkevinchan/backstage-plugin-temporal@0.6.1
+  - @kwkevinchan/backstage-plugin-temporal-react@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

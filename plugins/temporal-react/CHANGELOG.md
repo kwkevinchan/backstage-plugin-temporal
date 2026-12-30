@@ -1,5 +1,19 @@
 # @kwkevinchan/backstage-plugin-temporal-react
 
+## 0.6.1
+
+### Patch Changes
+
+- 1d4ff80: **Behavior change:** the approvals pages use the `TemporalWorkflow` entity a run
+  records, else the one of its namespace, workflow type and task queue. When more
+  than one matches, no decision is offered. The drawer shows the entity, the
+  message and its fixed arguments before sending.
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+- Updated dependencies [1d4ff80]
+  - @kwkevinchan/backstage-plugin-temporal-common@0.6.1
+
 ## 0.6.0
 
 ### Patch Changes
