@@ -195,11 +195,14 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
     attribution only (and only for object-argument handlers). Do not treat it
     as an authorization boundary. Enforce approver eligibility in your
     Backstage Permission Policy.
-  - **Scaffolder auto-redirect (`scaffolder-module-temporal`).** Automatic
-    redirect only navigates to same-origin `/temporal/...` paths validated with
-    `new URL(trimmed, window.location.origin)` (rejecting protocol-relative,
-    backslash, control-character, and cross-origin URLs). When `app.baseUrl`
-    differs in origin from the user's browser URL (for example behind a reverse
-    proxy), the task page safely stays on the default Scaffolder outputs.
+  - **Links from Scaffolder task outputs (`scaffolder-module-temporal` and the
+    My Requests page).** The automatic redirect, and the link of a finished
+    task on My Requests, only go to same-origin paths under the Temporal page
+    (`/temporal/...`, or `temporal.pagePath`), validated with
+    `new URL(url, window.location.origin)`. Protocol-relative, backslash and
+    cross-origin links are left out. When `app.baseUrl` differs in origin from
+    the user's browser URL (for example behind a reverse proxy), the task page
+    stays on the default Scaffolder outputs, and My Requests links to the
+    task.
 
 Please report vulnerabilities privately, see [SECURITY.md](../../SECURITY.md).

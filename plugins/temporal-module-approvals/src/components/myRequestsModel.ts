@@ -24,6 +24,7 @@ import type {
   WorkflowProgressResponse,
   WorkflowSummary,
 } from '@kwkevinchan/backstage-plugin-temporal-common';
+import { toTemporalPagePath } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 import { workflowLink } from '@kwkevinchan/backstage-plugin-temporal/ui';
 import type { ApprovalEntityInfo } from './approvalModel';
 
@@ -126,17 +127,23 @@ export function parseTemporalWorkflowUrl(
   };
 }
 
-function toInAppPath(rawUrl: string): string | undefined {
-  if (rawUrl.startsWith('/')) return rawUrl;
-  if (/^https?:\/\//i.test(rawUrl)) {
-    try {
-      const u = new URL(rawUrl);
-      return `${u.pathname}${u.search}${u.hash}`;
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
+/** Where the links of task outputs may point to. */
+export interface AppLocation {
+  /** Origin of the app, `window.location.origin` by default. */
+  origin?: string;
+  /** Path the app is served under. */
+  basename?: string;
+  /** Path of the Temporal page, `/temporal` by default. */
+  pagePath?: string;
+}
+
+function toInAppPath(rawUrl: string, app: AppLocation): string | undefined {
+  return toTemporalPagePath(rawUrl, {
+    ...app,
+    origin:
+      app.origin ??
+      (typeof window !== 'undefined' ? window.location.origin : ''),
+  });
 }
 
 /**
@@ -145,6 +152,7 @@ function toInAppPath(rawUrl: string): string | undefined {
  */
 export function extractTaskWorkflowRef(
   task: ScaffolderTaskWithOutput,
+  app: AppLocation = {},
 ): TaskWorkflowLinkHint | undefined {
   const output = task.output as Record<string, unknown> | undefined;
   const urls = [
@@ -164,7 +172,7 @@ export function extractTaskWorkflowRef(
     if (parsed) {
       return {
         ...parsed,
-        workflowUrl: toInAppPath(url),
+        workflowUrl: toInAppPath(url, app),
         isTemporalStartTask: true,
       };
     }
@@ -235,6 +243,8 @@ export function mergeMyRequests(options: {
   entityIndex: Map<string, ApprovalEntityInfo>;
   temporalRootPath?: string;
   scaffolderRootPath?: string;
+  /** Path the app is served under. */
+  appBasename?: string;
 }): MyRequestRow[] {
   const temporalRoot = (options.temporalRootPath || '/temporal').replace(
     /\/+$/,
@@ -263,7 +273,10 @@ export function mergeMyRequests(options: {
   }> = [];
 
   for (const task of options.tasks) {
-    const hint = extractTaskWorkflowRef(task);
+    const hint = extractTaskWorkflowRef(task, {
+      basename: options.appBasename,
+      pagePath: temporalRoot,
+    });
     let matched: WorkflowSummary | undefined;
     if (hint) {
       if (hint.namespace && hint.workflowId && hint.runId) {

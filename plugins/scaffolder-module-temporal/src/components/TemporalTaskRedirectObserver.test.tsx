@@ -70,6 +70,10 @@ describe('extractSafeTemporalRedirectTarget', () => {
       '/\\evil.example.com/phish',
       '/\t/evil.example.com/phish',
       'ftp://backstage.example.com/x',
+      '/settings/anything',
+      '/temporal-approvals',
+      '/temporal/../settings',
+      'https://backstage.example.com//evil.example.com/temporal/x',
     ]) {
       expect(
         extractSafeTemporalRedirectTarget(

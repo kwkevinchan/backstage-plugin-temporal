@@ -23,21 +23,17 @@ import {
   useParams,
 } from 'react-router-dom';
 import type { ScaffolderTaskOutput } from '@backstage/plugin-scaffolder-common';
+import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import { useTaskEventStream } from '@backstage/plugin-scaffolder-react';
 import { DefaultTemplateOutputs } from '@backstage/plugin-scaffolder-react/alpha';
-
-function normalizeBasename(raw: string): string {
-  const trimmed = raw.trim().replace(/\/+$/, '');
-  return trimmed === '' || trimmed === '/' ? '' : trimmed;
-}
+import { toTemporalPagePath } from '@kwkevinchan/backstage-plugin-temporal-common/alpha';
 
 /**
- * Extracts a safe, same-origin internal router path from a Scaffolder task's
- * `temporalWorkflowUrl` output. Resolves via `new URL(trimmed, currentOrigin)`
- * so protocol-relative (`//...`), backslash (`/\...`), control-character,
- * cross-origin, and non-`http(s)` URLs are all rejected. Strips `basename`
- * when present so `react-router-dom` `navigate()` does not double-prefix
- * sub-path deployments (for example `app.baseUrl: https://host/backstage`).
+ * The router path of a Scaffolder task's `temporalWorkflowUrl` output, when it
+ * is a same-origin link to the Temporal page (see `toTemporalPagePath`).
+ * `basename` is left out so `react-router-dom` `navigate()` does not
+ * double-prefix sub-path deployments (for example
+ * `app.baseUrl: https://host/backstage`).
  */
 export function extractSafeTemporalRedirectTarget(
   output: ScaffolderTaskOutput | undefined,
@@ -45,33 +41,31 @@ export function extractSafeTemporalRedirectTarget(
     ? window.location.origin
     : '',
   basename: string = '',
+  pagePath: string = '/temporal',
 ): string | undefined {
   if (!output || typeof output !== 'object') return undefined;
   const raw = (output as Record<string, unknown>).temporalWorkflowUrl;
   if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed || !currentOrigin) return undefined;
+  return toTemporalPagePath(raw, {
+    origin: currentOrigin,
+    basename,
+    pagePath,
+  });
+}
 
-  let parsed: URL;
+/** The path of the Temporal page in the app, `temporal.pagePath`. */
+function useTemporalPagePath(): string {
   try {
-    parsed = new URL(trimmed, currentOrigin);
+    const configured =
+      useApi(configApiRef).getOptionalString('temporal.pagePath');
+    if (configured !== undefined) {
+      const path = configured.replace(/^\/+|\/+$/g, '');
+      return path ? `/${path}` : '/';
+    }
   } catch {
-    return undefined;
+    // Without a config API, the default path.
   }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return undefined;
-  }
-  if (parsed.origin !== currentOrigin) {
-    return undefined;
-  }
-
-  let pathname = parsed.pathname;
-  const base = normalizeBasename(basename);
-  if (base && (pathname === base || pathname.startsWith(`${base}/`))) {
-    pathname = pathname.slice(base.length) || '/';
-  }
-
-  return `${pathname}${parsed.search}${parsed.hash}`;
+  return '/temporal';
 }
 
 function TemporalTaskRedirectWatcher() {
@@ -79,6 +73,7 @@ function TemporalTaskRedirectWatcher() {
   const taskStream = useTaskEventStream(taskId ?? '');
   const navigate = useNavigate();
   const rootHref = useHref('/');
+  const pagePath = useTemporalPagePath();
   const redirectedTaskRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -100,6 +95,7 @@ function TemporalTaskRedirectWatcher() {
       taskStream.output,
       typeof window !== 'undefined' ? window.location.origin : '',
       rootHref,
+      pagePath,
     );
     if (!target) return;
     redirectedTaskRef.current = taskId;
@@ -111,6 +107,7 @@ function TemporalTaskRedirectWatcher() {
     taskStream.error,
     taskStream.output,
     rootHref,
+    pagePath,
     navigate,
   ]);
 

@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useHref } from 'react-router-dom';
 import {
   configApiRef,
   identityApiRef,
@@ -132,6 +132,7 @@ export function TemporalMyRequestsContent(props: {
   const configApi = useApi(configApiRef);
   const scaffolderApi = useApiHolder().get(scaffolderApiRef);
   const temporalRootPath = useTemporalRootPath();
+  const appBasename = useHref('/');
 
   const defaultNamespace =
     configApi.getOptionalString('temporal.connection.defaultNamespace') ||
@@ -360,6 +361,7 @@ export function TemporalMyRequestsContent(props: {
         entityIndex,
         temporalRootPath,
         scaffolderRootPath: props.scaffolderRootPath,
+        appBasename,
       }),
     [
       workflows,
@@ -369,6 +371,7 @@ export function TemporalMyRequestsContent(props: {
       entityIndex,
       temporalRootPath,
       props.scaffolderRootPath,
+      appBasename,
     ],
   );
 

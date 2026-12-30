@@ -132,6 +132,16 @@ export function readNodeLlmExtension(node: {
 export const SEARCH_ATTRIBUTE_NAME: RegExp;
 
 // @alpha
+export function toTemporalPagePath(
+  url: string,
+  options: {
+    origin: string;
+    basename?: string;
+    pagePath?: string;
+  },
+): string | undefined;
+
+// @alpha
 export const USER_FIELD_PATTERN_SOURCE = '^[A-Za-z_$][A-Za-z0-9_$]{0,99}$';
 
 // @alpha
