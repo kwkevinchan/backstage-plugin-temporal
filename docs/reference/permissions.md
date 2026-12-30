@@ -412,3 +412,6 @@ a custom TypeScript policy.
   to object-argument handlers. Never rely on `userField` for authorization. Your
   Backstage Permission Policy decides who is allowed to send the approval
   Signal or Update.
+- To keep the user who started a run from approving it, set
+  `spec.approval.allowSelfApproval: false` on the `TemporalWorkflow` entity
+  (default `true`; see [Security](security.md)).

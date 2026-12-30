@@ -20,6 +20,7 @@ import {
   createServiceFactory,
 } from '@backstage/backend-plugin-api';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
+import type { Entity } from '@backstage/catalog-model';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { temporalWorkflowUpdatePermission } from '@kwkevinchan/backstage-plugin-temporal-common';
@@ -76,6 +77,7 @@ const decode = (payload: any) =>
 function createControlWorkflowService(
   status = 'RUNNING',
   entityAttribute: string | null = 'component:default/orders',
+  initiator?: string,
 ) {
   const base = createFakeWorkflowService();
   return {
@@ -87,15 +89,24 @@ function createControlWorkflowService(
           status: `WORKFLOW_EXECUTION_STATUS_${status}`,
         }),
         searchAttributes: {
-          indexedFields:
-            entityAttribute === null
+          indexedFields: {
+            ...(entityAttribute === null
               ? {}
               : {
                   BackstageEntityRef: {
                     metadata: { encoding: b64('json/plain') },
                     data: b64(JSON.stringify(entityAttribute)),
                   },
-                },
+                }),
+            ...(initiator
+              ? {
+                  BackstageInitiator: {
+                    metadata: { encoding: b64('json/plain') },
+                    data: b64(JSON.stringify(initiator)),
+                  },
+                }
+              : {}),
+          },
         },
       },
       pendingActivities: [],
@@ -153,6 +164,10 @@ async function start(options?: {
   /** The entity search attribute of the workflow; null for none. */
   entityAttribute?: string | null;
   action?: TemporalControlAction;
+  /** The initiator search attribute of the workflow. */
+  initiator?: string;
+  /** More catalog entities. */
+  entities?: Entity[];
   /** Schedules of the fake client. */
   schedules?: FakeSchedule[];
   /** gRPC errors of the schedule calls, by method name. */
@@ -168,7 +183,11 @@ async function start(options?: {
   extraFeatures?: any[];
 }) {
   const workflowService = {
-    ...createControlWorkflowService(options?.status, options?.entityAttribute),
+    ...createControlWorkflowService(
+      options?.status,
+      options?.entityAttribute,
+      options?.initiator,
+    ),
     ...fakeScheduleService(options?.schedules ?? []),
   };
   for (const [method, error] of Object.entries(options?.scheduleErrors ?? {})) {
@@ -245,6 +264,7 @@ async function start(options?: {
         otherEntity,
         orderWorkflowEntity,
         checkoutEntity,
+        ...(options?.entities ?? []),
       ],
     }),
     createServiceFactory({
@@ -1130,6 +1150,52 @@ describe('workflow controls', () => {
       .send({ taskQueue: 'orders' })
       .expect(400);
     expect(workflowService.startWorkflowExecution).not.toHaveBeenCalled();
+  });
+
+  describe('spec.approval.allowSelfApproval', () => {
+    const approvalEntity = (allowSelfApproval?: boolean): Entity => ({
+      apiVersion: 'temporal.io/v1alpha1',
+      kind: 'TemporalWorkflow',
+      metadata: { name: 'order-approval', namespace: 'default' },
+      spec: {
+        owner: 'group:default/team-a',
+        workflowType: 'orderWorkflow',
+        taskQueue: 'orders',
+        approval: {
+          approve: { kind: 'signal', name: 'addNote' },
+          reject: { kind: 'update', name: 'setPriority' },
+          ...(allowSelfApproval === undefined ? {} : { allowSelfApproval }),
+        },
+      },
+    });
+    const send = (server: any, operation: string, name: string) =>
+      request(server).post(`${wf}/${operation}${withEntity}`).send({ name });
+
+    it('refuses the approve message of the user who started the run when false', async () => {
+      const { server, workflowService } = await start({
+        initiator: 'user:default/mock',
+        entities: [approvalEntity(false)],
+      });
+      const res = await send(server, 'signal', 'addNote');
+      expect(res.status).toBe(403);
+      expect(workflowService.signalWorkflowExecution).not.toHaveBeenCalled();
+      expect((await send(server, 'update', 'setPriority')).status).toBe(200);
+    });
+
+    it('allows other users and, by default, the user who started the run', async () => {
+      const other = await start({
+        initiator: 'user:default/someone',
+        entities: [approvalEntity(false)],
+      });
+      expect((await send(other.server, 'signal', 'addNote')).status).toBe(202);
+      const byDefault = await start({
+        initiator: 'user:default/mock',
+        entities: [approvalEntity()],
+      });
+      expect((await send(byDefault.server, 'signal', 'addNote')).status).toBe(
+        202,
+      );
+    });
   });
 
   it('refuses namespaces that are not in temporal.connection.namespaces', async () => {

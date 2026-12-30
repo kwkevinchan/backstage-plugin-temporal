@@ -206,6 +206,10 @@ inbox (`/temporal-approvals`) knows how to list and act on pending runs:
   drawer), and optional fixed `args`. Omit `reject` for single-action reply
   flows (such as human-input questions); the drawer then shows a single submit
   button instead of an Approve/Reject toggle.
+- `allowSelfApproval` _(optional, default `true`)_: when `false`, the backend
+  refuses the `approve` Signal or Update from the user who started the run.
+  It needs `temporal.searchAttributes.initiator` (see
+  [Security](reference/security.md)).
 
 ## `TemporalTemplate` (hybrid approval templates)
 

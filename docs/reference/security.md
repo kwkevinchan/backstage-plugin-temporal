@@ -190,11 +190,23 @@ Threat model, credential boundaries, and safe deployment settings. To report a v
       Service principals bypass `PermissionPolicy` via
       `ServerPermissionClient`. See
       [Locking internal execution templates](permissions.md#locking-internal-execution-templates).
-  - **Approval `userField` attribution.** `userField` records the signed-in
-    Backstage user ref in the Signal or Update object payload for audit
-    attribution only (and only for object-argument handlers). Do not treat it
-    as an authorization boundary. Enforce approver eligibility in your
-    Backstage Permission Policy.
+  - **Approval `userField` attribution.** `userField` is filled in by the
+    frontend with the signed-in Backstage user ref, in the Signal or Update
+    object payload (only for object-argument handlers). The backend passes the
+    arguments on as they are, so a caller who may send the message can put
+    any value there. For audit, go by the `identity` in the Temporal history.
+    Do not treat `userField` as an authorization boundary. Enforce approver
+    eligibility in your Backstage Permission Policy.
+  - **No separation of duties by default.** A user who may start a workflow
+    and send its approval can approve their own run, and
+    `spec.approval.approvers` only filters the inbox. With
+    `spec.approval.allowSelfApproval: false`, the backend refuses the
+    `approve` Signal or Update (by name, so also a rejection that uses the
+    same name) from the user who started the run. It needs
+    `temporal.searchAttributes.initiator`: a run without an initiator is not
+    checked, and whoever can write to Temporal can set that attribute. The
+    check covers the signal and update routes, not custom actions or other
+    message names.
   - **Links from Scaffolder task outputs (`scaffolder-module-temporal` and the
     My Requests page).** The automatic redirect, and the link of a finished
     task on My Requests, only go to same-origin paths under the Temporal page
